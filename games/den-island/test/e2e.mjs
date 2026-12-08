@@ -1187,6 +1187,30 @@ try {
     check('no console errors', o.errors.length === 0, o.errors.join(' | '));
     await o.context.close();
   }
+  // ---------- 25. Den Island 2: the gate, the chest and the hard rock (smoke) ----------
+  if (want(25)) {
+    const BR = { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false };
+    const { context, page, errors } = await open('Garden: gate, chest and hard rock', { storage: { denUser: 'willis', 'denIsland:willis': v2Save({ counts: { stone: 12 }, unlocks: BR }) } });
+    await den(page, () => __den.teleport(24.5, 76)); await den(page, () => __den.walkTo(12.5, 80.5)); await wait(12000);
+    check('with the gate shut the lookout cannot be reached', (await den(page, () => __den.player.x)) > 18 && !(await den(page, () => __den.chestOpen)));
+    await den(page, () => __den.teleport(20.5, 79)); await wait(800);
+    await page.locator('#talk button', { hasText: 'Give 10 stone' }).click(); await wait(400);
+    check('Pebble opens the gate for 10 stone (2 left)', await den(page, () => __den.gateOpen) && await den(page, () => __den.save.counts.stone) === 2);
+    await den(page, () => __den.walkTo(12.5, 80.5));
+    await page.waitForFunction(() => __den.chestOpen, null, { timeout: 60000 }).catch(() => {}); await wait(300);
+    check('a real walk to the chest opens it: $2', await den(page, () => __den.coins) === 200 && (await page.locator('#coins').innerText()) === '$2', String(await den(page, () => __den.coins)));
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 }); await wait(800);
+    check('after a reload the chest stays open and pays nothing more', await den(page, () => __den.chestOpen) && await den(page, () => __den.coins) === 200 && await den(page, () => __den.gateOpen));
+    await den(page, () => __den.teleport(51.5, 66.5)); await den(page, () => __den.setCam(Math.PI * 1.5, 0.5, 9)); await wait(900);
+    await wait(2000); const rv = await den(page, () => __den.seen(58.2, 8.8, 67));
+    await page.mouse.click(rv.x, rv.y); await wait(300);
+    check('tapping the boulder gives the pickaxe line', /too hard\. A pickaxe could break it/.test(await page.locator('#toast').innerText()), await page.locator('#toast').innerText());
+    await page.screenshot({ path: path.join(shots, 'hard-rock.png') });
+    await den(page, () => __den.walkTo(64, 72)); await wait(8000);
+    check('the mine stays out of reach', (await den(page, () => __den.player.x)) < 58);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

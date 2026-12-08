@@ -1,7 +1,10 @@
 /* The village: who you can talk to and what they say (pure), and the villagers in the scene (createVillage).
    Walking past never acts: the talk panel only shows words and buttons; only a tap on a button does anything. */
-import { siteDone } from './sites.js';
-import { GATE } from './layout.js';
+import { siteDone, openGate, openChest, CHEST_CENTS } from './sites.js';
+import { GATE, CHEST, BOULDER } from './layout.js';
+import { dwellStep } from './places/hawker.js';
+
+export const ROCK_LINE = 'This rock is too hard. A pickaxe could break it. Pickaxes are coming soon!';
 
 export const TALK_R = 2.5;
 const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee' };
@@ -45,6 +48,46 @@ export function createVillage(ctx) {
     return { id: s.id, home: { x: s.x, z: s.z }, x: s.x, z: s.z, y, face: 0, speed01: 0, rig, hop: 0, goal: null, wait: 1 + Math.random() * 2 };
   });
   let talking = null, shown = '';
+  const { world, rebuildAround, walkTo, signTexture, commit, onChest } = ctx;
+
+  /* the garden gate: its voxels go when Pebble opens it (and on load once it is open) */
+  function clearGate() {
+    for (const [x, y, z] of GATE.cells) world.set(x, y, z, 0);
+    rebuildAround(GATE.cells[0][0], GATE.cells[1][2]);
+  }
+  if (getSave().unlocks.gate) clearGate();
+
+  /* the lookout chest: a wooden box with a lid on a hinge; it opens by standing on it (the hawker's dwell rule) */
+  const chest = new THREE.Group();
+  {
+    const wood = new THREE.MeshLambertMaterial({ color: 0x9a6233 }), band = new THREE.MeshLambertMaterial({ color: 0xf2c230 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.56), wood); body.position.y = 0.25; chest.add(body);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.08, 0.58), band); strap.position.y = 0.38; chest.add(strap);
+    const lid = new THREE.Group(); lid.position.set(0, 0.5, -0.28); chest.add(lid);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.18, 0.6), wood); top.position.set(0, 0.09, 0.28); lid.add(top);
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.04), band); lock.position.set(0, 0.02, 0.6); lid.add(lock);
+    const gold = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.36), band); gold.position.y = 0.48; gold.visible = false; chest.add(gold);
+    chest.userData = { lid, gold };
+    chest.position.set(CHEST.x, floorAt(CHEST.x, CHEST.z, 30) ?? 8, CHEST.z);
+    scene.add(chest);
+  }
+  const showChest = open => { chest.userData.lid.rotation.x = open ? -1.9 : 0; chest.userData.gold.visible = open; };
+  showChest(getSave().unlocks.chest);
+  const chestSt = { key: null, t: 0 };
+  let lastP = { x: player.x, z: player.z };
+
+  /* the hard rock: a pickaxe sign (a picture, no words) and an unseen box over the boulder that takes taps */
+  const rock = new THREE.Group(); scene.add(rock);
+  {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.3, 0.14), new THREE.MeshLambertMaterial({ color: 0x8e5a2c }));
+    const sy = floorAt(BOULDER.sign.x, BOULDER.sign.z, 30) ?? 6;
+    post.position.set(BOULDER.sign.x, sy + 0.65, BOULDER.sign.z); rock.add(post);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.08), new THREE.MeshLambertMaterial({ map: signTexture }));
+    board.position.set(BOULDER.sign.x, sy + 1.5, BOULDER.sign.z); board.rotation.y = -Math.PI / 2 + 0.5; rock.add(board);
+    const xs = BOULDER.cells.map(c => c[0]), ys = BOULDER.cells.map(c => c[1]), zs = BOULDER.cells.map(c => c[2]);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(Math.max(...xs) - Math.min(...xs) + 1.1, Math.max(...ys) - Math.min(...ys) + 1.1, Math.max(...zs) - Math.min(...zs) + 1.1), new THREE.MeshBasicMaterial({ visible: false }));
+    box.position.set((Math.max(...xs) + Math.min(...xs)) / 2 + 0.5, (Math.max(...ys) + Math.min(...ys)) / 2 + 0.5, (Math.max(...zs) + Math.min(...zs)) / 2 + 0.5); rock.add(box);
+  }
 
   function wander(v, dt) {
     if (v.id !== 'toffee' || talking === v.id) { v.speed01 = 0; return; }
@@ -74,6 +117,11 @@ export function createVillage(ctx) {
       v.rig.root.visible = Math.hypot(v.x - camera.position.x, v.z - camera.position.z) <= HIDE_FAR;
       if (v.rig.root.visible) animateCritter(v.rig, dt, v.speed01, reduceMotion, time);
     }
+    const v = dt > 0 ? Math.hypot(player.x - lastP.x, player.z - lastP.z) / dt : 0; lastP = { x: player.x, z: player.z };
+    if (!save.unlocks.chest && dwellStep(chestSt, dt, player.x, player.z, v, [{ key: 'chest', x: CHEST.x, z: CHEST.z }]).fire) {
+      const r = openChest(save);
+      if (r.firstTime) { commit(r.save); showChest(true); if (onChest) onChest(r.save); }
+    }
     const id = talkTarget(player.x, player.z, vs);
     if (id !== talking) { if (talking) close(); talking = id; shown = ''; }
     if (talking && !(ctx.panelOpen && ctx.panelOpen())) {   // a market panel open over the talk: the talk waits
@@ -84,6 +132,8 @@ export function createVillage(ctx) {
   }
 
   function tap(raycaster) {
+    if (raycaster.intersectObject(rock, true)[0]) { hud.toast(ROCK_LINE, 5); return true; }
+    if (raycaster.intersectObject(chest, true)[0]) { if (!getSave().unlocks.chest) walkTo(CHEST.x, CHEST.z); return true; }
     const roots = vs.filter(v => v.rig.root.visible).map(v => v.rig.root);
     const hit = raycaster.intersectObjects(roots, true)[0];
     if (!hit) return false;
@@ -98,6 +148,14 @@ export function createVillage(ctx) {
     const l = lineFor(talking, getSave(), level());
     const a = l.actions.find(x => x.id === name);
     if (!a || !a.enabled) return false;
+    if (name === 'give') {   // Pebble opens the garden gate for 10 stone
+      const next = openGate(getSave());
+      if (!next) return false;
+      commit(next); clearGate(); hop('pebble');
+      hud.toast('The gate is open! Go and look in the garden.', 4);
+      shown = '';
+      return true;
+    }
     onAction(talking, name, arg);
     shown = null; hud.hideTalk();
     return true;
@@ -107,5 +165,5 @@ export function createVillage(ctx) {
 
   const hop = id => { const v = vs.find(v => v.id === id); if (v) v.hop = 0.6; };
   const snapshot = () => ({ talk: talking, villagers: vs.map(v => ({ id: v.id, x: v.x, y: v.y, z: v.z, visible: v.rig.root.visible })) });
-  return { update, tap, act, close, hop, snapshot, get talking() { return talking; } };
+  return { update, tap, act, close, hop, snapshot, get talking() { return talking; }, get chestOpen() { return !!getSave().unlocks.chest; }, get gateOpen() { return !!getSave().unlocks.gate; } };
 }

@@ -1,6 +1,6 @@
 // Den Island: the loop. Wires the world, the crew, the controls, the HUD, build mode, places and the save together.
 import * as THREE from '../vendor/three.module.min.js';
-import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
+import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, paintPictogram, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
 import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor, floorAt as worldFloorAt, chunkVisible } from './world.js';
 import { CULL_FAR, FOG } from './layout.js';
 import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter, makeMommy, makeFlame, makeVillager } from './characters.js';
@@ -13,7 +13,7 @@ import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
 import { makeBuild, filledVoxels } from './build.js';
 import { makeGhosts } from './ghost.js';
-import { siteDone, finishHouse, finishRepair, filledOf, allNeeds, checklist, chowdieLine, WHERE, BLUEPRINTS, siteCells } from './sites.js';
+import { siteDone, finishHouse, finishRepair, filledOf, allNeeds, CHEST_CENTS, checklist, chowdieLine, WHERE, BLUEPRINTS, siteCells } from './sites.js';
 import { createRobotPath } from './places/robot-path.js';
 import { createHawker } from './places/hawker.js';
 import { createRiver } from './places/river.js';
@@ -767,7 +767,7 @@ const ctx = {
   stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; m.userData.hiddenByPlace = !v; }); } },
 };
 /* the village: villagers talk when the child stands near; only a tap on a button acts. Buttons whose panel is not built yet are left off. */
-const WIRED = new Set(['sell', 'shop']);
+const WIRED = new Set(['sell', 'shop', 'give']);
 const trade = makeTrade({
   hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 16) },
   getSave: () => save, commit: s => state.commit(s), level: () => save.level, iconFor, needsOf: allNeeds,
@@ -786,6 +786,9 @@ const village = createVillage({
   hud: { ...hud, showTalk: l => hud.showTalk({ ...l, actions: l.actions.filter(a => WIRED.has(a.id)) }), hideTalk: () => hud.hideTalk(), toast: (m, s) => hud.toast(m, s) },
   onAction(id, action) { if (villageActions[action]) villageActions[action](id); },
   panelOpen: () => panels.some(p => p.snapshot().open),
+  world, rebuildAround, walkTo: (x, z) => controls.walkTo(x, z), commit: s => state.commit(s),
+  signTexture: toTexture(paintPictogram('pickaxe'), { mips: false }),
+  onChest: () => { burst(new THREE.Vector3(player.x, player.y + 1.4, player.z), 40); hud.toast(`You found ${moneyText(CHEST_CENTS, save.level === 'p3' ? 'p3' : 'p1')} in the chest!`, 5); },
   onClose: () => panels.forEach(p => p.close()),
 });
 const villageActions = { sell: () => trade.open(), shop: () => shop.open() };
@@ -910,6 +913,8 @@ window.__den = {
   get villagers() { return village.snapshot().villagers.map(({ id, x, y, z }) => ({ id, x, y, z })); },
   get village() { return village.snapshot(); },
   villageAct(name, arg) { return village.act(name, arg); },
+  get chestOpen() { return village.chestOpen; },
+  get gateOpen() { return village.gateOpen; },
   get trade() { return trade.snapshot(); },
   tradeAct(name, arg) { return trade.act(name, arg); },
   get shop() { return shop.snapshot(); },
