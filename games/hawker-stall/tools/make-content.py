@@ -11,14 +11,14 @@ def dollars(c):  # always $x.yy (for P3)
     return f"${c//100}.{c%100:02d}"
 
 DISHES = [
- {"id":"chwee_kueh","name":"chwee kueh","one":"chwee kueh","plural":"chwee kueh","unit":"piece","price_cents":60,"p1":"cents"},
- {"id":"satay","name":"satay","one":"satay stick","plural":"satay sticks","unit":"stick","price_cents":80,"p1":"cents"},
- {"id":"roti_prata","name":"roti prata","one":"roti prata","plural":"roti prata","unit":"piece","price_cents":120,"p1":None},
- {"id":"kopi","name":"kopi","one":"cup of kopi","plural":"cups of kopi","unit":"cup","price_cents":140,"p1":None},
- {"id":"curry_puff","name":"curry puff","one":"curry puff","plural":"curry puffs","unit":"piece","price_cents":160,"p1":None},
- {"id":"ice_kachang","name":"ice kachang","one":"bowl of ice kachang","plural":"bowls of ice kachang","unit":"bowl","price_cents":300,"p1":"dollars"},
- {"id":"chicken_rice","name":"chicken rice","one":"plate of chicken rice","plural":"plates of chicken rice","unit":"plate","price_cents":450,"p1":None},
- {"id":"char_kway_teow","name":"char kway teow","one":"plate of char kway teow","plural":"plates of char kway teow","unit":"plate","price_cents":500,"p1":"dollars"},
+ {"id":"chwee_kueh","name":"chwee kueh","one":"chwee kueh","plural":"chwee kueh","unit":"piece","price_cents":60,"p2":None},
+ {"id":"satay","name":"satay","one":"satay stick","plural":"satay sticks","unit":"stick","price_cents":80,"p2":None},
+ {"id":"roti_prata","name":"roti prata","one":"roti prata","plural":"roti prata","unit":"piece","price_cents":120,"p2":None},
+ {"id":"kopi","name":"kopi","one":"cup of kopi","plural":"cups of kopi","unit":"cup","price_cents":140,"p2":None},
+ {"id":"curry_puff","name":"curry puff","one":"curry puff","plural":"curry puffs","unit":"piece","price_cents":160,"p2":None},
+ {"id":"ice_kachang","name":"ice kachang","one":"bowl of ice kachang","plural":"bowls of ice kachang","unit":"bowl","price_cents":300,"p2":"dollars"},
+ {"id":"chicken_rice","name":"chicken rice","one":"plate of chicken rice","plural":"plates of chicken rice","unit":"plate","price_cents":400,"p2":"dollars"},
+ {"id":"char_kway_teow","name":"char kway teow","one":"plate of char kway teow","plural":"plates of char kway teow","unit":"plate","price_cents":500,"p2":"dollars"},
 ]
 COUNTABLE = ["curry_puff","satay","chwee_kueh","roti_prata"]  # things you can lay out one by one
 D = {d["id"]: d for d in DISHES}
@@ -149,14 +149,67 @@ def c_bill(e):
     dd=sum(D[i]["price_cents"]//100 for i in e["params"]["items"]); cc=sum(D[i]["price_cents"]%100 for i in e["params"]["items"])
     assert dd*100+cc==t==e["answer_cents"] and dollars(t)==e["answer"]
 
+
+SG_NOTES = [200, 500, 1000, 5000, 10000]
+SG_COINS = [5, 10, 20, 50, 100]
+def pay_phrase(c):  # how the customer pays (2000 = two $10 notes: there is no ordinary $20 note)
+    return {500: "a $5 note", 1000: "a $10 note", 2000: "two $10 notes", 5000: "a $50 note"}[c]
+def coin_name(c):
+    return f"${c//100}" if c >= 100 else f"{c}¢"
+WHOLE = [d["id"] for d in DISHES if d.get("p2") == "dollars"]
+
+def g_times_p2():
+    per = R.choice([2, 3, 4, 5, 10]); g = R.randint(2, 10); dish = R.choice(["satay","curry_puff","chwee_kueh"])
+    return {"params":{"plates":g,"each":per,"dish":dish},"prompt":f"{g} plates, {N(per,dish)} on each plate. How many {D[dish]['plural']} altogether?","answer":g*per}
+def c_times_p2(e):
+    p=e["params"]; assert p["each"] in (2,3,4,5,10) and sum(p["each"] for _ in range(p["plates"]))==e["answer"]
+
+def g_add1000():
+    a = R.randint(100, 899); b = R.randint(10, 999 - a)
+    return {"params":{"a":a,"b":b,"dish":"curry_puff"},"prompt":f"We baked {a} curry puffs this morning and {b} more after lunch. How many curry puffs altogether?","answer":a+b}
+def c_add1000(e):
+    p=e["params"]; a,b=p["a"],p["b"]; carry=0; out=0; place=1
+    while a or b or carry:
+        v=a%10+b%10+carry; out+=(v%10)*place; carry=v//10; a//=10; b//=10; place*=10
+    assert out==e["answer"]<=999
+def g_sub1000():
+    a = R.randint(200, 999); b = R.randint(10, a - 1)
+    return {"params":{"a":a,"b":b,"dish":"satay"},"prompt":f"We had {a} satay sticks. We sold {b}. How many satay sticks are left?","answer":a-b}
+def c_sub1000(e):
+    p=e["params"]; assert e["answer"]+p["b"]==p["a"] and e["answer"]>0
+
+def g_count_money():
+    while True:
+        pieces = {500:R.randint(0,1),200:R.randint(0,2),100:R.randint(0,2),50:R.randint(0,1),20:R.randint(0,3),10:R.randint(0,2),5:R.randint(0,1)}
+        tot = sum(k*v for k,v in pieces.items()); n = sum(pieces.values())
+        if 100 <= tot <= 1000 and 3 <= n <= 7: break
+    words = {1:"one",2:"two",3:"three"}
+    parts = [f"{words[v]} {coin_name(k)} {'note' if k>=200 else 'coin'}{'s' if v>1 else ''}" for k,v in sorted(pieces.items(), reverse=True) if v]
+    return {"params":{"pieces_cents":{str(k):v for k,v in pieces.items() if v}},"prompt":f"The customer pays with {', '.join(parts[:-1])} and {parts[-1]}. How much money is that?","answer":dollars(tot),"answer_cents":tot}
+def c_count_money(e):
+    t=0
+    for k,v in e["params"]["pieces_cents"].items():
+        for _ in range(v): t+=int(k)
+    assert t==e["answer_cents"]<=1000 and dollars(t)==e["answer"]
+
+def g_bill_p2():
+    a, b = R.choice(WHOLE), R.choice(WHOLE); pa, pb = D[a]["price_cents"]//100, D[b]["price_cents"]//100
+    one = lambda i,pr: f"one {D[i]['one']} (${pr})"
+    if R.random() < .5:
+        return {"params":{"items":[a,b],"pays_with_dollars":None},"prompt":f"{one(a,pa)[0].upper()+one(a,pa)[1:]} and {one(b,pb)}. How many dollars altogether?","answer":pa+pb}
+    return {"params":{"items":[a,b],"pays_with_dollars":10},"prompt":f"{one(a,pa)[0].upper()+one(a,pa)[1:]} and {one(b,pb)}. I pay with a $10 note. How many dollars of change?","answer":10-(pa+pb)}
+def c_bill_p2(e):
+    p=e["params"]; t=sum(D[i]["price_cents"] for i in p["items"]); assert t%100==0 and t<=1000
+    assert e["answer"]==(t//100 if p["pays_with_dollars"] is None else 10-t//100) and e["answer"]>=0
+
 def g_change(k_lo, k_hi):
     while True:
         k = R.randint(k_lo, k_hi); items = R.sample(P3_ITEMS, k); tot = sum(D[i]["price_cents"] for i in items)
-        notes = [n for n in (500,1000,2000) if n > tot]
+        notes = [n for n in (500,1000,2000,5000) if n > tot]
         if notes: break
     note = notes[0] if R.random()<.6 else R.choice(notes)
     lst = " and ".join(f"one {D[i]['one']} ({dollars(D[i]['price_cents'])})" for i in items)
-    return {"params":{"items":items,"pays_with_cents":note},"prompt":f"{lst[0].upper()+lst[1:]}. Here's {dollars(note)[:-3]}. How much change?","answer":dollars(note-tot),"answer_cents":note-tot,"bill_cents":tot}
+    return {"params":{"items":items,"pays_with_cents":note},"prompt":f"{lst[0].upper()+lst[1:]}. I pay with {pay_phrase(note)}. How much change?","answer":dollars(note-tot),"answer_cents":note-tot,"bill_cents":tot}
 def c_change(e):
     p=e["params"]; tot=sum(D[i]["price_cents"] for i in p["items"]); ch=e["answer_cents"]
     assert tot+ch==p["pays_with_cents"] and ch>0 and dollars(ch)==e["answer"] and tot==e["bill_cents"]
@@ -164,10 +217,10 @@ def c_change(e):
 def g_two_money():
     while True:
         a, b = R.sample(P3_ITEMS, 2); tot = D[a]["price_cents"]+D[b]["price_cents"]
-        note = R.choice([500,1000,2000])
+        note = R.choice([500,1000,2000,5000])
         if note > tot: break
     return {"params":{"items":[a,b],"pays_with_cents":note},
-            "prompt":f"One {D[a]['one']} ({dollars(D[a]['price_cents'])}) and one {D[b]['one']} ({dollars(D[b]['price_cents'])}). I pay with {dollars(note)[:-3]}. How much change?",
+            "prompt":f"One {D[a]['one']} ({dollars(D[a]['price_cents'])}) and one {D[b]['one']} ({dollars(D[b]['price_cents'])}). I pay with {pay_phrase(note)}. How much change?",
             "steps":[f"Step 1: {dollars(D[a]['price_cents'])} + {dollars(D[b]['price_cents'])} = {dollars(tot)}", f"Step 2: {dollars(note)} − {dollars(tot)} = {dollars(note-tot)}"],
             "answer":dollars(note-tot),"answer_cents":note-tot}
 def c_two_money(e):
@@ -181,11 +234,11 @@ def g_two_whole():
 def c_two_whole(e):
     p=e["params"]; made=sum([p["each"]]*p["plates"]); assert made-p["sold"]==e["answer"]>0
 
-GEN = {"count":g_count,"add":g_add,"subtract":g_sub,"equal_groups":g_groups,"add_tens_ones":g_tens_add,"subtract_tens_ones":g_tens_sub,
+GEN = {"times_p2":g_times_p2,"add_1000":g_add1000,"subtract_1000":g_sub1000,"count_money":g_count_money,"bill_dollars_p2":g_bill_p2,"count":g_count,"add":g_add,"subtract":g_sub,"equal_groups":g_groups,"add_tens_ones":g_tens_add,"subtract_tens_ones":g_tens_sub,
        "make_cents":g_make_cents,"make_dollars":g_make_dollars,"bill_whole_dollars":g_bill_dollars,
        "times_table":g_times,"multiply_1digit":g_mult,"divide_remainder":g_div,"bill":g_bill,"change":g_change,
        "two_step_money":g_two_money,"two_step_whole":g_two_whole}
-CHECK = {"count":c_count,"add":c_add,"subtract":c_sub,"equal_groups":c_groups,"add_tens_ones":c_tens_add,"subtract_tens_ones":c_tens_sub,
+CHECK = {"times_p2":c_times_p2,"add_1000":c_add1000,"subtract_1000":c_sub1000,"count_money":c_count_money,"bill_dollars_p2":c_bill_p2,"count":c_count,"add":c_add,"subtract":c_sub,"equal_groups":c_groups,"add_tens_ones":c_tens_add,"subtract_tens_ones":c_tens_sub,
        "make_cents":c_make_cents,"make_dollars":c_make_dollars,"bill_whole_dollars":c_bill_dollars,
        "times_table":c_times,"multiply_1digit":c_mult,"divide_remainder":c_div,"bill":c_bill,"change":c_change,
        "two_step_money":c_two_money,"two_step_whole":c_two_whole}
@@ -193,40 +246,24 @@ CHECK = {"count":c_count,"add":c_add,"subtract":c_sub,"equal_groups":c_groups,"a
 def qt(type_, rule, answer_input, hint, gen_kw={}, label=None):
     return {"type":type_,"label":label or type_,"rule":rule,"answer_input":answer_input,"hint":hint,"examples":ex(type_, **gen_kw),"_kw":gen_kw}
 
-W = {"id":"willis","child":"Willis","level":"P1","pass_mark":{"right":6,"of":8},"stages":[
- {"stage":1,"title":"Count it out","customers":8,"mix":"customers 1–4 use the first range, 5–8 the second",
-  "types":[qt("count","Serve exactly n items. n = 1–10 for customers 1–4, then 11–20 for customers 5–8. Dish: one of curry puff, satay, chwee kueh, roti prata.","tap items onto the plate; check count == n","count_wrong",{"lo":1,"hi":10},"count to 10"),
-           qt("count","as above, n = 11–20","tap items onto the plate (shown in a ten-frame tray)","count_wrong",{"lo":11,"hi":20},"count to 20")]},
- {"stage":2,"title":"And some more","customers":8,"mix":"customers 1–4 sum 3–10, customers 5–8 sum 11–20",
-  "types":[qt("add","Customer orders a, then b more; a ≥ 1, b ≥ 1. Pick sum s first: 3–10 (customers 1–4) or 3–20 (customers 5–8), then a = random 1…s−1, b = s − a. Answer a + b.","number pad, or serve items; check == a + b","add_wrong",{"max_sum":10},"add within 10"),
-           qt("add","as above, s = 11–20 (crossing ten)","number pad; check == a + b","add_wrong",{"max_sum":20,"min_sum":11},"add within 20")]},
- {"stage":3,"title":"Changed my mind","customers":8,"mix":"customers 1–4 ordered = 5–10, customers 5–8 ordered = 11–20",
-  "types":[qt("subtract","ordered a, keeps k; take back b = a − k. a = 5–10 then 11–20; b = 1…a−1.","tap items to take back, or number pad; check == a − k","subtract_wrong",{"lo":5,"hi":10},"subtract within 10"),
-           qt("subtract","as above, a = 11–20","number pad; check == a − k","subtract_wrong",{"lo":11,"hi":20},"subtract within 20")]},
- {"stage":4,"title":"Busy lunchtime","customers":8,"mix":"alternate: equal groups, add within 100, equal groups, subtract within 100 …",
-  "types":[qt("equal_groups","plates g = 2–5, each s = 2–5 (total ≤ 25). Answer g × s, taught as repeated addition: s + s + … (g times).","number pad; check == g × s","groups_wrong",{"gmin":2,"gmax":5,"smin":2,"smax":5},"equal groups"),
-           qt("add_tens_ones","Within 100, NO regrouping. Either 2-digit + 1-digit with ones digits adding to ≤ 9, or 2-digit + a multiple of ten (10–80) with total ≤ 99. a = 10–89.","number pad; check == a + b","tens_ones_wrong",{},"add within 100"),
-           qt("subtract_tens_ones","Within 100, NO regrouping. Either 2-digit − 1-digit where the ones digit of a ≥ b, or 2-digit − a multiple of ten smaller than a. a = 20–99.","number pad; check == a − b","tens_ones_wrong",{},"subtract within 100")]},
- {"stage":5,"title":"Pay with money","customers":8,"mix":"3 make-cents, 3 make-dollars, 2 whole-dollar bills. NEVER mix dollars and cents in one question (P1).",
-  "types":[qt("make_cents","Amount = 20¢–$1 in steps of 10¢. Coins offered: 10¢, 20¢, 50¢, $1. Any combination adding to exactly the amount is right.","tap coins into the tray; check sum(coins) == amount","money_wrong",{},"make an amount in cents"),
-           qt("make_dollars","Amount = $2–$20 in whole dollars. Money offered: $1 coin, $2, $5, $10 notes. Any combination adding to exactly the amount is right.","tap notes/coins; check sum == amount","money_wrong",{},"make an amount in dollars"),
-           qt("bill_whole_dollars","2 or 3 whole-dollar dishes only (ice kachang $3, char kway teow $5; repeats allowed). Answer the total in dollars ($6–$15, always within 20).","number pad in dollars; check == total","bill_wrong",{},"add a bill in dollars")]}]}
-
-M = {"id":"megan","child":"Megan","level":"P3","pass_mark":{"right":6,"of":8},"stages":[
- {"stage":1,"title":"Satay by the plate","customers":8,"mix":"customers 1–4 use tables 6 and 7, customers 5–8 use 8 and 9",
-  "types":[qt("times_table","plates g = 2–10, each = 6 or 7 (customers 1–4), 8 or 9 (5–8). Answer g × each.","number pad; check == g × each","times_wrong",{"per_from":[6,7],"plates_lo":2,"plates_hi":10},"tables 6 and 7"),
-           qt("times_table","as above, each = 8 or 9","number pad","times_wrong",{"per_from":[8,9],"plates_lo":2,"plates_hi":10},"tables 8 and 9")]},
- {"stage":2,"title":"Trays and trays","customers":8,"mix":"customers 1–4 2-digit × 1-digit, 5–8 3-digit × 1-digit",
-  "types":[qt("multiply_1digit","one order a = 12–99 items, number of orders b = 2–9. Answer a × b.","number pad; check == a × b","multiply_wrong",{"dlo":12,"dhi":99},"2-digit × 1-digit"),
-           qt("multiply_1digit","one order a = 100–999 items, orders b = 2–9 (answer ≤ 8991, within the P3 range of 10 000).","number pad","multiply_wrong",{"dlo":100,"dhi":999},"3-digit × 1-digit")]},
- {"stage":3,"title":"Fair shares","customers":8,"mix":"customers 1–4 n = 10–99, 5–8 n = 100–999",
-  "types":[qt("divide_remainder","n sticks, d plates (2–9; for n ≥ 100 the wording says party boxes). Answer quotient q = n ÷ d and remainder r, with 0 ≤ r < d. A remainder of 0 is allowed.","two boxes: each plate, left over; check q*d + r == n and r < d","divide_wrong / remainder_too_big",{"nlo":10,"nhi":99},"2-digit ÷ 1-digit"),
-           qt("divide_remainder","as above, n = 100–999","two boxes","divide_wrong / remainder_too_big",{"nlo":100,"nhi":999},"3-digit ÷ 1-digit")]},
- {"stage":4,"title":"Bills and change","customers":8,"mix":"4 bills (2 items, then 3 items), 4 change (from the smallest of $5/$10/$20 that covers it 60% of the time, else any larger)",
-  "types":[qt("bill","k = 2 or 3 different dishes from the 8 (prices in dollars and cents). Answer the total, written $x.yz.","money pad ($ and ¢); compare in cents","bill_wrong",{"k_lo":2,"k_hi":3},"add a bill"),
-           qt("change","k = 1–3 dishes, customer pays with a $5, $10 or $20 note larger than the bill. Answer note − bill.","money pad; compare in cents","change_wrong",{"k_lo":1,"k_hi":3},"give change")]},
- {"stage":5,"title":"Two-step orders","customers":8,"mix":"alternate money and whole-number two-step problems",
-  "types":[qt("two_step_money","Two different dishes; pays with $5, $10 or $20 (larger than the total). Step 1 add the prices, step 2 subtract from the note.","money pad; compare in cents","two_step_one_step / change_wrong",{},"add, then change"),
+M = {"id":"megan","child":"Megan","level":"P2–P3","pass_mark":{"right":6,"of":8},"stages":[
+ {"stage":1,"title":"Plates of food (P2)","level":"P2","customers":8,"mix":"all 8 customers",
+  "types":[qt("times_p2","plates g = 2–10, each = 2, 3, 4, 5 or 10. Answer g × each.","number pad; check == g × each","times_wrong",{},"tables 2, 3, 4, 5 and 10")]},
+ {"stage":2,"title":"Busy kitchen (P2)","level":"P2","customers":8,"mix":"customers 1–4 add, 5–8 subtract",
+  "types":[qt("add_1000","a = 100–899, b = 10…(999 − a). Answer a + b (≤ 999, regrouping allowed).","number pad; check == a + b","add_wrong",{},"add within 1000"),
+           qt("subtract_1000","a = 200–999, b = 10…(a − 1). Answer a − b (regrouping allowed).","number pad; check == a − b","subtract_wrong",{},"subtract within 1000")]},
+ {"stage":3,"title":"Counting the money (P2)","level":"P2","customers":8,"mix":"customers 1–4 count money, 5–8 dollars-only bills or change from $10",
+  "types":[qt("count_money","3–7 pieces of Singapore money: up to one $5 note, two $2 notes, two $1 coins, one 50¢, three 20¢, two 10¢ and one 5¢ coin; total $1.00–$10.00. Answer the total as $x.yz.","money pad ($ and ¢); compare in cents","coins",{},"count money to $10"),
+           qt("bill_dollars_p2","Two dishes from the whole-dollar ones (ice kachang $3, chicken rice $4, char kway teow $5; repeats allowed). Half the time ask the total in dollars, half the time the change from a $10 note. Dollars only, no cents (P2).","number pad in dollars","bill_wrong / change_wrong",{},"dollars-only bills and change")]},
+ {"stage":4,"title":"Big orders (P3)","level":"P3","customers":8,"mix":"customers 1–3 tables 6–9, 4–6 multiply (2-digit, then 3-digit), 7–8 share with remainders",
+  "types":[qt("times_table","plates g = 2–10, each = 6, 7, 8 or 9. Answer g × each.","number pad","times_wrong",{"per_from":[6,7,8,9],"plates_lo":2,"plates_hi":10},"tables 6–9"),
+           qt("multiply_1digit","one order a = 12–99 items, number of orders b = 2–9. Answer a × b.","number pad","multiply_wrong",{"dlo":12,"dhi":99},"2-digit × 1-digit"),
+           qt("multiply_1digit","one order a = 100–999 items, orders b = 2–9 (answer ≤ 8991, within 10 000).","number pad","multiply_wrong",{"dlo":100,"dhi":999},"3-digit × 1-digit"),
+           qt("divide_remainder","n = 10–99 sticks onto d = 2–9 plates. Answer each = n ÷ d and left = the remainder, 0 ≤ left < d.","two boxes: each plate, left over; check each × d + left == n and left < d","divide_wrong / remainder_too_big",{"nlo":10,"nhi":99},"division with remainder")]},
+ {"stage":5,"title":"Bills, change and two-step orders (P3)","level":"P3","customers":8,"mix":"customers 1–2 bills, 3–5 change, 6–7 add-then-change, 8 multiply-then-subtract",
+  "types":[qt("bill","k = 2 or 3 different dishes (dollars and cents). Answer the total as $x.yz.","money pad; compare in cents","bill_wrong",{"k_lo":2,"k_hi":3},"add a bill"),
+           qt("change","k = 1–3 dishes. The customer pays with a $5 note, a $10 note, two $10 notes ($20; there is no ordinary $20 note in Singapore) or a $50 note, always more than the bill: the smallest that covers it 60% of the time, otherwise any larger one. Answer pay − bill.","money pad; compare in cents","change_wrong",{"k_lo":1,"k_hi":3},"give change"),
+           qt("two_step_money","Two different dishes; pays with $5, $10, two $10 notes or $50 (more than the total). Step 1 add the prices, step 2 subtract from what was paid.","money pad; compare in cents","two_step_one_step / change_wrong",{},"add, then change"),
            qt("two_step_whole","g = 3–9 plates of satay, each = 6–9 sticks; sold = 2…(g × each − 1). Step 1 g × each, step 2 subtract sold.","number pad","two_step_one_step / times_wrong",{},"multiply, then subtract")]}]}
 
 HINTS = {
@@ -236,6 +273,7 @@ HINTS = {
  "groups_wrong":{"picture":"The plates drawn in a row, each with its items, and a running total under each plate (e.g. 3, 6, 9).","chowdie":"Count plate by plate: add the same number each time!"},
  "tens_ones_wrong":{"picture":"Tens as bundles of 10 satay sticks, ones as single sticks, in two columns.","chowdie":"Tens with tens, ones with ones. Line them up!"},
  "money_wrong":{"picture":"The chosen coins/notes laid out in a row with a running total under each one.","chowdie":"Let's add the money one piece at a time and see if it matches."},
+ "coins":{"picture":"The notes and coins laid out from biggest to smallest, with a running total under each one.","chowdie":"Count the notes first, then the coins, biggest to smallest."},
  "bill_wrong":{"picture":"Each dish with its price tag; the prices stacked as a sum (dollars and cents in columns for P3).","chowdie":"Add the dollars, then the cents. Remember, 100 cents make 1 dollar!"},
  "times_wrong":{"picture":"An array: one row of satay sticks per plate, with skip-counting numbers at the end of each row.","chowdie":"Skip-count by the sticks on one plate: one row at a time!"},
  "multiply_wrong":{"picture":"Place-value columns (hundreds, tens, ones): multiply the ones first, carry, then the tens and hundreds.","chowdie":"Ones first, then tens, then hundreds. Don't forget to carry!"},
@@ -251,6 +289,7 @@ MISTAKES = {
  "groups_wrong":"answer ≠ g × s (often g + s)",
  "tens_ones_wrong":"answer ≠ the sum/difference (often tens and ones mixed up)",
  "money_wrong":"coins/notes do not add up to the amount",
+ "coins":"total ≠ the value of the notes and coins",
  "bill_wrong":"total ≠ sum of prices (often cents not carried into dollars)",
  "times_wrong":"answer ≠ g × each",
  "multiply_wrong":"answer ≠ a × b (often the carry was forgotten)",
@@ -282,11 +321,11 @@ CHOWDIE = {
  "second_try_wrong":["That's all right. Let's see the answer together, and you'll get the next one!"],
  "stage_clear":["Stage cleared! You've earned a Den star!","Wow, the whole queue is happy! Next stage unlocked!"],
  "stage_retry":["You got {right} out of 8. Get 6 to open the next stage. Let's try again!"],
- "welcome":{"willis":"Hi, Willis! Let's open our hawker stall. Count carefully and serve every customer!","megan":"Hi, Megan! Today's queue is long. Let's serve every customer and give the right change!"},
+ "welcome":"Hi, Megan! Today's queue is long. Let's serve every customer and give the right change!",
 }
 
-content = {"version":1,"title":"Chowdie's Hawker Stall","money_note":"All prices and money are integers in cents (price_cents). Display P1 cents as '60¢', P3 money as '$x.yz'. Compare answers in cents, never as floats.",
-  "dishes":DISHES,"customers":CUSTOMERS,"chowdie":CHOWDIE,"hints":HINTS,"modes":[W,M]}
+content = {"version":1,"title":"Chowdie's Hawker Stall","money_note":"All prices and money are integers in cents (price_cents). Show money as '$x.yz' (P2 dollars-only questions use whole dollars). Singapore notes: $2, $5, $10, $50, $100 (no ordinary $20 note); coins: 5¢, 10¢, 20¢, 50¢, $1. Compare answers in cents, never as floats.",
+  "dishes":DISHES,"customers":CUSTOMERS,"chowdie":CHOWDIE,"hints":HINTS,"modes":[M]}
 
 # ---------- final sweep: regenerate 500 per type and re-check, and validate examples' wording ----------
 for mode in content["modes"]:
@@ -305,3 +344,12 @@ for mode in content["modes"]:
 print("swept",n,"generated questions, all checked")
 print(json.dumps({"ok":True,"types":sum(len(s["types"]) for m in content["modes"] for s in m["stages"])}))
 json.dump(content, open(sys.argv[1],"w"), ensure_ascii=False, indent=1)
+if len(sys.argv) > 2:
+    H = content["hints"]
+    js = {"dishes":[{"id":d["id"],"name":d["name"],"one":d["one"],"unit":d["unit"],"plural":d["plural"],"price":d["price_cents"]} for d in DISHES],
+          "customers":[{"id":c["id"],"name":c["name"],"kind":c["kind"],"greeting":c["greeting"],"thanks":c["thanks"],"unhappy":c["unhappy"]} for c in CUSTOMERS],
+          "lines":{"welcome":CHOWDIE["welcome"],"happy":CHOWDIE["praise"],"sad":CHOWDIE["encourage"],
+                   "hint":{"count":H["count_wrong"]["chowdie"],"add":H["add_wrong"]["chowdie"],"sub":H["subtract_wrong"]["chowdie"],"coins":H["coins"]["chowdie"],
+                           "times":H["times_wrong"]["chowdie"],"share":H["divide_wrong"]["chowdie"],"bill":H["bill_wrong"]["chowdie"],"change":H["change_wrong"]["chowdie"]},
+                   "stageClear":CHOWDIE["stage_clear"],"stageRetry":CHOWDIE["stage_retry"],"secondTryWrong":CHOWDIE["second_try_wrong"]}}
+    open(sys.argv[2],"w").write("/* Chowdie's Hawker Stall: dishes, customers and Chowdie's lines (story team; generated by tools/make-content.py from the same data as content.json).\n   Prices are in cents. The full question rules, worked examples and picture hints are in content.json. */\nwindow.HAWKER_CONTENT = "+json.dumps(js, ensure_ascii=False, indent=1)+";\n")
