@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { answerOnce, gateChoices, nearMisses } from '../js/places/robot-path.js';
-import { padNew, padPress, padEnter, padText, responseText, rightResponse, wrongResponse, keysFor, SAY } from '../js/places/hawker.js';
+import { padNew, padPress, padEnter, padText, responseText, rightResponse, wrongResponse, keysFor, SAY, TRAY_ENTRY, TRAY_SLOTS, TOUCH_R, trayKeys, faceFor } from '../js/places/hawker.js';
 import { stageResult } from '../js/state.js';
 const require = createRequire(import.meta.url);
 const core = require('../../shared/den-games-core.js');
@@ -224,4 +224,33 @@ test('P3 hints never print the answer: every number in the hint is a number the 
 test('the typing example in the hint lines is never an answer (all prices and change are multiples of 20¢)', () => {
   for (let st = 4; st <= 5; st++) for (const q of HawkerQ.round('p3', st, core.rngFrom(5))) if (q.input === 'money') assert.equal(q.answer % 20, 0);
   assert.ok(SAY.bill_wrong.includes('$2.05') && 205 % 20 !== 0);
+});
+
+/* the tray: a straight walk (or tap-to-walk) from the entry point to ANY slot touches only that slot */
+test('tray: walking straight from the entry point to any slot touches only that slot', () => {
+  assert.equal(TRAY_SLOTS.length, 12);
+  for (let i = 0; i < 12; i++) {
+    const t = TRAY_SLOTS[i], dx = t.x - TRAY_ENTRY.x, dz = t.z - TRAY_ENTRY.z, L = Math.hypot(dx, dz);
+    assert.ok(Math.hypot(dx, dz) > TOUCH_R + 0.5, `slot ${i} is on the entry point`);
+    let first = null;
+    for (let d = 0; d <= L; d += 0.01) {
+      const x = TRAY_ENTRY.x + dx / L * d, z = TRAY_ENTRY.z + dz / L * d;
+      const touched = TRAY_SLOTS.map((o, j) => (Math.hypot(o.x - x, o.z - z) < TOUCH_R ? j : -1)).filter(j => j >= 0);
+      if (touched.length) { first = touched; break; }
+    }
+    assert.deepEqual(first, [i], `walking to slot ${i} touches ${first}`);
+  }
+});
+test('tray: blocks do not overlap, stay on the stall apron, and every question gets its own slots', () => {
+  for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) assert.ok(Math.hypot(TRAY_SLOTS[i].x - TRAY_SLOTS[j].x, TRAY_SLOTS[i].z - TRAY_SLOTS[j].z) >= 0.95, `${i}/${j}`);
+  for (const t of TRAY_SLOTS) assert.ok(t.x >= 14.9 && t.x <= 18.4 && t.z >= 21.5 && t.z <= 29.7, JSON.stringify(t));
+  const rng = core.rngFrom(8), qs = [...P1MoneyQ.round(1, rng), ...P1MoneyQ.round(2, rng), ...HawkerQ.round('p3', 1, rng)];
+  for (const q of qs) { const k = trayKeys(q); assert.equal(new Set(k.map(x => x.slot)).size, k.length); assert.equal(new Set(k.map(x => x.key)).size, k.length); }
+  assert.equal(trayKeys(P1MoneyQ.round(2, rng)[0]).length, 10);
+  assert.equal(trayKeys(HawkerQ.round('p3', 1, rng)[0]).length, 12);
+});
+test('stage 1 name blocks all look the same, so colour cannot give the answer', () => {
+  const faces = new Set();
+  for (const d of P1MoneyQ.DENOMS) faces.add(JSON.stringify(faceFor('name' + d)));
+  assert.equal(faces.size, 1);
 });

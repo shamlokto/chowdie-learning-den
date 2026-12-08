@@ -86,8 +86,23 @@ export const SAY = {
 /* ---------- constants ---------- */
 const FLOOR = 6;                       // the stall's tiled floor: top at y 6
 const COUNTER = { x: 12.5, y: 7.0, z0: 24.3 };   // the counter planks at x 12, top at y 7
-const COL = { A: 15.7, B: 17.6 }, ROW0 = 22.0, ROWSTEP = 1.35;
-const spot = (col, row) => ({ x: COL[col], z: ROW0 + ROWSTEP * row });
+/* The tray: twelve slots on two arcs round the entry point (where the child arrives from the east), so a straight walk from
+   the entry point to any slot touches only that slot (tested). Slots 0-5 are the outer arc, 6-11 the inner arc, each from north to south. */
+export const TRAY_ENTRY = { x: 18.6, z: 25.0 };
+export const TOUCH_R = 0.55;           // this place's touch radius (main.js default is 0.85)
+export const TRAY_SLOTS = (() => {
+  const out = [], rad = d => d * Math.PI / 180, put = (r, deg) => out.push({ x: +(TRAY_ENTRY.x - r * Math.cos(rad(deg))).toFixed(3), z: +(TRAY_ENTRY.z + r * Math.sin(rad(deg))).toFixed(3) });
+  for (let i = 0; i < 6; i++) put(3.4, (i - 2.5) * 28);
+  for (let i = 0; i < 6; i++) put(2.6, (i - 2.5) * 28 + 14);
+  return out;
+})();
+/* which slot each block takes, for a question */
+export function trayKeys(q) {
+  if (q.kind === 'name') return q.choices.map((c, i) => ({ key: 'name' + c, slot: 1 + i }));
+  if (q.kind === 'pay') return [[5, 0], [10, 1], [20, 2], [50, 3], [100, 4], [200, 5], [500, 7], [1000, 8]].map(([c, slot]) => ({ key: 'c' + c, slot }))
+    .concat([{ key: 'back', slot: 6 }, { key: 'bell', slot: 11 }]);
+  return ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((d, i) => ({ key: d, slot: i })).concat([{ key: 'back', slot: 10 }, { key: 'bell', slot: 11 }]);
+}
 const SLOTS = [{ x: 14.5, z: 25.5 }, { x: 14.5, z: 23.3 }, { x: 14.5, z: 27.7 }];   // the active customer, then two waiting
 const MAX_PIECES = 20;
 const money = c => (c < 100 ? `${c}¢` : `$${c / 100}`);
@@ -97,7 +112,8 @@ const FACE = {   // [light, dark] for a block's face
   coin: ['#d9e1e8', '#8fa0ae'], gold: ['#f6d56a', '#b8892a'], 200: ['#b9a2e6', '#6f55b0'], 500: ['#86d097', '#3f8f55'], 1000: ['#f09a9a', '#b24848'],
   digit: ['#fff0c9', '#c98b4c'], bell: ['#ffe28a', '#c9972a'], back: ['#ffb4a2', '#c4594a'], name: ['#bfe3f7', '#4a8fb8'],
 };
-const faceFor = key => {
+export const faceFor = key => {
+  if (/^name\d+$/.test(key)) return FACE.name;   // every name block looks the same: the child reads the value, not the colour
   if (/^c\d+$/.test(key) || /^name\d+$/.test(key)) {
     const d = Number(key.replace(/\D/g, ''));
     return d >= 200 ? FACE[d] : d === 100 ? FACE.gold : /^name/.test(key) ? FACE.name : FACE.coin;
@@ -109,7 +125,7 @@ export function createHawker(ctx) {
   const { THREE } = ctx;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const place = {
-    id: 'hawker', anchor: { x: 15.5, z: 25.5 }, center: { x: 15.5, z: 25.5 }, radius: 5.5, touchables: [],
+    id: 'hawker', anchor: { x: 15.5, z: 25.5 }, center: { x: 15.5, z: 25.5 }, radius: 5.5, touchR: TOUCH_R, touchables: [],
   };
 
   // ---------- scene ----------
@@ -118,10 +134,6 @@ export function createHawker(ctx) {
   const pileGroup = new THREE.Group(); group.add(pileGroup);
   const custGroup = new THREE.Group(); group.add(custGroup);
   const wood = new THREE.MeshLambertMaterial({ color: 0xb9854a });
-  const boards = [0, 1].map(i => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.14, ROWSTEP * 5 + 1.3), wood);
-    m.position.set(i ? COL.B : COL.A, FLOOR + 0.07, ROW0 + ROWSTEP * 2.5); m.receiveShadow = true; group.add(m); return m;
-  });
 
   const roundRect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -248,28 +260,13 @@ export function createHawker(ctx) {
     for (const b of blocks) { trayGroup.remove(b.mesh); disposeObj(b.mesh); }
     blocks = []; place.touchables = [];
   }
-  function layoutFor(q) {
-    if (q.kind === 'name') {
-      const spots = [spot('A', 1), spot('B', 1), spot('A', 3), spot('B', 3)];
-      return q.choices.map((c, i) => ({ key: 'name' + c, ...spots[i] }));
-    }
-    const list = [];
-    if (q.kind === 'pay') {
-      [5, 10, 20, 50, 100].forEach((c, i) => list.push({ key: 'c' + c, ...spot('A', i) }));
-      [200, 500, 1000].forEach((c, i) => list.push({ key: 'c' + c, ...spot('B', i) }));
-    } else {
-      ['1', '2', '3', '4', '5'].forEach((d, i) => list.push({ key: d, ...spot('A', i) }));
-      ['6', '7', '8', '9', '0'].forEach((d, i) => list.push({ key: d, ...spot('B', i) }));
-    }
-    list.push({ key: 'back', ...spot('A', 5) }, { key: 'bell', ...spot('B', 5) });
-    return list;
-  }
+  const layoutFor = q => trayKeys(q).map(({ key, slot }) => ({ key, ...TRAY_SLOTS[slot] }));
   function buildTray(q) {
     clearTray();
     for (const it of layoutFor(q)) {
       const mat = blockMaterial(it.key, labelOf(it.key)), plain = blockMaterial('x', '');
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), [mat, mat, mat, plain, mat, mat]);
-      m.position.set(it.x, FLOOR + 0.14 + 0.45, it.z); m.castShadow = true; m.scale.setScalar(0.01);
+      m.position.set(it.x, FLOOR + 0.45, it.z); m.castShadow = true; m.scale.setScalar(0.01);
       const b = { key: it.key, mesh: m, x: it.x, z: it.z, armed: false, pop: 0, base: m.position.clone() };
       m.userData.key = it.key; trayGroup.add(m); blocks.push(b);
     }
@@ -458,7 +455,10 @@ export function createHawker(ctx) {
       paint(); return true;
     }
     if (key === 'bell') {
-      if (q.kind === 'pay') return submit(pileList());
+      if (q.kind === 'pay') {
+        if (!pile.length) { flash('Put some money on the counter first.'); return false; }
+        return submit(pileList());
+      }
       const e = padEnter(pad, q);
       if (e.response === null) {
         if (pad.active === 0 && e.pad !== pad) { pad = e.pad; paint(); flash('Now the left over. Walk into the number blocks.'); }

@@ -38,11 +38,14 @@
     return out;
   }
 
+  /* digits that read the same in the other unit: 5¢ and $5, 20¢ and $2, $10 and 10¢ ... A child has to read ¢ against $. */
+  const TWIN = { 5: 500, 10: 100, 20: 200, 50: 500, 100: 10, 200: 20, 500: 50, 1000: 10 };
   function nameQuestion(d, rng) {
-    const fam = family(d);
-    const others = fam === 'coin' ? COINS.filter(c => c !== d) : NOTES.filter(c => c !== d).concat(100);  // only three notes: pad with the $1 coin
-    const choices = [d, ...sample(rng, others, 3)].sort((a, b) => a - b);
-    return { stage: 1, kind: 'name', input: 'pieces', family: fam, answer: d, choices, dish: pick(rng, DISH_IDS),
+    const fam = family(d), twin = TWIN[d];
+    const rest = DENOMS.filter(c => c !== d && c !== twin);
+    const choices = [d, twin, ...sample(rng, rest, 2)].sort((a, b) => a - b);
+    // the pieces are all four sorts of "looks alike": at least one cents piece and one dollars piece are always offered
+    return { stage: 1, kind: 'name', input: 'pieces', family: fam, answer: d, choices, twin, dish: pick(rng, DISH_IDS),
       params: { piece: d }, prompt: `Which ${fam} is this?` };
   }
   function payQuestion(price, rng) {
@@ -77,13 +80,17 @@
     if (q.kind === 'name') {
       const pieces = Object.fromEntries((q.family === 'coin' ? COINS : NOTES).map(c => [c, 1]));
       return { key: 'name_wrong', picture: { type: 'money', pieces }, lines: q.family === 'coin'
-        ? ['Read the number on the coin. Look at its colour and size too, and compare it with the coins here.']
-        : ['Read the number on the note. Look at its colour too, and compare it with the notes here.'] };
+        ? ['Read the number on the coin. ¢ means cents and $ means dollars. Compare it with the coins here.']
+        : ['Read the number on the note. A note is in dollars, so it has a $. Compare it with the notes here.'] };
     }
     const pile = Array.isArray(r) ? r.filter(c => DENOMS.includes(c)) : [], total = sum(pile);
     if (!pile.length) return { key: 'empty', picture: { type: 'none' }, lines: ['The counter is empty.', 'Walk into a coin or a note to put it on the counter.'] };
     const picture = { type: 'money', pieces: count(pile) };
-    if (total < q.price) return { key: 'short', picture, lines: [`Not enough yet. You put ${say(total)} on the counter.`, `${say(total)} + ? = ${say(q.price)}.`, 'What can you add?'] };
+    if (total < q.price) {
+      const unit = c => (c < 100 ? 'cents' : c % 100 === 0 ? 'dollars' : 'mixed');
+      const same = unit(total) === unit(q.price) && unit(total) !== 'mixed';   // a "+ ? =" line only when it stays in one unit
+      return { key: 'short', picture, lines: [`Not enough yet. You put ${say(total)} on the counter.`, ...(same ? [`${say(total)} + ? = ${say(q.price)}.`] : []), 'What can you add?'] };
+    }
     return { key: 'over', picture, lines: [`That is greater than the price. You put ${say(total)} on the counter, and the price is ${say(q.price)}.`, 'Take something back.'] };
   }
 

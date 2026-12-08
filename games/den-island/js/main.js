@@ -515,7 +515,7 @@ function touchedMesh(place) {
   for (const m of place.touchables) {
     if (!m || !m.position) continue;
     const half = (m.geometry && m.geometry.parameters && m.geometry.parameters.height ? m.geometry.parameters.height * m.scale.y : 1) / 2;
-    if (Math.hypot(player.x - m.position.x, player.z - m.position.z) < TOUCH_R && Math.abs(player.y - (m.position.y - half)) < 1.2) return m;
+    if (Math.hypot(player.x - m.position.x, player.z - m.position.z) < (place.touchR || TOUCH_R) && Math.abs(player.y - (m.position.y - half)) < 1.2) return m;
   }
   return null;
 }
@@ -654,7 +654,7 @@ const ctx = {
   rng: Math.random,
   toast: (msg, secs) => hud.toast(msg, secs),
   showHint: (picture, opts = {}) => hud.showHint(picture, opts),
-  bankStars: (place, stage) => (window.DenGame ? window.DenGame.bankStars(STAR_PATH, `${place}-stage-${stage}`, starLabel(place, save.level, stage)) : null),
+  bankStars: (place, stage) => (window.DenGame ? window.DenGame.bankStars(STAR_PATH, `${place}-stage-${stage}`, starLabel(place, stage)) : null),
   registerPlace(place) { if (place && !places.includes(place)) places.push(place); return place; },
   burst,
   clearWalk: () => controls.clearWalk(),

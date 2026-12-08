@@ -426,7 +426,7 @@ try {
   // ---------- 11. Hawker Stall: Willis pays an exact price ----------
   const askingH = (page, qi) => page.waitForFunction(q => window.__den.place && window.__den.place.phase === 'ask' && window.__den.place.qIndex === q, qi, { timeout: 60000 });
   const hawkerSave = (level, passed) => fullSave({ level, places: { robot: { passed: [] }, hawker: { passed }, river: { passed: [] } }, counts: { brick: 0, glass: 0, roof: 0, plank: 0, stone: 0, lantern: 0, flower: 0, star: 0 } });
-  const AISLE = { x: 16.65, z: 25.5 };
+  const AISLE = { x: 18.6, z: 25.0 };   // the tray's entry point: from here a straight walk to any block touches only that block
   {
     const { context, page, errors } = await open('Hawker Stall, Willis pays (desktop)', { storage: { denUser: 'willis', 'denIsland:willis': hawkerSave('p1', [1]) }, url: LOW });
     await den(page, a => __den.teleport(a.x, a.z), AISLE);
@@ -441,16 +441,29 @@ try {
     await den(page, () => __den.setCam(1.9, 0.85, 12));
     await wait(500);
     await page.screenshot({ path: path.join(shots, 'hawker-desktop.png') });
-    // a coin block walked into for real puts one coin on the counter
-    await den(page, () => __den.teleport(16.65, 22.0));
-    await wait(300);
-    await den(page, () => __den.walkTo(17.6, 22.0));
-    await page.waitForFunction(() => __den.place && __den.place.pile.length === 1, null, { timeout: 20000 });
+    // an empty bell is not an answer
+    const emptyBell = await den(page, () => __den.placeAct('press', 'bell'));
     ph = await den(page, () => __den.place);
-    check('walking into the $2 note puts it on the counter, and the total shows', JSON.stringify(ph.pile) === '[200]' && /On the counter: \$2$/.test(ph.barText), JSON.stringify(ph.pile) + ph.barText);
-    // too much is wrong: a hint with the child's own pile, and no score
-    await den(page, () => __den.teleport(16.65, 25.5));
+    check('ringing the bell with an empty counter is refused, and costs no try', emptyBell === false && ph.attempts === 0 && !ph.hintShowing);
+    // a coin block walked into for real puts one coin on the counter, and only that one
+    for (const key of ['c200', 'c5', 'c1000']) {
+      const k = ph.keys.find(x => x.key === key);
+      await den(page, a => __den.teleport(a.x, a.z), AISLE);
+      await wait(200);
+      await den(page, k => __den.walkTo(k.x, k.z), k);
+      await page.waitForFunction(() => __den.place && __den.place.pile.length >= 1, null, { timeout: 20000 });
+      await wait(400);
+      ph = await den(page, () => __den.place);
+      check(`walking straight to ${key} drops exactly that piece`, JSON.stringify(ph.pile) === JSON.stringify([Number(key.slice(1))]), JSON.stringify(ph.pile));
+      await den(page, () => __den.placeAct('press', 'back'));
+      ph = await den(page, () => __den.place);
+    }
+    await den(page, () => __den.placeAct('press', 'c200'));
+    ph = await den(page, () => __den.place);
+    check('the $2 note is on the counter and the total shows', JSON.stringify(ph.pile) === '[200]' && /On the counter: \$2$/.test(ph.barText), JSON.stringify(ph.pile) + ph.barText);
+    await den(page, a => __den.teleport(a.x, a.z), AISLE);
     const price = ph.answer;
+    // too much is wrong: a hint with the child's own pile, and no score
     await den(page, () => __den.placeAct('press', 'c1000'));
     await den(page, () => __den.placeAct('press', 'bell'));
     ph = await den(page, () => __den.place);
