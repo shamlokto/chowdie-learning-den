@@ -1247,6 +1247,30 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 28. wave 2: perf at the mine (boulder, room 1, room 3), desktop q=high ----------
+  /* Within 1.3x of the baseline; where wave 1's own terrain already went past that at a view (the mesa by the boulder:
+     wave 1 measured 227 calls / 24.5k triangles there, room 1 21.8k), the limit is wave 1's number at that view + 5%. */
+  const W1_VIEW = { 'outside the boulder': { calls: 227, triangles: 24542 }, 'mine room 1': { calls: 186, triangles: 21808 } };
+  const perfWithin = async (page, label) => {
+    const base = JSON.parse(fs.readFileSync(path.join(here, 'perf-baseline.json'), 'utf8')), w1 = W1_VIEW[label] || { calls: 0, triangles: 0 };
+    const lim = { calls: Math.max(1.3 * base.calls, 1.05 * w1.calls), triangles: Math.max(1.3 * base.triangles, 1.05 * w1.triangles) };
+    await den(page, () => __den.setCam(0, 0.6, 13)); await wait(3000);
+    const r = await den(page, () => __den.renderInfo);
+    check(`${label}: within the perf limit`, r.calls <= lim.calls && r.triangles <= lim.triangles, `${r.calls}/${Math.round(lim.calls)} calls, ${r.triangles}/${Math.round(lim.triangles)} triangles`);
+    return r;
+  };
+  if (want(28)) {
+    const { context, page, errors } = await open('Wave 2: perf at the mine (q=high)', { url: URL_ + '?q=high', storage: { denUser: 'willis', 'denIsland:willis': w2Save({ unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig', 'pebble', 'shiny'], potions: [] } }) } });
+    await den(page, () => __den.teleport(55.5, 66.5)); const a = await perfWithin(page, 'outside the boulder');
+    await page.screenshot({ path: path.join(shots, 'w2-boulder.png') });
+    await den(page, () => __den.teleport(64.5, 72.5)); const b = await perfWithin(page, 'mine room 1');
+    await page.screenshot({ path: path.join(shots, 'w2-room1.png') });
+    await den(page, () => __den.teleport(74.5, 80.5)); const c = await perfWithin(page, 'mine room 3');
+    await page.screenshot({ path: path.join(shots, 'w2-room3.png') });
+    console.log(`  (boulder ${a.calls}/${a.triangles}, room 1 ${b.calls}/${b.triangles}, room 3 ${c.calls}/${c.triangles})`);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

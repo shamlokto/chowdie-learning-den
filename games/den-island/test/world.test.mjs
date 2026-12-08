@@ -80,3 +80,50 @@ test('floorAt keeps its rules: no floor at sea level, two blocks of headroom, a 
   assert.equal(floorAt(w, info.start.x, info.start.z, 30, (x, z) => x === 24 && z === 40), null);
   assert.equal(floorAt(w, 5.5, 5.5, 30), null, 'open sea');
 });
+
+/* ---------- wave 2: the mine ---------- */
+import { MINE_ROOMS, MINE_DOORS, MINE_LEDGE } from '../js/layout.js';
+import { mineCells } from '../js/mine.js';
+const ctr = r => ({ x: (r.x0 + r.x1) / 2 + 0.5, z: (r.z0 + r.z1) / 2 + 0.5 });
+const clear = (w2, cells) => { for (const [x, y, z] of cells) w2.set(x, y, z, 0); };
+const openWorld = () => { const r = withBridge(); clear(r.w, GATE.cells); return r; };
+
+test('the boulder closes the mine; each door closes the next room, even with Bouncy Tea', () => {
+  const { w: w2, info: i2 } = openWorld();
+  assert.equal(reachable(w2, i2.start, MINE_INSIDE, { stepUp: 2 }), false);
+  clear(w2, BOULDER.cells);
+  assert.equal(reachable(w2, i2.start, ctr(MINE_ROOMS[0])), true);
+  for (const s of [1, 2]) assert.equal(reachable(w2, i2.start, ctr(MINE_ROOMS[1]), { stepUp: s }), false, `room 2 stepUp ${s}`);
+  clear(w2, MINE_DOORS.tough.cells);
+  assert.equal(reachable(w2, i2.start, ctr(MINE_ROOMS[1])), true);
+  for (const s of [1, 2]) assert.equal(reachable(w2, i2.start, ctr(MINE_ROOMS[2]), { stepUp: s }), false, `room 3 stepUp ${s}`);
+  clear(w2, MINE_DOORS.deep.cells);
+  assert.equal(reachable(w2, i2.start, ctr(MINE_ROOMS[2])), true);
+});
+test('Bouncy Tea opens no wave 1 lock', () => {
+  assert.equal(reachable(w, info.start, VILLAGE, { stepUp: 2 }), false, 'bridge unbuilt');
+  const { w: w2 } = withBridge();
+  assert.equal(reachable(w2, info.start, LOOKOUT, { stepUp: 2 }), false, 'gate shut');
+  assert.equal(reachable(w2, info.start, CHEST, { stepUp: 2 }), false, 'gate shut');
+});
+test('with every treasure present and every rock dug, every room centre is reachable from MINE_INSIDE', () => {
+  const { w: w2 } = openWorld();
+  clear(w2, BOULDER.cells); clear(w2, MINE_DOORS.tough.cells); clear(w2, MINE_DOORS.deep.cells);
+  for (const r of MINE_ROOMS) assert.equal(reachable(w2, MINE_INSIDE, ctr(r)), true, `room ${r.id} with every lump`);
+  clear(w2, mineCells().filter(c => c.kind === 'rock').map(c => [c.x, c.y, c.z]));
+  for (const r of MINE_ROOMS) assert.equal(reachable(w2, MINE_INSIDE, ctr(r)), true, `room ${r.id}`);
+});
+test('the ledge top is reachable with stepUp 2 and not with stepUp 1; Bouncy Tea never climbs out of the mine', () => {
+  const { w: w2 } = openWorld();
+  clear(w2, BOULDER.cells); clear(w2, MINE_DOORS.tough.cells);
+  const top = { x: MINE_LEDGE.x1 + 0.5, z: MINE_LEDGE.z0 + 0.5 };
+  assert.equal(reachable(w2, MINE_INSIDE, top, { stepUp: 1 }), false);
+  assert.equal(reachable(w2, MINE_INSIDE, top, { stepUp: 2 }), true);
+  // with the deep door shut, room 3 stays shut even from the ledge and its treasure tops
+  assert.equal(reachable(w2, MINE_INSIDE, ctr(MINE_ROOMS[2]), { stepUp: 2 }), false);
+});
+test('mine voxels: every cell is written, the floor is mine floor', () => {
+  for (const c of mineCells()) assert.notEqual(w.get(c.x, c.y, c.z), 0, `cell ${c.i}`);
+  for (const r of MINE_ROOMS) assert.equal(w.get(r.x0 + 3, 5, r.z0 + 3), B.MINEFLOOR);
+  assert.equal(floorAt(w, ctr(MINE_ROOMS[1]).x, ctr(MINE_ROOMS[1]).z, 30), 6);
+});

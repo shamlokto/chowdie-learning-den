@@ -2,7 +2,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { rng } from './blocks.js';
 import { PLOT } from './state.js';
-import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, MINE_HOLLOW, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE } from './layout.js';
+import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE, MINE, MINE_ROOMS, MINE_LEDGE } from './layout.js';
+import { mineCells, isDug } from './mine.js';
 
 export { N };
 export const H = 28, SEA = 4, WATER_Y = SEA + 0.62, CHUNK = 16;
@@ -13,7 +14,10 @@ export const B = {
   BRICK: 15, GLASS: 16, ROOF: 17, LANTERN: 18, FLOWER: 19, CUTSTONE: 20,
   HARDROCK: 21, GATE: 22, HEDGE: 23,
   SUNSTONE: 24, MOONGEM: 25,
+  MINEROCK: 26, TOUGHROCK: 27, DEEPROCK: 28, SUNORE: 29, MOONORE: 30, MINEFLOOR: 31,
 };
+/* mine.js KINDS -> voxel id */
+export const MINE_BLOCK = { rock: B.MINEROCK, tough: B.TOUGHROCK, deep: B.DEEPROCK, sun: B.SUNORE, moon: B.MOONORE };
 /* state.js BLOCK_TYPES -> voxel id */
 export const BLOCK_ID = { brick: B.BRICK, glass: B.GLASS, roof: B.ROOF, plank: B.PLANKS, stone: B.CUTSTONE, lantern: B.LANTERN, flower: B.FLOWER, star: B.STAR, sunstone: B.SUNSTONE, moongem: B.MOONGEM };
 
@@ -44,6 +48,12 @@ const FACE_TEX = {
   [B.HEDGE]: ['hedge', 'hedge', 'hedge'],
   [B.SUNSTONE]: ['sunstone', 'sunstone', 'sunstone'],
   [B.MOONGEM]: ['moongem', 'moongem', 'moongem'],
+  [B.MINEROCK]: ['mineRock', 'mineRock', 'mineRock'],
+  [B.TOUGHROCK]: ['toughRock', 'toughRock', 'toughRock'],
+  [B.DEEPROCK]: ['deepRock', 'deepRock', 'deepRock'],
+  [B.SUNORE]: ['sunOre', 'sunOre', 'sunOre'],
+  [B.MOONORE]: ['moonOre', 'moonOre', 'moonOre'],
+  [B.MINEFLOOR]: ['mineFloor', 'mineFloor', 'mineFloor'],
 };
 
 export class World {
@@ -217,6 +227,7 @@ export function generate(world) {
   // ---- Den Island 2: the mainland, east and south across the strait ----
   const main = addMainland(world, hm);
   decor.push(...main.decor);
+  addMine(world);
 
   return { start, quiz, signpost, plot, plotSign, stall, track, loop, bridge: { x: bridgeX, z: zc }, decor, hm, ...main.info };
 }
@@ -252,7 +263,8 @@ function addMainland(world, hm) {
       const corner = (x - MESA.x0 < 2 || MESA.x1 - x < 2) && (z - MESA.z0 < 2 || MESA.z1 - z < 2);
       if (!corner) { h = MESA.top + Math.round(fbm(x * 0.2, z * 0.2, 29) * 2); kind[at(x, z)] = 2; }
     }
-    if (inRect(x, z, MINE_HOLLOW) || inRect(x, z, CANYON)) { h = 6; kind[at(x, z)] = 2; }
+    if (inRect(x, z, MINE)) { h = inRect(x, z, MINE_LEDGE, 1) ? MINE.rimTop + 1 : MINE.rimTop; kind[at(x, z)] = 2; }   // the quarry's rim
+    if (MINE_ROOMS.some(r => inRect(x, z, r)) || inRect(x, z, CANYON)) { h = 6; kind[at(x, z)] = 2; }
     hm[at(x, z)] = h;
   }
   // fill the columns
@@ -337,6 +349,7 @@ function addMainland(world, hm) {
     const y = world.top(x, z);
     if (world.get(x, y - 1, z) !== B.GRASS) continue;
     if (inRect(x, z, HEDGE) && !inRect(x, z, HEDGE, -1)) continue;
+    if (inRect(x, z, MINE)) continue;   // the mine floor stays bare
     const v = hash(x, z, 99);
     if (v < 0.12) decor.push([x, y, z, 0]);
     else if (v < 0.16) decor.push([x, y, z, 1]);
@@ -356,6 +369,27 @@ function addMainland(world, hm) {
   };
 }
 
+/* The mine (wave 2): each room's floor is mine floor with open sky above; the rim is the mesa's own stone; then every
+   mineCells() voxel is written (rock lumps, treasure in the walls and on the ledge, the two doors). */
+export function addMine(world) {
+  for (const r of MINE_ROOMS) for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) {
+    world.set(x, MINE.floorY - 1, z, B.MINEFLOOR);
+    for (let y = MINE.floorY; y < H; y++) world.set(x, y, z, 0);
+  }
+  for (let z = MINE_LEDGE.z0; z <= MINE_LEDGE.z1; z++) for (let x = MINE_LEDGE.x0; x <= MINE_LEDGE.x1; x++)
+    for (let y = MINE.floorY; y < MINE_LEDGE.top; y++) world.set(x, y, z, B.STONE);
+  for (const c of mineCells()) world.set(c.x, c.y, c.z, MINE_BLOCK[c.kind]);
+}
+/* Puts the save's mine into the world: the boulder goes once it is broken, dug cells are air and the rest (grown back
+   treasure included) are set. Returns the [x, z] columns that changed, for rebuildAround. */
+export function applyMine(world, save) {
+  const changed = new Map();
+  const put = (x, y, z, v) => { if (world.get(x, y, z) !== v) { world.set(x, y, z, v); changed.set(`${x},${z}`, [x, z]); } };
+  if (save.unlocks.boulder) for (const [x, y, z] of BOULDER.cells) put(x, y, z, 0);
+  for (const c of mineCells()) put(c.x, c.y, c.z, isDug(save, c.i) ? 0 : MINE_BLOCK[c.kind]);
+  return [...changed.values()];
+}
+
 /* the floor a walker standing at (x, z) with feet at `feet` would stand on: a step up of at most one block, two blocks of
    headroom, never at sea level. blocked(bx, bz) marks extra cells nobody can stand in (the plot fence). */
 export function floorAt(world, x, z, feet, blocked = null) {
@@ -365,12 +399,17 @@ export function floorAt(world, x, z, feet, blocked = null) {
   let top = null;
   for (let y = Math.min(H - 1, Math.floor(feet + 0.05)); y >= 0; y--) if (world.get(bx, y, bz) !== 0) { top = y + 1; break; }
   if (top === null || top <= SEA) return null;
+  const under = world.get(bx, top - 1, bz);
+  if (under === B.HEDGE || under === B.GATE) return null;   // nobody stands on a hedge or the gate (so Bouncy Tea never hops them)
   if (world.get(bx, top, bz) !== 0 || world.get(bx, top + 1, bz) !== 0) return null;
   return top;
 }
 
-/* can a walker get from one spot to another? A 4-way flood over floorAt (up one block at most, down any amount). */
-export function reachable(world, from, to, blocked = null) {
+/* can a walker get from one spot to another? A 4-way flood over floorAt (up opts.stepUp blocks at most (default 1; Bouncy
+   Tea is 2), down any amount). The fourth argument may also be wave 1's blocked(bx, bz) function. */
+export function reachable(world, from, to, opts = {}) {
+  const o = typeof opts === 'function' ? { blocked: opts } : (opts || {});
+  const blocked = o.blocked || null, up = Math.max(1, o.stepUp || 1) - 1;
   const tx = Math.floor(to.x), tz = Math.floor(to.z);
   const f0 = floorAt(world, from.x, from.z, H, blocked);
   if (f0 === null) return false;
@@ -383,7 +422,7 @@ export function reachable(world, from, to, blocked = null) {
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx, nz = z + dz;
       if (nx < 0 || nz < 0 || nx >= N || nz >= N || seen[nz * N + nx]) continue;
-      const nf = floorAt(world, nx + 0.5, nz + 0.5, f, blocked);
+      const nf = floorAt(world, nx + 0.5, nz + 0.5, f + up, blocked);
       if (nf === null) continue;
       seen[nz * N + nx] = 1;
       q.push([nx, nz, nf]);

@@ -194,7 +194,8 @@ test('WHERE copy is verbatim', () => {
   assert.deepEqual(WHERE, {
     stone: 'Stone comes from the Robot Path.', plank: 'Planks come from the Hawker Stall.', brick: 'Bricks come from the River.',
     star: 'Star blocks come from the question by your plot.', glass: 'Windows are sold at the village shop.',
-    roof: 'Roof tiles are sold at the village shop.', lantern: 'Lanterns are sold at the village shop.', flower: 'Flower bushes are sold at the village shop.' });
+    roof: 'Roof tiles are sold at the village shop.', lantern: 'Lanterns are sold at the village shop.', flower: 'Flower bushes are sold at the village shop.',
+    sunstone: 'Sun-stones are dug in the mine.', moongem: 'Moon gems are dug in the mine.' });
 });
 
 test('filled indexes past a site (or junk) are ignored', () => {

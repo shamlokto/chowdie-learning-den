@@ -9,6 +9,7 @@ import { momentLine, startLines, snackDue, markSeen, heroLine } from './story.js
 import { moneyText } from './economy.js';
 import { makeTrade, makeShop } from './market.js';
 import { VILLAGERS, BOULDER } from './layout.js';
+import { inMine } from './mine.js';
 import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
@@ -837,6 +838,7 @@ document.querySelector('.back').addEventListener('click', e => {   // the save i
 });
 
 // ---------- loop ----------
+const MINE_PITCH = 1.25;
 const clock = new THREE.Clock();
 let time = 0, ready = false;
 function frame() {
@@ -876,6 +878,11 @@ function frame() {
   controls.tick(dt);
   hud.tick(dt);
 
+  if (inMine(player.x, player.z)) {   // the quarry's walls are tall: look down into the room so the hero always shows
+    const cam = controls.cam, k = 1 - Math.exp(-dt * 4);
+    if (cam.pitch < MINE_PITCH) cam.pitch += (MINE_PITCH - cam.pitch) * k;
+    if (cam.dist > 11) cam.dist += (11 - cam.dist) * k;
+  }
   controls.updateCamera(dt, player, Math.sin(heroRig.phase) * 0.05 * player.speed01);
   sky.position.copy(camera.position);
   const ct = controls.cam.target;
