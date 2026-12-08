@@ -108,6 +108,17 @@
       for (let k = 0; k < p.plates; k++) g.appendChild(el('div', 'group', '<b>?</b>'));
       if (p.left != null) g.appendChild(el('div', 'group pile', `<b>${p.left}</b>`));
       add('caption', `${p.sticks} ÷ ${p.plates}`);
+    } else if (p.type === 'array') {  // rows of bolts, skip-counting at the end of each row
+      const a = add('array');
+      for (let r = 1; r <= p.rows; r++) a.appendChild(el('div', 'row', '<i></i>'.repeat(p.cols) + `<small>${r === 1 ? p.cols : '+' + p.cols}</small>`));
+    } else if (p.type === 'rings') {  // the dividend as dots, ringed into equal groups (count the rings)
+      const g = add('rings');
+      for (let k = 0; k < p.total / p.size; k++) g.appendChild(el('div', 'ring', '<i></i>'.repeat(p.size)));
+      add('caption', `${p.total} ÷ ${p.size}`);
+    } else if (p.type === 'family') {  // fact-family triangle; the hidden number glows
+      const q = '<b class="glow">?</b>';
+      add('family', `<div class="top">${p.hide === 'top' ? q : p.top}</div><div class="corners"><span>${p.left}</span><span>${p.hide === 'top' ? p.right : q}</span></div>`
+        + `<div class="eq">${p.left} × ${p.hide === 'top' ? p.right : '?'} = ${p.hide === 'top' ? '?' : p.top}</div>`);
     } else if (p.type === 'steps') {
       add('steps', p.steps.map((s, k) => `<div class="${k ? 'glow' : ''}">${esc(s)}</div>`).join(''));
     } else host.hidden = true;
@@ -136,5 +147,38 @@
   }
   const chowdie = wave => `<svg viewBox="-60 -140 120 145" role="img" aria-label="Chowdie">${otter(0, 0, 1, { wave })}</svg>`;
 
-  window.DenGame = { store, bankStars, reader, pic, pad, drawHint, chowdie, esc, el, user };
+  /* Baddie Vampire (from the Den's boss decks) */
+  Object.assign(C, { sky: '#5BB8E8' });
+  function baddie(x,y,s=1,o={}){
+    const g='#5DAE4E',g2='#4A9440',belly='#D7E9A6',ink=C.ink,b=o.busted;
+    const eyes=b?`<path d="M-20 -116 l10 10 M-10 -116 l-10 10 M8 -118 l10 10 M18 -118 l-10 10" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`
+      :`<ellipse cx="-15" cy="-111" rx="7" ry="8" fill="#FFE066" stroke="${ink}" stroke-width="2"/><ellipse cx="13" cy="-113" rx="7" ry="8" fill="#FFE066" stroke="${ink}" stroke-width="2"/>
+        <ellipse cx="-14" cy="-110" rx="1.8" ry="5" fill="${ink}"/><ellipse cx="14" cy="-112" rx="1.8" ry="5" fill="${ink}"/>
+        <path d="M-25 -124 l16 6 M23 -126 l-16 6" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`;
+    const mouth=b?`<path d="M-2 -76 q10 -6 18 0 q10 6 18 0 q8 -5 14 0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M50 -110 q6 10 0 14 q-6 -4 0 -14z" fill="${C.sky}" stroke="${ink}" stroke-width="1.5"/>`
+      :`<path d="M-6 -78 q30 14 58 -2" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M8 -73 l4 11 l4 -10z M28 -72 l4 11 l4 -11z" fill="#fff" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M18 -71 l2 4 l2 -4 M40 -74 l2 4 l2 -4" stroke="${ink}" stroke-width="1.5" fill="#fff"/>`;
+    return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.still?'':(b?'a-wig':'a-bob')}">
+    <path d="M-30 -74 q-26 30 -32 74 h124 q-6 -44 -32 -74z" fill="#2B2B3A" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-22 -66 q-18 30 -24 62 h92 q-6 -32 -24 -62z" fill="#B3243A"/>
+    <path d="M-26 -10 q-30 0 -40 -18 q20 6 38 -4z" fill="${g}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="-36" rx="28" ry="34" fill="${g}" stroke="${ink}" stroke-width="3"/>
+    <ellipse cx="0" cy="-32" rx="17" ry="25" fill="${belly}"/>
+    <path d="M-15 -44 h30 M-17 -32 h34 M-15 -20 h30" stroke="${g2}" stroke-width="2"/>
+    <ellipse cx="-15" cy="-2" rx="13" ry="7" fill="${g}" stroke="${ink}" stroke-width="3"/><ellipse cx="15" cy="-2" rx="13" ry="7" fill="${g}" stroke="${ink}" stroke-width="3"/>
+    <ellipse cx="-27" cy="-44" rx="8" ry="13" fill="${g}" stroke="${ink}" stroke-width="3" transform="rotate(20 -27 -44)"/>
+    ${o.point?`<path d="M26 -54 q22 -10 36 -26" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="62" cy="-82" rx="8" ry="7" fill="${g}" stroke="${ink}" stroke-width="3"/>`:`<ellipse cx="27" cy="-44" rx="8" ry="13" fill="${g}" stroke="${ink}" stroke-width="3" transform="rotate(-20 27 -44)"/>`}
+    <path d="M-40 -66 l-16 -36 l22 16 l6 -22 l12 30z M40 -66 l16 -36 l-22 16 l-6 -22 l-12 30z" fill="#2B2B3A" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="-92" rx="32" ry="26" fill="${g}" stroke="${ink}" stroke-width="3"/>
+    <path d="M10 -100 q46 -4 50 12 q2 14 -48 16z" fill="${g}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="54" cy="-94" r="2.2" fill="${ink}"/><circle cx="46" cy="-95" r="2.2" fill="${ink}"/>
+    <circle cx="-15" cy="-112" r="11" fill="${g}" stroke="${ink}" stroke-width="3"/><circle cx="13" cy="-114" r="11" fill="${g}" stroke="${ink}" stroke-width="3"/>
+    ${eyes}${mouth}
+    <circle cx="-22" cy="-88" r="2" fill="${g2}"/><circle cx="-14" cy="-82" r="2" fill="${g2}"/><circle cx="-26" cy="-80" r="2" fill="${g2}"/>
+    </g></g>`;
+  }
+  const baddieSvg = (busted) => `<svg viewBox="-80 -150 160 160" role="img" aria-label="Baddie">${baddie(0, 0, 1, { still: true, busted })}</svg>`;
+
+  window.DenGame = { store, bankStars, reader, pic, pad, drawHint, chowdie, baddie: baddieSvg, esc, el, user };
 })();

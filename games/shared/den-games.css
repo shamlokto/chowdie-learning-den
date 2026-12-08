@@ -77,3 +77,17 @@ h1{margin:2px 0 0;font-size:clamp(26px,6vw,38px);line-height:1.05}
 @keyframes pop{50%{transform:scale(1.12)}}
 @media (max-width:520px){.pad button{min-height:50px}.column{font-size:24px}}
 @media (prefers-reduced-motion: reduce){.pop{animation:none}}
+.array{display:flex;flex-direction:column;gap:4px}
+.array .row{display:flex;align-items:center;gap:4px}
+.array i{width:14px;height:14px;border-radius:50%;background:#7A8A99;border:2px solid var(--ink)}
+.array small{margin-left:8px;font-weight:800;font-size:15px;min-width:2.5em}
+.rings{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:460px}
+.ring{border:3px solid var(--leaf);border-radius:999px;padding:6px;display:flex;flex-wrap:wrap;gap:3px;max-width:96px;justify-content:center}
+.ring i{width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.family{display:grid;justify-items:center;gap:4px;font-size:26px;font-weight:800;padding:6px 20px;background:linear-gradient(to bottom right,transparent 49%,transparent 51%)}
+.family .top{width:64px;height:64px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;background:#fff}
+.family .corners{display:flex;gap:70px}
+.family .corners span{width:56px;height:56px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;background:#fff}
+.family .glow{color:#B9471A}
+.family .top:has(.glow),.family .corners span:has(.glow){background:var(--glow);box-shadow:0 0 0 4px var(--sun)}
+.family .eq{font-size:18px;color:var(--soft)}

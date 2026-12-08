@@ -1,0 +1,1277 @@
+{
+ "version": 1,
+ "title": "Baddie's Robot Rush",
+ "child": "Megan",
+ "level": "P2–P3",
+ "stages": [
+  {
+   "stage": 1,
+   "title": "Rusty robots (P2)",
+   "level": "P2",
+   "facts": "tables 2, 5 and 10",
+   "types": [
+    {
+     "type": "multiply",
+     "label": "× facts",
+     "rule": "One factor from the stage's tables (2, 5, 10), the other 2–10, in either order.",
+     "answer_input": "number pad; check == answer",
+     "hint": "times_wrong",
+     "examples": [
+      {
+       "params": {
+        "a": 5,
+        "b": 7,
+        "table": 5
+       },
+       "prompt": "5 × 7 = ?",
+       "answer": 35
+      },
+      {
+       "params": {
+        "a": 6,
+        "b": 10,
+        "table": 10
+       },
+       "prompt": "6 × 10 = ?",
+       "answer": 60
+      },
+      {
+       "params": {
+        "a": 7,
+        "b": 10,
+        "table": 10
+       },
+       "prompt": "7 × 10 = ?",
+       "answer": 70
+      },
+      {
+       "params": {
+        "a": 5,
+        "b": 2,
+        "table": 2
+       },
+       "prompt": "5 × 2 = ?",
+       "answer": 10
+      },
+      {
+       "params": {
+        "a": 2,
+        "b": 5,
+        "table": 2
+       },
+       "prompt": "2 × 5 = ?",
+       "answer": 10
+      }
+     ]
+    },
+    {
+     "type": "divide",
+     "label": "÷ facts",
+     "rule": "Division facts of the stage's tables: (table × q) ÷ table, q = 2–10.",
+     "answer_input": "number pad; check == answer",
+     "hint": "divide_wrong",
+     "examples": [
+      {
+       "params": {
+        "dividend": 8,
+        "divisor": 2,
+        "table": 2
+       },
+       "prompt": "8 ÷ 2 = ?",
+       "answer": 4
+      },
+      {
+       "params": {
+        "dividend": 20,
+        "divisor": 5,
+        "table": 5
+       },
+       "prompt": "20 ÷ 5 = ?",
+       "answer": 4
+      },
+      {
+       "params": {
+        "dividend": 80,
+        "divisor": 10,
+        "table": 10
+       },
+       "prompt": "80 ÷ 10 = ?",
+       "answer": 8
+      },
+      {
+       "params": {
+        "dividend": 20,
+        "divisor": 10,
+        "table": 10
+       },
+       "prompt": "20 ÷ 10 = ?",
+       "answer": 2
+      },
+      {
+       "params": {
+        "dividend": 40,
+        "divisor": 5,
+        "table": 5
+       },
+       "prompt": "40 ÷ 5 = ?",
+       "answer": 8
+      }
+     ]
+    }
+   ],
+   "boss": {
+    "type": "boss1",
+    "label": "boss: multiply, then add",
+    "rule": "n = 2–10 robots × t bolts (t = 2, 5 or 10), plus c = 2–20 more.",
+    "answer_input": "number pad; check == answer",
+    "hint": "boss_one_step / times_wrong",
+    "examples": [
+     {
+      "params": {
+       "robots": 6,
+       "each": 5,
+       "extra": 15
+      },
+      "prompt": "Boss robot! 6 little robots each carry 5 bolts. The boss robot carries 15 more bolts. How many bolts altogether?",
+      "steps": [
+       "Step 1: 6 × 5 = 30",
+       "Step 2: 30 + 15 = 45"
+      ],
+      "answer": 45
+     },
+     {
+      "params": {
+       "robots": 5,
+       "each": 5,
+       "extra": 15
+      },
+      "prompt": "Boss robot! 5 little robots each carry 5 bolts. The boss robot carries 15 more bolts. How many bolts altogether?",
+      "steps": [
+       "Step 1: 5 × 5 = 25",
+       "Step 2: 25 + 15 = 40"
+      ],
+      "answer": 40
+     },
+     {
+      "params": {
+       "robots": 4,
+       "each": 10,
+       "extra": 16
+      },
+      "prompt": "Boss robot! 4 little robots each carry 10 bolts. The boss robot carries 16 more bolts. How many bolts altogether?",
+      "steps": [
+       "Step 1: 4 × 10 = 40",
+       "Step 2: 40 + 16 = 56"
+      ],
+      "answer": 56
+     },
+     {
+      "params": {
+       "robots": 3,
+       "each": 10,
+       "extra": 5
+      },
+      "prompt": "Boss robot! 3 little robots each carry 10 bolts. The boss robot carries 5 more bolts. How many bolts altogether?",
+      "steps": [
+       "Step 1: 3 × 10 = 30",
+       "Step 2: 30 + 5 = 35"
+      ],
+      "answer": 35
+     },
+     {
+      "params": {
+       "robots": 8,
+       "each": 2,
+       "extra": 11
+      },
+      "prompt": "Boss robot! 8 little robots each carry 2 bolts. The boss robot carries 11 more bolts. How many bolts altogether?",
+      "steps": [
+       "Step 1: 8 × 2 = 16",
+       "Step 2: 16 + 11 = 27"
+      ],
+      "answer": 27
+     }
+    ]
+   },
+   "waves": {
+    "robots_per_wave": [
+     6,
+     6,
+     8
+    ],
+    "first_wave": "untimed",
+    "then": "each wave a little faster; a wrong answer slows the robots down instead of ending the game",
+    "mix": "facts drawn evenly from the stage's types; the boss robot comes after the last wave"
+   },
+   "pass_mark": {
+    "right": 6,
+    "of": 8,
+    "note": "scored on the last wave's 8 robots, or the boss plus 7 robots; the software team may tune this"
+   }
+  },
+  {
+   "stage": 2,
+   "title": "Speedy robots (P2)",
+   "level": "P2",
+   "facts": "tables 3 and 4",
+   "types": [
+    {
+     "type": "multiply",
+     "label": "× facts",
+     "rule": "One factor 3 or 4, the other 2–10.",
+     "answer_input": "number pad; check == answer",
+     "hint": "times_wrong",
+     "examples": [
+      {
+       "params": {
+        "a": 2,
+        "b": 3,
+        "table": 3
+       },
+       "prompt": "2 × 3 = ?",
+       "answer": 6
+      },
+      {
+       "params": {
+        "a": 3,
+        "b": 10,
+        "table": 3
+       },
+       "prompt": "3 × 10 = ?",
+       "answer": 30
+      },
+      {
+       "params": {
+        "a": 7,
+        "b": 3,
+        "table": 3
+       },
+       "prompt": "7 × 3 = ?",
+       "answer": 21
+      },
+      {
+       "params": {
+        "a": 6,
+        "b": 3,
+        "table": 3
+       },
+       "prompt": "6 × 3 = ?",
+       "answer": 18
+      },
+      {
+       "params": {
+        "a": 4,
+        "b": 4,
+        "table": 4
+       },
+       "prompt": "4 × 4 = ?",
+       "answer": 16
+      }
+     ]
+    },
+    {
+     "type": "divide",
+     "label": "÷ facts",
+     "rule": "(t × q) ÷ t, t = 3 or 4, q = 2–10.",
+     "answer_input": "number pad; check == answer",
+     "hint": "divide_wrong",
+     "examples": [
+      {
+       "params": {
+        "dividend": 27,
+        "divisor": 3,
+        "table": 3
+       },
+       "prompt": "27 ÷ 3 = ?",
+       "answer": 9
+      },
+      {
+       "params": {
+        "dividend": 12,
+        "divisor": 4,
+        "table": 4
+       },
+       "prompt": "12 ÷ 4 = ?",
+       "answer": 3
+      },
+      {
+       "params": {
+        "dividend": 18,
+        "divisor": 3,
+        "table": 3
+       },
+       "prompt": "18 ÷ 3 = ?",
+       "answer": 6
+      },
+      {
+       "params": {
+        "dividend": 16,
+        "divisor": 4,
+        "table": 4
+       },
+       "prompt": "16 ÷ 4 = ?",
+       "answer": 4
+      },
+      {
+       "params": {
+        "dividend": 12,
+        "divisor": 3,
+        "table": 3
+       },
+       "prompt": "12 ÷ 3 = ?",
+       "answer": 4
+      }
+     ]
+    }
+   ],
+   "boss": {
+    "type": "boss2",
+    "label": "boss: multiply, then subtract",
+    "rule": "n = 3–10 boxes × t batteries (t = 3 or 4), minus c = 1…(n × t − 1).",
+    "answer_input": "number pad; check == answer",
+    "hint": "boss_one_step / times_wrong",
+    "examples": [
+     {
+      "params": {
+       "boxes": 8,
+       "each": 4,
+       "lost": 17
+      },
+      "prompt": "Boss robot! Baddie packs 8 boxes with 4 batteries in each box. 17 batteries roll away. How many batteries are left?",
+      "steps": [
+       "Step 1: 8 × 4 = 32",
+       "Step 2: 32 − 17 = 15"
+      ],
+      "answer": 15
+     },
+     {
+      "params": {
+       "boxes": 5,
+       "each": 4,
+       "lost": 10
+      },
+      "prompt": "Boss robot! Baddie packs 5 boxes with 4 batteries in each box. 10 batteries roll away. How many batteries are left?",
+      "steps": [
+       "Step 1: 5 × 4 = 20",
+       "Step 2: 20 − 10 = 10"
+      ],
+      "answer": 10
+     },
+     {
+      "params": {
+       "boxes": 7,
+       "each": 3,
+       "lost": 17
+      },
+      "prompt": "Boss robot! Baddie packs 7 boxes with 3 batteries in each box. 17 batteries roll away. How many batteries are left?",
+      "steps": [
+       "Step 1: 7 × 3 = 21",
+       "Step 2: 21 − 17 = 4"
+      ],
+      "answer": 4
+     },
+     {
+      "params": {
+       "boxes": 8,
+       "each": 4,
+       "lost": 11
+      },
+      "prompt": "Boss robot! Baddie packs 8 boxes with 4 batteries in each box. 11 batteries roll away. How many batteries are left?",
+      "steps": [
+       "Step 1: 8 × 4 = 32",
+       "Step 2: 32 − 11 = 21"
+      ],
+      "answer": 21
+     },
+     {
+      "params": {
+       "boxes": 7,
+       "each": 3,
+       "lost": 3
+      },
+      "prompt": "Boss robot! Baddie packs 7 boxes with 3 batteries in each box. 3 batteries roll away. How many batteries are left?",
+      "steps": [
+       "Step 1: 7 × 3 = 21",
+       "Step 2: 21 − 3 = 18"
+      ],
+      "answer": 18
+     }
+    ]
+   },
+   "waves": {
+    "robots_per_wave": [
+     6,
+     6,
+     8
+    ],
+    "first_wave": "untimed",
+    "then": "each wave a little faster; a wrong answer slows the robots down instead of ending the game",
+    "mix": "facts drawn evenly from the stage's types; the boss robot comes after the last wave"
+   },
+   "pass_mark": {
+    "right": 6,
+    "of": 8,
+    "note": "scored on the last wave's 8 robots, or the boss plus 7 robots; the software team may tune this"
+   }
+  },
+  {
+   "stage": 3,
+   "title": "Clever robots (P3)",
+   "level": "P3",
+   "facts": "tables 6 and 7",
+   "types": [
+    {
+     "type": "multiply",
+     "label": "× facts",
+     "rule": "One factor 6 or 7, the other 2–10.",
+     "answer_input": "number pad; check == answer",
+     "hint": "times_wrong",
+     "examples": [
+      {
+       "params": {
+        "a": 3,
+        "b": 7,
+        "table": 7
+       },
+       "prompt": "3 × 7 = ?",
+       "answer": 21
+      },
+      {
+       "params": {
+        "a": 6,
+        "b": 5,
+        "table": 6
+       },
+       "prompt": "6 × 5 = ?",
+       "answer": 30
+      },
+      {
+       "params": {
+        "a": 7,
+        "b": 3,
+        "table": 7
+       },
+       "prompt": "7 × 3 = ?",
+       "answer": 21
+      },
+      {
+       "params": {
+        "a": 7,
+        "b": 5,
+        "table": 7
+       },
+       "prompt": "7 × 5 = ?",
+       "answer": 35
+      },
+      {
+       "params": {
+        "a": 7,
+        "b": 6,
+        "table": 6
+       },
+       "prompt": "7 × 6 = ?",
+       "answer": 42
+      }
+     ]
+    },
+    {
+     "type": "divide",
+     "label": "÷ facts",
+     "rule": "(t × q) ÷ t, t = 6 or 7.",
+     "answer_input": "number pad; check == answer",
+     "hint": "divide_wrong",
+     "examples": [
+      {
+       "params": {
+        "dividend": 60,
+        "divisor": 6,
+        "table": 6
+       },
+       "prompt": "60 ÷ 6 = ?",
+       "answer": 10
+      },
+      {
+       "params": {
+        "dividend": 42,
+        "divisor": 7,
+        "table": 7
+       },
+       "prompt": "42 ÷ 7 = ?",
+       "answer": 6
+      },
+      {
+       "params": {
+        "dividend": 63,
+        "divisor": 7,
+        "table": 7
+       },
+       "prompt": "63 ÷ 7 = ?",
+       "answer": 9
+      },
+      {
+       "params": {
+        "dividend": 70,
+        "divisor": 7,
+        "table": 7
+       },
+       "prompt": "70 ÷ 7 = ?",
+       "answer": 10
+      },
+      {
+       "params": {
+        "dividend": 12,
+        "divisor": 6,
+        "table": 6
+       },
+       "prompt": "12 ÷ 6 = ?",
+       "answer": 2
+      }
+     ]
+    },
+    {
+     "type": "missing_number",
+     "label": "missing numbers",
+     "rule": "Fact family of t = 6 or 7 and o = 2–10, one number hidden: t × ? = p, ? × t = p, p ÷ ? = t, or ? ÷ t = o.",
+     "answer_input": "number pad; check == answer",
+     "hint": "missing_wrong",
+     "examples": [
+      {
+       "params": {
+        "table": 7,
+        "other": 3,
+        "form": "p÷?"
+       },
+       "prompt": "21 ÷ ? = 7",
+       "answer": 3
+      },
+      {
+       "params": {
+        "table": 6,
+        "other": 9,
+        "form": "?÷t"
+       },
+       "prompt": "? ÷ 6 = 9",
+       "answer": 54
+      },
+      {
+       "params": {
+        "table": 7,
+        "other": 6,
+        "form": "t×?"
+       },
+       "prompt": "7 × ? = 42",
+       "answer": 6
+      },
+      {
+       "params": {
+        "table": 6,
+        "other": 5,
+        "form": "t×?"
+       },
+       "prompt": "6 × ? = 30",
+       "answer": 5
+      },
+      {
+       "params": {
+        "table": 6,
+        "other": 4,
+        "form": "?×t"
+       },
+       "prompt": "? × 6 = 24",
+       "answer": 4
+      }
+     ]
+    }
+   ],
+   "boss": {
+    "type": "boss3",
+    "label": "boss: multiply, then share",
+    "rule": "n = 2–10 robots × t gears (t = 6 or 7), then shared equally into c = 2–7 bins; only exact shares are used.",
+    "answer_input": "number pad; check == answer",
+    "hint": "boss_one_step / divide_wrong",
+    "examples": [
+     {
+      "params": {
+       "robots": 2,
+       "each": 6,
+       "bins": 6
+      },
+      "prompt": "Boss robot! 2 robots each have 6 gears. Baddie shares all the gears equally into 6 bins. How many gears are in each bin?",
+      "steps": [
+       "Step 1: 2 × 6 = 12",
+       "Step 2: 12 ÷ 6 = 2"
+      ],
+      "answer": 2
+     },
+     {
+      "params": {
+       "robots": 10,
+       "each": 6,
+       "bins": 2
+      },
+      "prompt": "Boss robot! 10 robots each have 6 gears. Baddie shares all the gears equally into 2 bins. How many gears are in each bin?",
+      "steps": [
+       "Step 1: 10 × 6 = 60",
+       "Step 2: 60 ÷ 2 = 30"
+      ],
+      "answer": 30
+     },
+     {
+      "params": {
+       "robots": 5,
+       "each": 7,
+       "bins": 7
+      },
+      "prompt": "Boss robot! 5 robots each have 7 gears. Baddie shares all the gears equally into 7 bins. How many gears are in each bin?",
+      "steps": [
+       "Step 1: 5 × 7 = 35",
+       "Step 2: 35 ÷ 7 = 5"
+      ],
+      "answer": 5
+     },
+     {
+      "params": {
+       "robots": 9,
+       "each": 6,
+       "bins": 2
+      },
+      "prompt": "Boss robot! 9 robots each have 6 gears. Baddie shares all the gears equally into 2 bins. How many gears are in each bin?",
+      "steps": [
+       "Step 1: 9 × 6 = 54",
+       "Step 2: 54 ÷ 2 = 27"
+      ],
+      "answer": 27
+     },
+     {
+      "params": {
+       "robots": 8,
+       "each": 7,
+       "bins": 4
+      },
+      "prompt": "Boss robot! 8 robots each have 7 gears. Baddie shares all the gears equally into 4 bins. How many gears are in each bin?",
+      "steps": [
+       "Step 1: 8 × 7 = 56",
+       "Step 2: 56 ÷ 4 = 14"
+      ],
+      "answer": 14
+     }
+    ]
+   },
+   "waves": {
+    "robots_per_wave": [
+     6,
+     6,
+     8
+    ],
+    "first_wave": "untimed",
+    "then": "each wave a little faster; a wrong answer slows the robots down instead of ending the game",
+    "mix": "facts drawn evenly from the stage's types; the boss robot comes after the last wave"
+   },
+   "pass_mark": {
+    "right": 6,
+    "of": 8,
+    "note": "scored on the last wave's 8 robots, or the boss plus 7 robots; the software team may tune this"
+   }
+  },
+  {
+   "stage": 4,
+   "title": "Giant robots (P3)",
+   "level": "P3",
+   "facts": "tables 8 and 9",
+   "types": [
+    {
+     "type": "multiply",
+     "label": "× facts",
+     "rule": "One factor 8 or 9, the other 2–10.",
+     "answer_input": "number pad; check == answer",
+     "hint": "times_wrong",
+     "examples": [
+      {
+       "params": {
+        "a": 8,
+        "b": 8,
+        "table": 8
+       },
+       "prompt": "8 × 8 = ?",
+       "answer": 64
+      },
+      {
+       "params": {
+        "a": 8,
+        "b": 3,
+        "table": 8
+       },
+       "prompt": "8 × 3 = ?",
+       "answer": 24
+      },
+      {
+       "params": {
+        "a": 9,
+        "b": 9,
+        "table": 9
+       },
+       "prompt": "9 × 9 = ?",
+       "answer": 81
+      },
+      {
+       "params": {
+        "a": 9,
+        "b": 6,
+        "table": 9
+       },
+       "prompt": "9 × 6 = ?",
+       "answer": 54
+      },
+      {
+       "params": {
+        "a": 9,
+        "b": 7,
+        "table": 9
+       },
+       "prompt": "9 × 7 = ?",
+       "answer": 63
+      }
+     ]
+    },
+    {
+     "type": "divide",
+     "label": "÷ facts",
+     "rule": "(t × q) ÷ t, t = 8 or 9.",
+     "answer_input": "number pad; check == answer",
+     "hint": "divide_wrong",
+     "examples": [
+      {
+       "params": {
+        "dividend": 24,
+        "divisor": 8,
+        "table": 8
+       },
+       "prompt": "24 ÷ 8 = ?",
+       "answer": 3
+      },
+      {
+       "params": {
+        "dividend": 40,
+        "divisor": 8,
+        "table": 8
+       },
+       "prompt": "40 ÷ 8 = ?",
+       "answer": 5
+      },
+      {
+       "params": {
+        "dividend": 81,
+        "divisor": 9,
+        "table": 9
+       },
+       "prompt": "81 ÷ 9 = ?",
+       "answer": 9
+      },
+      {
+       "params": {
+        "dividend": 54,
+        "divisor": 9,
+        "table": 9
+       },
+       "prompt": "54 ÷ 9 = ?",
+       "answer": 6
+      },
+      {
+       "params": {
+        "dividend": 56,
+        "divisor": 8,
+        "table": 8
+       },
+       "prompt": "56 ÷ 8 = ?",
+       "answer": 7
+      }
+     ]
+    },
+    {
+     "type": "missing_number",
+     "label": "missing numbers",
+     "rule": "As stage 3, with t = 8 or 9.",
+     "answer_input": "number pad; check == answer",
+     "hint": "missing_wrong",
+     "examples": [
+      {
+       "params": {
+        "table": 9,
+        "other": 10,
+        "form": "p÷?"
+       },
+       "prompt": "90 ÷ ? = 9",
+       "answer": 10
+      },
+      {
+       "params": {
+        "table": 8,
+        "other": 6,
+        "form": "?×t"
+       },
+       "prompt": "? × 8 = 48",
+       "answer": 6
+      },
+      {
+       "params": {
+        "table": 9,
+        "other": 2,
+        "form": "t×?"
+       },
+       "prompt": "9 × ? = 18",
+       "answer": 2
+      },
+      {
+       "params": {
+        "table": 9,
+        "other": 7,
+        "form": "?×t"
+       },
+       "prompt": "? × 9 = 63",
+       "answer": 7
+      },
+      {
+       "params": {
+        "table": 9,
+        "other": 3,
+        "form": "?×t"
+       },
+       "prompt": "? × 9 = 27",
+       "answer": 3
+      }
+     ]
+    }
+   ],
+   "boss": {
+    "type": "boss4",
+    "label": "boss: two products, then add",
+    "rule": "a × b + c × d with a, c = 2–9 and b, d = 8 or 9.",
+    "answer_input": "number pad; check == answer",
+    "hint": "boss_one_step / times_wrong",
+    "examples": [
+     {
+      "params": {
+       "big": 8,
+       "big_each": 8,
+       "small": 9,
+       "small_each": 9
+      },
+      "prompt": "Boss robot! 8 big robots have 8 lights each, and 9 small robots have 9 lights each. How many lights altogether?",
+      "steps": [
+       "Step 1: 8 × 8 = 64 and 9 × 9 = 81",
+       "Step 2: 64 + 81 = 145"
+      ],
+      "answer": 145
+     },
+     {
+      "params": {
+       "big": 2,
+       "big_each": 9,
+       "small": 3,
+       "small_each": 9
+      },
+      "prompt": "Boss robot! 2 big robots have 9 lights each, and 3 small robots have 9 lights each. How many lights altogether?",
+      "steps": [
+       "Step 1: 2 × 9 = 18 and 3 × 9 = 27",
+       "Step 2: 18 + 27 = 45"
+      ],
+      "answer": 45
+     },
+     {
+      "params": {
+       "big": 7,
+       "big_each": 9,
+       "small": 4,
+       "small_each": 9
+      },
+      "prompt": "Boss robot! 7 big robots have 9 lights each, and 4 small robots have 9 lights each. How many lights altogether?",
+      "steps": [
+       "Step 1: 7 × 9 = 63 and 4 × 9 = 36",
+       "Step 2: 63 + 36 = 99"
+      ],
+      "answer": 99
+     },
+     {
+      "params": {
+       "big": 4,
+       "big_each": 9,
+       "small": 4,
+       "small_each": 8
+      },
+      "prompt": "Boss robot! 4 big robots have 9 lights each, and 4 small robots have 8 lights each. How many lights altogether?",
+      "steps": [
+       "Step 1: 4 × 9 = 36 and 4 × 8 = 32",
+       "Step 2: 36 + 32 = 68"
+      ],
+      "answer": 68
+     },
+     {
+      "params": {
+       "big": 2,
+       "big_each": 9,
+       "small": 7,
+       "small_each": 8
+      },
+      "prompt": "Boss robot! 2 big robots have 9 lights each, and 7 small robots have 8 lights each. How many lights altogether?",
+      "steps": [
+       "Step 1: 2 × 9 = 18 and 7 × 8 = 56",
+       "Step 2: 18 + 56 = 74"
+      ],
+      "answer": 74
+     }
+    ]
+   },
+   "waves": {
+    "robots_per_wave": [
+     6,
+     6,
+     8
+    ],
+    "first_wave": "untimed",
+    "then": "each wave a little faster; a wrong answer slows the robots down instead of ending the game",
+    "mix": "facts drawn evenly from the stage's types; the boss robot comes after the last wave"
+   },
+   "pass_mark": {
+    "right": 6,
+    "of": 8,
+    "note": "scored on the last wave's 8 robots, or the boss plus 7 robots; the software team may tune this"
+   }
+  },
+  {
+   "stage": 5,
+   "title": "Baddie's mega robot (P3)",
+   "level": "P3",
+   "facts": "all tables 2–10, mostly 6–9",
+   "types": [
+    {
+     "type": "multiply",
+     "label": "× facts",
+     "rule": "One factor 2–10 (6–9 twice as likely), the other 2–10.",
+     "answer_input": "number pad; check == answer",
+     "hint": "times_wrong",
+     "examples": [
+      {
+       "params": {
+        "a": 8,
+        "b": 10,
+        "table": 10
+       },
+       "prompt": "8 × 10 = ?",
+       "answer": 80
+      },
+      {
+       "params": {
+        "a": 8,
+        "b": 4,
+        "table": 4
+       },
+       "prompt": "8 × 4 = ?",
+       "answer": 32
+      },
+      {
+       "params": {
+        "a": 9,
+        "b": 8,
+        "table": 8
+       },
+       "prompt": "9 × 8 = ?",
+       "answer": 72
+      },
+      {
+       "params": {
+        "a": 7,
+        "b": 2,
+        "table": 7
+       },
+       "prompt": "7 × 2 = ?",
+       "answer": 14
+      },
+      {
+       "params": {
+        "a": 8,
+        "b": 8,
+        "table": 8
+       },
+       "prompt": "8 × 8 = ?",
+       "answer": 64
+      }
+     ]
+    },
+    {
+     "type": "divide",
+     "label": "÷ facts",
+     "rule": "Division facts of any table 2–10.",
+     "answer_input": "number pad; check == answer",
+     "hint": "divide_wrong",
+     "examples": [
+      {
+       "params": {
+        "dividend": 6,
+        "divisor": 3,
+        "table": 3
+       },
+       "prompt": "6 ÷ 3 = ?",
+       "answer": 2
+      },
+      {
+       "params": {
+        "dividend": 60,
+        "divisor": 6,
+        "table": 6
+       },
+       "prompt": "60 ÷ 6 = ?",
+       "answer": 10
+      },
+      {
+       "params": {
+        "dividend": 24,
+        "divisor": 8,
+        "table": 8
+       },
+       "prompt": "24 ÷ 8 = ?",
+       "answer": 3
+      },
+      {
+       "params": {
+        "dividend": 50,
+        "divisor": 10,
+        "table": 10
+       },
+       "prompt": "50 ÷ 10 = ?",
+       "answer": 5
+      },
+      {
+       "params": {
+        "dividend": 63,
+        "divisor": 9,
+        "table": 9
+       },
+       "prompt": "63 ÷ 9 = ?",
+       "answer": 7
+      }
+     ]
+    },
+    {
+     "type": "missing_number",
+     "label": "missing numbers",
+     "rule": "Fact families of tables 6–9.",
+     "answer_input": "number pad; check == answer",
+     "hint": "missing_wrong",
+     "examples": [
+      {
+       "params": {
+        "table": 7,
+        "other": 10,
+        "form": "p÷?"
+       },
+       "prompt": "70 ÷ ? = 7",
+       "answer": 10
+      },
+      {
+       "params": {
+        "table": 8,
+        "other": 2,
+        "form": "?×t"
+       },
+       "prompt": "? × 8 = 16",
+       "answer": 2
+      },
+      {
+       "params": {
+        "table": 7,
+        "other": 6,
+        "form": "?×t"
+       },
+       "prompt": "? × 7 = 42",
+       "answer": 6
+      },
+      {
+       "params": {
+        "table": 8,
+        "other": 10,
+        "form": "?×t"
+       },
+       "prompt": "? × 8 = 80",
+       "answer": 10
+      },
+      {
+       "params": {
+        "table": 6,
+        "other": 5,
+        "form": "t×?"
+       },
+       "prompt": "6 × ? = 30",
+       "answer": 5
+      }
+     ]
+    }
+   ],
+   "boss": {
+    "type": "boss5",
+    "label": "boss: multiply, subtract, then share",
+    "rule": "a = 3–9 robots × b = 6–9 springs, minus c broken, shared equally among d = 2–5 teams; only exact shares with each team getting ≥ 2 are used.",
+    "answer_input": "number pad; check == answer",
+    "hint": "boss_one_step / divide_wrong",
+    "examples": [
+     {
+      "params": {
+       "robots": 8,
+       "each": 9,
+       "broken": 6,
+       "teams": 2
+      },
+      "prompt": "Boss robot! 8 robots carry 9 springs each. 6 springs are broken and thrown away. The rest are shared equally among 2 teams. How many springs does each team get?",
+      "steps": [
+       "Step 1: 8 × 9 − 6 = 66",
+       "Step 2: 66 ÷ 2 = 33"
+      ],
+      "answer": 33
+     },
+     {
+      "params": {
+       "robots": 4,
+       "each": 8,
+       "broken": 12,
+       "teams": 2
+      },
+      "prompt": "Boss robot! 4 robots carry 8 springs each. 12 springs are broken and thrown away. The rest are shared equally among 2 teams. How many springs does each team get?",
+      "steps": [
+       "Step 1: 4 × 8 − 12 = 20",
+       "Step 2: 20 ÷ 2 = 10"
+      ],
+      "answer": 10
+     },
+     {
+      "params": {
+       "robots": 6,
+       "each": 6,
+       "broken": 4,
+       "teams": 4
+      },
+      "prompt": "Boss robot! 6 robots carry 6 springs each. 4 springs are broken and thrown away. The rest are shared equally among 4 teams. How many springs does each team get?",
+      "steps": [
+       "Step 1: 6 × 6 − 4 = 32",
+       "Step 2: 32 ÷ 4 = 8"
+      ],
+      "answer": 8
+     },
+     {
+      "params": {
+       "robots": 4,
+       "each": 7,
+       "broken": 19,
+       "teams": 3
+      },
+      "prompt": "Boss robot! 4 robots carry 7 springs each. 19 springs are broken and thrown away. The rest are shared equally among 3 teams. How many springs does each team get?",
+      "steps": [
+       "Step 1: 4 × 7 − 19 = 9",
+       "Step 2: 9 ÷ 3 = 3"
+      ],
+      "answer": 3
+     },
+     {
+      "params": {
+       "robots": 7,
+       "each": 7,
+       "broken": 9,
+       "teams": 2
+      },
+      "prompt": "Boss robot! 7 robots carry 7 springs each. 9 springs are broken and thrown away. The rest are shared equally among 2 teams. How many springs does each team get?",
+      "steps": [
+       "Step 1: 7 × 7 − 9 = 40",
+       "Step 2: 40 ÷ 2 = 20"
+      ],
+      "answer": 20
+     }
+    ]
+   },
+   "waves": {
+    "robots_per_wave": [
+     6,
+     6,
+     8
+    ],
+    "first_wave": "untimed",
+    "then": "each wave a little faster; a wrong answer slows the robots down instead of ending the game",
+    "mix": "facts drawn evenly from the stage's types; the boss robot comes after the last wave"
+   },
+   "pass_mark": {
+    "right": 6,
+    "of": 8,
+    "note": "scored on the last wave's 8 robots, or the boss plus 7 robots; the software team may tune this"
+   }
+  }
+ ],
+ "hints": {
+  "times_wrong": {
+   "when": "answer ≠ a × b",
+   "picture": "An array of robot bolts: a rows of b, with skip-counting numbers at the end of each row.",
+   "baddie": "Bzzt! Skip-count along the rows. My robots do it in their sleep!",
+   "chowdie": "Count in steps of the table: one row at a time."
+  },
+  "divide_wrong": {
+   "when": "answer × divisor ≠ dividend",
+   "picture": "The dividend as dots, ringed into equal groups of the divisor; the number of rings is the answer.",
+   "baddie": "Ha! Share them out fairly, if you can!",
+   "chowdie": "How many groups of that size make the big number? Use the times table backwards."
+  },
+  "missing_wrong": {
+   "when": "the completed fact is false",
+   "picture": "A fact-family triangle: the product at the top, the two factors at the bottom corners, the hidden one glowing.",
+   "baddie": "My robot hid a number! Find it before it finds you… just kidding!",
+   "chowdie": "Use the fact family: multiplication and division are partners."
+  },
+  "boss_one_step": {
+   "when": "the answer equals the step-1 result",
+   "picture": "Two step boxes: Step 1 filled in, Step 2 empty and glowing.",
+   "baddie": "Ooh, so close! The boss robot has TWO steps!",
+   "chowdie": "That's step 1. Now use it for step 2!"
+  }
+ },
+ "lines": {
+  "baddie": {
+   "intro": [
+    "Mwahaha! My robots are coming for the Den's snacks!",
+    "Beep boop! Can you stop my robots? I bet you can't! (Okay, maybe you can.)"
+   ],
+   "robot_stopped": [
+    "Noooo! Not my shiny robot!",
+    "Hmph. Lucky guess… or are you just clever?",
+    "Bzzt! That one needed an oil change anyway.",
+    "Wait, how did you know that?!",
+    "My robots will be back… after a little nap."
+   ],
+   "wrong": [
+    "Ha! My robot just did a happy dance!",
+    "Close, but my robot keeps marching… slowly!",
+    "Oops! My robot is going slower so you can try again. I'm too kind."
+   ],
+   "boss_appears": [
+    "Behold, the BOSS robot! It has a two-step brain!",
+    "The boss robot is here! It eats sums for breakfast!"
+   ],
+   "stage_clear": [
+    "You beat my robots… this time. Next time they'll be shinier!",
+    "Fine! Have a Den star. I'm going to build bigger robots!"
+   ],
+   "stage_retry": [
+    "Mwahaha! Try again. My robots love a rematch!"
+   ]
+  },
+  "chowdie": {
+   "welcome": "Megan, Baddie's robots are coming! Answer each sum to stop them. Take your time on the first wave.",
+   "praise": [
+    "Zap! Robot stopped!",
+    "Brilliant! You know your tables!",
+    "Super fast and super right!",
+    "Spot on, Megan!"
+   ],
+   "encourage": [
+    "Don't worry, the robots slowed down. Look at the picture and try again.",
+    "Almost! Use the hint.",
+    "Mistakes are how we learn. Have another go!"
+   ]
+  }
+ },
+ "rules_note": "All answers are whole numbers. Use a number pad (not a few big buttons) so random tapping cannot win. Baddie is funny, never mean: he only boasts about his robots, never about the child."
+}
