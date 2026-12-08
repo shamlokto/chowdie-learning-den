@@ -16,6 +16,7 @@ for rv in c["rivers"]:
                     assert ok and ok == [tuple(x) for x in a["pairs_in_tray"]] and sum(e["example_answer"]) == gap
                 elif ty == "fill_three":
                     gap = nums(q)[0]; assert any(sum(x) == gap for x in combinations(p["tray"], 3)) and sum(e["example_answer"]) == gap
+                elif ty == "equal_planks": g_, k_ = nums(q)[:2]; assert a == g_ * k_
                 elif ty == "add_three": assert a == sum(nums(q)[:3]) <= 20
                 elif ty == "measure_units": assert a == p["length"]
                 elif ty == "measure_cm": s, en = nums(q)[:2]; assert a == en - s > 0

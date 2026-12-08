@@ -52,6 +52,14 @@ def c_fill3(e):
     for x in ex: tray.remove(x)          # the example really uses planks that are in the tray
     assert sum(ex) == p["gap"] and len(ex) == 3
 
+def g_equal():
+    g = R.randint(2, 5); k = R.randint(2, 5)
+    return {"params": {"planks": g, "each": k}, "prompt": f"Wala lays {g} planks, each {k} units long. How long is the bridge?", "answer": g * k}
+def c_equal(e):
+    p = e["params"]; t = 0
+    for _ in range(p["planks"]): t += p["each"]
+    assert t == e["answer"] <= 25
+
 def g_units():
     n = R.randint(3, 15); unit = R.choice(["paper clips", "blocks", "pencils"])
     return {"params": {"length": n, "unit": unit}, "prompt": f"How many {unit} long is the gap?", "answer": n}
@@ -77,8 +85,8 @@ def g_read_tens():
 def c_read_tens(e):
     p = e["params"]; assert int(f"{p['tens']}{p['ones']}") == e["answer"]
 
-GEN = {"bond": g_bond, "add_three": g_add3, "fill_three": g_fill3, "measure_units": g_units, "measure_cm": g_cm, "tens_ones_fill": g_tens_ones, "tens_ones_read": g_read_tens}
-CHECK = {"bond": c_bond, "add_three": c_add3, "fill_three": c_fill3, "measure_units": c_units, "measure_cm": c_cm, "tens_ones_fill": c_tens_ones, "tens_ones_read": c_read_tens}
+GEN = {"equal_planks": g_equal, "bond": g_bond, "add_three": g_add3, "fill_three": g_fill3, "measure_units": g_units, "measure_cm": g_cm, "tens_ones_fill": g_tens_ones, "tens_ones_read": g_read_tens}
+CHECK = {"equal_planks": c_equal, "bond": c_bond, "add_three": c_add3, "fill_three": c_fill3, "measure_units": c_units, "measure_cm": c_cm, "tens_ones_fill": c_tens_ones, "tens_ones_read": c_read_tens}
 
 def ex(t, kw, n=5):
     out, seen, tries = [], set(), 0
@@ -95,8 +103,9 @@ RIVERS = [
   "types": [qt("bond", "Gap n = 3–10. The tray has 5 planks (lengths 1–9): one pair that adds to n, plus 3 others. Any two planks adding to n are right.", "drag two planks into the gap; check sum == n", "bond10_wrong", {"nlo": 3, "nhi": 10, "plo": 1, "phi": 9}, "number bonds to 10")]},
  {"river": 2, "title": "Wide stream", "gaps": 6, "mix": "all 6 gaps",
   "types": [qt("bond", "Gap n = 11–20. The tray has 5 planks (lengths 1–10): one pair that adds to n, plus 3 others.", "drag two planks; check sum == n", "bond20_wrong", {"nlo": 11, "nhi": 20, "plo": 1, "phi": 10}, "number bonds to 20")]},
- {"river": 3, "title": "Three-plank river", "gaps": 6, "mix": "gaps 1–3 add three planks, 4–6 fill with three planks",
+ {"river": 3, "title": "Three-plank river", "gaps": 6, "mix": "gaps 1–2 add three planks, 3–4 fill with three planks, 5–6 equal planks",
   "types": [qt("add_three", "Three planks a, b, c = 1–9 already laid, total 6–20. Answer a + b + c.", "number pad; check == a + b + c", "add3_wrong", {}, "add three numbers"),
+            qt("equal_planks", "g = 2–5 planks, each k = 2–5 units long (equal groups, total ≤ 25). Answer g × k, shown as repeated addition k + k + … (g times).", "number pad; check == g × k", "equal_wrong", {}, "equal planks"),
             qt("fill_three", "Gap n = 8–20. The tray has 6 planks (1–9) including three that add to n. Any three planks adding to n are right.", "drag three planks; check sum == n", "add3_wrong", {}, "fill with three planks")]},
  {"river": 4, "title": "Measuring river", "gaps": 6, "mix": "gaps 1–4 non-standard units; gaps 5–6 cm with a ruler (optional P2 preview: may be switched off)",
   "types": [qt("measure_units", "The gap is n = 3–15 units long, shown with paper clips, blocks or pencils laid end to end. Answer n.", "number pad; check == n", "measure_wrong", {}, "measure in units"),
@@ -109,6 +118,7 @@ HINTS = {
  "bond10_wrong": {"when": "the two planks do not add up to the gap", "picture": "A ten-frame with the gap's number of counters, split into two colours for a pair that works.", "wala": "Hmm, wobbly! Let's look at the ten-frame and find two parts that make the whole."},
  "bond20_wrong": {"when": "the two planks do not add up to the gap", "picture": "A number line from 0 to 20: a jump to 10 first, then the rest.", "wala": "Let's jump to 10 first, then count on the rest!"},
  "add3_wrong": {"when": "the total is not a + b + c", "picture": "The three planks, with two that make 10 (or the biggest two) joined first, then the third.", "wala": "Find two planks that make 10 first, then add the last one!"},
+ "equal_wrong": {"when": "the answer is not planks × length", "picture": "The equal planks end to end, with a running total under each one (e.g. 3, 6, 9).", "wala": "Same-size planks! Count on by the same number each time."},
  "measure_wrong": {"when": "the answer is not the length", "picture": "The units (or ruler marks) under the gap, numbered 1, 2, 3… from the start of the gap.", "wala": "Start counting at the beginning of the gap, one unit at a time."},
  "tens_ones_wrong": {"when": "tens and ones do not make the number", "picture": "Ten-planks in one group, one-planks in another, with the tens counted 10, 20, 30… then the ones.", "wala": "Count the long planks in tens, then the little ones!"},
 }
