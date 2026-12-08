@@ -250,6 +250,178 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+
+  const LOW = URL_ + '?q=low';   // the Robot Path runs are long: the lighter renderer keeps headless Chromium moving
+  // ---------- 7. Robot Path: Willis plays a whole stage ----------
+  const inPlace = (page, ph) => page.waitForFunction(p => window.__den.place && window.__den.place.phase === p, ph, { timeout: 60000 });
+  const askingQ = (page, qi) => page.waitForFunction(q => window.__den.place && window.__den.place.phase === 'ask' && window.__den.place.qIndex === q, qi, { timeout: 60000 });
+  const starLog = (page, who) => page.evaluate(w => ((JSON.parse(localStorage.getItem('denStars:' + w)) || {}).log || []).map(e => e.key), who);
+  {
+    const { context, page, errors } = await open('Robot Path, Willis (desktop)', { storage: { denUser: 'willis' }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 15000 });
+    check('the Robot Path becomes the active place', await den(page, () => __den.activePlace) === 'robot');
+    check('the ambient robot is taken over (one robot on the track)', await den(page, () => __den.ambientRobotHeld) === true);
+    check('build mode is blocked on the Robot Path', await den(page, () => __den.buildMode(true)) === false);
+    await askingQ(page, 0);
+    let ph = await den(page, () => __den.place);
+    check('three gates, one right', ph.gates.length === 3 && ph.gates.filter(g => g.right).length === 1);
+    check('P1 stage 1 asks a sum within 10', /^\d+ [+−] \d+ = \?$|^\d+ \+ \? = \d+$/.test(ph.prompt) && ph.stage === 1, ph.prompt);
+    check('a boss comes last (21 questions)', ph.total === 21);
+    await den(page, () => __den.setCam(0.3, 0.7, 9));
+    await wait(400);
+    await page.screenshot({ path: path.join(shots, 'robot-path-desktop.png') });
+    // a wrong gate, walked into for real: the hint shows and nothing is earned
+    const wrong = ph.gates.find(g => !g.right);
+    await den(page, g => __den.walkTo(g.x, g.z), wrong);
+    await page.waitForFunction(() => __den.hintVisible, null, { timeout: 30000 });
+    ph = await den(page, () => __den.place);
+    check('a wrong gate shows the picture hint', ph.hintShowing && ph.attempts === 1);
+    check('a wrong gate earns no stone', await den(page, () => __den.save.counts.stone) === 0);
+    await page.screenshot({ path: path.join(shots, 'robot-path-hint.png') });
+    // tapping again while the hint shows must not score or skip it
+    const again = await den(page, () => [__den.placeAct('answer', 'wrong'), __den.placeAct('answer', 'right'), __den.placeAct('answer', 'right')]);
+    ph = await den(page, () => __den.place);
+    check('answers while the hint shows are refused', JSON.stringify(again) === '[false,false,false]' && ph.attempts === 1 && ph.qIndex === 0 && await den(page, () => __den.save.counts.stone) === 0);
+    await page.locator('#hintOk').click();
+    check('the hint closes', !(await den(page, () => __den.hintVisible)));
+    // the right gate, walked into for real, counts a half
+    const right = ph.gates.find(g => g.right);
+    await den(page, g => __den.walkTo(g.x, g.z), right);
+    await askingQ(page, 1);
+    ph = await den(page, () => __den.place);
+    check('the right answer after the hint counts as second try', ph.outcomes.waves[0][0] === 'second');
+    check('the right answer awards a stone block', await den(page, () => __den.save.counts.stone) === 1);
+    // a double answer in one frame scores once
+    const dbl = await den(page, () => [__den.placeAct('answer', 'right'), __den.placeAct('answer', 'right')]);
+    await askingQ(page, 2);
+    check('two answers at once score only once', JSON.stringify(dbl) === '[true,false]' && await den(page, () => __den.save.counts.stone) === 2, JSON.stringify(dbl));
+    // the rest of the stage with the robot sped up
+    await den(page, () => __den.placeAct('speed', 8));
+    for (let q = 2; q < 21; q++) {
+      await askingQ(page, q);
+      if (q === 20) check('the last question is the boss, on a bigger robot', (await den(page, () => __den.place)).robot.boss === true && (await den(page, () => __den.place)).boss === true);
+      if (q === 20) { await den(page, () => __den.placeAct('speed', 1)); await page.screenshot({ path: path.join(shots, 'robot-path-boss.png') }); }
+      await den(page, () => __den.placeAct('answer', 'right'));
+    }
+    await inPlace(page, 'done');
+    const sv = await den(page, () => __den.save);
+    check('stage 1 is saved as passed', sv.places.robot.passed.includes(1), JSON.stringify(sv.places.robot));
+    check('a stone block for every right answer (21)', sv.counts.stone === 21, String(sv.counts.stone));
+    check('the stage reward is 5 blocks', sv.counts.brick === 5, JSON.stringify(sv.counts));
+    check('the star bonus key is in DenStars storage', (await starLog(page, 'willis')).includes('bonus:games/den-island/index.html:robot-stage-1'));
+    check('...and was banked once', (await starLog(page, 'willis')).filter(k => k === 'bonus:games/den-island/index.html:robot-stage-1').length === 1);
+    // the next round is stage 2, and passing stage 1 again is not rewarded twice
+    await page.waitForFunction(() => __den.place && __den.place.stage === 2, null, { timeout: 15000 });
+    check('after a pass the next stage starts', (await den(page, () => __den.place)).stage === 2);
+    await den(page, () => __den.teleport(24.5, 40.5));
+    await wait(800);
+    check('leaving gives the ambient robot back', await den(page, () => __den.ambientRobotHeld) === false && await den(page, () => __den.activePlace) === null);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 8. Robot Path: failing a stage, and a second wrong answer ----------
+  {
+    const { context, page, errors } = await open('Robot Path, a missed boss', { storage: { denUser: 'willis' }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 15000 });
+    await den(page, () => __den.placeAct('speed', 8));
+    await askingQ(page, 0);
+    // two wrong answers in a row: the right gate lights up, the robot does not count, and the walk on goes through
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    await page.locator('#hintOk').click();
+    await wait(1000);
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    {
+      const ph = await den(page, () => __den.place);
+      check('a second wrong answer is a miss that still lets the robot go on', ph.attempts === 2 && ph.phase === 'ask');
+    }
+    await page.locator('#hintOk').click();
+    await den(page, () => __den.placeAct('answer', 'right'));
+    await askingQ(page, 1);
+    check('the missed robot earned no stone', await den(page, () => __den.save.counts.stone) === 0 && (await den(page, () => __den.place)).outcomes.waves[0][0] === 'missed');
+    for (let q = 1; q < 21; q++) {
+      await askingQ(page, q);
+      if (q === 20) { await den(page, () => __den.placeAct('answer', 'wrong')); await page.locator('#hintOk').click(); await wait(1000); await den(page, () => __den.placeAct('answer', 'wrong')); await page.locator('#hintOk').click(); await den(page, () => __den.placeAct('answer', 'right')); }
+      else await den(page, () => __den.placeAct('answer', 'right'));
+    }
+    await inPlace(page, 'done');
+    const r = (await den(page, () => __den.place)).last;
+    check('a stopped-boss miss means the stage is not passed', r && r.passed === false && (await den(page, () => __den.save.places.robot.passed)).length === 0, JSON.stringify(r));
+    check('no star bonus is banked', (await starLog(page, 'willis')).length === 0);
+    await page.waitForFunction(() => __den.place && __den.place.phase !== 'done' && __den.place.stage === 1 && __den.place.qIndex <= 0, null, { timeout: 15000 });
+    check('the same stage starts again', (await den(page, () => __den.place)).stage === 1);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 9. Robot Path: Megan, times tables ----------
+  {
+    const { context, page, errors } = await open('Robot Path, Megan (iPad)', { device: devices['iPad (gen 7)'], storage: { denUser: 'megan' }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 15000 });
+    await askingQ(page, 0);
+    const ph = await den(page, () => __den.place);
+    check('Megan starts at her stage 1 (RobotQ stage 3)', ph.stage === 1 && ph.storeStage === 5);
+    check('the first question is a times-table fact', /×|÷/.test(ph.prompt), ph.prompt);
+    check('Flamecharge is still her companion', await den(page, () => __den.companion) === 'flamecharge');
+    await den(page, () => __den.setCam(0.3, 0.7, 9));
+    await wait(400);
+    await page.screenshot({ path: path.join(shots, 'robot-path-ipad.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // a guest and a parent can play it too; a parent's stars bank through DenStars
+  {
+    const { context, page, errors } = await open('Robot Path, daddy (parent)', { storage: { denUser: 'daddy', 'denIsland:daddy': fullSave({ level: 'p1' }) }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 15000 });
+    await den(page, () => __den.placeAct('speed', 8));
+    for (let q = 0; q < 21; q++) { await askingQ(page, q); await den(page, () => __den.placeAct('answer', 'right')); }
+    await inPlace(page, 'done');
+    check('a parent can pass a stage', (await den(page, () => __den.save.places.robot.passed)).includes(1));
+    check('and the parent banks the stars (beta user)', (await starLog(page, 'daddy')).includes('bonus:games/den-island/index.html:robot-stage-1'));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  {
+    const { context, page, errors } = await open('Robot Path, guest (no stars account)', { storage: { 'denIsland:guest': fullSave({ level: 'p1' }) }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 15000 });
+    await den(page, () => __den.placeAct('speed', 8));
+    for (let q = 0; q < 21; q++) { await askingQ(page, q); await den(page, () => __den.placeAct('answer', 'right')); }
+    await inPlace(page, 'done');
+    check('a guest passes the stage and no star is banked', (await den(page, () => __den.save.places.robot.passed)).includes(1) && !(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('denStars:')))));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 10. Robot Path on a phone ----------
+  {
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const { context, page, errors } = await open('Robot Path, phone 390x844', { device: phone, storage: { denUser: 'willis' }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 15000 });
+    await askingQ(page, 0);
+    await den(page, () => __den.setCam(0.3, 0.8, 11));
+    await wait(500);
+    await page.screenshot({ path: path.join(shots, 'robot-path-phone.png') });
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    await page.waitForFunction(() => __den.hintVisible, null, { timeout: 10000 });
+    await wait(300);
+    const ids = ['#hint', '#hotbar', '#stick', '#signBtn'];
+    const boxes = {};
+    for (const id of ids) boxes[id] = await page.locator(id).boundingBox();
+    let clash = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (boxes[ids[i]] && boxes[ids[j]] && overlap(boxes[ids[i]], boxes[ids[j]])) clash.push(ids[i] + '/' + ids[j]);
+    check('the hint does not cover the hotbar or the thumb-stick', clash.length === 0, clash.join(', ') + ' ' + JSON.stringify(boxes));
+    const okBox = await page.locator('#hintOk').boundingBox();
+    check('the hint OK button is at least 44 px', okBox && okBox.width >= 44 && okBox.height >= 44);
+    await page.screenshot({ path: path.join(shots, 'robot-path-phone-hint.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

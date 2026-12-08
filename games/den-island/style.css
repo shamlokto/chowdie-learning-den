@@ -44,6 +44,12 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 }
 @keyframes drop { from { transform: translate(-50%, -30px); opacity: 0; } }
 
+.question-bar {
+  position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 62px); left: 50%; transform: translateX(-50%); width: min(92vw, 560px); margin: 0; z-index: 3;
+  padding: 10px 16px; background: var(--cream); border: 3px solid var(--wood-d); border-radius: 16px; box-shadow: 0 5px 0 var(--wood-d);
+  font-weight: 800; font-size: 18px; line-height: 1.3; text-align: center; pointer-events: none;
+}
+@media (max-width: 520px) { .question-bar { font-size: 16px; } }
 .hint {
   position: fixed; top: max(70px, calc(env(safe-area-inset-top) + 64px)); left: max(12px, env(safe-area-inset-left)); width: min(92vw, 380px);
   max-height: calc(100% - 200px); overflow: auto; z-index: 4;

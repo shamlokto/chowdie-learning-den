@@ -75,6 +75,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   /* the old games' picture hints, drawn by DenGame.drawHint (games/shared/den-games-ui.js) */
   function showHint(picture, ctx = {}) {
     if (!window.DenGame || !picture) return false;
+    toastEl.hidden = true; toastTimer = 0;   // the hint panel and a toast share the top of the screen
     window.DenGame.drawHint(hintPic, picture, ctx);
     hintSay.textContent = ctx.say || '';
     hintSay.hidden = !ctx.say;
@@ -117,7 +118,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     selectSlot(i) { const t = owned()[page * PAGE + i]; if (t) { selected = selected === t ? null : t; render(); emit('select', selected); } },
     setBuild(on, takeOn = false) { build = on; take = on && takeOn; paintBuild(); },
     setBuildEnabled(on) { buildEnabled = on; paintBuild(); },
-    toast, shake, showHint, hideHint, tick, openLevel, closeLevel,
+    toast, hideToast() { toastEl.hidden = true; toastTimer = 0; }, shake, showHint, hideHint, tick, openLevel, closeLevel,
     get hintVisible() { return !hintEl.hidden; },
     get levelOpen() { return !dialog.hidden; },
   };
