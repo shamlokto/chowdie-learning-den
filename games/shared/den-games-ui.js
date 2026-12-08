@@ -161,10 +161,11 @@
     } else host.hidden = true;
   }
 
-  /* a cm ruler from r0 to r1 (numbers drawn by code); mark.from–mark.to is shaded, and mark.count spaces are numbered */
+  /* a cm ruler from r0 to r1 (numbers drawn by code; the viewBox is exactly the ruler, so its marks line up with the
+     element's edges at any width, and the end numbers simply overflow); mark.from–mark.to is shaded, and mark.count spaces are numbered */
   function rulerSvg(r0, r1, mark = {}) {
     const W = 340, u = W / (r1 - r0), x = v => (v - r0) * u;
-    let out = `<svg class="ruler" viewBox="-6 0 ${W + 12} 46" role="img" aria-label="ruler from ${r0} to ${r1} centimetres"><rect x="0" y="0" width="${W}" height="44" rx="4" class="body"/>`;
+    let out = `<svg class="ruler" viewBox="0 0 ${W} 46" role="img" aria-label="ruler from ${r0} to ${r1} centimetres"><rect x="0" y="0" width="${W}" height="44" rx="4" class="body"/>`;
     if (mark.from != null) out += `<rect x="${x(mark.from)}" y="0" width="${x(mark.to) - x(mark.from)}" height="44" class="span"/>`;
     for (let v = r0; v <= r1; v++) out += `<line x1="${x(v)}" y1="0" x2="${x(v)}" y2="14"/>` + (v < r1 ? `<line x1="${x(v + .5)}" y1="0" x2="${x(v + .5)}" y2="8"/>` : '')
       + `<text x="${x(v)}" y="27">${v}</text>`;

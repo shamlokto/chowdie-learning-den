@@ -81,7 +81,7 @@
   function measureCm(rng) {  // MOE 2021 P1: length in cm with a ruler; the gap runs from s to s + n cm
     const s = rng() < 0.6 ? 0 : int(rng, 1, 5), n = int(rng, 2, 15);
     return { kind: 'measure_cm', input: 'number', hint: 'measure_wrong', params: { ruler_start_cm: s, ruler_end_cm: s + n },
-      prompt: `The gap starts at ${s} cm and ends at ${s + n} cm on the ruler. How long is the gap?`, answer: n };
+      prompt: 'How long is the gap? Use the ruler.', answer: n };  // no readings in the words: reading the ruler is the skill
   }
   function readTens(rng) {
     const t = int(rng, 1, 9), o = int(rng, 0, 9);
@@ -109,10 +109,11 @@
     if (q.input === 'number') q.maxDigits = String(q.answer).length + 1;  // a spare digit gives nothing away
     return q;
   }
-  /* a river: its 6 gaps in the story team's order, never the same question twice in a row */
+  /* a river: its 6 gaps in the story team's order, never the same question twice in a row (compared with its numbers,
+     as the cm question's words are always the same) */
   function round(river, rng) {
     let last = null;
-    return RIVERS[river - 1].mix.map(kind => { let q; do { q = make(kind, river, rng); } while (q.prompt === last && kind !== 'bond' && kind !== 'fill_three'); last = q.prompt; return q; });
+    return RIVERS[river - 1].mix.map(kind => { let q, key; do { q = make(kind, river, rng); key = q.prompt + JSON.stringify(q.params); } while (key === last); last = key; return q; });
   }
 
   /* r: tray → array of tray positions; number → whole number; tens → {tens, ones} */
