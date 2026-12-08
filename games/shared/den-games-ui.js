@@ -144,7 +144,20 @@
       const tens = Array.from({ length: p.tens }, (_, k) => `<div><span class="plank ten"></span><small>${(k + 1) * 10}</small></div>`).join('');
       const ones = Array.from({ length: p.ones }, () => `<span class="plank one"></span>`).join('');
       add('tensones', `<div class="tens">${tens}</div>${p.ones ? `<div class="ones">${ones}<small>+${p.ones}</small></div>` : ''}`);
+    } else if (p.type === 'ruler') {  // the ruler under the gap; the first few centimetres numbered 1, 2, 3 from the start of the gap
+      add('rulerhint', rulerSvg(Math.max(0, p.start - 1), p.end + 1, { from: p.start, to: p.end, count: p.numbered }));
     } else host.hidden = true;
+  }
+
+  /* a cm ruler from r0 to r1 (numbers drawn by code); mark.from–mark.to is shaded, and mark.count spaces are numbered */
+  function rulerSvg(r0, r1, mark = {}) {
+    const W = 340, u = W / (r1 - r0), x = v => (v - r0) * u;
+    let out = `<svg class="ruler" viewBox="-6 0 ${W + 12} 46" role="img" aria-label="ruler from ${r0} to ${r1} centimetres"><rect x="0" y="0" width="${W}" height="44" rx="4" class="body"/>`;
+    if (mark.from != null) out += `<rect x="${x(mark.from)}" y="0" width="${x(mark.to) - x(mark.from)}" height="44" class="span"/>`;
+    for (let v = r0; v <= r1; v++) out += `<line x1="${x(v)}" y1="0" x2="${x(v)}" y2="14"/>` + (v < r1 ? `<line x1="${x(v + .5)}" y1="0" x2="${x(v + .5)}" y2="8"/>` : '')
+      + `<text x="${x(v)}" y="27">${v}</text>`;
+    for (let k = 0; k < (mark.count || 0); k++) out += `<text x="${x(mark.from + k + .5)}" y="41" class="n">${k + 1}</text>`;
+    return out + '</svg>';
   }
 
   /* the Den's Chowdie (from the shared SVG crew in buddy.js) */
@@ -203,5 +216,5 @@
   }
   const baddieSvg = (busted) => `<svg viewBox="-80 -150 160 160" role="img" aria-label="Baddie">${baddie(0, 0, 1, { still: true, busted })}</svg>`;
 
-  window.DenGame = { store, bankStars, reader, pic, pad, drawHint, chowdie, baddie: baddieSvg, esc, el, user };
+  window.DenGame = { store, bankStars, reader, pic, pad, drawHint, rulerSvg, chowdie, baddie: baddieSvg, esc, el, user };
 })();

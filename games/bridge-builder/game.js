@@ -73,6 +73,11 @@
     if (q.kind === 'add_three') { $('gapLen').textContent = '?'; lay(p.planks, q.answer); }
     else if (q.kind === 'equal_planks') { $('gapLen').textContent = '?'; lay(Array(p.planks).fill(p.each), q.answer); }
     else if (q.kind === 'measure_units') { $('gapLen').textContent = '?'; lay([], 1); under(p.icon, p.length); }
+    else if (q.kind === 'measure_cm') {  // the ruler starts a little before the gap (as a real one would), the gap spans s to s+n
+      $('gapLen').textContent = '?'; lay([], 1);
+      const s0 = p.ruler_start_cm, s1 = p.ruler_end_cm, r0 = Math.max(0, s0 - 1), r1 = s1 + 1, n = s1 - s0, w = 100 * (r1 - r0) / n;
+      const r = el('div', 'rulerwrap', G.rulerSvg(r0, r1)); r.style.width = w + '%'; r.style.marginLeft = (-100 * (s0 - r0) / n) + '%'; $('under').appendChild(r);
+    }
     else if (q.kind === 'tens_ones_read') { $('gapLen').textContent = '?'; lay([...Array(p.tens).fill(10), ...Array(p.ones).fill(1)], q.answer, false); }
     else { $('gapLen').textContent = `${p.gap} units`; lay([], 1); }
   }
@@ -129,7 +134,7 @@
     if (q.input === 'tens') lay([...Array(r.tens).fill(10), ...Array(r.ones).fill(1)], q.params.gap, false);
     if (right) {
       game.busy = true; $('buildBtn').disabled = true; $('hint').hidden = true;
-      if (q.input === 'number') $('gapLen').textContent = `${q.answer} ${q.kind === 'measure_units' ? q.params.unit : 'units'}`;
+      if (q.input === 'number') $('gapLen').textContent = `${q.answer} ${q.kind === 'measure_units' ? q.params.unit : q.kind === 'measure_cm' ? 'cm' : 'units'}`;
       const st = saved.get(); st.built = (st.built || 0) + 1; saved.set(st); $('plankCount').textContent = st.built;
       const p = one(W.praise, 'Yay! The plank fits!'); say(`<b>${esc(p)}</b> ${esc(one(C.cheer))}`); G.reader.say(p);
       put('walaFace', wala('cheer')); $('river').classList.add('cross');

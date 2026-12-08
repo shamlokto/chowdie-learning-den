@@ -116,3 +116,11 @@ h1{margin:2px 0 0;font-size:clamp(26px,6vw,38px);line-height:1.05}
 .tensones .tens div{display:flex;align-items:center;gap:8px}
 .tensones .ten{width:180px;height:18px}.tensones .one{width:18px;height:18px;min-width:18px;margin-right:3px}
 .tensones .ones{display:flex;align-items:center}.tensones small{font-weight:800;font-size:15px;min-width:2em}
+/* cm ruler (scene and hint) */
+.ruler{display:block;width:100%;height:auto;overflow:visible}
+.ruler .body{fill:#FFF3C4;stroke:var(--ink);stroke-width:2}
+.ruler .span{fill:rgba(91,184,232,.35)}
+.ruler line{stroke:var(--ink);stroke-width:1.5}
+.ruler text{font-size:12px;font-weight:800;text-anchor:middle;fill:var(--ink)}
+.ruler text.n{fill:#B9471A;font-size:13px}
+.rulerhint{width:min(100%,420px)}

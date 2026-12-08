@@ -7,7 +7,7 @@
    | 1     | Little stream     | bond: gap 3–10, pick 2 planks (1–9) from the tray                                   |
    | 2     | Wide stream       | bond: gap 11–20, pick 2 planks (1–10) from the tray                                 |
    | 3     | Three-plank river | gaps 1–2 add three laid planks · 3–4 pick 3 planks for a gap of 8–20 · 5–6 equal planks |
-   | 4     | Measuring river   | measure a gap of 3–15 paper clips, blocks or pencils (P1; the cm type stays off)    |
+   | 4     | Measuring river   | gaps 1–2 warm-up: 3–15 paper clips, blocks or pencils · 3–6 a cm ruler, s to s+n cm  |
    | 5     | Big river         | gaps 1–3 read tens and ones · 4–6 fill a gap of 20–100 with ten- and one-planks      |
 
    Answers: tray gaps take the chosen planks (any planks of the right number adding to the gap are right); number gaps
@@ -78,6 +78,11 @@
     return { kind: 'measure_units', input: 'number', hint: 'measure_wrong', params: { length: n, unit, icon: UNITS[unit] },
       prompt: `How many ${unit} long is the gap?`, answer: n };
   }
+  function measureCm(rng) {  // MOE 2021 P1: length in cm with a ruler; the gap runs from s to s + n cm
+    const s = rng() < 0.6 ? 0 : int(rng, 1, 5), n = int(rng, 2, 15);
+    return { kind: 'measure_cm', input: 'number', hint: 'measure_wrong', params: { ruler_start_cm: s, ruler_end_cm: s + n },
+      prompt: `The gap starts at ${s} cm and ends at ${s + n} cm on the ruler. How long is the gap?`, answer: n };
+  }
   function readTens(rng) {
     const t = int(rng, 1, 9), o = int(rng, 0, 9);
     return { kind: 'tens_ones_read', input: 'number', hint: 'tens_ones_wrong', params: { tens: t, ones: o },
@@ -93,14 +98,14 @@
     { river: 1, title: 'Little stream', mix: ['bond', 'bond', 'bond', 'bond', 'bond', 'bond'] },
     { river: 2, title: 'Wide stream', mix: ['bond', 'bond', 'bond', 'bond', 'bond', 'bond'] },
     { river: 3, title: 'Three-plank river', mix: ['add_three', 'add_three', 'fill_three', 'fill_three', 'equal_planks', 'equal_planks'] },
-    { river: 4, title: 'Measuring river', mix: ['measure_units', 'measure_units', 'measure_units', 'measure_units', 'measure_units', 'measure_units'] },
+    { river: 4, title: 'Measuring river', mix: ['measure_units', 'measure_units', 'measure_cm', 'measure_cm', 'measure_cm', 'measure_cm'] },
     { river: 5, title: 'Big river', mix: ['tens_ones_read', 'tens_ones_read', 'tens_ones_read', 'tens_ones_fill', 'tens_ones_fill', 'tens_ones_fill'] },
   ];
   const GAPS = 6, PASS = 5;
 
   function make(kind, river, rng) {
     const q = kind === 'bond' ? bond(rng, river) : kind === 'fill_three' ? fillThree(rng) : kind === 'add_three' ? addThree(rng)
-      : kind === 'equal_planks' ? equal(rng) : kind === 'measure_units' ? measure(rng) : kind === 'tens_ones_read' ? readTens(rng) : fillTens(rng);
+      : kind === 'equal_planks' ? equal(rng) : kind === 'measure_units' ? measure(rng) : kind === 'measure_cm' ? measureCm(rng) : kind === 'tens_ones_read' ? readTens(rng) : fillTens(rng);
     if (q.input === 'number') q.maxDigits = String(q.answer).length + 1;  // a spare digit gives nothing away
     return q;
   }
@@ -139,6 +144,7 @@
       }
       case 'equal_planks': return { key: q.hint, picture: { type: 'runsum', each: p.each, count: p.planks } };
       case 'measure_units': return { key: q.hint, picture: { type: 'units', length: p.length, icon: p.icon, numbered: Math.min(3, p.length - 1) } };
+      case 'measure_cm': { const n = p.ruler_end_cm - p.ruler_start_cm; return { key: q.hint, picture: { type: 'ruler', start: p.ruler_start_cm, end: p.ruler_end_cm, numbered: Math.min(3, n - 1) } }; }
       case 'tens_ones_read': return { key: q.hint, picture: { type: 'tensones', tens: p.tens, ones: p.ones } };
       default: return { key: q.hint, picture: { type: 'tensones', tens: q.answer.tens, ones: q.answer.ones, gap: p.gap } };
     }

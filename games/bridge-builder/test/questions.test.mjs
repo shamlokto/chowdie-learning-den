@@ -1,5 +1,5 @@
 // Tests for Wala's Bridge Builder.   Run:  node --test games/bridge-builder/test/questions.test.mjs
-// 1. The story team's 40 worked P1 examples (content.json, enabled types) are right under our checks.
+// 1. The story team's 45 worked P1 examples (content.json) are right under our checks.
 // 2. For every river, 500 generated gaps have a correct keyed answer, re-worked a second way
 //    (searching the tray by hand, counting on, repeated addition, counting units, writing tens and ones as digits).
 // 3. Wording and ranges follow the story team's templates; trays hold exactly one working set.
@@ -17,10 +17,10 @@ function pairsByHand(tray, n) { const out = []; for (let i = 0; i < tray.length;
 function threesByHand(tray, n) { const out = []; for (let i = 0; i < tray.length; i++) for (let j = i + 1; j < tray.length; j++) for (let k = j + 1; k < tray.length; k++) if (countOn(countOn(tray[i], tray[j]), tray[k]) === n) out.push([i, j, k]); return out; }
 const asIndices = (tray, vals) => { const used = new Set(); return vals.map(v => { const i = tray.findIndex((x, k) => x === v && !used.has(k)); used.add(i); return i; }); };
 
-test('the story team\'s worked examples (enabled types) are right under our checks', () => {
+test('the story team\'s worked examples are right under our checks', () => {
   let n = 0;
   for (const rv of content.rivers) for (const t of rv.types) {
-    if (!t.enabled) { assert.equal(t.type, 'measure_cm'); continue; }
+    assert.equal(t.enabled, true);
     for (const e of t.examples) {
       const p = e.params;
       if (t.type === 'bond' || t.type === 'fill_three') {
@@ -39,7 +39,7 @@ test('the story team\'s worked examples (enabled types) are right under our chec
       n++;
     }
   }
-  assert.equal(n, 40);
+  assert.equal(n, 45);
 });
 
 const shape = s => s.replace(/\d+/g, '#').replace(/ten-planks?/g, 'ten-plank').replace(/one-planks?/g, 'one-plank');
@@ -54,6 +54,7 @@ function rework(q) {
     case 'add_three': return countOn(countOn(p.planks[0], p.planks[1]), p.planks[2]);
     case 'equal_planks': { let t = 0; for (let k = 0; k < p.planks; k++) t = countOn(t, p.each); return t; }
     case 'measure_units': return Array.from({ length: p.length }, () => p.icon).length;
+    case 'measure_cm': { let k = 0; for (let v = p.ruler_start_cm; v < p.ruler_end_cm; v++) k++; return k; }  // count the cm spaces
     case 'tens_ones_read': return Number(`${p.tens}${p.ones}`);
     case 'tens_ones_fill': { let t = 0, o = p.gap; while (o >= 10) { o -= 10; t++; } return { tens: t, ones: o }; }
   }
@@ -85,6 +86,7 @@ for (const rv of Q.RIVERS) {
           if (q.kind === 'add_three') assert.ok(r >= 6 && r <= 20 && p.planks.every(x => x >= 1 && x <= 9));
           if (q.kind === 'equal_planks') assert.ok(r <= 25 && p.planks >= 2 && p.planks <= 5 && p.each >= 2 && p.each <= 5);
           if (q.kind === 'measure_units') assert.ok(r >= 3 && r <= 15);
+          if (q.kind === 'measure_cm') assert.ok(r >= 2 && r <= 15 && p.ruler_start_cm >= 0 && p.ruler_start_cm <= 5);
           if (q.kind === 'tens_ones_read') assert.ok(p.tens >= 1 && p.tens <= 9 && p.ones >= 0 && p.ones <= 9);
         }
       }
@@ -102,6 +104,7 @@ test('hint pictures match the gap', () => {
     if (p.type === 'make10') { assert.equal(p.first[0] + p.first[1] + p.last, q.kind === 'add_three' ? q.answer : q.params.gap); }
     if (p.type === 'runsum') assert.equal(p.each * p.count, q.answer);
     if (p.type === 'units') assert.ok(p.numbered < p.length, 'the hint never numbers the last unit');
+    if (p.type === 'ruler') { assert.equal(p.end - p.start, q.answer); assert.ok(p.numbered < q.answer, 'the hint never numbers the last cm'); }
     if (p.type === 'tensones') assert.equal(p.tens * 10 + p.ones, q.kind === 'tens_ones_read' ? q.answer : q.params.gap);
   }
 });

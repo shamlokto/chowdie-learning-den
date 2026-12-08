@@ -560,14 +560,14 @@
    "river": 4,
    "title": "Measuring river",
    "gaps": 6,
-   "mix": "all 6 gaps non-standard units (the game stays strictly P1); the cm type below is switched off",
+   "mix": "gaps 1–2: optional warm-up in non-standard units (may be dropped; then all 6 gaps use cm); gaps 3–6: centimetres with a ruler (the main content, P1)",
    "types": [
     {
      "type": "measure_units",
-     "label": "measure in units",
-     "level": "P1",
+     "label": "warm-up: measure in units",
+     "level": "P1 warm-up",
      "enabled": true,
-     "rule": "The gap is n = 3–15 units long, shown with paper clips, blocks or pencils laid end to end. Answer n.",
+     "rule": "Optional warm-up. The gap is n = 3–15 units long, shown with paper clips, blocks or pencils laid end to end. Answer n.",
      "answer_input": "number pad; check == n",
      "hint": "measure_wrong",
      "examples": [
@@ -615,10 +615,10 @@
     },
     {
      "type": "measure_cm",
-     "label": "measure in cm (P2 preview)",
-     "level": "P2 preview",
-     "enabled": false,
-     "rule": "A ruler under the gap; the gap runs from s to s + n cm, s = 0 (60%) or 1–5, n = 2–15. Answer n. Note: measuring in cm is in the P2 syllabus, so treat this as an optional stretch for Willis.",
+     "label": "measure in cm",
+     "level": "P1",
+     "enabled": true,
+     "rule": "A cm ruler under the gap; the gap runs from s to s + n cm, s = 0 (60% of the time) or 1–5, n = 2–15. Answer n, the length in cm (MOE 2021 P1: measuring length in centimetres, to the nearest cm).",
      "answer_input": "number pad; check == end − start",
      "hint": "measure_wrong",
      "examples": [

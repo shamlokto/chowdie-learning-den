@@ -16,10 +16,10 @@ There are 5 rivers of 6 gaps each; finishing 5 of 6 gaps opens the next river. T
 | 1 Little stream | Gap 3–10 units. Pick 2 planks from a tray of 5 (lengths 1–9) that add up to the gap (number bonds to 10). |
 | 2 Wide stream | Gap 11–20 units. Pick 2 planks from a tray of 5 (lengths 1–10) (number bonds to 20). |
 | 3 Three-plank river | Gaps 1–2: add three laid planks (each 1–9, total 6–20). Gaps 3–4: pick 3 planks from a tray of 6 to fill a gap of 8–20 units. Gaps 5–6: equal planks (2–5 planks, each 2–5 units long). |
-| 4 Measuring river | All 6 gaps: measure a gap of 3–15 units, using paper clips, blocks or pencils laid end to end (non-standard units, P1). |
+| 4 Measuring river | Gaps 3–6, the main content: measure a gap with a cm ruler, 2–15 cm; the gap may start at 0 cm or at 1–5 cm. Gaps 1–2 are an optional warm-up in non-standard units (paper clips, blocks or pencils, 3–15 long). If the warm-up is dropped, all 6 gaps use cm. |
 | 5 Big river | Gaps 1–3: read t ten-planks and o one-planks (10t + o). Gaps 4–6: fill a gap of 20–100 units with tens and ones. |
 
-**Syllabus note (HQ decision):** the game stays strictly P1. Measuring in centimetres is P2, so the `measure_cm` type is kept in `content.json` with `level: "P2 preview"` and **`enabled: false`**. Don't use it in the game. Every type has an `enabled` flag; use only the types where it is true.
+**Syllabus note:** the MOE 2021 Primary Mathematics syllabus (updated Oct 2025) puts measuring length in centimetres in **P1**, and no longer mentions non-standard units. So `measure_cm` is the main content of river 4 (`level: "P1"`). `measure_units` is an optional warm-up (`level: "P1 warm-up"`) for at most the first 2 gaps. Every type has an `enabled` flag; use only the types where it is true (all are true now).
 
 **Answer checks:**
 - Any planks that add up exactly to the gap are right.
