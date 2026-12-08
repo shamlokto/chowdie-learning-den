@@ -1,0 +1,27 @@
+/* Baddie's Robot Rush: the lane and the robots (drawn in code until the art team's robots arrive). */
+.baddie{width:86px;height:86px;flex:none}
+.baddie svg{width:100%;height:100%}
+.lane{position:relative;height:200px;margin-top:12px;border-radius:18px;border:2.5px solid var(--ink);overflow:hidden;
+ background:linear-gradient(180deg,#D8ECF7 0 58%,#B9C7A3 58% 62%,#C9B48E 62% 100%)}
+.den{position:absolute;left:8px;bottom:34px;font-size:54px}
+/* --p is the robot's place along the lane, 0–100: left:--p% with translateX(-p%) keeps the whole robot inside the lane */
+.robot{--p:100;--s:1;position:absolute;bottom:24px;left:calc(var(--p) * 1%);width:118px;display:flex;flex-direction:column;align-items:center;transform:translateX(calc(var(--p) * -1%)) scale(var(--s));transform-origin:bottom center}
+.robot .antenna{width:6px;height:16px;background:var(--ink);position:relative}
+.robot .antenna::before{content:"";position:absolute;top:-8px;left:-5px;width:16px;height:16px;border-radius:50%;background:var(--bad);border:2px solid var(--ink)}
+.robot .head{width:70px;height:40px;border-radius:12px;background:#9FB3C4;border:3px solid var(--ink);display:flex;justify-content:space-around;align-items:center}
+.robot .head i{width:12px;height:12px;border-radius:50%;background:#FFE58A;border:2px solid var(--ink)}
+.robot .body{width:118px;min-height:74px;border-radius:14px;background:#B9C7D3;border:3px solid var(--ink);display:grid;place-items:center;padding:6px}
+.robot .panel{background:#fff;border:2.5px solid var(--ink);border-radius:8px;padding:4px 6px;font-size:20px;font-weight:800;white-space:nowrap}
+.robot.boss{width:150px}.robot.boss .head{width:96px;background:#C79AD8}.robot.boss .body{width:150px;background:#D9B8E6;min-height:90px}
+.robot.boss .panel{font-size:28px}
+.robot.zapped{animation:zap .6s ease-in forwards}
+.robot.slow .head i{background:#9BD5FF}
+@keyframes zap{30%{transform:translateX(calc(var(--p) * -1%)) scale(var(--s)) rotate(-8deg)}100%{transform:translateX(calc(var(--p) * -1%)) scale(var(--s)) translateY(140px) rotate(25deg);opacity:0}}
+.wave{position:absolute;top:8px;left:50%;transform:translateX(-50%);white-space:nowrap;margin:0;font-size:14px;font-weight:800;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:2px 10px}
+.talk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.talk .who{display:flex;align-items:center;gap:8px}
+.talk .baddie,.talk .chowdie{width:58px;height:62px}
+.word{margin-top:10px;font-size:18px}
+.work{margin-top:12px}
+@media (max-width:520px){.talk{grid-template-columns:1fr}.lane{height:180px}.robot{--s:.9}}
+@media (prefers-reduced-motion: reduce){.robot.zapped{animation:none;opacity:0}}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baddie's Robot Rush</title>
+<meta name="color-scheme" content="light">
+<link rel="stylesheet" href="../shared/den-games.css">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<a class="hub" href="../../index.html">← Den</a>
+<main class="wrap">
+  <header class="top">
+    <div><p class="eyebrow">Maths game · P2–P3</p><h1>Baddie's Robot Rush</h1></div>
+    <div class="coins" title="Robots stopped"><span class="bolt-ic" aria-hidden="true">🔩</span><b id="boltCount">0</b></div>
+  </header>
+
+  <section id="title" class="card">
+    <div class="intro"><div class="baddie" id="introBaddie" aria-hidden="true"></div><p id="intro" class="bubble"></p></div>
+    <ol class="stages" id="stages" aria-label="Stages"></ol>
+    <p class="small">Type each robot's answer to stop it. Wave 1 waits for you; in waves 2 and 3 the robots march, and a wrong answer slows them down. Stop 6 of the 8 robots in wave 3 and the boss robot to finish a stage.</p>
+  </section>
+
+  <section id="play" class="card" hidden>
+    <div class="playbar"><span class="name" id="stageName"></span><span class="progress" id="progress" aria-label="Robots"></span>
+      <button type="button" id="readBtn" class="small-btn" aria-pressed="false">🔊 Read to me</button>
+      <button type="button" id="quitBtn" class="small-btn">Stop playing</button></div>
+    <div class="lane" id="lane">
+      <div class="den" aria-hidden="true">🏠</div>
+      <div class="robot" id="robot"><div class="antenna"></div><div class="head"><i></i><i></i></div><div class="body"><div class="panel" id="panel"></div></div></div>
+      <p class="wave" id="wave"></p>
+    </div>
+    <div class="talk">
+      <div class="who"><div class="baddie" id="baddie" aria-hidden="true"></div><p class="bubble small" id="baddieSay" aria-live="polite"></p></div>
+      <div class="who"><div class="chowdie" id="chowdie" aria-hidden="true"></div><p class="bubble small" id="say" aria-live="polite"></p></div>
+    </div>
+    <p class="word bubble" id="word" hidden></p>
+    <div class="hint" id="hint" hidden></div>
+    <div class="work" id="work"></div>
+    <div class="actions"><button type="button" id="zapBtn" class="serve" disabled>Zap ⚡</button></div>
+  </section>
+
+  <section id="end" class="card" hidden>
+    <div class="intro"><div class="baddie" id="endBaddie" aria-hidden="true"></div><p class="bubble" id="endSay"></p></div>
+    <p class="score" id="score"></p>
+    <div class="actions"><button type="button" id="againBtn" class="serve">Play again</button><button type="button" id="menuBtn" class="small-btn">Choose a stage</button></div>
+  </section>
+</main>
+<script src="../shared/den-games-core.js"></script>
+<script src="../shared/den-games-ui.js"></script>
+<script src="content.js"></script>
+<script src="questions.js"></script>
+<script src="game.js"></script>
+<script src="../../stars.js"></script>
+</body></html>
