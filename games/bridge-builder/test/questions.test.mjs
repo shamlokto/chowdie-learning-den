@@ -48,6 +48,7 @@ test('the story team\'s worked examples are right under our checks', () => {
 const shape = s => s.replace(/paper clips|blocks|pencils/g, 'UNIT').replace(/\d+/g, '#').replace(/ten-planks?/g, 'ten-plank').replace(/one-planks?/g, 'one-plank');
 const shapes = {};
 for (const rv of content.rivers) for (const t of rv.types) for (const e of t.examples) (shapes[t.type] = shapes[t.type] || new Set()).add(shape(e.prompt));
+shapes.measure_cm = new Set([shape('How long is the gap? Use the ruler.')]);  // HQ: no readings in the words (story team updating their wording)
 
 function rework(q) {
   const p = q.params;
@@ -89,6 +90,7 @@ for (const rv of Q.RIVERS) {
           if (q.kind === 'add_three') assert.ok(r >= 6 && r <= 20 && p.planks.every(x => x >= 1 && x <= 9));
           if (q.kind === 'equal_planks') assert.ok(r <= 25 && p.planks >= 2 && p.planks <= 5 && p.each >= 2 && p.each <= 5);
           if (q.kind === 'measure_units') assert.ok(r >= 3 && r <= 15);
+          if (q.kind === 'measure_cm') assert.ok(!/\d/.test(q.prompt), `the cm question must not give the readings: "${q.prompt}"`);
           if (q.kind === 'measure_cm') assert.ok(r >= 2 && r <= 15 && p.ruler_start_cm >= 0 && p.ruler_start_cm <= 5);
           if (q.kind === 'tens_ones_read') assert.ok(p.tens >= 1 && p.tens <= 9 && p.ones >= 0 && p.ones <= 9);
         }
