@@ -156,8 +156,8 @@
       const tens = Array.from({ length: p.tens }, (_, k) => `<div><span class="plank ten"></span><small>${(k + 1) * 10}</small></div>`).join('');
       const ones = Array.from({ length: p.ones }, () => `<span class="plank one"></span>`).join('');
       add('tensones', `<div class="tens">${tens}</div>${p.ones ? `<div class="ones">${ones}<small>+${p.ones}</small></div>` : ''}`);
-    } else if (p.type === 'ruler') {  // the ruler under the gap; the first few centimetres numbered 1, 2, 3 from the start of the gap
-      add('rulerhint', rulerSvg(Math.max(0, p.start - 1), p.end + 1, { from: p.start, to: p.end, count: p.numbered }));
+    } else if (p.type === 'ruler') {  // the ruler under the gap: the start mark highlighted, the first few centimetres numbered 1, 2, 3 from it
+      add('rulerhint', rulerSvg(Math.max(0, p.start - 1), p.end + 1, { from: p.start, to: p.end, count: p.numbered, start: true }));
     } else host.hidden = true;
   }
 
@@ -169,6 +169,7 @@
     if (mark.from != null) out += `<rect x="${x(mark.from)}" y="0" width="${x(mark.to) - x(mark.from)}" height="44" class="span"/>`;
     for (let v = r0; v <= r1; v++) out += `<line x1="${x(v)}" y1="0" x2="${x(v)}" y2="14"/>` + (v < r1 ? `<line x1="${x(v + .5)}" y1="0" x2="${x(v + .5)}" y2="8"/>` : '')
       + `<text x="${x(v)}" y="27">${v}</text>`;
+    if (mark.start) out += `<line x1="${x(mark.from)}" y1="-4" x2="${x(mark.from)}" y2="16" class="start"/>`;  // where the gap starts
     for (let k = 0; k < (mark.count || 0); k++) out += `<text x="${x(mark.from + k + .5)}" y="41" class="n">${k + 1}</text>`;
     return out + '</svg>';
   }

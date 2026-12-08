@@ -44,7 +44,7 @@ window.BRIDGE_CONTENT = {
    "wala": "Same-size planks! Count on by the same number each time."
   },
   "measure_wrong": {
-   "wala": "Start counting at the beginning of the gap, one unit at a time."
+   "wala": "Find where the gap starts, then count the spaces to the end, one by one!"
   },
   "tens_ones_wrong": {
    "wala": "Count the long planks in tens, then the little ones!"
