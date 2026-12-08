@@ -94,6 +94,46 @@ async function checkSlides(browser, file, width) {
   return fails.map((f) => `@${width} ${f}`);
 }
 
+
+// ---- voice coverage: every line a deck says aloud must have a pre-made clip ----
+async function checkVoice(browser, deck, file) {
+  const html = fs.readFileSync(file, 'utf8');
+  if (!/<script src="\.\.\/audio\/[^"]+\.js">/.test(html)) return [];  // this deck has no pre-made voices
+  const { playSlide } = require('./den-play.js');
+  const url = 'file://' + file;
+  const ctx = await browser.newContext(), p = await ctx.newPage();
+  await p.route(/^https:\/\/(script\.google\.com|cdn\.jsdelivr\.net)\//, (r) => r.abort());
+  await p.route((u) => u.protocol === 'file:', (r) => (r.request().isNavigationRequest() && r.request().frame() === p.mainFrame() && r.request().url().split('#')[0] !== url) ? r.abort() : r.continue());
+  await p.addInitScript(() => {
+    window.__caps = []; window.__denCap = { push: (l) => window.__caps.push(l) };
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    const ss = window.speechSynthesis;
+    for (const [k, v] of [['getVoices', () => []], ['speak', () => {}], ['cancel', () => {}]]) Object.defineProperty(ss, k, { value: v });
+    HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+  });
+  await p.clock.install();
+  const tick = async (ms) => { for (let i = 0; i < 30; i++) { try { await p.clock.runFor(ms); return; } catch (e) {} } };
+  await p.goto(url);
+  await tick(500);
+  await p.evaluate(() => { const b = document.getElementById('read'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); });
+  const n = await p.evaluate(() => document.querySelectorAll('#dots button').length);
+  const caps = async () => p.evaluate(() => window.__caps.length);
+  for (let k = 0; k < n; k++) await playSlide(p, k, tick, caps);
+  const res = await p.evaluate(() => {
+    const clips = window.DEN_AUDIO, seen = new Set(), miss = [];
+    for (const l of window.__caps) {
+      for (const part of denParts(l.s.replace(/\s+/g, ' ').trim())) {
+        const key = denKey(l.who, part);
+        if (seen.has(key)) continue; seen.add(key);
+        if (!clips || !clips.has(key)) miss.push(part);
+      }
+    }
+    return { total: seen.size, miss };
+  });
+  await ctx.close();
+  return res.miss.map((m) => `no voice clip for "${m.slice(0, 90)}"`);
+}
+
 // opts.skip: list of check names to skip (self-test uses it for hub-card)
 async function checkDeck(browser, deck, hub, opts = {}) {
   const skip = opts.skip || [];
@@ -125,6 +165,10 @@ async function checkDeck(browser, deck, hub, opts = {}) {
         for (const f of await checkSlides(browser, file, w)) fail('slides', f);
       } catch (e) { fail('slides', `@${w} ${e.message.split('\n')[0]}`); }
     }
+  }
+  if (!page && !skip.includes('voice')) {
+    try { for (const f of await checkVoice(browser, deck, file)) fail('voice', f); }
+    catch (e) { fail('voice', e.message.split('\n')[0]); }
   }
   return failures;
 }
