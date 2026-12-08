@@ -150,3 +150,19 @@ test('walking past Fizz and Digby at 6.45 u/s changes nothing', () => {
   }
   assert.equal(JSON.stringify(s), before);
 });
+
+import { beepingStep, BEEP_R } from '../js/village.js';
+import { WORKSHOP } from '../js/layout.js';
+import { LINES as MLINES } from '../js/mine.js';
+test('workshop: Digby says the workshop line after the welcome; the beeping beat fires once within 6; no "=" in either', () => {
+  let s = emptySave('p1', 'wala');
+  assert.equal(lineFor('digby', s, 'p1').say, MLINES.enter.say);
+  s.mine.seen.push('enter');
+  assert.equal(lineFor('digby', s, 'p1').say, MLINES.workshop.say);
+  assert.equal(BEEP_R, 6);
+  assert.equal(beepingStep(s, WORKSHOP.x + 7, WORKSHOP.z).first, false);
+  const a = beepingStep(s, WORKSHOP.x + 5, WORKSHOP.z);
+  assert.equal(a.first, true); assert.ok(a.save.mine.seen.includes('beeping'));
+  assert.equal(beepingStep(a.save, WORKSHOP.x + 5, WORKSHOP.z).first, false);
+  for (const l of [MLINES.workshop, MLINES.beeping]) assert.ok(!l.say.includes('='));
+});

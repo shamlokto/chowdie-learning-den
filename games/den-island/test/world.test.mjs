@@ -129,3 +129,19 @@ test('mine voxels: every cell is written, the floor is mine floor', () => {
   for (const r of MINE_ROOMS) assert.equal(w.get(r.x0 + 3, 5, r.z0 + 3), B.MINEFLOOR);
   assert.equal(floorAt(w, ctr(MINE_ROOMS[1]).x, ctr(MINE_ROOMS[1]).z, 30), 6);
 });
+
+import { WORKSHOP } from '../js/layout.js';
+test('workshop: a shut stone, brick and plank hut with a chimney within 12 of the boulder; the boulder and the sign stay reachable', () => {
+  const c = WORKSHOP.chimney;
+  assert.equal(w.get(c.x, c.y, c.z), B.CUTSTONE, 'chimney top');
+  assert.ok(Math.hypot(c.x - BOULDER.cells[0][0], c.z - BOULDER.cells[0][2]) <= 12);
+  const walls = new Set();
+  for (let z = WORKSHOP.z0; z <= WORKSHOP.z1; z++) for (let x = WORKSHOP.x0; x <= WORKSHOP.x1; x++) for (let y = 6; y <= 8; y++) walls.add(w.get(x, y, z));
+  for (const b of [B.PLANKS, B.BRICK, B.CUTSTONE]) assert.ok(walls.has(b));
+  for (let y = 6; y <= 8; y++) assert.notEqual(w.get(WORKSHOP.x1, y, Math.floor(WORKSHOP.z)), 0, 'the door is shut');
+  const { w: w2, info: i2 } = withBridge();
+  assert.equal(reachable(w2, i2.start, { x: WORKSHOP.x, z: WORKSHOP.z }), false, 'no way in');
+  const bx = BOULDER.cells[0][0] - 1.5, bz = BOULDER.cells[0][2] + 0.5;
+  assert.equal(reachable(w2, i2.start, { x: bx, z: bz }), true, 'the boulder face');
+  assert.equal(reachable(w2, i2.start, { x: WORKSHOP.x1 + 1.5, z: WORKSHOP.z }), true, 'the workshop door step');
+});

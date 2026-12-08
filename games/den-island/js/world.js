@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { rng } from './blocks.js';
 import { PLOT } from './state.js';
-import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE, MINE, MINE_ROOMS, MINE_LEDGE } from './layout.js';
+import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE, MINE, MINE_ROOMS, MINE_LEDGE, WORKSHOP } from './layout.js';
 import { mineCells, isDug } from './mine.js';
 
 export { N };
@@ -244,6 +244,7 @@ function addMainland(world, hm) {
     { ...SQUARE },
     { x0: HEDGE.x0 - 2, x1: HEDGE.x1 + 3, z0: HEDGE.z0 - 2, z1: HEDGE.z1 + 2 },
     { x0: 48, x1: MESA.x0 - 1, z0: 60, z1: 72 },                     // the approach to the boulder
+    { x0: WORKSHOP.x0 - 2, x1: WORKSHOP.x1 + 2, z0: WORKSHOP.z0 - 2, z1: WORKSHOP.z1 + 2 },   // Baddie Daddy's workshop
   ];
   const kind = new Uint8Array(N * N);   // 0 sea, 1 land, 2 mesa, 3 beach
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
@@ -330,11 +331,23 @@ function addMainland(world, hm) {
   for (const [x, z] of [[8, 76], [16, 76], [8, 84], [16, 84], [9, 80], [12, 76], [12, 84]]) world.set(x, 6, z, B.FLOWER);
   // the boulder of hard rock in the canyon mouth (wave 2's pickaxe breaks it)
   for (const [x, y, z] of BOULDER.cells) world.set(x, y, z, B.HARDROCK);
+  // Baddie Daddy's workshop: cut-stone footing, a brick course, a plank course, a shut plank door, a plank roof, a stone chimney
+  {
+    const { x0, x1, z0, z1, chimney: c } = WORKSHOP, dz = Math.floor(WORKSHOP.z);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      if (!(x === x0 || x === x1 || z === z0 || z === z1)) continue;
+      const corner = (x === x0 || x === x1) && (z === z0 || z === z1);
+      for (let y = 6; y <= 8; y++) world.set(x, y, z, corner ? B.LOG : y === 6 ? B.CUTSTONE : y === 7 ? B.BRICK : B.PLANKS);
+    }
+    for (const y of [6, 7]) world.set(x1, y, dz, B.PLANKS);   // the door: shut (a wave 3 hook)
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) world.set(x, 9, z, B.PLANKS);
+    for (let y = 9; y <= c.y; y++) world.set(c.x, y, c.z, B.CUTSTONE);
+  }
 
   // trees on the wild ground (not in the village, the garden, the hills or by the bridge)
   const r = rng(2025);
   const trees = [];
-  const keepClear = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 24 || inRect(x, z, SQUARE, 2) || inRect(x, z, HEDGE, 3) || inRect(x, z, MESA, 2) || inRect(x, z, flatAreas[2], 1);
+  const keepClear = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 24 || inRect(x, z, SQUARE, 2) || inRect(x, z, HEDGE, 3) || inRect(x, z, MESA, 2) || inRect(x, z, flatAreas[2], 1) || inRect(x, z, WORKSHOP, 3);
   for (let i = 0; i < 3000 && trees.length < 30; i++) {
     const x = (r() * N) | 0, z = (r() * N) | 0;
     if (!isMain(x, z) || kind[at(x, z)] !== 1 || keepClear(x, z) || x < 3 || z < 3 || x > N - 4 || z > N - 4) continue;

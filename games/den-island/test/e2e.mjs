@@ -1352,7 +1352,7 @@ try {
     const cells = await den(page, () => __den.mineCells);
     const at = (x, y, z) => cells.find(c => c.x === x && c.y === y && c.z === z);
     await den(page, () => __den.teleport(63.5, 70.5)); await wait(1200);
-    check('walking up to Digby: the welcome line, and mine.seen gets enter', (await den(page, () => __den.talk))?.say === 'Welcome to my mine! Look for shiny stones.' && (await den(page, () => __den.mine)).seen.includes('enter'), JSON.stringify(await den(page, () => __den.talk)));
+    check('walking up to Digby: the welcome line', (await den(page, () => __den.talk))?.say === 'Welcome to my mine! Look for shiny stones.', JSON.stringify(await den(page, () => __den.talk)));
     const dv = await den(page, () => { const d = __den.villagers.find(v => v.id === 'digby'); return __den.seen(d.x, d.y + 0.6, d.z); });
     check('Digby is on screen and not hidden', dv.onScreen && !dv.occluded, JSON.stringify(dv));
     // a real dig: the lump, then the sun-stone behind it
@@ -1482,6 +1482,30 @@ try {
     await den(q.page, () => { __den.teleport(74.5, 80.5); __den.drink('glow'); });
     await perfWithin(q.page, 'mine room 3 with glow');
     await q.context.close();
+  }
+  // ---------- 32. wave 2: Baddie Daddy's workshop (smoke) ----------
+  if (want(32)) {
+    const W = w2Save({ unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig'], potions: [] }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder'] } });
+    const { context, page, errors } = await open('Wave 2: the workshop, its smoke and Digby\'s second line (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'guest', 'denIsland:guest': W } });
+    await den(page, () => __den.teleport(40, 64)); await wait(800);
+    const heard = [];
+    await den(page, () => __den.teleport(55.5, 71.5));
+    for (let t = 0; t < 100; t++) { const x = await page.locator('#toast').isVisible() ? await page.locator('#toast').innerText() : ''; if (x && !heard.includes(x)) heard.push(x); if (heard.some(v => /beeping/.test(v))) break; await wait(250); }
+    check('near the workshop Chowdie hears beeping, once (mine.seen beeping)', heard.includes('Chowdie: Did you hear that beeping?') && (await den(page, () => __den.mine)).seen.includes('beeping'), heard.join('|'));
+    const ws = await den(page, () => __den.workshop);
+    const cv = await den(page, () => __den.seen(49.5, 10.6, 70.5));
+    check('the chimney is on screen with its smoke showing', cv.onScreen && !cv.occluded && ws.smoke && ws.puffs === 8, JSON.stringify([cv, ws]));
+    await page.screenshot({ path: path.join(shots, 'w2-workshop.png') });
+    await den(page, () => __den.teleport(63.5, 70.5)); await wait(1200);
+    check('Digby: the welcome line first', (await den(page, () => __den.talk))?.say === 'Welcome to my mine! Look for shiny stones.');
+    await den(page, () => __den.teleport(74.5, 69.5)); await wait(800);
+    const d = await den(page, () => __den.villagers.find(v => v.id === 'digby'));
+    await den(page, d => __den.teleport(d.x + 1, d.z), d); await wait(1200);
+    check("after the welcome Digby talks about Baddie Daddy's workshop", (await den(page, () => __den.talk))?.say === "Those clanks come from Baddie Daddy's workshop. What is he building?" && (await den(page, () => __den.mine)).seen.includes('enter'), JSON.stringify(await den(page, () => __den.talk)));
+    const keys = await page.evaluate(() => Object.keys(localStorage));
+    check('a guest writes only denIsland:guest and no denStars: keys', !keys.some(k => k.startsWith('denStars:')) && keys.filter(k => k.startsWith('denIsland:')).every(k => k === 'denIsland:guest'), keys.join(','));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
   }
 } catch (e) {
   failed++;

@@ -820,7 +820,8 @@ const village = createVillage({
   signTexture: toTexture(paintPictogram('pickaxe'), { mips: false }),
   onChest: () => { burst(new THREE.Vector3(player.x, player.y + 1.4, player.z), 40); hud.toast(`You found ${moneyText(CHEST_CENTS, save.level === 'p3' ? 'p3' : 'p1')} in the chest!`, 5); moment('chestOpened'); },
   onGate: () => moment('gateOpened'),
-  onTalk: id => { if (id === 'digby') { const b = beat(save, 'enter'); if (b.first) state.commit(b.save); } },
+  onTalkEnd: id => { if (id === 'digby') { const b = beat(save, 'enter'); if (b.first) state.commit(b.save); } },   // after the welcome: his next line is the workshop
+  say: m => say(m),
   onBoulder: () => {   // a pick in reach: the boulder breaks and the mine opens
     const next = breakBoulder(save);
     if (!next) return;
@@ -1074,6 +1075,7 @@ window.__den = {
   /* test only: pass a place stage through the same commit the places use (grow-back) */
   passStage(place, stage) { state.commit(markPassed(save, place, stage).save); return save.mine.ore.length; },
   get boulderOpen() { return !!save.unlocks.boulder; },
+  get workshop() { return village.workshop; },
   boulderTap() { return village.boulderTap(); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };
