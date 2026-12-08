@@ -7,7 +7,9 @@ import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOM
 import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
-import { makeBuild } from './build.js';
+import { makeBuild, filledVoxels } from './build.js';
+import { makeGhosts } from './ghost.js';
+import { siteDone, finishHouse, checklist, chowdieLine, WHERE, BLUEPRINTS, siteCells } from './sites.js';
 import { createRobotPath } from './places/robot-path.js';
 import { createHawker } from './places/hawker.js';
 import { createRiver } from './places/river.js';
@@ -94,6 +96,8 @@ const { canvases, textures } = makeTextures();
 const world = new World();
 const info = generate(world);
 for (const [x, y, z, type] of plotCells(save)) world.set(x, y, z, BLOCK_ID[type]);  // the child's saved house (stored plot-relative)
+const SITES = ['house', 'bridge'];   // the ghost builds open in this wave so far
+for (const [x, y, z, type] of filledVoxels(save, SITES)) world.set(x, y, z, BLOCK_ID[type]);   // filled ghost cells
 const mats = makeBlockMaterials(textures);
 const chunks = [];
 const chunkGroup = new THREE.Group(); scene.add(chunkGroup);
@@ -314,9 +318,17 @@ const state = {
     save = next;
     writeSave(storage, denUser, save);
     hud.setCounts(save.counts, opts.pop || null);
+    syncSites();
     return save;
   },
 };
+const ghosts = makeGhosts({ THREE, scene, mats, texOf: t => BLOCK_TEX[t], sites: SITES });
+const siteCellsOf = siteId => siteCells(save, siteId);
+function syncSites() {
+  ghosts.sync(save);
+  hud.setChecklist(checklist(save).map(r => ({ ...r, where: WHERE[r.type] })));
+}
+syncSites();
 const parts = [];
 {
   const g = new THREE.BoxGeometry(0.14, 0.14, 0.14);
@@ -338,6 +350,15 @@ const build = makeBuild({
   blockId: t => BLOCK_ID[t], texOf: t => BLOCK_TEX[t],
   getSave: () => save, commit: s => state.commit(s),
   occupied: (x, y, z) => covers(player, x, y, z) || covers(compS, x, y, z),
+  names: BLOCK_NAMES, sites: SITES, hero: () => player,
+  onFill(siteId, i, next) {
+    if (siteId === 'house' && siteDone(next, 'house')) {
+      const id = next.house.current;
+      const r = finishHouse(next);
+      state.commit(r.save);
+      if (r.firstTime) { burst(new THREE.Vector3(PLOT.x0 + 3, PLOT.y0 + 5, PLOT.z0 + 2), 40); hud.toast(`Hooray! You finished the ${BLUEPRINTS[id].name}!`, 5); }
+    }
+  },
 });
 let toldBuild = false;
 function setBuild(on, take = false) {
@@ -387,6 +408,14 @@ function tapAt(cx, cy) {
   ray.setFromCamera(ndc, camera);
   const near = ray.intersectObjects(chunkGroup.children, true)[0];
   const sign = ray.intersectObject(signpost, true)[0];
+  /* Chowdie, tapped: where to get the next missing block (free, as often as the child likes) */
+  const buddy = ray.intersectObject(chowdie.root, true)[0];
+  if (buddy && (!near || buddy.distance < near.distance)) { hud.toast(chowdieLine(save), 5); return; }
+  /* a ghost cell (house plan, bridge) in build mode: fill it, never through a wall */
+  if (build.on && !build.take) {
+    const g = ghosts.hit(ray, hud.selected, near ? near.distance : Infinity);
+    if (g) { build.fill(g.siteId, g.i); return; }
+  }
   /* a place may list pickables: a tap on one walks to it, and the place does the rest when the child stops there */
   if (active && Array.isArray(active.pickables) && active.pickables.length) {
     const pk = ray.intersectObjects(active.pickables, false)[0];
@@ -819,4 +848,10 @@ window.__den = {
   buildMode(on) { return setBuild(!!on); },
   placeAt(x, y, z, type) { return build.tryPlace(x, y, z, type); },
   removeAt(x, y, z) { return build.tryRemove(x, y, z); },
+  ghosts(siteId) { const open = new Set(ghosts.cellsOf(siteId).map(c => c.i)); return siteCellsOf(siteId).map(c => ({ ...c, filled: !open.has(c.i) })); },
+  /* the same path as a real tap on ghost cell i (with `type` picked from the bar first, as a child would) */
+  ghostTap(siteId, i, type) { if (type) { hud.select(type); setBuild(true); } return build.fill(siteId, i); },
+  get clashCount() { return ghosts.clashCount; },
+  get checklistOpen() { return hud.checklistOpen; },
+  tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };

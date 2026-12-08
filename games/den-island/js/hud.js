@@ -50,6 +50,30 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   prev.addEventListener('click', () => { page = Math.max(0, page - 1); render(); });
   next.addEventListener('click', () => { page += 1; render(); });
 
+  /* the house checklist: rows [{type, need, have, where}], need = blocks still to place; opens on its own in build mode */
+  const checkBtn = $('checkBtn'), checklist = $('checklist'), checkRows = $('checkRows');
+  let checkOpen = false, rows = [];
+  function paintChecklist() {
+    checklist.hidden = !checkOpen;
+    checkBtn.classList.toggle('on', checkOpen); checkBtn.setAttribute('aria-pressed', String(checkOpen));
+    checkRows.innerHTML = '';
+    if (!rows.length) { const li = document.createElement('li'); li.className = 'done'; li.textContent = 'All done!'; checkRows.appendChild(li); return; }
+    for (const r of rows) {
+      const li = document.createElement('li'); li.dataset.type = r.type;
+      const img = document.createElement('img'); img.alt = ''; img.src = iconCache[r.type] || (iconCache[r.type] = iconFor(r.type));
+      const txt = document.createElement('span'); txt.className = 'more';
+      const left = Math.max(0, r.need - r.have);
+      txt.textContent = left ? `${left} more` : 'Ready!';
+      txt.classList.toggle('ok', !left);
+      const have = document.createElement('span'); have.className = 'have'; have.textContent = `you have ${r.have}`; txt.appendChild(have);
+      const w = document.createElement('button'); w.type = 'button'; w.className = 'where'; w.textContent = 'Where?';
+      w.setAttribute('aria-label', `Where do I get ${names[r.type]}?`);
+      w.addEventListener('click', () => toast(r.where, 4));
+      li.append(img, txt, w); checkRows.appendChild(li);
+    }
+  }
+  checkBtn.addEventListener('click', () => { checkOpen = !checkOpen; paintChecklist(); });
+
   function paintBuild() {
     buildBtn.classList.toggle('on', build);
     buildBtn.setAttribute('aria-pressed', String(build));
@@ -58,7 +82,9 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     takeBtn.classList.toggle('on', take);
     takeBtn.setAttribute('aria-pressed', String(take));
     document.body.classList.toggle('building', build);
+    if (build !== wasBuild) { wasBuild = build; checkOpen = build; paintChecklist(); }
   }
+  let wasBuild = false;
   buildBtn.addEventListener('click', () => emit('build', !build));
   takeBtn.addEventListener('click', () => emit('take', !take));
 
@@ -130,5 +156,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     get hintVisible() { return !hintEl.hidden; },
     get levelOpen() { return !dialog.hidden; },
     openHero, get heroOpen() { return !heroDialog.hidden; },
+    setChecklist(list) { rows = list.slice(); paintChecklist(); },
+    get checklistOpen() { return checkOpen; },
   };
 }
