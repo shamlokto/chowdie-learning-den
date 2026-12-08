@@ -181,6 +181,18 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   heroDialog.querySelectorAll('[data-hero]').forEach(b => b.addEventListener('click', () => { heroDialog.hidden = true; emit('hero', b.dataset.hero); }));
   $('signBtn').addEventListener('click', () => emit('openLevel'));
 
+  /* the speaker: voices on or off, remembered per device (wave 3) */
+  const voiceBtn = $('voiceBtn');
+  let voiceOn = true;
+  try { voiceOn = localStorage.getItem('denIsland:voice') !== 'off'; } catch (e) { /* blocked storage: on */ }
+  const paintVoice = () => { if (!voiceBtn) return; voiceBtn.setAttribute('aria-pressed', String(voiceOn)); voiceBtn.setAttribute('aria-label', voiceOn ? 'Voices on' : 'Voices off'); };
+  paintVoice();
+  if (voiceBtn) voiceBtn.addEventListener('click', () => {
+    voiceOn = !voiceOn; paintVoice();
+    try { localStorage.setItem('denIsland:voice', voiceOn ? 'on' : 'off'); } catch (e) { /* play on */ }
+    emit('voice', voiceOn);
+  });
+
   function tick(dt) {
     if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) toastEl.hidden = true; }
     if (hintTimer > 0 && !hintEl.hidden) { hintTimer -= dt; if (hintTimer <= 0) hideHint(); }
@@ -206,6 +218,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     get toastVisible() { return !toastEl.hidden; },
     setChecklist(list) { rows = list.slice(); paintChecklist(); },
     get checklistOpen() { return checkOpen; },
+    get voiceOn() { return voiceOn; },
     setCoins, setPick, setPotions, setDark, get dark() { return dark; }, showTalk, hideTalk, get talkOpen() { return !talkEl.hidden; },
   };
 }

@@ -22,6 +22,7 @@ import { siteDone, finishHouse, finishRepair, filledOf, allNeeds, CHEST_CENTS, c
 import { createRobotPath } from './places/robot-path.js';
 import { createHawker } from './places/hawker.js';
 import { createRiver } from './places/river.js';
+import { createVoice } from './voice.js';
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -329,6 +330,10 @@ const hud = makeHud({
   iconFor,
   names: BLOCK_NAMES, reduceMotion,
 });
+/* wave 3: pre-made clips only (audio/den-island.js); silent when a clip is missing */
+const voice = createVoice({ dir: window.DEN_AUDIO_DIR, clips: window.DEN_AUDIO, enabled: hud.voiceOn });
+hud.on('voice', on => voice.setEnabled(on));
+const sayLine = id => voice.sayLine(id, save.hero);
 const state = {
   get save() { return save; },
   commit(next, opts = {}) {
@@ -784,6 +789,7 @@ const ctx = {
     focus(f) { controls.cam.focus = f; },
     restore() { const cam = controls.cam; if (this.saved) Object.assign(cam, this.saved); cam.focus = null; this.saved = null; },
   },
+  voice, sayLine,
   stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; m.userData.hiddenByPlace = !v; }); } },
 };
 /* the village: villagers talk when the child stands near; only a tap on a button acts. Buttons whose panel is not built yet are left off. */
@@ -1077,5 +1083,8 @@ window.__den = {
   get boulderOpen() { return !!save.unlocks.boulder; },
   get workshop() { return village.workshop; },
   boulderTap() { return village.boulderTap(); },
+  get voiceLog() { return voice.log; },
+  get voiceOn() { return voice.enabled; },
+  sayLine(id) { return sayLine(id); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };

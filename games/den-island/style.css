@@ -157,6 +157,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .hero-pick:active { transform: translateY(4px); box-shadow: none; }
 
 /* ---- the house checklist (opens in build mode) ---- */
+.voice-btn { right: calc(max(12px, env(safe-area-inset-right)) + 62px); }
+.voice-btn .mute { display: none; }
+.voice-btn[aria-pressed="false"] .mute { display: inline; }
+.voice-btn[aria-pressed="false"] .wave { display: none; }
 .check-btn { top: calc(max(12px, env(safe-area-inset-top)) + 64px); }
 .check-btn.on { background: var(--sun); }
 .checklist {

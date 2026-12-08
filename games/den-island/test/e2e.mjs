@@ -50,6 +50,10 @@ const fullSave = (extra = {}) => JSON.stringify({
 async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_ } = {}) {
   const context = await browser.newContext({ ...device });
   await context.route('https://script.google.com/**', r => r.abort());
+  await context.addInitScript(() => {   // clips are logged, never played
+    window.__denVoiceLog = [];
+    HTMLMediaElement.prototype.play = function () { window.__denVoiceLog.push(this.src); return Promise.resolve(); };
+  });
   await context.addInitScript(s => {
     if (sessionStorage.getItem('__seeded')) return;  // seed once, so a reload keeps what the game saved
     sessionStorage.setItem('__seeded', '1');
@@ -1507,6 +1511,41 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+
+  // ---------- 33+. Den Island 2 wave 3 ----------
+  const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const SIZES = [['desktop', { viewport: { width: 1280, height: 800 } }], ['iPad', devices['iPad (gen 7)']], ['phone', PHONE]];
+  /* a wave 3 save: the bridge fixed, the mine open (wave 2's boulder flag), and the quest started unless said otherwise */
+  const w3Save = (over = {}) => {
+    const s = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig'], potions: [] },
+      story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping'] }, counts: over.counts }));
+    s.mine = { rock: [], ore: [], seen: ['beeping', 'enter'] };
+    s.robots = { rebooted: [] }; s.bestiary = { seen: [], fixed: [] };
+    s.robotQuest = { started: true, bumped: false, bossDone: false, said: [] };
+    const { counts, ...rest } = over;
+    for (const [k, v] of Object.entries(rest)) s[k] = (v && typeof v === 'object' && !Array.isArray(v) && s[k] && typeof s[k] === 'object') ? { ...s[k], ...v } : v;
+    return JSON.stringify(s);
+  };
+  if (want(33)) {
+    for (const [label, device] of SIZES) {
+      const { context, page, errors } = await open(`Wave 3: the speaker button (${label})`, { device, url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': w3Save() } });
+      const b = await page.locator('#voiceBtn').boundingBox();
+      check(`${label}: the speaker button shows, at least 44 px`, !!b && b.width >= 44 && b.height >= 44 && b.x >= 0 && b.x + b.width <= page.viewportSize().width, JSON.stringify(b));
+      const others = await page.evaluate(() => ['#signBtn', '.back', '#coins', '#toast'].map(q => document.querySelector(q)).filter(e => e && !e.hidden && e.offsetWidth).map(e => e.getBoundingClientRect().toJSON()));
+      check(`${label}: it overlaps nothing at the top`, others.every(o => !overlap(b, o)), JSON.stringify(others));
+      if (label === 'desktop') {
+        await den(page, () => __den.sayLine('knockback')); await wait(300);
+        check('with no clip for a line, nothing plays (no device voice)', (await page.evaluate(() => window.__denVoiceLog.length)) === 0 && (await den(page, () => __den.voiceLog)).length === 0);
+        await page.locator('#voiceBtn').click();
+        check('the speaker turns off', (await den(page, () => __den.voiceOn)) === false && (await page.locator('#voiceBtn').getAttribute('aria-pressed')) === 'false');
+        await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
+        check('off stays off after a reload', (await den(page, () => __den.voiceOn)) === false);
+      }
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
+  // (wave 3 sections continue here)
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

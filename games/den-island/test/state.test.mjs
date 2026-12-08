@@ -183,7 +183,7 @@ test('v1 migrates to v2 with nothing lost', () => {
   assert.deepEqual(s.plot, [[1, 0, 1, 'brick']]); assert.deepEqual(S.plotCells(s), [[21, 6, 30, 'brick']]);
   assert.deepEqual(s.inventory, { tools: [], potions: [] });
   assert.deepEqual(s.house, { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: [] });
-  assert.deepEqual(s.village, { repairs: { mango: [], toffee: [] }, thanked: [] });
+  assert.deepEqual(s.village, { repairs: { mango: [], toffee: [], toffee2: [] }, thanked: [] });
   assert.deepEqual(s.unlocks, { bridge: [], gate: false, chest: false, boulder: false });
 });
 test('migrate converts a v1 save directly, and refuses a non-v1 shape', () => {
@@ -221,7 +221,7 @@ test('v2 salvage keeps good fields and drops junk in the new ones', () => {
   assert.equal(s.coins, 235); assert.equal(s.hero, 'flamecharge');
   assert.deepEqual(s.inventory, { tools: [], potions: [] });   // wave 2: known ids only
   assert.deepEqual(s.house, { current: 'tall', owned: ['cottage', 'tall'], filled: { cottage: [0, 1], tall: [4] }, done: ['cottage'] });
-  assert.deepEqual(s.village, { repairs: { mango: [0, 2], toffee: [] }, thanked: ['mango'] });
+  assert.deepEqual(s.village, { repairs: { mango: [0, 2], toffee: [], toffee2: [] }, thanked: ['mango'] });
   assert.deepEqual(s.unlocks, { bridge: [0, 1, 5], gate: true, chest: true, boulder: false });
   const noField = { ...S.emptySave('p1', 'wala') }; delete noField.house; delete noField.village; delete noField.unlocks; delete noField.inventory; delete noField.coins;
   const t = S.loadSave(store({ 'denIsland:willis': JSON.stringify(noField) }), 'willis');
@@ -301,4 +301,28 @@ test('round trip with mine, tools and potions', () => {
   s = { ...s, mine: { rock: [1, 3], ore: [2], seen: ['enter'] }, unlocks: { ...s.unlocks, boulder: true } };
   const st = mem(); S.writeSave(st, 'willis', s);
   assert.deepEqual(S.loadSave(st, 'willis'), s);
+});
+
+/* ---------- wave 3 ---------- */
+test('a wave 2 save without wave 3 fields loads with the defaults and nothing else changed', () => {
+  const base = { ...S.emptySave('p1', 'wala'), coins: 340, plot: [[0, 0, 0, 'brick']] };
+  base.house.filled.cottage = [0, 1]; base.unlocks.boulder = true;
+  const old = JSON.parse(JSON.stringify(base)); delete old.robots; delete old.bestiary; delete old.robotQuest; delete old.village.repairs.toffee2;
+  const s = S.loadSave(mem({ 'denIsland:willis': JSON.stringify(old) }), 'willis');
+  assert.deepEqual(s, base);
+  assert.deepEqual(s.robots, { rebooted: [] });
+  assert.deepEqual(s.bestiary, { seen: [], fixed: [] });
+  assert.deepEqual(s.robotQuest, { started: false, bumped: false, bossDone: false, said: [] });
+});
+test('wave 3 salvage per field', () => {
+  const bad = { ...S.emptySave('p3', 'flamecharge'), robots: { rebooted: ['frost-1', 'frost-1', 'x', 7, 'boss'] },
+    bestiary: { seen: ['frostbot', 'creeper'], fixed: 'all' }, robotQuest: { started: 'yes', bumped: true, bossDone: 1, said: ['a', 'a', 3] } };
+  const s = S.loadSave(mem({ 'denIsland:megan': JSON.stringify(bad) }), 'megan');
+  assert.deepEqual(s.robots.rebooted, ['frost-1']); assert.deepEqual(s.bestiary, { seen: ['frostbot'], fixed: [] });
+  assert.deepEqual(s.robotQuest, { started: false, bumped: true, bossDone: false, said: ['a'] });
+});
+test('swords and staffs survive salvage; picks still do', () => {
+  const s0 = S.emptySave('p1', 'wala'); s0.inventory.tools = ['staff-fire', 'twig', 'sword-star', 'laser'];
+  const s = S.loadSave(mem({ 'denIsland:willis': JSON.stringify(s0) }), 'willis');
+  assert.deepEqual(s.inventory.tools, ['twig', 'sword-star', 'staff-fire']);
 });

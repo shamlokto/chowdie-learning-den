@@ -7,13 +7,15 @@ export const SAVE_VERSION = 2;
    relative to (PLOT.x0, PLOT.y0, PLOT.z0) so the plot can move. A version 1 save is migrated with nothing lost. */
 export const HEROES = ['wala', 'flamecharge'];
 const HOUSES = ['cottage', 'tall'];
-const REPAIR_IDS = ['mango', 'toffee'];
+const REPAIR_IDS = ['mango', 'toffee', 'toffee2'];
 /* The plot sits on flat grass west of the start: x 20..27, z 29..36, ground block at y 5, so building starts at y0 = 6. */
 export const PLOT = { x0: 20, z0: 29, y0: 6, w: 8, d: 8, h: 6 };
 export const BLOCK_TYPES = ['brick', 'glass', 'roof', 'plank', 'stone', 'lantern', 'flower', 'star', 'sunstone', 'moongem'];   // append only
 /* the places pay out only these (frozen: rewardFor must never change for a place and stage) */
 export const REWARD_TYPES = Object.freeze(BLOCK_TYPES.slice(0, 8));
-export const TOOL_IDS = ['twig', 'pebble', 'shiny'];
+export const TOOL_IDS = ['twig', 'pebble', 'shiny', 'sword-foam', 'sword-bamboo', 'sword-star', 'staff-ice', 'staff-fire', 'staff-earth'];   // append only (wave 3: swords, staffs)
+/* wave 3: the robot kinds (bestiary) */
+export const KIND_IDS = ['tidybot', 'beepbeep', 'frostbot', 'sparkbot', 'clunkbot', 'wobblebot'];
 export const POTION_IDS = ['zoom', 'bouncy', 'glow'];
 export const PER_CORRECT = 1;
 export const PLACES = ['robot', 'hawker', 'river'];
@@ -39,10 +41,13 @@ export function emptySave(level, hero = null) {
     counts, plot: [], places,
     inventory: { tools: [], potions: [] },
     house: { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: [] },
-    village: { repairs: { mango: [], toffee: [] }, thanked: [] },
+    village: { repairs: { mango: [], toffee: [], toffee2: [] }, thanked: [] },
     unlocks: { bridge: [], gate: false, chest: false, boulder: false },
     mine: { rock: [], ore: [], seen: [] },
     story: { opened: STORY_DEFAULT.opened, seen: STORY_DEFAULT.seen.slice() },
+    robots: { rebooted: [] },
+    bestiary: { seen: [], fixed: [] },
+    robotQuest: { started: false, bumped: false, bossDone: false, said: [] },
   };
 }
 
@@ -56,11 +61,15 @@ const clone = s => ({
   inventory: { tools: s.inventory.tools.slice(), potions: s.inventory.potions.slice() },
   house: { current: s.house.current, owned: s.house.owned.slice(), done: s.house.done.slice(),
     filled: Object.fromEntries(Object.entries(s.house.filled).map(([k, v]) => [k, v.slice()])) },
-  village: { repairs: Object.fromEntries(REPAIR_IDS.map(r => [r, s.village.repairs[r].slice()])), thanked: s.village.thanked.slice() },
+  village: { repairs: Object.fromEntries(REPAIR_IDS.map(r => [r, (s.village.repairs[r] || []).slice()])), thanked: s.village.thanked.slice() },
   unlocks: { bridge: s.unlocks.bridge.slice(), gate: s.unlocks.gate, chest: s.unlocks.chest, boulder: s.unlocks.boulder === true },
   mine: s.mine ? { rock: s.mine.rock.slice(), ore: s.mine.ore.slice(), seen: s.mine.seen.slice() } : { rock: [], ore: [], seen: [] },
   story: salvageStory(s.story),
+  robots: { rebooted: s.robots ? s.robots.rebooted.slice() : [] },
+  bestiary: s.bestiary ? { seen: s.bestiary.seen.slice(), fixed: s.bestiary.fixed.slice() } : { seen: [], fixed: [] },
+  robotQuest: s.robotQuest ? { ...s.robotQuest, said: s.robotQuest.said.slice() } : { started: false, bumped: false, bossDone: false, said: [] },
 });
+export const cloneSave = s => clone(s);
 
 /* v1 -> v2: plot cells inside PLOT move to plot-relative coordinates (cells outside are dropped, as salvage always did);
    level, counts and places are copied exactly as stored (P3 stages keep their P3_BASE numbers); the new fields start empty. */
@@ -121,6 +130,13 @@ function salvage(s, denUser) {
     out.mine.seen = Array.isArray(s.mine.seen) ? [...new Set(s.mine.seen.filter(v => typeof v === 'string'))] : [];
   }
   out.story = salvageStory(s.story);
+  const strs = a => [...new Set(Array.isArray(a) ? a.filter(v => typeof v === 'string') : [])];
+  if (isObj(s.robots)) out.robots.rebooted = strs(s.robots.rebooted).filter(v => /^[a-z]+-\d+$/.test(v));
+  if (isObj(s.bestiary)) for (const k of ['seen', 'fixed']) out.bestiary[k] = KIND_IDS.filter(id => Array.isArray(s.bestiary[k]) && s.bestiary[k].includes(id));
+  if (isObj(s.robotQuest)) {
+    for (const k of ['started', 'bumped', 'bossDone']) out.robotQuest[k] = s.robotQuest[k] === true;
+    out.robotQuest.said = strs(s.robotQuest.said);
+  }
   return out;
 }
 
