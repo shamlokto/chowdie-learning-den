@@ -4,7 +4,8 @@
 //   kind:"page"     optional; not a slide deck, so only exists + hub-card + loads without page errors are checked.
 //   quiz:"runtime"  optional; quiz options are built at runtime, so zero parsed quiz literals is not a failure
 //                   (any literals that do parse are still checked).
-// Usage: node tools/den-check.js [--planned] [--self-test] [deck paths...]
+// Usage: node tools/den-check.js [--planned] [--self-test] [--hub] [deck paths...]
+//   --hub  checks the hub's level sections and Primary 2 archive (5 checks), then exits.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require(fs.existsSync('/opt/node-tools/node_modules/playwright') ? '/opt/node-tools/node_modules/playwright' : 'playwright');
@@ -177,8 +178,163 @@ async function selfTest() {
   return ok ? 0 : 1;
 }
 
+
+// ---- --hub: levels per child and the Primary 2 archive (index.html) ----
+const http = require('http');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css' };
+function serve() { // stickers.html fetch()es index.html, which file:// pages may not do
+  return new Promise((res) => {
+    const s = http.createServer((q, r) => {
+      const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0].split('#')[0]));
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+      r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
+    }).listen(0, '127.0.0.1', () => res(s));
+  });
+}
+const USER_LEVEL = { willis: 'p1', megan: 'p3' };
+const RANK = { p1: 0, p3: 1, all: 2, p2: 3 };
+
+async function hubPage(browser, base, user, hash = '', width = 1280) {
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+  await ctx.route(/^https:\/\/script\.google\.com\//, (r) => r.abort());
+  if (user) await ctx.addInitScript((u) => { try { if (!localStorage.getItem('denUser')) localStorage.setItem('denUser', u); } catch (e) {} }, user);
+  const page = await ctx.newPage();
+  await page.goto(base + '/index.html' + hash, { waitUntil: 'load' });
+  await page.waitForTimeout(300);
+  return { ctx, page };
+}
+
+// Visual order of a panel's level blocks: each visible section (outside the archive) plus the archive itself, top to bottom
+const PANEL_ORDER = () => [...document.querySelectorAll('.subject-panel')].map((p) => ({
+  panel: p.dataset.panel, hidden: p.hidden,
+  items: [...p.querySelectorAll(':scope > .curriculum-section, :scope > details.level-archive')]
+    .filter((e) => getComputedStyle(e).display !== 'none')
+    .map((e) => ({ level: e.matches('details') ? 'p2' : e.dataset.level, id: e.id || 'archive', top: e.getBoundingClientRect().top })).sort((a, b) => a.top - b.top),
+}));
+
+async function hubCheck() {
+  const fails = [];
+  const fail = (c, d) => fails.push(`FAIL hub ${c} ${d}`);
+  const manifest = readManifest();
+  const live = manifest.filter((d) => d.status === 'live');
+  const server = await serve();
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const browser = await chromium.launch();
+  try {
+    // 1. order of sections per user
+    for (const user of ['willis', 'megan', 'daddy', null]) {
+      const { ctx, page } = await hubPage(browser, base, user, '#search');
+      const panels = await page.evaluate(PANEL_ORDER);
+      const lvl = USER_LEVEL[user];
+      let checked = 0;
+      for (const p of panels) {
+        if (p.hidden || !p.items.length) continue;
+        const seq = p.items.map((i) => i.level);
+        const bad = (m) => fail('order', `${user || 'no user'} in ${p.panel}: ${m} [${seq.join(',')}]`);
+        if (seq.includes('p2') && seq[seq.length - 1] !== 'p2') bad('archive is not last');
+        if (lvl) {
+          if (seq.includes(lvl) && seq[0] !== lvl) bad(`first section is not ${lvl}`);
+          if (seq.includes(lvl)) checked++;
+          const rest = seq.filter((l) => l !== lvl).map((l) => RANK[l]);
+          if (rest.some((v, i) => i && v < rest[i - 1])) bad('rest is not p1, p3, all, archive');
+        } else {
+          const r = seq.map((l) => RANK[l]);
+          if (r.some((v, i) => i && v < r[i - 1])) bad('not in order p1, p3, all, archive');
+          checked++;
+        }
+      }
+      if (!checked) fail('order', `${user || 'no user'}: no panel had sections to check`);
+      if (lvl && (await page.evaluate(() => document.body.dataset.userLevel)) !== lvl) fail('order', `${user}: body[data-user-level] is not ${lvl}`);
+      await ctx.close();
+    }
+    // 2. archive closed by default, holds every p2 card
+    {
+      const { ctx, page } = await hubPage(browser, base, 'daddy', '#maths');
+      const r = await page.evaluate(() => ({
+        details: [...document.querySelectorAll('details.level-archive')].map((d) => ({ open: d.open, hasAttr: d.hasAttribute('open'), panel: d.closest('.subject-panel') && d.closest('.subject-panel').dataset.panel, last: d.parentElement.lastElementChild === d })),
+        inside: [...document.querySelectorAll('details.level-archive a.deck-card')].map((a) => a.getAttribute('href').split('#')[0]),
+        outside: [...document.querySelectorAll('a.deck-card')].filter((a) => !a.closest('details.level-archive')).map((a) => a.getAttribute('href').split('#')[0]),
+        sections: [...document.querySelectorAll('section.curriculum-section')].filter((s) => !['p1', 'p2', 'p3', 'all'].includes(s.dataset.level)).map((s) => s.id),
+      }));
+      if (!r.details.length) fail('archive', 'no details.level-archive');
+      for (const d of r.details) {
+        if (d.open || d.hasAttr) fail('archive', `${d.panel} archive is open by default`);
+        if (!d.last) fail('archive', `${d.panel} archive is not last in its panel`);
+      }
+      for (const s of r.sections) fail('archive', `section #${s} has no valid data-level`);
+      for (const d of live.filter((x) => x.level === 'p2')) {
+        if (!r.inside.includes(d.path)) fail('archive', `${d.path} is a p2 deck but has no card inside the archive`);
+        if (r.outside.includes(d.path)) fail('archive', `${d.path} p2 card also sits outside the archive`);
+      }
+      for (const href of r.inside) { const m = manifest.find((x) => x.path === href); if (m && m.level !== 'p2') fail('archive', `${href} is level ${m.level} but sits in the archive`); }
+      await ctx.close();
+    }
+    // 3. a stored p2 star event shows in bank.html and stickers.html
+    {
+      const deck = 'maths/p2-deck01.html';
+      const title = manifest.find((d) => d.path === deck).title;
+      const { ctx, page } = await hubPage(browser, base, 'willis', '');
+      const ev = { id: 'hubtest1', ts: Date.now(), type: 'attempt', key: deck + '#q1', ok: true, stars: 1, guess: 1, synced: true, deck, note: title + ' · Star check' };
+      const bonus = { id: 'hubtest2', ts: Date.now(), type: 'bonus', kind: 'deck', key: 'bonus:' + deck + ':deck', deck, stars: 3, guess: 3, synced: true, note: title + ' · whole deck' };
+      await page.evaluate(([e, b]) => localStorage.setItem('denStars:willis', JSON.stringify({ log: [e, b] })), [ev, bonus]);
+      await page.goto(base + '/bank.html', { waitUntil: 'load' });
+      await page.waitForTimeout(1500);
+      const hist = await page.locator('#hist').innerText();
+      if (!hist.includes(title)) fail('stars', `bank.html does not show the stored star event for ${deck}`);
+      await page.goto(base + '/stickers.html', { waitUntil: 'load' });
+      await page.waitForTimeout(1500);
+      const got = await page.evaluate((t) => [...document.querySelectorAll('li.stk')].filter((l) => l.textContent.replace(/Not yet:/, '').trim() === t).map((l) => !l.classList.contains('locked')), title);
+      if (!got.length) fail('stars', `stickers.html does not list a sticker for ${deck}`);
+      else if (!got.includes(true)) fail('stars', `stickers.html lists the ${deck} sticker but it is not earned`);
+      await ctx.close();
+    }
+    // 4. search finds a card inside the archive, opens it, and the card navigates
+    {
+      const { ctx, page } = await hubPage(browser, base, 'daddy', '#search');
+      await page.fill('#deckSearchInput', 'fractions');
+      await page.waitForTimeout(200);
+      const card = page.locator('details.level-archive a.deck-card:visible').filter({ hasText: /fractions/i }).first();
+      if (!(await card.count())) fail('search', 'no visible archive card for "fractions"');
+      else {
+        const open = await card.evaluate((a) => a.closest('details').open);
+        if (!open) fail('search', 'archive stayed closed although a hit is inside it');
+        const href = await card.getAttribute('href');
+        await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), card.click()]);
+        if (!page.url().endsWith(href.split('#')[0])) fail('search', `clicking the hit went to ${page.url()}, expected ${href}`);
+      }
+      await ctx.close();
+      // clearing the search closes the archive again
+      const c2 = await hubPage(browser, base, 'daddy', '#search');
+      await c2.page.fill('#deckSearchInput', 'fractions');
+      await c2.page.fill('#deckSearchInput', '');
+      if (await c2.page.evaluate(() => [...document.querySelectorAll('details.level-archive')].some((d) => d.open))) fail('search', 'archive stayed open after clearing the search');
+      await c2.ctx.close();
+    }
+    // 5. index.html#maths opens Maths with the archive closed
+    {
+      const { ctx, page } = await hubPage(browser, base, 'daddy', '#maths');
+      const r = await page.evaluate(() => {
+        const p = document.querySelector('[data-panel="maths"]'), d = p && p.querySelector('details.level-archive');
+        return { shown: !!p && !p.hidden && getComputedStyle(p).display !== 'none', subject: document.body.classList.contains('subject-view'), others: [...document.querySelectorAll('.subject-panel')].filter((x) => x !== p && !x.hidden).length, archive: !!d, open: d && d.open, vis: d && d.getBoundingClientRect().height > 0 };
+      });
+      if (!r.shown || !r.subject) fail('hash', '#maths did not open the Maths panel');
+      if (r.others) fail('hash', '#maths also shows other panels');
+      if (!r.archive) fail('hash', 'Maths panel has no archive');
+      else { if (r.open) fail('hash', 'Maths archive is open after #maths'); if (!r.vis) fail('hash', 'Maths archive summary is not visible'); }
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  fails.forEach((l) => console.log(l));
+  console.log(`hub: 5 checks, ${fails.length} failures`);
+  return fails.length;
+}
+
 (async () => {
   const args = process.argv.slice(2);
+  if (args.includes('--hub')) process.exit((await hubCheck()) ? 1 : 0);
   if (args.includes('--self-test')) process.exit(await selfTest());
   const planned = args.includes('--planned');
   const paths = args.filter((a) => !a.startsWith('--'));
