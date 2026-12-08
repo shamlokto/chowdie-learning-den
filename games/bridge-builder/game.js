@@ -14,7 +14,9 @@
   const rng = core.rngFrom((Date.now() ^ (Math.random() * 2 ** 31)) >>> 0);
   const one = (list, fallback) => Array.isArray(list) && list.length ? list[Math.floor(rng() * list.length)] : (list || fallback || '');
   const test = /[?&]test\b/.test(location.search);
-  const wala = (pose) => G.pic(`art/wala-${pose}.webp`, G.pic('../../img/crew/wala.webp', '🐨', 'Wala'), 'Wala');
+  /* Wala is the Den's crew picture, posed in code: 'walk' bobs, 'wobble' rocks on a wrong plank, 'cheer' hops with a sparkle */
+  const wala = (pose) => { const s = el('span', 'walapose pose-' + pose); s.appendChild(G.pic('../../img/crew/wala.webp', '🐨', 'Wala')); return s; };
+  let plankArt = false; { const im = new Image(); im.onload = () => { plankArt = true; }; im.src = 'art/plank.webp'; }
   const put = (id, node) => { $(id).innerHTML = ''; $(id).appendChild(node); };
 
   /* ---- title ---- */
@@ -58,7 +60,7 @@
     if (!labels) { const total = lengths.reduce((a, b) => a + b, 0); laid.style.width = Math.min(100, 100 * total / whole) + '%'; } else laid.style.width = '';
     for (const n of lengths) {
       const b = el('div', 'bplank', labels && n >= 1 && whole <= 25 ? String(n) : '');
-      if (labels) b.style.width = (100 * n / whole) + '%';
+      if (labels) { b.style.width = (100 * n / whole) + '%'; if (plankArt) b.classList.add('art'); }
       else b.classList.add(n === 10 ? 'ten' : 'one');  // tens and ones: ten-planks marked in units, one-planks kept big enough to see
       laid.appendChild(b);
     }
@@ -163,6 +165,7 @@
     if (laid.children.length && current().input !== 'number') laid.classList.add('fall');
     river.classList.remove('wobble'); void river.offsetWidth; river.classList.add('wobble');
     put('wala', wala('wobble')); put('walaFace', wala('wobble'));
+    T.later(() => { if (game && !game.busy) { put('wala', wala('walk')); put('walaFace', wala('walk')); } }, test ? 200 : 1400);  // back on her feet
     const s = el('div', 'splash'); s.appendChild(G.pic('art/splash.webp', '💦')); $('river').appendChild(s); T.later(() => s.remove(), 1100);
   }
 

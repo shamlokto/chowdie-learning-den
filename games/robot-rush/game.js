@@ -18,6 +18,28 @@
   const MARCH = [0, 25, 20];            // seconds for a robot to reach the Den, per wave (0 = waits)
   const START = 100, END = 22;          // robot's place along the lane, 0–100 (the Den is on the left)
 
+  /* ---- the art team's pictures (art/ART.md). Each one is used only once it has loaded; until then the game draws
+     its own robots and lane, so a missing file never breaks a stage. The sum sits on the robot's chest panel:
+     PANEL gives that panel's box in each picture, as % of the picture (left, top, width, height). */
+  const PANEL = { 'robot-1': [38, 46, 30, 20], 'robot-2': [33, 42, 33, 14], 'robot-3': [31, 55, 34, 21],
+    'robot-4': [35, 33, 33, 16], 'robot-boss': [30, 38, 37, 24] };
+  const art = {};
+  const load = (name, done) => { const img = new Image(); img.onload = () => { art[name] = img.src; if (done) done(); }; img.src = `art/${name}.webp`; };
+  [...Object.keys(PANEL), 'robot-sleep', 'shield'].forEach(n => load(n));
+  load('path', () => $('lane').classList.add('art'));
+  load('title', () => { $('banner').style.backgroundImage = `url("${art.title}")`; $('banner').hidden = false; });
+  function dress(bot, name) {   // put picture `name` on the robot, or keep the drawn robot if it hasn't loaded
+    const box = PANEL[name], pic = $('robotPic');
+    if (!art[name] || !box) { pic.removeAttribute('src'); return; }
+    bot.classList.add('art'); pic.src = art[name];
+    ['--px', '--py', '--pw', '--ph'].forEach((v, i) => bot.style.setProperty(v, box[i] + '%'));
+  }
+  function asleep(bot) {         // a stopped robot powers down inside a soft bubble
+    if (!bot.classList.contains('art')) return;
+    if (art['robot-sleep']) $('robotPic').src = art['robot-sleep'];
+    if (art.shield) $('shield').src = art.shield;
+  }
+
   /* ---- title ---- */
   function showTitle() {
     stopMarch(); T.clear(); game = null; pad = null;
@@ -67,6 +89,7 @@
     const q = current(), boss = game.w === 3;
     game.tries = 0; game.busy = false; game.speed = 0; $('hint').hidden = true;
     const bot = $('robot'); bot.className = 'robot' + (boss ? ' boss' : ''); bot.style.setProperty('--p', START);
+    $('shield').removeAttribute('src'); dress(bot, boss ? 'robot-boss' : `robot-${(game.w * 2 + game.k) % 4 + 1}`);
     $('panel').textContent = boss ? '2 steps' : q.prompt;
     $('wave').textContent = boss ? 'Boss robot!' : `Wave ${game.w + 1} · robot ${game.k + 1} of ${game.waves[game.w].length}`;
     $('word').hidden = !boss; if (boss) $('word').textContent = q.prompt;
@@ -111,7 +134,7 @@
     game.tries++;
     if (Q.check(q, r)) {
       stopMarch(); game.busy = true; $('zapBtn').disabled = true;
-      $('robot').classList.add('zapped'); $('hint').hidden = true;
+      $('robot').classList.add('zapped'); asleep($('robot')); $('hint').hidden = true;
       const st = saved.get(); st.stopped = (st.stopped || 0) + 1; saved.set(st); $('boltCount').textContent = st.stopped;
       const p = one(C.praise, 'Zap! Robot stopped!'); say(`<b>${esc(p)}</b>`); G.reader.say(p); baddieSay(one(B.robot_stopped));
       $('chowdie').innerHTML = G.chowdie(true); $('baddie').innerHTML = G.baddie(true);

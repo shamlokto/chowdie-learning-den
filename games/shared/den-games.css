@@ -123,4 +123,5 @@ h1{margin:2px 0 0;font-size:clamp(26px,6vw,38px);line-height:1.05}
 .ruler line{stroke:var(--ink);stroke-width:1.5}
 .ruler text{font-size:12px;font-weight:800;text-anchor:middle;fill:var(--ink)}
 .ruler text.n{fill:#B9471A;font-size:13px}
+.ruler line.start{stroke:#B9471A;stroke-width:4;stroke-linecap:round}
 .rulerhint{width:min(100%,420px)}

@@ -17,7 +17,7 @@ for rv in c["rivers"]:
                 elif ty == "equal_planks": g_, k_ = nums(q)[:2]; assert a == g_ * k_
                 elif ty == "add_three": assert a == sum(nums(q)[:3]) <= 20
                 elif ty == "measure_units": assert a == p["length"]
-                elif ty == "measure_cm": s, en = nums(q)[:2]; assert a == en - s > 0
+                elif ty == "measure_cm": assert not nums(q) and a == p["ruler_end_cm"] - p["ruler_start_cm"] > 0  # the prompt gives no numbers: the child reads the ruler
                 elif ty == "tens_ones_read": t_, o = nums(q)[:2]; assert a == 10 * t_ + o
                 elif ty == "tens_ones_fill": g = nums(q)[0]; assert a["fewest"]["tens"] * 10 + a["fewest"]["ones"] == g
                 else: raise Exception("unknown type " + ty)
