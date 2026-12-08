@@ -369,3 +369,44 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   .belt { left: auto; transform: none; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 168px); flex-direction: column-reverse; }
   .belt button { width: 50px; height: 50px; }
 }
+
+/* wave 3: the spell panel (a paused question) and the "Chowdie, help!" button */
+.spell {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; box-sizing: border-box;
+  width: min(92vw, 560px); max-height: calc(100% - 24px); overflow: auto; padding: 14px 16px 16px;
+  background: var(--cream); border: 4px solid var(--wood-d); border-radius: 22px; box-shadow: 0 8px 0 var(--wood-d), 0 16px 40px rgba(40, 20, 0, .35);
+  text-align: center; font-weight: 800;
+}
+.spell[hidden] { display: none; }
+.sp-head { display: flex; justify-content: space-between; align-items: center; }
+.sp-el { width: 48px; height: 48px; }
+.sp-btn { min-width: 44px; min-height: 44px; border-radius: 14px; border: 3px solid var(--wood-d); background: #fff3c4; box-shadow: 0 3px 0 var(--wood-d); font: inherit; font-weight: 900; cursor: pointer; touch-action: manipulation; }
+.sp-btn:disabled { opacity: .35; cursor: default; }
+.sp-say { width: 48px; height: 48px; padding: 4px; display: grid; place-items: center; }
+.sp-say svg { width: 32px; height: 32px; }
+.sp-prompt { font-size: 22px; margin: 8px 0; }
+.sp-said { font-size: 18px; margin: 0 0 6px; color: #6b4423; }
+.sp-pic { font-size: 44px; line-height: 1.2; margin: 4px 0 10px; }
+.sp-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sp-opts.four { grid-template-columns: repeat(2, 1fr); }
+.sp-opt { padding: 10px 8px; font-size: 20px; min-height: 56px; background: #fff; }
+.sp-opt.zh { font-size: 34px; }
+.sp-note { margin: 10px 0 0; color: #b8336b; font-size: 18px; }
+.sp-hint { margin: 8px 0 0; padding: 8px 10px; background: #e6f6ff; border-radius: 12px; font-size: 18px; }
+.sp-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.sp-help { padding: 0 14px; background: #ffd65a; }
+.sp-run { padding: 0 14px; }
+@media (max-width: 600px) {
+  .sp-opts { grid-template-columns: 1fr; gap: 8px; }
+  .sp-opts.four { grid-template-columns: repeat(2, 1fr); }
+  .sp-prompt { font-size: 19px; }
+  .sp-pic { font-size: 36px; }
+}
+.help-btn {
+  position: fixed; right: max(12px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 136px); z-index: 2;
+  width: 56px; height: 56px; padding: 0; border-radius: 50%; cursor: pointer; touch-action: manipulation; display: grid; place-items: center;
+  background: conic-gradient(#ffd65a calc(var(--p, 1) * 360deg), #e9dcc0 0); border: 3px solid var(--wood-d); box-shadow: 0 3px 0 var(--wood-d);
+}
+.help-btn[hidden] { display: none; }
+.help-btn:disabled { cursor: default; }
+.help-btn svg { width: 40px; height: 40px; }

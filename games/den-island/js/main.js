@@ -28,6 +28,9 @@ import { robotStage, markSeen as markKindSeen, markSaid, saidOnce, lineText, LIN
 import { freshBounces, bounce, knockedOut, refill, BOUNCES, CONTACT, bestSword, applyBonk, toolOf, TOOL_NAMES } from './fight.js';
 import { VILLAGE, DASH_SPOT } from './layout.js';
 import { markFixed } from './quest.js';
+import { createSpellPanel } from './spellpanel.js';
+import { elementFor } from './spells/spells.js';
+import { applyCast, chowdieHelp, HELP_COOLDOWN } from './fight.js';
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -424,6 +427,7 @@ hud.on('select', type => { if (type) setBuild(true, false); });
 hud.on('openLevel', () => { if (!active) hud.openLevel(save.level); });
 hud.on('level', lvl => {
   panels.forEach(p => p.close());   // a level switch mid-payment charges nothing
+  spell.close();                    // and mid-spell casts nothing
   const changed = lvl !== save.level;
   state.commit(setLevel(save, lvl));
   if (changed) { hud.toast(lvl === 'p1' ? 'Primary 1 maths!' : 'Primary 3 maths!', 2.5); newQuestion(); }
@@ -906,6 +910,7 @@ function bump(r) {
 }
 /* three bumps: a white fade, back to the village with Chowdie, bounces refilled, that zone's robots reset. The save is not written. */
 function knockBack(zoneId) {
+  spell.close(); helpRun = null;
   knocking = true; ctx.paused = true; hud.fade(true);
   setTimeout(() => {
     player.x = VILLAGE.x + 0.5; player.z = VILLAGE.z + 0.5; player.y = floorAt(player.x, player.z, 30) ?? player.y; player.vy = 0;
@@ -919,7 +924,6 @@ function knockBack(zoneId) {
 }
 let robotK = 1;   // test only: __den.robotSpeed
 /* the tool belt: the best sword owned, then each staff owned */
-const SPELLS_READY = false;   // Task 7 turns spells on
 function syncTools() {
   const own = save.inventory.tools, sw = bestSword(own);
   const list = (sw ? [sw.id] : []).concat(['staff-ice', 'staff-fire', 'staff-earth'].filter(t => own.includes(t)));
@@ -944,17 +948,85 @@ function bonk(id) {
   hud.toast(`Bonk! ${bestSword(save.inventory.tools).bonks - out.robot.bonks} more.`, 2); burst(new THREE.Vector3(r.x, r.y + 1, r.z), 6);
   return 'hit';
 }
+/* ---------- spells (Task 7): a staff and a robot in sight within CAST_R; the world pauses for one question ---------- */
+const CAST_R = 8;
+const spell = createSpellPanel({
+  voice, level: () => save.level, rng: Math.random, hero: () => save.hero,
+  setPaused: on => { ctx.paused = on; if (on) { controls.clearWalk(); document.getElementById('helpBtn').hidden = true; } },
+  firstTime: () => { if (saidOnce(save, 'spell.first')) return false; state.commit(markSaid(save, 'spell.first')); return true; },
+});
+addEventListener('pagehide', () => spell.close());
+const losRay = new THREE.Raycaster();
+function inSight(r) {
+  const from = new THREE.Vector3(player.x, player.y + 1.2, player.z), to = new THREE.Vector3(r.x, r.y + 0.6, r.z);
+  const d = from.distanceTo(to); losRay.set(from, to.clone().sub(from).normalize()); losRay.far = d;
+  const hit = losRay.intersectObjects(chunkGroup.children.filter(g => g.visible), true)[0];
+  return !hit || hit.distance >= d - 0.75;
+}
+function cast(id) {
+  const r = robots.get(id), el = elementFor(hud.tool);
+  if (!r || !r.haywire || !el) return 'none';
+  if (Math.hypot(player.x - r.x, player.z - r.z) > CAST_R || !inSight(r)) { hud.toast('Walk closer first.', 2.5); controls.walkTo(r.x, r.z); return 'far'; }
+  const ok = spell.open({ element: el, onDone: res => castDone(id, el, res) });
+  return ok ? 'open' : 'none';
+}
+function castDone(id, el, res) {
+  if (!res || res.cancelled) return;
+  const r = robots.get(id); if (!r || !r.haywire) return;
+  const out = applyCast(r, el, res.outcome);
+  if (out.bounced) { hud.toast("That spell bounced off. Look at the robot's badge colour.", 4); return; }
+  robots.set(id, { bars: out.robot.bars, stunned: out.robot.stunned || 0 });
+  burst(new THREE.Vector3(r.x, r.y + 1, r.z), res.outcome === 'zap' ? 16 : 8);
+  if (out.rebooted) rebooted(r);
+  else if (res.outcome === 'zap') hud.toast('Zap! One more spell to reboot it.', 3);
+  if (out.bounce > 0) {
+    bounces = bounce(bounces, time, out.bounce); hud.setBounces(bounces.left, BOUNCES); hud.boing();
+    if (knockedOut(bounces)) knockBack(r.zone);
+  }
+}
+/* "Chowdie, help!": Chowdie runs to the nearest haywire robot within 8 and bonks it (a stun; one bonk on a Wobblebot) */
+const helpBtn = document.getElementById('helpBtn');
+let helpAt = -Infinity, helpRun = null;
+helpBtn.addEventListener('click', () => help());
+function nearestHaywire(R = 8) { let best = null, bd = R; for (const r of robots.list()) if (r.haywire && r.spin === 0) { const d = Math.hypot(r.x - player.x, r.z - player.z); if (d <= bd) { bd = d; best = r; } } return best; }
+function help() {
+  if (ctx.paused || time - helpAt < HELP_COOLDOWN) return false;
+  const r = nearestHaywire(); if (!r) return false;
+  helpAt = time; helpRun = { id: r.id, t: 0 }; sayQuest('chowdie.help');
+  return true;
+}
+function updateHelp(dt) {
+  if (helpRun) {
+    const r = robots.get(helpRun.id); helpRun.t += dt;
+    if (!r || !r.haywire) helpRun = null;
+    else {
+      const dx = r.x - compS.x, dz = r.z - compS.z, d = Math.hypot(dx, dz);
+      if (d > 0.9 && helpRun.t < 3) { const sp = Math.min(d, 9 * dt); compS.x += dx / d * sp; compS.z += dz / d * sp; compS.face = Math.atan2(dx, dz); compS.speed01 = 1; }
+      else {
+        const h = chowdieHelp(r); robots.set(r.id, { stunned: h.stunned, bonks: h.bonks || 0, goal: null });
+        burst(new THREE.Vector3(r.x, r.y + 1.2, r.z), 20);
+        const sw = bestSword(save.inventory.tools), need = sw ? sw.bonks : 3;
+        if (r.kind === 'wobblebot' && (h.bonks || 0) >= need) rebooted(r);
+        helpRun = null;
+      }
+    }
+  }
+  const near = haywireNear && !ctx.paused, left = HELP_COOLDOWN - (time - helpAt);
+  helpBtn.hidden = !near; helpBtn.disabled = left > 0;
+  helpBtn.style.setProperty('--p', String(left > 0 ? 1 - left / HELP_COOLDOWN : 1));
+}
 function tapRobot(id) {
   const r = robots.get(id); if (!r) return null;
   if (build.on) return null;
   const t = toolOf(hud.tool);
   if (t && t.type === 'sword') return bonk(id);
-  if (t && t.type === 'staff') { if (!SPELLS_READY) { hud.toast('Spells come next!', 2.5); return 'soon'; } }
+  if (t && t.type === 'staff') return cast(id);
   controls.walkTo(r.x, r.z); return 'walk';
 }
 function updateRobots(dt, t) {
   robots.update(dt * robotK, t);
   bounces = refill(bounces, t, haywireNear);
+  updateHelp(dt);
   if (haywireNear || bounces.left < BOUNCES) hud.setBounces(bounces.left, BOUNCES);
   else if (hud.bouncesShown) hud.setBounces(null);
 }
@@ -1047,7 +1119,7 @@ function frame() {
   time += dt;
   if (!ctx.paused) {
     updatePlayer(dt);
-    updateCompanion(dt);
+    if (!helpRun) updateCompanion(dt);
     updateRobots(dt, time);
   }
   updateRobot(dt, time);
@@ -1150,7 +1222,7 @@ window.__den = {
   get hero() { return save.hero; },
   chooseHero(h) { return chooseHero(h); },
   get companionPos() { return { x: compS.x, y: compS.y, z: compS.z }; },
-  setLevel(l) { state.commit(setLevel(save, l)); newQuestion(); return save.level; },
+  setLevel(l) { spell.close(); state.commit(setLevel(save, l)); newQuestion(); return save.level; },
   buildMode(on) { return setBuild(!!on); },
   placeAt(x, y, z, type) { return build.tryPlace(x, y, z, type); },
   removeAt(x, y, z) { return build.tryRemove(x, y, z); },
@@ -1204,6 +1276,11 @@ window.__den = {
   get tools() { return { owned: save.inventory.tools.slice(), belt: [...document.querySelectorAll('#belt button')].map(b => b.dataset.tool), selected: hud.tool }; },
   selectTool(id) { return hud.selectTool(id); },
   bonk(id) { return tapRobot(id); },
+  cast(id) { return tapRobot(id); },
+  get spell() { return spell.snapshot(); },
+  spellAct(name, arg) { return spell.act(name, arg); },
+  help() { return help(); },
+  get helpBtn() { const b = document.getElementById('helpBtn'); return { shown: !b.hidden, disabled: b.disabled }; },
   get dash() { return dashShop.snapshot(); },
   dashAct(name, arg) { return dashShop.act(name, arg); },
   robotSpeed(k) { robotK = k; return robotK; },

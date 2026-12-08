@@ -38,11 +38,9 @@ export function createVoice({ dir, clips, enabled = true } = {}) {
   const log = [];
   const has = k => !!clips && typeof clips.has === 'function' && clips.has(k);
   function stop() { token++; if (audio) try { audio.pause(); } catch (e) { /* nothing to stop */ } }
-  function play(who, text) {
-    const parts = denParts(clean(text));
-    if (!on || !parts.length || !dir) return false;
-    const keys = parts.map(p => denKey(who, p));
-    if (!keys.every(has)) return false;   // a missing clip: silent (never the device voice)
+  const keysOf = (who, text) => { const parts = denParts(clean(text)); if (!parts.length) return null; const k = parts.map(p => denKey(who, p)); return k.every(has) ? k : null; };
+  function play(who, text) { const k = on && dir ? keysOf(who, text) : null; return k ? run(k) : false; }   // a missing clip: silent
+  function run(keys) {
     stop();
     if (!audio) audio = new Audio();
     const tok = token; let n = 0;
@@ -57,6 +55,16 @@ export function createVoice({ dir, clips, enabled = true } = {}) {
   }
   return {
     sayLine(id, hero) { const l = LINES[id]; return l ? play(l.who, lineText(id, hero)) : false; },
+    /* several pieces one after another: [{ line: id } | { item, part }]; a piece with no clip is skipped */
+    sayAll(list, hero) {
+      if (!on || !dir) return false;
+      const keys = [];
+      for (const x of list) {
+        const k = x.line ? (LINES[x.line] ? keysOf(LINES[x.line].who, lineText(x.line, hero)) : null) : keysOf('otter', itemText(x.item, x.part));
+        if (k) keys.push(...k);
+      }
+      return keys.length ? run(keys) : false;
+    },
     sayItem(item, part) { const t = itemText(item, part); return t ? play('otter', t) : false; },
     stop,
     get enabled() { return on; },

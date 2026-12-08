@@ -1647,6 +1647,83 @@ try {
       await o.context.close();
     }
   }
+  // ---------- 36. wave 3: casting a spell (smoke) ----------
+  if (want(36)) {
+    const STAFFS = { tools: ['twig', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] };
+    const { context, page, errors } = await open('Wave 3: Willis casts spells (P1, q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': w3Save({ inventory: STAFFS }) } });
+    await den(page, () => __den.teleport(60.5, 49.5)); await wait(800);
+    const put = (id, dx) => den(page, ([id, dx]) => { const p = __den.player; __den.robotSet(id, { x: p.x + dx, z: p.z + 0.5, stunned: 0, goal: null }); }, [id, dx]);
+    const answer = () => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+    const wrong = () => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.findIndex(o => o !== s.answer)); });
+    await put('frost-1', 2.5);
+    await den(page, () => __den.selectTool('staff-fire'));
+    check('a cast with the Fire Staff opens the panel and pauses', (await den(page, () => __den.cast('frost-1'))) === 'open' && (await den(page, () => __den.spell)).open && await den(page, () => __den.paused) && await page.locator('#spellPanel').isVisible());
+    const pos0 = await den(page, () => __den.robots.map(r => r.x + ',' + r.z).join('|')); await wait(2000);
+    check('robots hold still for 2 s while the panel is open', pos0 === await den(page, () => __den.robots.map(r => r.x + ',' + r.z).join('|')));
+    check('spell.first is marked said', (await den(page, () => __den.save)).robotQuest.said.includes('spell.first'));
+    await den(page, () => __den.robotSpeed(0));
+    check('a right answer zaps: one bar left', (await answer()) === 'zap' && (await den(page, () => __den.robots.find(r => r.id === 'frost-1'))).bars === 1 && !(await den(page, () => __den.paused)));
+    await den(page, () => __den.cast('frost-1')); await answer(); await den(page, () => __den.robotSpeed(1)); await wait(1600); await den(page, () => __den.robotSpeed(0));
+    const sv = await den(page, () => __den.save), f1 = await den(page, () => __den.robots.find(r => r.id === 'frost-1'));
+    check('a second right cast reboots: green, frostbot fixed, gifts drop', !f1.haywire && sv.bestiary.fixed.includes('frostbot') && sv.robots.rebooted.includes('frost-1') && (await den(page, () => __den.gifts)).length >= 2, JSON.stringify([f1, sv.bestiary]));
+    await put('spark-1', 2.5); await den(page, () => __den.selectTool('staff-ice'));
+    await den(page, () => __den.cast('spark-1'));
+    const w1 = await wrong(), sp = await den(page, () => __den.spell);
+    check('a wrong first answer: hint and a "Not ..." note, one option greyed, hint never holds the answer', w1 === 'wrong' && sp.hintShowing && /^Not /.test(sp.note) && !sp.hint.toLowerCase().split(/[^a-z\u3400-\u9fff]+/).includes(String(sp.answer).toLowerCase()) && await page.locator('#spellPanel .sp-opt:disabled').count() === 1, JSON.stringify(sp));
+    check('the voice log holds nothing for the "Not ..." note', !(await den(page, () => __den.voiceLog)).some(k => /not/i.test(k)));
+    check('then right: a stun, one bounce, bars unchanged', (await answer()) === 'stun' && (await den(page, () => __den.bounces)).left === 2 && (await den(page, () => __den.robots.find(r => r.id === 'spark-1'))).bars === 2);
+    await put('clunk-1', -2.5);
+    await den(page, () => __den.cast('clunk-1')); await answer(); await wait(200);
+    check('the wrong element bounces off: the badge toast, no bounce cost', /bounced off/.test(await page.locator('#toast').innerText()) && (await den(page, () => __den.bounces)).left === 2 && (await den(page, () => __den.robots.find(r => r.id === 'clunk-1'))).bars === 2);
+    await den(page, () => __den.selectTool('staff-earth')); await den(page, () => __den.cast('clunk-1'));
+    await den(page, () => __den.spellAct('help'));
+    const hs = await den(page, () => __den.spell);
+    check('"Chowdie, help!" shows the hint and is not a try; a right answer still zaps', hs.hintShowing && hs.tries === 0 && (await answer()) === 'zap' && (await den(page, () => __den.robots.find(r => r.id === 'clunk-1'))).bars === 1);
+    await den(page, () => __den.cast('clunk-1')); await den(page, () => __den.spellAct('run'));
+    check('run away costs nothing', !(await den(page, () => __den.spell)).open && (await den(page, () => __den.robots.find(r => r.id === 'clunk-1'))).bars === 1 && (await den(page, () => __den.bounces)).left === 2);
+    await den(page, () => __den.cast('clunk-1'));
+    const keep = await page.evaluate(() => localStorage.getItem('denIsland:willis'));
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 }); await wait(500);
+    check('a reload with the panel open loses nothing and reboots nothing', !(await den(page, () => __den.spell)).open && keep === await page.evaluate(() => localStorage.getItem('denIsland:willis')) && (await den(page, () => __den.save)).robots.rebooted.join() === 'frost-1');
+    await den(page, () => { __den.teleport(60.5, 49.5); __den.robotSpeed(0); }); await put('clunk-1', 2.5); await den(page, () => __den.selectTool('staff-earth'));
+    await den(page, () => __den.cast('clunk-1'));
+    const before = (await den(page, () => __den.spell)).itemId;
+    await den(page, () => __den.setLevel('p3'));
+    check('a level switch closes the panel', !(await den(page, () => __den.spell)).open && !(await den(page, () => __den.paused)));
+    await den(page, () => __den.cast('clunk-1'));
+    check('the next cast asks from the P3 bank', /^p1-earth/.test(before) && /^p3-science/.test((await den(page, () => __den.spell)).itemId), before + ' -> ' + (await den(page, () => __den.spell)).itemId);
+    await den(page, () => __den.spellAct('run'));
+    // Chowdie's help in the world
+    await den(page, () => __den.robotSpeed(1)); await put('clunk-1', 3);
+    check('"Chowdie, help!" shows near a haywire robot', (await den(page, () => __den.helpBtn)).shown);
+    check('help() sends Chowdie', await den(page, () => __den.help()) === true); await wait(1200);
+    const c1 = await den(page, () => __den.robots.find(r => r.id === 'clunk-1')); await wait(2500);
+    const c2 = await den(page, () => __den.robots.find(r => r.id === 'clunk-1'));
+    check('the Clunkbot is stunned: it holds still', c1.stunned > 0 && c1.x === c2.x && c1.z === c2.z, JSON.stringify([c1, c2]));
+    check('the help button shows its cooldown', (await den(page, () => __den.helpBtn)).disabled && await den(page, () => __den.help()) === false);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    // Megan (P3), phone and iPad: 4 options from p3-ice, the panel fits, buttons 44 px, Chinese 32 px
+    for (const [label, device] of SIZES.slice(1)) {
+      const o = await open(`Wave 3: Megan's P3 spell panel (${label})`, { device, url: URL_ + '?q=low', storage: { denUser: 'megan', 'denIsland:megan': w3Save({ level: 'p3', inventory: STAFFS }) } });
+      await den(o.page, () => { __den.teleport(60.5, 49.5); __den.robotSpeed(0); }); await wait(800);
+      await den(o.page, () => { const p = __den.player; __den.robotSet('spark-1', { x: p.x + 2.5, z: p.z + 0.5 }); __den.selectTool('staff-ice'); });
+      let zh = null;
+      for (let k = 0; k < 12 && !zh; k++) {
+        await den(o.page, () => __den.cast('spark-1'));
+        const ok = await o.page.evaluate(() => [...document.querySelectorAll('#spellPanel .sp-opt')].some(b => /[\u3400-\u9fff]/.test(b.textContent)));
+        if (ok) zh = await den(o.page, () => __den.spell); else await den(o.page, () => __den.spellAct('run'));
+      }
+      const vw = o.page.viewportSize();
+      const box = await o.page.evaluate(() => { const r = document.getElementById('spellPanel').getBoundingClientRect(); return r.toJSON(); });
+      const small = await o.page.evaluate(() => [...document.querySelectorAll('#spellPanel button')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).length);
+      const font = await o.page.evaluate(() => Math.min(...[...document.querySelectorAll('#spellPanel .sp-opt.zh')].map(b => parseFloat(getComputedStyle(b).fontSize))));
+      check(`${label}: 4 options from p3-ice; the panel fits; buttons 44 px; Chinese ${font}px`, zh && zh.options.length === 4 && /^p3-ice/.test(zh.itemId) && box.x >= 0 && box.y >= 0 && box.right <= vw.width && box.bottom <= vw.height && small === 0 && font >= 32, JSON.stringify([zh && zh.itemId, box, small, font]));
+      await o.page.screenshot({ path: path.join(shots, `w3-spell-${label}.png`) });
+      check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+      await o.context.close();
+    }
+  }
   // (wave 3 sections continue here)
 } catch (e) {
   failed++;
