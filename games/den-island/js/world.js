@@ -12,9 +12,10 @@ export const B = {
   PALM: 8, FROND: 9, TRACK: 10, AWNING: 11, STAR: 12, TILE: 13, PAD: 14,
   BRICK: 15, GLASS: 16, ROOF: 17, LANTERN: 18, FLOWER: 19, CUTSTONE: 20,
   HARDROCK: 21, GATE: 22, HEDGE: 23,
+  SUNSTONE: 24, MOONGEM: 25,
 };
 /* state.js BLOCK_TYPES -> voxel id */
-export const BLOCK_ID = { brick: B.BRICK, glass: B.GLASS, roof: B.ROOF, plank: B.PLANKS, stone: B.CUTSTONE, lantern: B.LANTERN, flower: B.FLOWER, star: B.STAR };
+export const BLOCK_ID = { brick: B.BRICK, glass: B.GLASS, roof: B.ROOF, plank: B.PLANKS, stone: B.CUTSTONE, lantern: B.LANTERN, flower: B.FLOWER, star: B.STAR, sunstone: B.SUNSTONE, moongem: B.MOONGEM };
 
 // [top, side, bottom] texture names per block
 const FACE_TEX = {
@@ -41,6 +42,8 @@ const FACE_TEX = {
   [B.HARDROCK]: ['hardRock', 'hardRock', 'hardRock'],
   [B.GATE]: ['gate', 'gate', 'gate'],
   [B.HEDGE]: ['hedge', 'hedge', 'hedge'],
+  [B.SUNSTONE]: ['sunstone', 'sunstone', 'sunstone'],
+  [B.MOONGEM]: ['moongem', 'moongem', 'moongem'],
 };
 
 export class World {

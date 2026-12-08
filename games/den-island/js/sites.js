@@ -192,6 +192,8 @@ export const WHERE = {
   roof: 'Roof tiles are sold at the village shop.',
   lantern: 'Lanterns are sold at the village shop.',
   flower: 'Flower bushes are sold at the village shop.',
+  sunstone: 'Sun-stones are dug in the mine.',
+  moongem: 'Moon gems are dug in the mine.',
 };
 const PLURAL = { stone: 'stone', brick: 'bricks', plank: 'planks', glass: 'windows', roof: 'roof tiles' };
 const SINGULAR = { stone: 'stone', brick: 'brick', plank: 'plank', glass: 'window', roof: 'roof tile' };

@@ -4,7 +4,7 @@ import { PLOT, canPlace, place, removeAt, plotCells } from './state.js';
 import { siteCells, filledOf, whyNot, fillCell, WHERE, SUPPORT_LINE, whyNotUndo, unfillCell } from './sites.js';
 
 /* how the build lines name more than one block */
-export const PLURAL = { brick: 'bricks', glass: 'windows', roof: 'roof tiles', plank: 'planks', stone: 'stone blocks', lantern: 'lanterns', flower: 'flower bushes', star: 'star blocks' };
+export const PLURAL = { brick: 'bricks', glass: 'windows', roof: 'roof tiles', plank: 'planks', stone: 'stone blocks', lantern: 'lanterns', flower: 'flower bushes', star: 'star blocks', sunstone: 'sun-stones', moongem: 'moon gems' };
 export const REACH = 6;   // bridge and repair cells must be this close to the hero to fill
 
 /* every filled ghost cell, as voxels to put in the world: each owned house (not only the current one), then the other sites */

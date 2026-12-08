@@ -17,7 +17,7 @@ test('keys and default levels', () => {
   assert.equal(S.defaultLevel('willis'), 'p1');
   assert.equal(S.defaultLevel('megan'), 'p3');
   assert.equal(S.defaultLevel('daddy'), null);
-  assert.equal(S.BLOCK_TYPES.length, 8);
+  assert.equal(S.BLOCK_TYPES.length, 10);
   assert.equal(S.PLOT.w, 8); assert.equal(S.PLOT.d, 8); assert.equal(S.PLOT.h, 6);
 });
 
@@ -169,9 +169,9 @@ test('shownStage: the river has five P1 stages, so its P3 stages are stored 6-8'
   assert.equal(S.starLabel('river', 6), 'Den Island · river stage 1');
   assert.equal(S.starLabel('river', 5), 'Den Island · river stage 5');
 });
+const store = init => mem(init);
 
 // ---------- save version 2 ----------
-const store = init => mem(init);
 const V1 = { version: 1, level: 'p3', counts: { brick: 3, glass: 0, roof: 0, plank: 2, stone: 7, lantern: 0, flower: 0, star: 1 },
   plot: [[21, 6, 30, 'brick'], [99, 6, 30, 'brick']], places: { robot: { passed: [1, 5] }, hawker: { passed: [8] }, river: { passed: [6] } } };
 
@@ -179,12 +179,12 @@ test('v1 migrates to v2 with nothing lost', () => {
   const s = S.loadSave(store({ 'denIsland:megan': JSON.stringify(V1) }), 'megan');
   assert.equal(S.SAVE_VERSION, 2);
   assert.equal(s.version, 2); assert.equal(s.level, 'p3'); assert.equal(s.hero, 'flamecharge'); assert.equal(s.coins, 0);
-  assert.deepEqual(s.counts, V1.counts); assert.deepEqual(s.places, V1.places);          // P3 stages stay as stored (P3_BASE)
+  assert.deepEqual(s.counts, { ...V1.counts, sunstone: 0, moongem: 0 }); assert.deepEqual(s.places, V1.places);          // P3 stages stay as stored (P3_BASE)
   assert.deepEqual(s.plot, [[1, 0, 1, 'brick']]); assert.deepEqual(S.plotCells(s), [[21, 6, 30, 'brick']]);
   assert.deepEqual(s.inventory, { tools: [], potions: [] });
   assert.deepEqual(s.house, { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: [] });
   assert.deepEqual(s.village, { repairs: { mango: [], toffee: [] }, thanked: [] });
-  assert.deepEqual(s.unlocks, { bridge: [], gate: false, chest: false });
+  assert.deepEqual(s.unlocks, { bridge: [], gate: false, chest: false, boulder: false });
 });
 test('migrate converts a v1 save directly, and refuses a non-v1 shape', () => {
   const m = S.migrate(V1);
@@ -208,7 +208,7 @@ test('v2 salvage per field', () => {
   const bad = { ...S.emptySave('p1', 'wala'), coins: -5, hero: 'dragon', unlocks: { bridge: [2, 2, -1, 'x'], gate: 'yes', chest: 1 },
     house: { current: 'tall', owned: ['cottage'], filled: { cottage: [3, 3, 'a'] }, done: [] } };
   const s = S.loadSave(store({ 'denIsland:willis': JSON.stringify(bad) }), 'willis');
-  assert.equal(s.coins, 0); assert.equal(s.hero, 'wala'); assert.deepEqual(s.unlocks, { bridge: [2], gate: false, chest: false });
+  assert.equal(s.coins, 0); assert.equal(s.hero, 'wala'); assert.deepEqual(s.unlocks, { bridge: [2], gate: false, chest: false, boulder: false });
   assert.equal(s.house.current, 'cottage');                    // current must be owned
   assert.deepEqual(s.house.filled.cottage, [3]);
 });
@@ -219,10 +219,10 @@ test('v2 salvage keeps good fields and drops junk in the new ones', () => {
     unlocks: { bridge: [0, 1, 5], gate: true, chest: true } };
   const s = S.loadSave(store({ 'denIsland:megan': JSON.stringify(good) }), 'megan');
   assert.equal(s.coins, 235); assert.equal(s.hero, 'flamecharge');
-  assert.deepEqual(s.inventory, { tools: ['x'], potions: [] });
+  assert.deepEqual(s.inventory, { tools: [], potions: [] });   // wave 2: known ids only
   assert.deepEqual(s.house, { current: 'tall', owned: ['cottage', 'tall'], filled: { cottage: [0, 1], tall: [4] }, done: ['cottage'] });
   assert.deepEqual(s.village, { repairs: { mango: [0, 2], toffee: [] }, thanked: ['mango'] });
-  assert.deepEqual(s.unlocks, { bridge: [0, 1, 5], gate: true, chest: true });
+  assert.deepEqual(s.unlocks, { bridge: [0, 1, 5], gate: true, chest: true, boulder: false });
   const noField = { ...S.emptySave('p1', 'wala') }; delete noField.house; delete noField.village; delete noField.unlocks; delete noField.inventory; delete noField.coins;
   const t = S.loadSave(store({ 'denIsland:willis': JSON.stringify(noField) }), 'willis');
   assert.deepEqual(t, S.emptySave('p1', 'wala'));
@@ -262,4 +262,43 @@ test('plotCells gives world coordinates', () => {
   s = S.place(s, P.x0 + 3, P.y0 + 1, P.z0 + 2, 'glass');
   assert.deepEqual(s.plot, [[3, 1, 2, 'glass']]);
   assert.deepEqual(S.plotCells(s), [[P.x0 + 3, P.y0 + 1, P.z0 + 2, 'glass']]);
+});
+
+/* ---------- wave 2: the mine fields, sun-stone and moon gem ---------- */
+const REWARDS_W1 = [["robot",1,"brick"],["robot",2,"glass"],["robot",3,"roof"],["robot",4,"plank"],["robot",5,"stone"],["robot",6,"lantern"],["robot",7,"flower"],["robot",8,"star"],["hawker",1,"plank"],["hawker",2,"stone"],["hawker",3,"lantern"],["hawker",4,"flower"],["hawker",5,"star"],["hawker",6,"brick"],["hawker",7,"glass"],["hawker",8,"roof"],["river",1,"flower"],["river",2,"star"],["river",3,"brick"],["river",4,"glass"],["river",5,"roof"],["river",6,"plank"],["river",7,"stone"],["river",8,"lantern"],["nowhere",1,"brick"],["nowhere",2,"glass"],["nowhere",3,"roof"],["nowhere",4,"plank"],["nowhere",5,"stone"],["nowhere",6,"lantern"],["nowhere",7,"flower"],["nowhere",8,"star"]];
+test('rewardFor is unchanged by the new block types', () => {
+  for (const [p, s, type] of REWARDS_W1) assert.equal(S.rewardFor(p, s).type, type);
+  assert.deepEqual(S.REWARD_TYPES, S.BLOCK_TYPES.slice(0, 8));
+});
+test('a wave 1 save gets the mine and boulder defaults with nothing lost', () => {
+  const w1 = S.emptySave('p1', 'wala'); delete w1.mine; delete w1.unlocks.boulder; delete w1.counts.sunstone; w1.coins = 340; w1.counts.stone = 9;
+  const s = S.loadSave(store({ 'denIsland:willis': JSON.stringify(w1) }), 'willis');
+  assert.deepEqual(s.mine, { rock: [], ore: [], seen: [] }); assert.equal(s.unlocks.boulder, false);
+  assert.equal(s.coins, 340); assert.equal(s.counts.stone, 9); assert.equal(s.counts.sunstone, 0);
+});
+test('salvage keeps known tools and potions and clean dig indexes', () => {
+  const bad = { ...S.emptySave('p3', 'flamecharge'), inventory: { tools: ['diamond', 'twig', 'twig', 3], potions: ['glow', 'zoom', 'x'] },
+    mine: { rock: [4, 4, -1, 'a', 2], ore: [7, 1.5, 3], seen: ['enter', 5, 'enter'] }, unlocks: { bridge: [], gate: true, chest: false, boulder: 'yes' } };
+  const s = S.loadSave(store({ 'denIsland:megan': JSON.stringify(bad) }), 'megan');
+  assert.deepEqual(s.inventory, { tools: ['twig'], potions: ['zoom', 'glow'] });
+  assert.deepEqual(s.mine, { rock: [4, 2], ore: [7, 3], seen: ['enter'] }); assert.equal(s.unlocks.boulder, false); assert.equal(s.unlocks.gate, true);
+});
+test('tools and potions: one of each', () => {
+  const a = S.addTool(S.emptySave('p1'), 'twig'); assert.deepEqual(a.inventory.tools, ['twig']);
+  assert.equal(S.addTool(a, 'twig'), null); assert.equal(S.addTool(a, 'axe'), null);
+  const p = S.addPotion(a, 'glow'); assert.equal(S.addPotion(p, 'glow'), null); assert.equal(S.addPotion(a, 'fizzy'), null);
+  assert.deepEqual(S.dropPotion(p, 'glow').inventory.potions, []);
+});
+test('passing a stage grows back the two oldest dug treasures, first time or again', () => {
+  const s = { ...S.emptySave('p1'), mine: { rock: [0], ore: [5, 9, 2], seen: [] } };
+  const a = S.markPassed(s, 'robot', 1).save; assert.deepEqual(a.mine.ore, [2]); assert.deepEqual(a.mine.rock, [0]);
+  assert.deepEqual(S.markPassed(a, 'robot', 1).save.mine.ore, []);
+  assert.deepEqual(S.markPassed(s, 'nowhere', 1).save.mine.ore, [5, 9, 2]);
+  assert.deepEqual(s.mine.ore, [5, 9, 2], 'input untouched');
+});
+test('round trip with mine, tools and potions', () => {
+  let s = S.addPotion(S.addTool(S.award(S.emptySave('p1', 'wala'), 'moongem', 2), 'twig'), 'zoom');
+  s = { ...s, mine: { rock: [1, 3], ore: [2], seen: ['enter'] }, unlocks: { ...s.unlocks, boulder: true } };
+  const st = mem(); S.writeSave(st, 'willis', s);
+  assert.deepEqual(S.loadSave(st, 'willis'), s);
 });

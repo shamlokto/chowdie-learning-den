@@ -1230,6 +1230,23 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  /* ---------- Den Island 2 wave 2 ---------- */
+  /* a wave 2 save: v2Save plus any top-level field (coins, level, hero, inventory, mine, unlocks...) */
+  const w2Save = (over = {}) => { const s = JSON.parse(v2Save({ counts: over.counts })); const { counts, ...rest } = over; return JSON.stringify({ ...s, ...rest }); };
+  const BR2 = { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false };
+  // ---------- 27. wave 2: sun-stone and moon gem in the hotbar and on the plot ----------
+  if (want(27)) {
+    const { context, page, errors } = await open('Wave 2: sun-stone and moon gem blocks', { storage: { denUser: 'willis', 'denIsland:willis': w2Save({ counts: { sunstone: 2, moongem: 1 } }) } });
+    const slots = await den(page, () => __den.slots);
+    check('the hotbar shows sun-stone 2 and moon gem 1', slots.some(s => s.item === 'sunstone' && s.count === 2) && slots.some(s => s.item === 'moongem' && s.count === 1), JSON.stringify(slots));
+    const spot = await den(page, p => { const g = new Set(__den.ghosts('house').map(c => `${c.x},${c.y},${c.z}`));   // a plot cell outside the house plan
+      for (let dz = 0; dz < p.d; dz++) for (let dx = 0; dx < p.w; dx++) if (!g.has(`${p.x0 + dx},${p.y0},${p.z0 + dz}`)) return { x: p.x0 + dx, y: p.y0, z: p.z0 + dz }; return null; }, PLOT);
+    const placed = await den(page, c => { __den.buildMode(true); return __den.placeAt(c.x, c.y, c.z, 'sunstone'); }, spot);
+    await page.waitForFunction(c => __den.blockAt(c.x, c.y, c.z) !== 0, spot, { timeout: 10000 }).catch(() => {});
+    check('a sun-stone placed on the plot is B.SUNSTONE (24)', placed === true && await den(page, c => __den.blockAt(c.x, c.y, c.z), spot) === 24, JSON.stringify(spot));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

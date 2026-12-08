@@ -10,7 +10,11 @@ const HOUSES = ['cottage', 'tall'];
 const REPAIR_IDS = ['mango', 'toffee'];
 /* The plot sits on flat grass west of the start: x 20..27, z 29..36, ground block at y 5, so building starts at y0 = 6. */
 export const PLOT = { x0: 20, z0: 29, y0: 6, w: 8, d: 8, h: 6 };
-export const BLOCK_TYPES = ['brick', 'glass', 'roof', 'plank', 'stone', 'lantern', 'flower', 'star'];
+export const BLOCK_TYPES = ['brick', 'glass', 'roof', 'plank', 'stone', 'lantern', 'flower', 'star', 'sunstone', 'moongem'];   // append only
+/* the places pay out only these (frozen: rewardFor must never change for a place and stage) */
+export const REWARD_TYPES = Object.freeze(BLOCK_TYPES.slice(0, 8));
+export const TOOL_IDS = ['twig', 'pebble', 'shiny'];
+export const POTION_IDS = ['zoom', 'bouncy', 'glow'];
 export const PER_CORRECT = 1;
 export const PLACES = ['robot', 'hawker', 'river'];
 /* Stages are stored per place as whole numbers. P1 stages are 1, 2, 3 ...; a P3 stage is stored as the stage the child sees
@@ -36,7 +40,8 @@ export function emptySave(level, hero = null) {
     inventory: { tools: [], potions: [] },
     house: { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: [] },
     village: { repairs: { mango: [], toffee: [] }, thanked: [] },
-    unlocks: { bridge: [], gate: false, chest: false },
+    unlocks: { bridge: [], gate: false, chest: false, boulder: false },
+    mine: { rock: [], ore: [], seen: [] },
     story: { opened: STORY_DEFAULT.opened, seen: STORY_DEFAULT.seen.slice() },
   };
 }
@@ -52,7 +57,8 @@ const clone = s => ({
   house: { current: s.house.current, owned: s.house.owned.slice(), done: s.house.done.slice(),
     filled: Object.fromEntries(Object.entries(s.house.filled).map(([k, v]) => [k, v.slice()])) },
   village: { repairs: Object.fromEntries(REPAIR_IDS.map(r => [r, s.village.repairs[r].slice()])), thanked: s.village.thanked.slice() },
-  unlocks: { bridge: s.unlocks.bridge.slice(), gate: s.unlocks.gate, chest: s.unlocks.chest },
+  unlocks: { bridge: s.unlocks.bridge.slice(), gate: s.unlocks.gate, chest: s.unlocks.chest, boulder: s.unlocks.boulder === true },
+  mine: s.mine ? { rock: s.mine.rock.slice(), ore: s.mine.ore.slice(), seen: s.mine.seen.slice() } : { rock: [], ore: [], seen: [] },
   story: salvageStory(s.story),
 });
 
@@ -89,7 +95,7 @@ function salvage(s, denUser) {
     }
   }
   if (isObj(s.inventory)) for (const k of ['tools', 'potions']) {
-    if (Array.isArray(s.inventory[k])) out.inventory[k] = [...new Set(s.inventory[k].filter(v => typeof v === 'string'))];
+    if (Array.isArray(s.inventory[k])) out.inventory[k] = (k === 'tools' ? TOOL_IDS : POTION_IDS).filter(id => s.inventory[k].includes(id));
   }
   if (isObj(s.house)) {
     const h = s.house, owned = Array.isArray(h.owned) ? HOUSES.filter(id => id === 'cottage' || h.owned.includes(id)) : ['cottage'];
@@ -107,6 +113,12 @@ function salvage(s, denUser) {
     out.unlocks.bridge = ints(s.unlocks.bridge);
     out.unlocks.gate = s.unlocks.gate === true;
     out.unlocks.chest = s.unlocks.chest === true;
+    out.unlocks.boulder = s.unlocks.boulder === true;
+  }
+  if (isObj(s.mine)) {
+    out.mine.rock = ints(s.mine.rock);
+    out.mine.ore = ints(s.mine.ore);
+    out.mine.seen = Array.isArray(s.mine.seen) ? [...new Set(s.mine.seen.filter(v => typeof v === 'string'))] : [];
   }
   out.story = salvageStory(s.story);
   return out;
@@ -206,11 +218,29 @@ export function markPassed(save, placeId, stage) {
   const s = clone(save);
   const firstTime = !s.places[placeId].passed.includes(stage);
   if (firstTime) s.places[placeId].passed.push(stage);
-  return { save: s, firstTime };
+  return { save: regrowOre(s), firstTime };   // every pass (first time or again) grows back up to 2 dug treasures
 }
-/* a fixed type per place and stage, cycling through BLOCK_TYPES */
+
+/* ---------- wave 2: tools, potions and the mine's grow-back ---------- */
+export function addTool(save, id) {
+  if (!TOOL_IDS.includes(id) || save.inventory.tools.includes(id)) return null;
+  const s = clone(save); s.inventory.tools = TOOL_IDS.filter(t => t === id || s.inventory.tools.includes(t)); return s;
+}
+/* a child carries at most one of each potion */
+export function addPotion(save, id) {
+  if (!POTION_IDS.includes(id) || save.inventory.potions.includes(id)) return null;
+  const s = clone(save); s.inventory.potions = POTION_IDS.filter(t => t === id || s.inventory.potions.includes(t)); return s;
+}
+export function dropPotion(save, id) {
+  const s = clone(save); s.inventory.potions = s.inventory.potions.filter(t => t !== id); return s;
+}
+/* the oldest n dug treasures grow back */
+export function regrowOre(save, n = 2) {
+  const s = clone(save); s.mine.ore = s.mine.ore.slice(Math.max(0, n)); return s;
+}
+/* a fixed type per place and stage, cycling through REWARD_TYPES (never the mine's blocks) */
 export function rewardFor(placeId, stage) {
   const pi = Math.max(0, PLACES.indexOf(placeId));
   const si = isInt(stage) && stage > 0 ? stage - 1 : 0;
-  return { type: BLOCK_TYPES[(pi * 3 + si) % BLOCK_TYPES.length], n: REWARD_N };
+  return { type: REWARD_TYPES[(pi * 3 + si) % REWARD_TYPES.length], n: REWARD_N };
 }
