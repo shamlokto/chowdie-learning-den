@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 // den-check: verifies decks listed in docs/curriculum/levels.json.
+// Manifest fields per deck: path, level, subject, title, status ("live"|"planned"),
+//   kind:"page"     optional; not a slide deck, so only exists + hub-card + loads without page errors are checked.
+//   quiz:"runtime"  optional; quiz options are built at runtime, so zero parsed quiz literals is not a failure
+//                   (any literals that do parse are still checked).
 // Usage: node tools/den-check.js [--planned] [--self-test] [deck paths...]
 const fs = require('fs');
 const path = require('path');
@@ -26,7 +30,7 @@ const Q = `'(?:[^'\\\\]|\\\\.)*'|"(?:[^"\\\\]|\\\\.)*"`;
 const QUIZ_RE = new RegExp(`options:\\s*\\[((?:\\s*(?:${Q})\\s*,?)*)\\]\\s*,\\s*answer:\\s*(${Q})`, 'g');
 const unq = (s) => s.slice(1, -1).replace(/\\(.)/g, (_, c) => (c === 'n' ? '\n' : c));
 
-function checkQuiz(html) {
+function checkQuiz(html, runtime) {
   const out = [];
   let parsed = 0;
   let m;
@@ -39,7 +43,7 @@ function checkQuiz(html) {
     const dup = opts.filter((o, i) => opts.indexOf(o) !== i);
     if (dup.length) out.push(`duplicate options '${[...new Set(dup)].join("','")}' in [${opts.join('|')}]`);
   }
-  if (parsed === 0 && html.includes('options:[')) out.push('contains options:[ but no quiz literal could be parsed');
+  if (parsed === 0 && !runtime && html.includes('options:[')) out.push('contains options:[ but no quiz literal could be parsed');
   out.parsed = parsed;
   return out;
 }
@@ -100,7 +104,7 @@ async function checkDeck(browser, deck, hub, opts = {}) {
   const html = fs.readFileSync(file, 'utf8');
   const page = deck.kind === 'page';
   if (!page) {
-    const qz = checkQuiz(html);
+    const qz = checkQuiz(html, deck.quiz === 'runtime');
     if (opts.verbose) console.log(`INFO ${deck.path} quiz literals parsed: ${qz.parsed}`);
     for (const d of qz) fail('quiz', d);
     const sl = checkStarsLast(html);
