@@ -1,0 +1,1151 @@
+{
+ "version": 1,
+ "title": "Chowdie's Hawker Stall",
+ "money_note": "All prices and money are integers in cents (price_cents). Show money as '$x.yz' (P2 dollars-only questions use whole dollars). Singapore notes: $2, $5, $10, $50, $100 (no ordinary $20 note); coins: 5¢, 10¢, 20¢, 50¢, $1. Compare answers in cents, never as floats.",
+ "dishes": [
+  {
+   "id": "chwee_kueh",
+   "name": "chwee kueh",
+   "one": "chwee kueh",
+   "plural": "chwee kueh",
+   "unit": "piece",
+   "price_cents": 60,
+   "p2": null
+  },
+  {
+   "id": "satay",
+   "name": "satay",
+   "one": "satay stick",
+   "plural": "satay sticks",
+   "unit": "stick",
+   "price_cents": 80,
+   "p2": null
+  },
+  {
+   "id": "roti_prata",
+   "name": "roti prata",
+   "one": "roti prata",
+   "plural": "roti prata",
+   "unit": "piece",
+   "price_cents": 120,
+   "p2": null
+  },
+  {
+   "id": "kopi",
+   "name": "kopi",
+   "one": "cup of kopi",
+   "plural": "cups of kopi",
+   "unit": "cup",
+   "price_cents": 140,
+   "p2": null
+  },
+  {
+   "id": "curry_puff",
+   "name": "curry puff",
+   "one": "curry puff",
+   "plural": "curry puffs",
+   "unit": "piece",
+   "price_cents": 160,
+   "p2": null
+  },
+  {
+   "id": "ice_kachang",
+   "name": "ice kachang",
+   "one": "bowl of ice kachang",
+   "plural": "bowls of ice kachang",
+   "unit": "bowl",
+   "price_cents": 300,
+   "p2": "dollars"
+  },
+  {
+   "id": "chicken_rice",
+   "name": "chicken rice",
+   "one": "plate of chicken rice",
+   "plural": "plates of chicken rice",
+   "unit": "plate",
+   "price_cents": 400,
+   "p2": "dollars"
+  },
+  {
+   "id": "char_kway_teow",
+   "name": "char kway teow",
+   "one": "plate of char kway teow",
+   "plural": "plates of char kway teow",
+   "unit": "plate",
+   "price_cents": 500,
+   "p2": "dollars"
+  }
+ ],
+ "customers": [
+  {
+   "id": "uncle_tan",
+   "name": "Uncle Tan",
+   "kind": "taxi uncle",
+   "greeting": "Hello, boss! Busy today, ah?",
+   "thanks": "Wah, so fast! Thank you!",
+   "unhappy": "Aiyah, not quite right. Never mind, try again next time!",
+   "phrases": [
+    "{order}",
+    "Boss! {order}",
+    "Busy day, ah? {order}"
+   ]
+  },
+  {
+   "id": "auntie_mei",
+   "name": "Auntie Mei",
+   "kind": "market auntie",
+   "greeting": "Good morning, dear!",
+   "thanks": "Very good! Your stall is the best.",
+   "unhappy": "Oh dear, that's not what I asked for.",
+   "phrases": [
+    "{order}",
+    "Hello, dear. {order}"
+   ]
+  },
+  {
+   "id": "auntie_rosnah",
+   "name": "Auntie Rosnah",
+   "kind": "school canteen auntie",
+   "greeting": "Hello, little hawkers!",
+   "thanks": "Terima kasih! Thank you!",
+   "unhappy": "Hmm, let's check that again.",
+   "phrases": [
+    "{order}",
+    "For the canteen. {order}"
+   ]
+  },
+  {
+   "id": "jun_wei",
+   "name": "Jun Wei",
+   "kind": "P2 schoolboy",
+   "greeting": "Hi! I just finished school!",
+   "thanks": "Yay, thank you!",
+   "unhappy": "Huh? That's not right…",
+   "phrases": [
+    "{order}",
+    "Um… {order}"
+   ]
+  },
+  {
+   "id": "priya",
+   "name": "Priya",
+   "kind": "P4 schoolgirl",
+   "greeting": "Hello! Recess time!",
+   "thanks": "Thanks! See you tomorrow!",
+   "unhappy": "Oops, I think there's a mistake.",
+   "phrases": [
+    "{order}",
+    "Hi! {order}"
+   ]
+  },
+  {
+   "id": "grandpa_bala",
+   "name": "Grandpa Bala",
+   "kind": "retired uncle",
+   "greeting": "Good afternoon, young chef!",
+   "thanks": "Excellent! You are a clever one.",
+   "unhappy": "Take your time, and count again.",
+   "phrases": [
+    "{order}",
+    "Young chef! {order}"
+   ]
+  }
+ ],
+ "chowdie": {
+  "praise": [
+   "Well done! Your customer is so happy!",
+   "Spot on! That's exactly right.",
+   "Yes! You're a super hawker!",
+   "Brilliant counting!",
+   "Perfect! Ka-ching!",
+   "Great job! Here come your coins."
+  ],
+  "encourage": [
+   "Not quite. Let's look at the picture together.",
+   "Almost! Try once more.",
+   "That's okay. Mistakes help us learn!",
+   "Let's slow down and check it step by step.",
+   "Good try! Look at the hint and have another go."
+  ],
+  "second_try_wrong": [
+   "That's all right. Let's see the answer together, and you'll get the next one!"
+  ],
+  "stage_clear": [
+   "Stage cleared! You've earned a Den star!",
+   "Wow, the whole queue is happy! Next stage unlocked!"
+  ],
+  "stage_retry": [
+   "You got {right} out of 8. Get 6 to open the next stage. Let's try again!"
+  ],
+  "welcome": "Hi, Megan! Today's queue is long. Let's serve every customer and give the right change!"
+ },
+ "hints": {
+  "count_wrong": {
+   "picture": "The items in a ten-frame tray: rows of 5, the ones already served ticked.",
+   "chowdie": "Let's count them together, row by row: five, ten, and then the rest!",
+   "when": "served count ≠ n"
+  },
+  "add_wrong": {
+   "picture": "Both groups side by side; the bigger group circled, the smaller one numbered as we count on.",
+   "chowdie": "Start from the bigger number and count on the rest. You can do it!",
+   "when": "answer ≠ a + b (often a − b, or off by one when counting on)"
+  },
+  "subtract_wrong": {
+   "picture": "All the items ordered; the ones to take back crossed out.",
+   "chowdie": "Cross out the ones they still want. How many are left to take back?",
+   "when": "answer ≠ a − k (often gave k, the number kept, instead)"
+  },
+  "groups_wrong": {
+   "picture": "The plates drawn in a row, each with its items, and a running total under each plate (e.g. 3, 6, 9).",
+   "chowdie": "Count plate by plate: add the same number each time!",
+   "when": "answer ≠ g × s (often g + s)"
+  },
+  "tens_ones_wrong": {
+   "picture": "Tens as bundles of 10 satay sticks, ones as single sticks, in two columns.",
+   "chowdie": "Tens with tens, ones with ones. Line them up!",
+   "when": "answer ≠ the sum/difference (often tens and ones mixed up)"
+  },
+  "money_wrong": {
+   "picture": "The chosen coins/notes laid out in a row with a running total under each one.",
+   "chowdie": "Let's add the money one piece at a time and see if it matches.",
+   "when": "coins/notes do not add up to the amount"
+  },
+  "coins": {
+   "picture": "The notes and coins laid out from biggest to smallest, with a running total under each one.",
+   "chowdie": "Count the notes first, then the coins, biggest to smallest.",
+   "when": "total ≠ the value of the notes and coins"
+  },
+  "bill_wrong": {
+   "picture": "Each dish with its price tag; the prices stacked as a sum (dollars and cents in columns for P3).",
+   "chowdie": "Add the dollars, then the cents. Remember, 100 cents make 1 dollar!",
+   "when": "total ≠ sum of prices (often cents not carried into dollars)"
+  },
+  "times_wrong": {
+   "picture": "An array: one row of satay sticks per plate, with skip-counting numbers at the end of each row.",
+   "chowdie": "Skip-count by the sticks on one plate: one row at a time!",
+   "when": "answer ≠ g × each"
+  },
+  "multiply_wrong": {
+   "picture": "Place-value columns (hundreds, tens, ones): multiply the ones first, carry, then the tens and hundreds.",
+   "chowdie": "Ones first, then tens, then hundreds. Don't forget to carry!",
+   "when": "answer ≠ a × b (often the carry was forgotten)"
+  },
+  "divide_wrong": {
+   "picture": "The plates in a row; sticks dealt out one round at a time; the leftover pile set aside.",
+   "chowdie": "Deal them out one round at a time, the same number on every plate.",
+   "when": "q*d + r ≠ n"
+  },
+  "remainder_too_big": {
+   "picture": "The leftover pile next to the plates, showing it is big enough to give every plate one more.",
+   "chowdie": "The leftover must be smaller than the number of plates. Can every plate get one more?",
+   "when": "q*d + r == n but r ≥ d (the shares could be bigger)"
+  },
+  "change_wrong": {
+   "picture": "A number line counting up from the bill to the note, with the jumps labelled.",
+   "chowdie": "Count up from the bill to the note: that's the change!",
+   "when": "change ≠ note − bill"
+  },
+  "two_step_one_step": {
+   "picture": "Two step boxes: Step 1 filled in with their answer, Step 2 empty and glowing.",
+   "chowdie": "That's step 1 done! Now use that answer for step 2.",
+   "when": "the answer equals the step-1 result (stopped after one step)"
+  }
+ },
+ "modes": [
+  {
+   "id": "megan",
+   "child": "Megan",
+   "level": "P2–P3",
+   "pass_mark": {
+    "right": 6,
+    "of": 8
+   },
+   "stages": [
+    {
+     "stage": 1,
+     "title": "Plates of food (P2)",
+     "level": "P2",
+     "customers": 8,
+     "mix": "all 8 customers",
+     "types": [
+      {
+       "type": "times_p2",
+       "label": "tables 2, 3, 4, 5 and 10",
+       "rule": "plates g = 2–10, each = 2, 3, 4, 5 or 10. Answer g × each.",
+       "answer_input": "number pad; check == g × each",
+       "hint": "times_wrong",
+       "examples": [
+        {
+         "params": {
+          "plates": 4,
+          "each": 10,
+          "dish": "chwee_kueh"
+         },
+         "prompt": "4 plates, 10 chwee kueh on each plate. How many chwee kueh altogether?",
+         "answer": 40
+        },
+        {
+         "params": {
+          "plates": 10,
+          "each": 2,
+          "dish": "chwee_kueh"
+         },
+         "prompt": "10 plates, 2 chwee kueh on each plate. How many chwee kueh altogether?",
+         "answer": 20
+        },
+        {
+         "params": {
+          "plates": 7,
+          "each": 4,
+          "dish": "satay"
+         },
+         "prompt": "7 plates, 4 satay sticks on each plate. How many satay sticks altogether?",
+         "answer": 28
+        },
+        {
+         "params": {
+          "plates": 9,
+          "each": 10,
+          "dish": "satay"
+         },
+         "prompt": "9 plates, 10 satay sticks on each plate. How many satay sticks altogether?",
+         "answer": 90
+        },
+        {
+         "params": {
+          "plates": 10,
+          "each": 10,
+          "dish": "chwee_kueh"
+         },
+         "prompt": "10 plates, 10 chwee kueh on each plate. How many chwee kueh altogether?",
+         "answer": 100
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "stage": 2,
+     "title": "Busy kitchen (P2)",
+     "level": "P2",
+     "customers": 8,
+     "mix": "customers 1–4 add, 5–8 subtract",
+     "types": [
+      {
+       "type": "add_1000",
+       "label": "add within 1000",
+       "rule": "a = 100–899, b = 10…(999 − a). Answer a + b (≤ 999, regrouping allowed).",
+       "answer_input": "number pad; check == a + b",
+       "hint": "add_wrong",
+       "examples": [
+        {
+         "params": {
+          "a": 713,
+          "b": 145,
+          "dish": "curry_puff"
+         },
+         "prompt": "We baked 713 curry puffs this morning and 145 more after lunch. How many curry puffs altogether?",
+         "answer": 858
+        },
+        {
+         "params": {
+          "a": 684,
+          "b": 234,
+          "dish": "curry_puff"
+         },
+         "prompt": "We baked 684 curry puffs this morning and 234 more after lunch. How many curry puffs altogether?",
+         "answer": 918
+        },
+        {
+         "params": {
+          "a": 707,
+          "b": 210,
+          "dish": "curry_puff"
+         },
+         "prompt": "We baked 707 curry puffs this morning and 210 more after lunch. How many curry puffs altogether?",
+         "answer": 917
+        },
+        {
+         "params": {
+          "a": 478,
+          "b": 78,
+          "dish": "curry_puff"
+         },
+         "prompt": "We baked 478 curry puffs this morning and 78 more after lunch. How many curry puffs altogether?",
+         "answer": 556
+        },
+        {
+         "params": {
+          "a": 158,
+          "b": 540,
+          "dish": "curry_puff"
+         },
+         "prompt": "We baked 158 curry puffs this morning and 540 more after lunch. How many curry puffs altogether?",
+         "answer": 698
+        }
+       ]
+      },
+      {
+       "type": "subtract_1000",
+       "label": "subtract within 1000",
+       "rule": "a = 200–999, b = 10…(a − 1). Answer a − b (regrouping allowed).",
+       "answer_input": "number pad; check == a − b",
+       "hint": "subtract_wrong",
+       "examples": [
+        {
+         "params": {
+          "a": 411,
+          "b": 254,
+          "dish": "satay"
+         },
+         "prompt": "We had 411 satay sticks. We sold 254. How many satay sticks are left?",
+         "answer": 157
+        },
+        {
+         "params": {
+          "a": 331,
+          "b": 178,
+          "dish": "satay"
+         },
+         "prompt": "We had 331 satay sticks. We sold 178. How many satay sticks are left?",
+         "answer": 153
+        },
+        {
+         "params": {
+          "a": 293,
+          "b": 45,
+          "dish": "satay"
+         },
+         "prompt": "We had 293 satay sticks. We sold 45. How many satay sticks are left?",
+         "answer": 248
+        },
+        {
+         "params": {
+          "a": 657,
+          "b": 335,
+          "dish": "satay"
+         },
+         "prompt": "We had 657 satay sticks. We sold 335. How many satay sticks are left?",
+         "answer": 322
+        },
+        {
+         "params": {
+          "a": 807,
+          "b": 738,
+          "dish": "satay"
+         },
+         "prompt": "We had 807 satay sticks. We sold 738. How many satay sticks are left?",
+         "answer": 69
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "stage": 3,
+     "title": "Counting the money (P2)",
+     "level": "P2",
+     "customers": 8,
+     "mix": "customers 1–4 count money, 5–8 dollars-only bills or change from $10",
+     "types": [
+      {
+       "type": "count_money",
+       "label": "count money to $10",
+       "rule": "3–7 pieces of Singapore money: up to one $5 note, two $2 notes, two $1 coins, one 50¢, three 20¢, two 10¢ and one 5¢ coin; total $1.00–$10.00. Answer the total as $x.yz.",
+       "answer_input": "money pad ($ and ¢); compare in cents",
+       "hint": "coins",
+       "examples": [
+        {
+         "params": {
+          "pieces_cents": {
+           "100": 1,
+           "50": 1,
+           "20": 3,
+           "10": 1,
+           "5": 1
+          }
+         },
+         "prompt": "The customer pays with one $1 coin, one 50¢ coin, three 20¢ coins, one 10¢ coin and one 5¢ coin. How much money is that?",
+         "answer": "$2.25",
+         "answer_cents": 225
+        },
+        {
+         "params": {
+          "pieces_cents": {
+           "500": 1,
+           "100": 1,
+           "50": 1,
+           "10": 2
+          }
+         },
+         "prompt": "The customer pays with one $5 note, one $1 coin, one 50¢ coin and two 10¢ coins. How much money is that?",
+         "answer": "$6.70",
+         "answer_cents": 670
+        },
+        {
+         "params": {
+          "pieces_cents": {
+           "500": 1,
+           "200": 1,
+           "20": 1,
+           "10": 1,
+           "5": 1
+          }
+         },
+         "prompt": "The customer pays with one $5 note, one $2 note, one 20¢ coin, one 10¢ coin and one 5¢ coin. How much money is that?",
+         "answer": "$7.35",
+         "answer_cents": 735
+        },
+        {
+         "params": {
+          "pieces_cents": {
+           "200": 1,
+           "100": 2,
+           "20": 1,
+           "10": 2,
+           "5": 1
+          }
+         },
+         "prompt": "The customer pays with one $2 note, two $1 coins, one 20¢ coin, two 10¢ coins and one 5¢ coin. How much money is that?",
+         "answer": "$4.45",
+         "answer_cents": 445
+        },
+        {
+         "params": {
+          "pieces_cents": {
+           "500": 1,
+           "100": 1,
+           "50": 1
+          }
+         },
+         "prompt": "The customer pays with one $5 note, one $1 coin and one 50¢ coin. How much money is that?",
+         "answer": "$6.50",
+         "answer_cents": 650
+        }
+       ]
+      },
+      {
+       "type": "bill_dollars_p2",
+       "label": "dollars-only bills and change",
+       "rule": "Two dishes from the whole-dollar ones (ice kachang $3, chicken rice $4, char kway teow $5; repeats allowed). Half the time ask the total in dollars, half the time the change from a $10 note. Dollars only, no cents (P2).",
+       "answer_input": "number pad in dollars",
+       "hint": "bill_wrong / change_wrong",
+       "examples": [
+        {
+         "params": {
+          "items": [
+           "char_kway_teow",
+           "chicken_rice"
+          ],
+          "pays_with_dollars": 10
+         },
+         "prompt": "One plate of char kway teow ($5) and one plate of chicken rice ($4). I pay with a $10 note. How many dollars of change?",
+         "answer": 1
+        },
+        {
+         "params": {
+          "items": [
+           "ice_kachang",
+           "chicken_rice"
+          ],
+          "pays_with_dollars": 10
+         },
+         "prompt": "One bowl of ice kachang ($3) and one plate of chicken rice ($4). I pay with a $10 note. How many dollars of change?",
+         "answer": 3
+        },
+        {
+         "params": {
+          "items": [
+           "ice_kachang",
+           "ice_kachang"
+          ],
+          "pays_with_dollars": null
+         },
+         "prompt": "One bowl of ice kachang ($3) and one bowl of ice kachang ($3). How many dollars altogether?",
+         "answer": 6
+        },
+        {
+         "params": {
+          "items": [
+           "chicken_rice",
+           "char_kway_teow"
+          ],
+          "pays_with_dollars": null
+         },
+         "prompt": "One plate of chicken rice ($4) and one plate of char kway teow ($5). How many dollars altogether?",
+         "answer": 9
+        },
+        {
+         "params": {
+          "items": [
+           "char_kway_teow",
+           "ice_kachang"
+          ],
+          "pays_with_dollars": 10
+         },
+         "prompt": "One plate of char kway teow ($5) and one bowl of ice kachang ($3). I pay with a $10 note. How many dollars of change?",
+         "answer": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "stage": 4,
+     "title": "Big orders (P3)",
+     "level": "P3",
+     "customers": 8,
+     "mix": "customers 1–3 tables 6–9, 4–6 multiply (2-digit, then 3-digit), 7–8 share with remainders",
+     "types": [
+      {
+       "type": "times_table",
+       "label": "tables 6–9",
+       "rule": "plates g = 2–10, each = 6, 7, 8 or 9. Answer g × each.",
+       "answer_input": "number pad",
+       "hint": "times_wrong",
+       "examples": [
+        {
+         "params": {
+          "plates": 6,
+          "each": 7,
+          "dish": "satay"
+         },
+         "prompt": "6 plates, 7 satay sticks on each plate. How many sticks?",
+         "answer": 42
+        },
+        {
+         "params": {
+          "plates": 9,
+          "each": 6,
+          "dish": "satay"
+         },
+         "prompt": "9 plates, 6 satay sticks on each plate. How many sticks?",
+         "answer": 54
+        },
+        {
+         "params": {
+          "plates": 6,
+          "each": 9,
+          "dish": "satay"
+         },
+         "prompt": "6 plates, 9 satay sticks on each plate. How many sticks?",
+         "answer": 54
+        },
+        {
+         "params": {
+          "plates": 10,
+          "each": 7,
+          "dish": "satay"
+         },
+         "prompt": "10 plates, 7 satay sticks on each plate. How many sticks?",
+         "answer": 70
+        },
+        {
+         "params": {
+          "plates": 9,
+          "each": 7,
+          "dish": "satay"
+         },
+         "prompt": "9 plates, 7 satay sticks on each plate. How many sticks?",
+         "answer": 63
+        }
+       ]
+      },
+      {
+       "type": "multiply_1digit",
+       "label": "2-digit × 1-digit",
+       "rule": "one order a = 12–99 items, number of orders b = 2–9. Answer a × b.",
+       "answer_input": "number pad",
+       "hint": "multiply_wrong",
+       "examples": [
+        {
+         "params": {
+          "per_order": 26,
+          "orders": 5,
+          "dish": "satay"
+         },
+         "prompt": "A school orders 26 satay sticks for its canteen. 5 schools order the same. How many satay sticks altogether?",
+         "answer": 130
+        },
+        {
+         "params": {
+          "per_order": 33,
+          "orders": 3,
+          "dish": "satay"
+         },
+         "prompt": "A school orders 33 satay sticks for its canteen. 3 schools order the same. How many satay sticks altogether?",
+         "answer": 99
+        },
+        {
+         "params": {
+          "per_order": 81,
+          "orders": 6,
+          "dish": "curry_puff"
+         },
+         "prompt": "A school orders 81 curry puffs for its canteen. 6 schools order the same. How many curry puffs altogether?",
+         "answer": 486
+        },
+        {
+         "params": {
+          "per_order": 17,
+          "orders": 5,
+          "dish": "curry_puff"
+         },
+         "prompt": "A school orders 17 curry puffs for its canteen. 5 schools order the same. How many curry puffs altogether?",
+         "answer": 85
+        },
+        {
+         "params": {
+          "per_order": 56,
+          "orders": 7,
+          "dish": "curry_puff"
+         },
+         "prompt": "A school orders 56 curry puffs for its canteen. 7 schools order the same. How many curry puffs altogether?",
+         "answer": 392
+        }
+       ]
+      },
+      {
+       "type": "multiply_1digit",
+       "label": "3-digit × 1-digit",
+       "rule": "one order a = 100–999 items, orders b = 2–9 (answer ≤ 8991, within 10 000).",
+       "answer_input": "number pad",
+       "hint": "multiply_wrong",
+       "examples": [
+        {
+         "params": {
+          "per_order": 347,
+          "orders": 4,
+          "dish": "chwee_kueh"
+         },
+         "prompt": "A school orders 347 chwee kueh for its canteen. 4 schools order the same. How many chwee kueh altogether?",
+         "answer": 1388
+        },
+        {
+         "params": {
+          "per_order": 993,
+          "orders": 9,
+          "dish": "satay"
+         },
+         "prompt": "A school orders 993 satay sticks for its canteen. 9 schools order the same. How many satay sticks altogether?",
+         "answer": 8937
+        },
+        {
+         "params": {
+          "per_order": 119,
+          "orders": 4,
+          "dish": "satay"
+         },
+         "prompt": "A school orders 119 satay sticks for its canteen. 4 schools order the same. How many satay sticks altogether?",
+         "answer": 476
+        },
+        {
+         "params": {
+          "per_order": 839,
+          "orders": 6,
+          "dish": "satay"
+         },
+         "prompt": "A school orders 839 satay sticks for its canteen. 6 schools order the same. How many satay sticks altogether?",
+         "answer": 5034
+        },
+        {
+         "params": {
+          "per_order": 782,
+          "orders": 7,
+          "dish": "satay"
+         },
+         "prompt": "A school orders 782 satay sticks for its canteen. 7 schools order the same. How many satay sticks altogether?",
+         "answer": 5474
+        }
+       ]
+      },
+      {
+       "type": "divide_remainder",
+       "label": "division with remainder",
+       "rule": "n = 10–99 sticks onto d = 2–9 plates. Answer each = n ÷ d and left = the remainder, 0 ≤ left < d.",
+       "answer_input": "two boxes: each plate, left over; check each × d + left == n and left < d",
+       "hint": "divide_wrong / remainder_too_big",
+       "examples": [
+        {
+         "params": {
+          "sticks": 98,
+          "plates": 7,
+          "dish": "satay"
+         },
+         "prompt": "Share 98 satay sticks equally onto 7 plates. How many on each plate, and how many are left over?",
+         "answer": {
+          "each": 14,
+          "left": 0
+         }
+        },
+        {
+         "params": {
+          "sticks": 78,
+          "plates": 8,
+          "dish": "satay"
+         },
+         "prompt": "Share 78 satay sticks equally onto 8 plates. How many on each plate, and how many are left over?",
+         "answer": {
+          "each": 9,
+          "left": 6
+         }
+        },
+        {
+         "params": {
+          "sticks": 34,
+          "plates": 4,
+          "dish": "satay"
+         },
+         "prompt": "Share 34 satay sticks equally onto 4 plates. How many on each plate, and how many are left over?",
+         "answer": {
+          "each": 8,
+          "left": 2
+         }
+        },
+        {
+         "params": {
+          "sticks": 50,
+          "plates": 9,
+          "dish": "satay"
+         },
+         "prompt": "Share 50 satay sticks equally onto 9 plates. How many on each plate, and how many are left over?",
+         "answer": {
+          "each": 5,
+          "left": 5
+         }
+        },
+        {
+         "params": {
+          "sticks": 73,
+          "plates": 9,
+          "dish": "satay"
+         },
+         "prompt": "Share 73 satay sticks equally onto 9 plates. How many on each plate, and how many are left over?",
+         "answer": {
+          "each": 8,
+          "left": 1
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "stage": 5,
+     "title": "Bills, change and two-step orders (P3)",
+     "level": "P3",
+     "customers": 8,
+     "mix": "customers 1–2 bills, 3–5 change, 6–7 add-then-change, 8 multiply-then-subtract",
+     "types": [
+      {
+       "type": "bill",
+       "label": "add a bill",
+       "rule": "k = 2 or 3 different dishes (dollars and cents). Answer the total as $x.yz.",
+       "answer_input": "money pad; compare in cents",
+       "hint": "bill_wrong",
+       "examples": [
+        {
+         "params": {
+          "items": [
+           "chwee_kueh",
+           "satay"
+          ]
+         },
+         "prompt": "One chwee kueh ($0.60), one satay stick ($0.80). How much altogether?",
+         "answer": "$1.40",
+         "answer_cents": 140
+        },
+        {
+         "params": {
+          "items": [
+           "char_kway_teow",
+           "ice_kachang"
+          ]
+         },
+         "prompt": "One plate of char kway teow ($5.00), one bowl of ice kachang ($3.00). How much altogether?",
+         "answer": "$8.00",
+         "answer_cents": 800
+        },
+        {
+         "params": {
+          "items": [
+           "ice_kachang",
+           "char_kway_teow"
+          ]
+         },
+         "prompt": "One bowl of ice kachang ($3.00), one plate of char kway teow ($5.00). How much altogether?",
+         "answer": "$8.00",
+         "answer_cents": 800
+        },
+        {
+         "params": {
+          "items": [
+           "curry_puff",
+           "char_kway_teow"
+          ]
+         },
+         "prompt": "One curry puff ($1.60), one plate of char kway teow ($5.00). How much altogether?",
+         "answer": "$6.60",
+         "answer_cents": 660
+        },
+        {
+         "params": {
+          "items": [
+           "char_kway_teow",
+           "roti_prata"
+          ]
+         },
+         "prompt": "One plate of char kway teow ($5.00), one roti prata ($1.20). How much altogether?",
+         "answer": "$6.20",
+         "answer_cents": 620
+        }
+       ]
+      },
+      {
+       "type": "change",
+       "label": "give change",
+       "rule": "k = 1–3 dishes. The customer pays with a $5 note, a $10 note, two $10 notes ($20; there is no ordinary $20 note in Singapore) or a $50 note, always more than the bill: the smallest that covers it 60% of the time, otherwise any larger one. Answer pay − bill.",
+       "answer_input": "money pad; compare in cents",
+       "hint": "change_wrong",
+       "examples": [
+        {
+         "params": {
+          "items": [
+           "char_kway_teow",
+           "satay"
+          ],
+          "pays_with_cents": 1000
+         },
+         "prompt": "One plate of char kway teow ($5.00) and one satay stick ($0.80). I pay with a $10 note. How much change?",
+         "answer": "$4.20",
+         "answer_cents": 420,
+         "bill_cents": 580
+        },
+        {
+         "params": {
+          "items": [
+           "chicken_rice",
+           "kopi",
+           "satay"
+          ],
+          "pays_with_cents": 2000
+         },
+         "prompt": "One plate of chicken rice ($4.00) and one cup of kopi ($1.40) and one satay stick ($0.80). I pay with two $10 notes. How much change?",
+         "answer": "$13.80",
+         "answer_cents": 1380,
+         "bill_cents": 620
+        },
+        {
+         "params": {
+          "items": [
+           "satay"
+          ],
+          "pays_with_cents": 500
+         },
+         "prompt": "One satay stick ($0.80). I pay with a $5 note. How much change?",
+         "answer": "$4.20",
+         "answer_cents": 420,
+         "bill_cents": 80
+        },
+        {
+         "params": {
+          "items": [
+           "ice_kachang",
+           "satay",
+           "chicken_rice"
+          ],
+          "pays_with_cents": 1000
+         },
+         "prompt": "One bowl of ice kachang ($3.00) and one satay stick ($0.80) and one plate of chicken rice ($4.00). I pay with a $10 note. How much change?",
+         "answer": "$2.20",
+         "answer_cents": 220,
+         "bill_cents": 780
+        },
+        {
+         "params": {
+          "items": [
+           "roti_prata"
+          ],
+          "pays_with_cents": 1000
+         },
+         "prompt": "One roti prata ($1.20). I pay with a $10 note. How much change?",
+         "answer": "$8.80",
+         "answer_cents": 880,
+         "bill_cents": 120
+        }
+       ]
+      },
+      {
+       "type": "two_step_money",
+       "label": "add, then change",
+       "rule": "Two different dishes; pays with $5, $10, two $10 notes or $50 (more than the total). Step 1 add the prices, step 2 subtract from what was paid.",
+       "answer_input": "money pad; compare in cents",
+       "hint": "two_step_one_step / change_wrong",
+       "examples": [
+        {
+         "params": {
+          "items": [
+           "ice_kachang",
+           "kopi"
+          ],
+          "pays_with_cents": 2000
+         },
+         "prompt": "One bowl of ice kachang ($3.00) and one cup of kopi ($1.40). I pay with two $10 notes. How much change?",
+         "steps": [
+          "Step 1: $3.00 + $1.40 = $4.40",
+          "Step 2: $20.00 − $4.40 = $15.60"
+         ],
+         "answer": "$15.60",
+         "answer_cents": 1560
+        },
+        {
+         "params": {
+          "items": [
+           "chwee_kueh",
+           "curry_puff"
+          ],
+          "pays_with_cents": 5000
+         },
+         "prompt": "One chwee kueh ($0.60) and one curry puff ($1.60). I pay with a $50 note. How much change?",
+         "steps": [
+          "Step 1: $0.60 + $1.60 = $2.20",
+          "Step 2: $50.00 − $2.20 = $47.80"
+         ],
+         "answer": "$47.80",
+         "answer_cents": 4780
+        },
+        {
+         "params": {
+          "items": [
+           "roti_prata",
+           "char_kway_teow"
+          ],
+          "pays_with_cents": 1000
+         },
+         "prompt": "One roti prata ($1.20) and one plate of char kway teow ($5.00). I pay with a $10 note. How much change?",
+         "steps": [
+          "Step 1: $1.20 + $5.00 = $6.20",
+          "Step 2: $10.00 − $6.20 = $3.80"
+         ],
+         "answer": "$3.80",
+         "answer_cents": 380
+        },
+        {
+         "params": {
+          "items": [
+           "curry_puff",
+           "roti_prata"
+          ],
+          "pays_with_cents": 500
+         },
+         "prompt": "One curry puff ($1.60) and one roti prata ($1.20). I pay with a $5 note. How much change?",
+         "steps": [
+          "Step 1: $1.60 + $1.20 = $2.80",
+          "Step 2: $5.00 − $2.80 = $2.20"
+         ],
+         "answer": "$2.20",
+         "answer_cents": 220
+        },
+        {
+         "params": {
+          "items": [
+           "ice_kachang",
+           "chwee_kueh"
+          ],
+          "pays_with_cents": 1000
+         },
+         "prompt": "One bowl of ice kachang ($3.00) and one chwee kueh ($0.60). I pay with a $10 note. How much change?",
+         "steps": [
+          "Step 1: $3.00 + $0.60 = $3.60",
+          "Step 2: $10.00 − $3.60 = $6.40"
+         ],
+         "answer": "$6.40",
+         "answer_cents": 640
+        }
+       ]
+      },
+      {
+       "type": "two_step_whole",
+       "label": "multiply, then subtract",
+       "rule": "g = 3–9 plates of satay, each = 6–9 sticks; sold = 2…(g × each − 1). Step 1 g × each, step 2 subtract sold.",
+       "answer_input": "number pad",
+       "hint": "two_step_one_step / times_wrong",
+       "examples": [
+        {
+         "params": {
+          "plates": 4,
+          "each": 6,
+          "sold": 18,
+          "dish": "satay"
+         },
+         "prompt": "We made 4 plates of satay, 6 sticks on each plate. We sold 18 sticks. How many sticks are left?",
+         "steps": [
+          "Step 1: 4 × 6 = 24",
+          "Step 2: 24 − 18 = 6"
+         ],
+         "answer": 6
+        },
+        {
+         "params": {
+          "plates": 6,
+          "each": 9,
+          "sold": 4,
+          "dish": "satay"
+         },
+         "prompt": "We made 6 plates of satay, 9 sticks on each plate. We sold 4 sticks. How many sticks are left?",
+         "steps": [
+          "Step 1: 6 × 9 = 54",
+          "Step 2: 54 − 4 = 50"
+         ],
+         "answer": 50
+        },
+        {
+         "params": {
+          "plates": 8,
+          "each": 6,
+          "sold": 39,
+          "dish": "satay"
+         },
+         "prompt": "We made 8 plates of satay, 6 sticks on each plate. We sold 39 sticks. How many sticks are left?",
+         "steps": [
+          "Step 1: 8 × 6 = 48",
+          "Step 2: 48 − 39 = 9"
+         ],
+         "answer": 9
+        },
+        {
+         "params": {
+          "plates": 4,
+          "each": 8,
+          "sold": 22,
+          "dish": "satay"
+         },
+         "prompt": "We made 4 plates of satay, 8 sticks on each plate. We sold 22 sticks. How many sticks are left?",
+         "steps": [
+          "Step 1: 4 × 8 = 32",
+          "Step 2: 32 − 22 = 10"
+         ],
+         "answer": 10
+        },
+        {
+         "params": {
+          "plates": 5,
+          "each": 6,
+          "sold": 22,
+          "dish": "satay"
+         },
+         "prompt": "We made 5 plates of satay, 6 sticks on each plate. We sold 22 sticks. How many sticks are left?",
+         "steps": [
+          "Step 1: 5 × 6 = 30",
+          "Step 2: 30 − 22 = 8"
+         ],
+         "answer": 8
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
