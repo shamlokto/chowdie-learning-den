@@ -1647,6 +1647,274 @@ try {
       await o.context.close();
     }
   }
+  // ---------- 36. wave 3: casting a spell (smoke) ----------
+  if (want(36)) {
+    const STAFFS = { tools: ['twig', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] };
+    const { context, page, errors } = await open('Wave 3: Willis casts spells (P1, q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': w3Save({ inventory: STAFFS }) } });
+    await den(page, () => __den.teleport(60.5, 49.5)); await wait(800);
+    const put = (id, dx) => den(page, ([id, dx]) => { const p = __den.player; __den.robotSet(id, { x: p.x + dx, z: p.z + 0.5, stunned: 0, goal: null }); }, [id, dx]);
+    const answer = () => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+    const wrong = () => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.findIndex(o => o !== s.answer)); });
+    await put('frost-1', 2.5);
+    await den(page, () => __den.selectTool('staff-fire'));
+    check('a cast with the Fire Staff opens the panel and pauses', (await den(page, () => __den.cast('frost-1'))) === 'open' && (await den(page, () => __den.spell)).open && await den(page, () => __den.paused) && await page.locator('#spellPanel').isVisible());
+    const pos0 = await den(page, () => __den.robots.map(r => r.x + ',' + r.z).join('|')); await wait(2000);
+    check('robots hold still for 2 s while the panel is open', pos0 === await den(page, () => __den.robots.map(r => r.x + ',' + r.z).join('|')));
+    check('spell.first is marked said', (await den(page, () => __den.save)).robotQuest.said.includes('spell.first'));
+    await den(page, () => __den.robotSpeed(0));
+    check('a right answer zaps: one bar left', (await answer()) === 'zap' && (await den(page, () => __den.robots.find(r => r.id === 'frost-1'))).bars === 1 && !(await den(page, () => __den.paused)));
+    await den(page, () => __den.cast('frost-1')); await answer(); await den(page, () => __den.robotSpeed(1)); await wait(1600); await den(page, () => __den.robotSpeed(0));
+    const sv = await den(page, () => __den.save), f1 = await den(page, () => __den.robots.find(r => r.id === 'frost-1'));
+    check('a second right cast reboots: green, frostbot fixed, gifts drop', !f1.haywire && sv.bestiary.fixed.includes('frostbot') && sv.robots.rebooted.includes('frost-1') && (await den(page, () => __den.gifts)).length >= 2, JSON.stringify([f1, sv.bestiary]));
+    await put('spark-1', 2.5); await den(page, () => __den.selectTool('staff-ice'));
+    await den(page, () => __den.cast('spark-1'));
+    const w1 = await wrong(), sp = await den(page, () => __den.spell);
+    check('a wrong first answer: hint and a "Not ..." note, one option greyed, hint never holds the answer', w1 === 'wrong' && sp.hintShowing && /^Not /.test(sp.note) && !sp.hint.toLowerCase().split(/[^a-z\u3400-\u9fff]+/).includes(String(sp.answer).toLowerCase()) && await page.locator('#spellPanel .sp-opt:disabled').count() === 1, JSON.stringify(sp));
+    check('the voice log holds nothing for the "Not ..." note', !(await den(page, () => __den.voiceLog)).some(k => /not/i.test(k)));
+    check('then right: a stun, one bounce, bars unchanged', (await answer()) === 'stun' && (await den(page, () => __den.bounces)).left === 2 && (await den(page, () => __den.robots.find(r => r.id === 'spark-1'))).bars === 2);
+    await put('clunk-1', -2.5);
+    await den(page, () => __den.cast('clunk-1')); await answer(); await wait(200);
+    check('the wrong element bounces off: the badge toast, no bounce cost', /bounced off/.test(await page.locator('#toast').innerText()) && (await den(page, () => __den.bounces)).left === 2 && (await den(page, () => __den.robots.find(r => r.id === 'clunk-1'))).bars === 2);
+    await den(page, () => __den.selectTool('staff-earth')); await den(page, () => __den.cast('clunk-1'));
+    await den(page, () => __den.spellAct('help'));
+    const hs = await den(page, () => __den.spell);
+    check('"Chowdie, help!" shows the hint and is not a try; a right answer still zaps', hs.hintShowing && hs.tries === 0 && (await answer()) === 'zap' && (await den(page, () => __den.robots.find(r => r.id === 'clunk-1'))).bars === 1);
+    await den(page, () => __den.cast('clunk-1')); await den(page, () => __den.spellAct('run'));
+    check('run away costs nothing', !(await den(page, () => __den.spell)).open && (await den(page, () => __den.robots.find(r => r.id === 'clunk-1'))).bars === 1 && (await den(page, () => __den.bounces)).left === 2);
+    await den(page, () => __den.cast('clunk-1'));
+    const keep = await page.evaluate(() => localStorage.getItem('denIsland:willis'));
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 }); await wait(500);
+    check('a reload with the panel open loses nothing and reboots nothing', !(await den(page, () => __den.spell)).open && keep === await page.evaluate(() => localStorage.getItem('denIsland:willis')) && (await den(page, () => __den.save)).robots.rebooted.join() === 'frost-1');
+    await den(page, () => { __den.teleport(60.5, 49.5); __den.robotSpeed(0); }); await put('clunk-1', 2.5); await den(page, () => __den.selectTool('staff-earth'));
+    await den(page, () => __den.cast('clunk-1'));
+    const before = (await den(page, () => __den.spell)).itemId;
+    await den(page, () => __den.setLevel('p3'));
+    check('a level switch closes the panel', !(await den(page, () => __den.spell)).open && !(await den(page, () => __den.paused)));
+    await den(page, () => __den.cast('clunk-1'));
+    check('the next cast asks from the P3 bank', /^p1-earth/.test(before) && /^p3-science/.test((await den(page, () => __den.spell)).itemId), before + ' -> ' + (await den(page, () => __den.spell)).itemId);
+    await den(page, () => __den.spellAct('run'));
+    // Chowdie's help in the world
+    await den(page, () => __den.robotSpeed(1)); await put('clunk-1', 3);
+    check('"Chowdie, help!" shows near a haywire robot', (await den(page, () => __den.helpBtn)).shown);
+    check('help() sends Chowdie', await den(page, () => __den.help()) === true); await wait(1200);
+    const c1 = await den(page, () => __den.robots.find(r => r.id === 'clunk-1')); await wait(2500);
+    const c2 = await den(page, () => __den.robots.find(r => r.id === 'clunk-1'));
+    check('the Clunkbot is stunned: it holds still', c1.stunned > 0 && c1.x === c2.x && c1.z === c2.z, JSON.stringify([c1, c2]));
+    check('the help button shows its cooldown', (await den(page, () => __den.helpBtn)).disabled && await den(page, () => __den.help()) === false);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    // Megan (P3), phone and iPad: 4 options from p3-ice, the panel fits, buttons 44 px, Chinese 32 px
+    for (const [label, device] of SIZES.slice(1)) {
+      const o = await open(`Wave 3: Megan's P3 spell panel (${label})`, { device, url: URL_ + '?q=low', storage: { denUser: 'megan', 'denIsland:megan': w3Save({ level: 'p3', inventory: STAFFS }) } });
+      await den(o.page, () => { __den.teleport(60.5, 49.5); __den.robotSpeed(0); }); await wait(800);
+      await den(o.page, () => { const p = __den.player; __den.robotSet('spark-1', { x: p.x + 2.5, z: p.z + 0.5 }); __den.selectTool('staff-ice'); });
+      let zh = null;
+      for (let k = 0; k < 12 && !zh; k++) {
+        await den(o.page, () => __den.cast('spark-1'));
+        const ok = await o.page.evaluate(() => [...document.querySelectorAll('#spellPanel .sp-opt')].some(b => /[\u3400-\u9fff]/.test(b.textContent)));
+        if (ok) zh = await den(o.page, () => __den.spell); else await den(o.page, () => __den.spellAct('run'));
+      }
+      const vw = o.page.viewportSize();
+      const box = await o.page.evaluate(() => { const r = document.getElementById('spellPanel').getBoundingClientRect(); return r.toJSON(); });
+      const small = await o.page.evaluate(() => [...document.querySelectorAll('#spellPanel button')].filter(b => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).length);
+      const font = await o.page.evaluate(() => Math.min(...[...document.querySelectorAll('#spellPanel .sp-opt.zh')].map(b => parseFloat(getComputedStyle(b).fontSize))));
+      check(`${label}: 4 options from p3-ice; the panel fits; buttons 44 px; Chinese ${font}px`, zh && zh.options.length === 4 && /^p3-ice/.test(zh.itemId) && box.x >= 0 && box.y >= 0 && box.right <= vw.width && box.bottom <= vw.height && small === 0 && font >= 32, JSON.stringify([zh && zh.itemId, box, small, font]));
+      await o.page.screenshot({ path: path.join(shots, `w3-spell-${label}.png`) });
+      check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+      await o.context.close();
+    }
+  }
+  // ---------- 37. wave 3: Baddie's quest: the arrival, the Toffee bump (smoke) ----------
+  if (want(37)) {
+    const WAIT = w3Save({ robotQuest: { started: false } });
+    const { context, page, errors } = await open('Wave 3: the arrival (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': WAIT } });
+    check('before the arrival: the quest waits', await den(page, () => __den.quest) === 'waiting');
+    await den(page, () => __den.teleport(25.5, 47.5)); await wait(500);
+    await den(page, () => __den.walkTo(25.5, 58.5));
+    await page.waitForFunction(() => __den.scene.open, null, { timeout: 60000 }).catch(() => {});
+    const sc = await den(page, () => __den.scene);
+    check("walking to the village: the scene opens on Baddie's line, with his portrait", sc.open && sc.lineId === 'start.baddie' && /baddie\.webp/.test(await page.locator('#scenePic img').getAttribute('src').catch(() => '')), JSON.stringify(sc));
+    await page.screenshot({ path: path.join(shots, 'w3-arrival.png') });
+    check('the scene pauses the world', await den(page, () => __den.paused));
+    await page.locator('#sceneNext').click(); await wait(200);
+    check("the second line is Baddie Daddy's, with his portrait", (await den(page, () => __den.scene)).lineId === 'start.daddy' && await page.locator('#scenePic svg').count() === 1);
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 }); await wait(500);
+    check('a reload mid-scene: still waiting', await den(page, () => __den.quest) === 'waiting');
+    await den(page, () => __den.teleport(26.5, 60.5));
+    await page.waitForFunction(() => __den.scene.open, null, { timeout: 20000 }).catch(() => {});
+    check('the scene plays again', (await den(page, () => __den.scene)).lineId === 'start.baddie');
+    for (let k = 0; k < 3; k++) { await page.locator('#sceneNext').click(); await wait(150); }
+    check('three Nexts: the quest has started', await den(page, () => __den.quest) === 'robots' && !(await den(page, () => __den.scene)).open && !(await den(page, () => __den.paused)));
+    await wait(800);
+    const vs = await den(page, () => __den.villagers);
+    check('Baddie and Baddie Daddy stand at their spots', ['baddie', 'daddy'].every(id => vs.some(v => v.id === id)), JSON.stringify(vs.filter(v => /baddie|daddy/.test(v.id))));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    // the bump: Megan reboots a Wobblebot; two ghost cells open on Toffee's house; filling them pays $1.00
+    const m = await open('Wave 3: the Toffee bump (Megan, q=low)', { url: URL_ + '?q=low', storage: { denUser: 'megan', 'denIsland:megan': w3Save({ level: 'p3', counts: { stone: 1, plank: 1 }, inventory: { tools: ['twig', 'sword-star'], potions: [] } }) } });
+    check('no bump before a reboot', (await den(m.page, () => __den.ghosts('repair:toffee2'))).every(c => c.filled) || !(await den(m.page, () => __den.save)).robotQuest.bumped);
+    await den(m.page, () => { __den.teleport(60.5, 49.5); __den.robotSpeed(0); }); await wait(500);
+    await den(m.page, () => { const p = __den.player; __den.robotSet('wobble-1', { x: p.x + 1.2, z: p.z }); __den.selectTool('sword-star'); });
+    check('one Star bonk reboots the Wobblebot', await den(m.page, () => __den.bonk('wobble-1')) === 'rebooted');
+    const g = await den(m.page, () => __den.ghosts('repair:toffee2'));
+    check("Toffee's wall has 2 open ghost cells (1 stone, 1 plank)", (await den(m.page, () => __den.save)).robotQuest.bumped && g.length === 2 && g.every(c => !c.filled) && await den(m.page, () => __den.blockAt(37, 6, 55)) === 0, JSON.stringify(g));
+    await den(m.page, () => __den.teleport(39.5, 55.5)); await wait(800);
+    const f1 = await den(m.page, () => __den.ghostTap('repair:toffee2', 0, 'stone')), f2 = await den(m.page, () => __den.ghostTap('repair:toffee2', 1, 'plank')); await wait(400);
+    check('filling them pays $1.00, and the pill shows it', f1 && f2 && await den(m.page, () => __den.coins) === 100 && (await m.page.locator('#coins').innerText()).trim() === '$1.00', await m.page.locator('#coins').innerText());
+    await den(m.page, () => __den.buildMode(false));
+    check('no console errors', m.errors.length === 0, m.errors.join(' | '));
+    await m.context.close();
+    // visibility on three sizes, and the scene panel on a phone
+    for (const [label, device] of SIZES) {
+      const o = await open(`Wave 3: Baddie, Baddie Daddy and Dash in the village (${label})`, { device, url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': w3Save() } });
+      const seen = [];
+      for (const id of ['baddie', 'daddy', 'dash']) {
+        const v0 = await den(o.page, id => __den.villagers.find(k => k.id === id), id);
+        await den(o.page, v => { const south = v.z > 66; __den.teleport(v.x, v.z + (south ? 4 : -4)); __den.setCam(south ? 0 : Math.PI, 0.55, 11); }, v0); await wait(1500);
+        const v = await den(o.page, id => __den.villagers.find(k => k.id === id), id);
+        seen.push([id, await den(o.page, v => __den.seen(v.x, v.y + 0.9, v.z), v)]);
+      }
+      await den(o.page, () => { __den.teleport(26.5, 68.5); __den.setCam(Math.PI, 0.55, 12); }); await wait(1500);
+      check(`${label}: Baddie, Baddie Daddy and Dash are on screen and not hidden`, seen.every(([, s]) => s.onScreen && !s.occluded), JSON.stringify(seen));
+      await o.page.screenshot({ path: path.join(shots, `w3-village-${label}.png`) });
+      if (label === 'phone') {
+        await den(o.page, () => __den.sayLine('knockback'));
+        await o.page.evaluate(() => {});
+        const pw = await open('Wave 3: the scene panel on a phone', { device, url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': WAIT } });
+        await den(pw.page, () => __den.teleport(26.5, 60.5));
+        await pw.page.waitForFunction(() => __den.scene.open, null, { timeout: 20000 }).catch(() => {});
+        const box = await pw.page.evaluate(() => ['#scene', '#scenePic', '#sceneNext', '#dock'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
+        check('phone: the scene panel and portrait fit, Next is 44 px, the hotbar stays clear', box[0].x >= 0 && box[0].right <= 390 && box[0].y >= 0 && box[0].bottom <= 844 && box[2].width >= 44 && box[2].height >= 44 && !overlap(box[0], box[3]), JSON.stringify([box, await den(pw.page, () => [__den.scene, __den.quest, __den.player, __den.paused, __den.level, __den.hero]), pw.errors]));
+        await pw.page.screenshot({ path: path.join(shots, 'w3-scene-phone.png') });
+        await pw.context.close();
+      }
+      check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+      await o.context.close();
+    }
+    /* the wave 2 village view is already past 1.3x the start baseline, so wave 3 is held to 1.3x of the village before the quest */
+    const pv = [];
+    for (const st of [false, true]) {
+      const q = await open(`Wave 3: perf in the village, quest ${st ? 'on' : 'off'} (q=high)`, { url: URL_ + '?q=high', storage: { denUser: 'willis', 'denIsland:willis': w3Save({ robotQuest: { started: st } }) } });
+      await den(q.page, () => { __den.teleport(26.5, 62.5); __den.setCam(0, 0.6, 13); }); await wait(3000);
+      pv.push(await den(q.page, () => __den.renderInfo));
+      await q.context.close();
+    }
+    check('village perf: the quest adds at most 1.3x calls and triangles', pv[1].calls <= 1.3 * pv[0].calls && pv[1].triangles <= 1.3 * pv[0].triangles, JSON.stringify(pv));
+  }
+  // ---------- 38. wave 3: the Robo-Daddy boss (smoke) ----------
+  if (want(38)) {
+    const ALL = ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot'];
+    const bossSave = (over = {}) => w3Save({ inventory: { tools: ['twig', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] }, bestiary: { seen: ALL, fixed: ALL }, robots: { rebooted: ['frost-1', 'spark-1', 'clunk-1', 'wobble-1'] }, robotQuest: { started: true, bumped: true, bossDone: false, said: ['spell.first'] }, ...over });
+    const EDGE = { x: 38.5, z: 79.5 };
+    const answer = page => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+    const intro = async page => {
+      await den(page, e => __den.teleport(e.x, e.z), EDGE);
+      await page.waitForFunction(() => __den.scene.open, null, { timeout: 20000 }).catch(() => {});
+      const said = [];
+      for (let k = 0; k < 6 && (await den(page, () => __den.scene)).open; k++) { said.push([(await den(page, () => __den.scene)).lineId, await page.locator('#sceneSay').innerText()]); await page.locator('#sceneNext').click(); await wait(120); }
+      return said;
+    };
+    for (const [who, hero] of [['willis', 'wala'], ['megan', 'flamecharge']]) {
+      const { context, page, errors } = await open(`Wave 3: the boss, ${who} (q=low)`, { url: URL_ + '?q=low', storage: { denUser: who, [`denIsland:${who}`]: bossSave({ hero, level: who === 'megan' ? 'p3' : 'p1' }) } });
+      check('stage boss', await den(page, () => __den.quest) === 'boss');
+      const said = await intro(page);
+      const want5 = hero === 'wala' ? "Chowdie: The real one doesn't beep, Wala! Let's reboot the copycat!" : 'Boss fight, Flamecharge! Reboot the copycat!';
+      check(`${who}: the arena scene plays boss.1 to boss.6 with the ${hero} line`, said.map(x => x[0]).join() === 'boss.1,boss.2,boss.3,boss.4,boss.5,boss.6' && said[4][1].replace(/^Chowdie: /, '') === want5.replace(/^Chowdie: /, ''), JSON.stringify(said));
+      if (who === 'megan') { check('no console errors', errors.length === 0, errors.join(' | ')); await context.close(); continue; }
+      await page.screenshot({ path: path.join(shots, 'w3-boss.png') });
+      await den(page, () => __den.selectTool('staff-ice'));
+      check('the Ice Staff in the fire phase opens a question', await den(page, () => __den.tapBoss()) === 'open');
+      await answer(page); await wait(200);
+      check('...and bounces off at no cost', /bounced off/.test(await page.locator('#toast').innerText()) && (await den(page, () => __den.bounces)).left === 3 && (await den(page, () => __den.boss)).bars === 2);
+      const order = [];
+      for (const el of ['fire', 'fire', 'ice', 'ice', 'earth', 'earth']) {
+        await den(page, el => __den.selectTool('staff-' + el), el);
+        await den(page, () => __den.tapBoss()); order.push(await answer(page)); await wait(150);
+      }
+      check('six right casts (fire, fire, ice, ice, earth, earth) zap and end it', order.every(x => x === 'zap') && (await den(page, () => __den.scene)).lineId === 'boss.end.1', order.join());
+      for (let k = 0; k < 4; k++) { await page.locator('#sceneNext').click(); await wait(120); }
+      const sv = await den(page, () => __den.save);
+      check('after the end scene: bossDone, quest done', sv.robotQuest.bossDone === true && await den(page, () => __den.quest) === 'done');
+      const keys = await page.evaluate(() => Object.keys(localStorage).filter(k => /denStars/.test(k)).map(k => localStorage.getItem(k)).join(' '));
+      check('one Robo-Daddy star bonus for Willis', (keys.match(/robo-daddy/g) || []).length >= 1, keys.slice(0, 300));
+      check('afterwards he is a helper', await den(page, () => __den.tapBoss()) === 'helper');
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    // a guest banks nothing; a knock-back mid-boss leaves the save alone and restarts the phase
+    const g = await open('Wave 3: the boss, a guest knocked back (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'guest', 'denIsland:guest': bossSave() } });
+    await intro(g.page);
+    await den(g.page, () => __den.selectTool('staff-fire'));
+    await den(g.page, () => __den.tapBoss()); await answer(g.page);
+    check('one zap: one bar left in the fire phase', JSON.stringify(await den(g.page, () => { const b = __den.boss; return [b.phase, b.bars]; })) === '[0,1]');
+    const before = await g.page.evaluate(() => localStorage.getItem('denIsland:guest'));
+    const kb = [];
+    for (let k = 0; k < 3 && (await den(g.page, () => __den.bounces)).left > 0 && Math.hypot((await den(g.page, () => __den.player)).x - 26.5, 0) > 3; k++) {
+      kb.push(await den(g.page, () => __den.tapBoss()));
+      kb.push(await den(g.page, () => { const s = __den.spell, w = s.options.map((o, i) => i).filter(i => s.options[i] !== s.answer); return [__den.spellAct('choose', w[0]), __den.spellAct('choose', w[1])]; })); await wait(200);
+    }
+    await wait(1500);
+    const p = await den(g.page, () => __den.player), b = await den(g.page, () => __den.boss);
+    check('wrong-wrong answers knock the hero back to the village; the save is byte-equal', Math.hypot(p.x - 26.5, p.z - 62.5) < 2 && before === await g.page.evaluate(() => localStorage.getItem('denIsland:guest')), JSON.stringify([p, kb]));
+    check('back at the arena: the same phase from its start', b.phase === 0 && b.bars === 2, JSON.stringify(b));
+    check('a guest banks no stars', !(await g.page.evaluate(() => Object.keys(localStorage).some(k => /denStars/.test(k) && /robo-daddy/.test(localStorage.getItem(k))))));
+    check('no console errors', g.errors.length === 0, g.errors.join(' | '));
+    await g.context.close();
+    // visibility on three sizes, and perf against the same view before the boss
+    for (const [label, device] of SIZES) {
+      const o = await open(`Wave 3: Robo-Daddy in view (${label})`, { device, url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': bossSave() } });
+      await intro(o.page); await wait(500);
+      const bp = (await den(o.page, () => __den.boss)).pos;
+      await den(o.page, () => __den.setCam(Math.PI * 1.5, 0.55, 10)); await wait(1200);
+      const sn = await den(o.page, p => __den.seen(p.x, p.y + 1, p.z), bp);
+      check(`${label}: Robo-Daddy is on screen and not hidden from the arena edge`, sn.onScreen && !sn.occluded, JSON.stringify([bp, sn]));
+      await o.page.screenshot({ path: path.join(shots, `w3-boss-${label}.png`) });
+      check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+      await o.context.close();
+    }
+    const pv = [];
+    for (const sv of [w3Save({ robotQuest: { started: false } }), bossSave()]) {
+      const q = await open('Wave 3: perf at the arena (q=high)', { url: URL_ + '?q=high', storage: { denUser: 'guest', 'denIsland:guest': sv } });
+      await den(q.page, () => __den.teleport(36.5, 72.5)); await wait(300); await den(q.page, () => { __den.setCam(0, 0.6, 13); }); await wait(3000);
+      pv.push(await den(q.page, () => __den.renderInfo)); await q.context.close();
+    }
+    check('arena perf: the boss adds at most 1.3x calls and triangles', pv[1].calls <= 1.3 * pv[0].calls && pv[1].triangles <= 1.3 * pv[0].triangles, JSON.stringify(pv));
+  }
+  // ---------- 39. wave 3: the voice sweep and a guest's run (smoke) ----------
+  if (want(39)) {
+    const WAIT = w3Save({ coins: 300, robotQuest: { started: false } });
+    const { context, page, errors } = await open('Wave 3: voices: a guest arrives, buys a staff and casts (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'guest', 'denIsland:guest': WAIT } });
+    await den(page, () => __den.teleport(25.5, 47.5)); await wait(500);
+    await den(page, () => __den.walkTo(25.5, 58.5));
+    await page.waitForFunction(() => __den.scene.open, null, { timeout: 60000 }).catch(() => {});
+    for (let k = 0; k < 3; k++) { await wait(300); if (await den(page, () => __den.scene.open)) await page.locator('#sceneNext').click(); }
+    const keyOf = src => decodeURIComponent(src).split('/').pop().replace(/\.mp3$/, '');
+    const logged = async () => (await page.evaluate(() => window.__denVoiceLog.slice())).map(keyOf);
+    const arrival = await logged();
+    const known = await page.evaluate(async () => { const m = await import('./js/voice.js'); return m.voiceLines().map(l => m.denKey(l.who, l.s)); });
+    const want3 = await page.evaluate(async () => { const m = await import('./js/voice.js'), q = await import('./js/quest.js'); return ['start.baddie', 'start.daddy', 'start.chowdie'].map(id => m.denKey(q.LINES[id].who, m.denParts(q.lineText(id, 'wala'))[0])); });
+    check('the arrival scene voices its three lines', want3.every(k => arrival.includes(k)), JSON.stringify([arrival, want3]));
+    await den(page, () => __den.teleport(21.5, 60.2)); await wait(1200); await den(page, () => __den.talkAct('staffs'));
+    await den(page, () => { __den.dashAct('buy', 'staff-fire'); __den.dashAct('piece', 100); __den.dashAct('piece', 100); __den.dashAct('pay'); }); await wait(600);
+    await den(page, () => __den.dashAct('close'));
+    await den(page, () => { __den.teleport(60.5, 49.5); __den.robotSpeed(0); }); await wait(600);
+    await den(page, () => { const p = __den.player; __den.robotSet('frost-1', { x: p.x + 2.5, z: p.z + 0.5 }); __den.selectTool('staff-fire'); });
+    await den(page, () => __den.cast('frost-1')); await wait(300);
+    check('the spell panel opened', (await den(page, () => __den.spell)).open);
+    const firstKey = await page.evaluate(async () => { const m = await import('./js/voice.js'), q = await import('./js/quest.js'); return m.denKey('otter', m.denParts(q.lineText('spell.first', 'wala'))[0]); });
+    check('spell.first is voiced on the first cast', (await logged()).includes(firstKey));
+    await den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); }); await wait(300);
+    const all = await logged(), clips = await page.evaluate(() => [...window.DEN_AUDIO]);
+    check('every clip played is in the clip list and in voiceLines()', all.length > 3 && all.every(k => clips.includes(k) && known.includes(k)), JSON.stringify(all.filter(k => !clips.includes(k) || !known.includes(k))));
+    const n0 = all.length;
+    await page.locator('#voiceBtn').click();
+    await den(page, () => { __den.sayLine('knockback'); __den.sayLine('haywire.first'); }); await wait(300);
+    check('with the speaker off nothing new is played', (await logged()).length === n0);
+    const keys = await page.evaluate(() => Object.keys(localStorage));
+    check('a guest writes only denIsland:guest and no denStars: keys', keys.filter(k => k.startsWith('denIsland:')).every(k => k === 'denIsland:guest') && !keys.some(k => k.startsWith('denStars:')), keys.join(','));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // (wave 3 sections continue here)
 } catch (e) {
   failed++;

@@ -354,3 +354,17 @@ test('undo is refused after a site is done and never reverts a reward', () => {
   b = award(emptySave('p1'), 'plank', 2); b = fillCell(b, 'bridge', 0, 'plank');
   assert.equal(unfillCell(b, 'bridge', 0).counts.plank, 2);
 });
+
+test('wave 3: the Toffee bump counts in allNeeds only after the bump and until it is fixed; it pays $1 once', async () => {
+  const { allNeeds: needs, fillCell: fill, finishRepair: finish, siteCells: cells } = await import('../js/sites.js');
+  const base = emptySave('p1');
+  const before = needs(base);
+  const b = structuredClone(base); b.robotQuest.bumped = true;
+  const after = needs(b);
+  assert.equal((after.stone || 0) - (before.stone || 0), 1); assert.equal((after.plank || 0) - (before.plank || 0), 1);
+  let s = award(award(b, 'stone', 1), 'plank', 1);
+  for (const c of cells(s, 'repair:toffee2')) s = fill(s, 'repair:toffee2', c.i, c.type);
+  assert.deepEqual(needs(s), before);
+  const r = finish(s, 'toffee2'); assert.equal(r.firstTime, true); assert.equal(r.save.coins, 100);
+  assert.equal(finish(r.save, 'toffee2').firstTime, false);
+});

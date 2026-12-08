@@ -53,3 +53,20 @@ test('bounces: three hits knock out; refill waits 8 s and needs no haywire near'
   assert.equal(refill(r1, 19.1, false).left, 3);
   b = bounce(b, 3); assert.equal(knockedOut(b), true); assert.equal(bounce(b, 4).left, 0);
 });
+
+test('boss: three phases in the order fire, ice, earth; other elements bounce at no cost; two zaps a phase', async () => {
+  const { bossStep: step, BOSS_PHASES: P, BOSS_BARS: BB } = await import('../js/fight.js');
+  assert.deepEqual(P, ['fire', 'ice', 'earth']);
+  let st = { phase: 0, bars: BB }, r;
+  r = step(st, 'ice', 'zap'); assert.equal(r.bounced, true); assert.equal(r.bounce, 0); assert.deepEqual(r.state, st);
+  const seen = [];
+  for (const el of ['fire', 'fire', 'ice', 'ice', 'earth', 'earth']) { r = step(st, el, 'zap'); st = r.state; seen.push(r.phaseDone ? 'P' : '.'); }
+  assert.equal(seen.join(''), '.P.P.P'); assert.equal(r.done, true);
+  r = step({ phase: 1, bars: 2 }, 'ice', 'stun'); assert.equal(r.bounce, 1); assert.equal(r.state.bars, 2);
+  r = step({ phase: 1, bars: 1 }, 'ice', 'miss'); assert.equal(r.bounce, 2); assert.equal(r.state.bars, 2);
+});
+test('a guesser finishes a boss phase no more often than a normal robot fight allows', async () => {
+  const { winChance: wc, BOSS_BARS: BB } = await import('../js/fight.js');
+  for (const options of [3, 4]) assert.ok(wc({ bars: BB, options, pRight: 1 / options, guess: true }) <= wc({ options, pRight: 1 / options, guess: true }) + 1e-12);
+  assert.ok(wc({ bars: BB, options: 3, pRight: 0.85 }) > 0.95);
+});

@@ -639,3 +639,111 @@ export function makeDash() {
     },
   });
 }
+
+/* Baddie (img/crew/baddie.webp): a round green crocodile with yellow eyes, cross brows, a pale striped belly, little white
+   teeth and a black cape lined red. Wave 3: he scoots about on a scooter. A silly inventor's son, never an enemy. */
+export function makeBaddie() {
+  const G = '#5DAE4E', GD = '#4a9440', GL = '#74c062', BELLY = '#d6ebb0', CAPE = '#2B2B3A', RED = '#B3243A';
+  const rig = buildCritter({
+    scale: 1.05, idleT: 1.7,
+    paint(ctx, closed) {
+      cellFill(ctx, 0, G, GD, GL, 141);
+      cellFill(ctx, 1, G, GD, GL, 142); cp(ctx, 1, 4, 2, BELLY, 8, 14); for (const y of [5, 9, 13]) cp(ctx, 1, 4, y, '#b9d494', 8, 1);   // the belly and its stripes
+      cellFill(ctx, 2, G, GD, GL, 143);                                                     // face: yellow eyes, cross brows
+      for (const x of [2, 10]) { cp(ctx, 2, x, 5, '#1c120c', 4, 5); cp(ctx, 2, x + 1, 6, '#FFC83D', 2, 3); if (!closed) cp(ctx, 2, x + 1, 6, '#1c120c', 1, 3); else cp(ctx, 2, x, 7, '#1c120c', 4, 1); }
+      cp(ctx, 2, 1, 2, '#3b2414', 5, 1); cp(ctx, 2, 6, 3, '#3b2414', 1, 1); cp(ctx, 2, 10, 2, '#3b2414', 5, 1); cp(ctx, 2, 9, 3, '#3b2414', 1, 1);
+      cellFill(ctx, 3, G, GD, GL, 144); cp(ctx, 3, 4, 3, GD, 2, 2); cp(ctx, 3, 10, 3, GD, 2, 2);   // snout top, nostrils
+      cellFill(ctx, 4, CAPE, '#22222e', '#3a3a4c', 145);
+      cellFill(ctx, 5, RED, '#951c30', '#c63a4e', 146);
+      cellFill(ctx, 6, '#e0473b', '#c23a30', '#f06a5a', 147); cp(ctx, 6, 0, 0, '#cfd8e0', 16, 3);   // the scooter: red, a silver top
+      cellFill(ctx, 7, G, GD, GL, 148); for (let x = 1; x < 16; x += 4) { cp(ctx, 7, x, 9, '#ffffff', 2, 2); cp(ctx, 7, x + 1, 11, '#ffffff'); }   // a grin with teeth
+      cellFill(ctx, 8, '#2b2b3a', '#1c1c26', '#44445a', 149);
+    },
+    legs: { pivot: [0.16, 0.34, 0], parts: [{ s: [0.22, 0.24, 0.3], c: 0, p: [0, -0.18, 0.04] }] },
+    arms: { pivot: [0.34, 0.74, 0.04], parts: [{ s: [0.16, 0.32, 0.2], c: 0, p: [0.02, -0.14, 0.04] }] },
+    torso: [
+      { s: [0.6, 0.58, 0.48], c: [0, 0, 0, 0, 1, 0], p: [0, 0.6, 0] },
+      { s: [0.86, 0.86, 0.06], c: [4, 4, 4, 4, 5, 4], p: [0, 0.6, -0.3] },                    // the cape, red inside
+      { s: [0.16, 0.34, 0.06], c: [4, 4, 4, 4, 5, 4], p: [-0.36, 1.08, -0.2], r: [0, 0.3, 0.25] }, { s: [0.16, 0.34, 0.06], c: [4, 4, 4, 4, 5, 4], p: [0.36, 1.08, -0.2], r: [0, -0.3, -0.25] },   // the collar
+      { s: [0.2, 0.16, 0.5], c: 0, p: [0.22, 0.3, -0.44], r: [0.2, 0.4, 0] },                  // the tail
+      { s: [0.46, 0.06, 1.1], c: 6, p: [0, 0.07, 0.06] },                                      // the scooter deck
+      { s: [0.07, 0.86, 0.07], c: 6, p: [0, 0.5, 0.56], r: [-0.15, 0, 0] }, { s: [0.56, 0.07, 0.07], c: 6, p: [0, 0.92, 0.62] },
+      { s: [0.08, 0.2, 0.2], c: 8, p: [0, 0.1, 0.56] }, { s: [0.08, 0.2, 0.2], c: 8, p: [0, 0.1, -0.44] },
+    ],
+    head: {
+      pivot: [0, 0.9, 0], parts: [
+        { s: [0.62, 0.46, 0.5], c: [0, 0, 0, 0, 2, 0], p: [0, 0.24, 0] },
+        { s: [0.44, 0.2, 0.46], c: [0, 0, 3, 0, 7, 0], p: [0.04, 0.1, 0.44] },
+        { s: [0.18, 0.12, 0.16], c: 0, p: [-0.16, 0.5, 0.1] }, { s: [0.18, 0.12, 0.16], c: 0, p: [0.16, 0.5, 0.1] },   // eye bumps
+      ],
+    },
+  });
+  return rig;
+}
+
+/* Baddie Daddy (maths/boss-maths.html daddy()): a bigger green crocodile in a purple cape with gold trim, a black top hat with
+   a purple band, a gold monocle, white brows, and a brown cane with a gold knob. A silly inventor, never an enemy. */
+export function makeBaddieDaddy(look = {}) {
+  const tin = !!look.tin;
+  const G = tin ? '#A9B2BC' : '#4E8A47', GD = tin ? '#7d8691' : '#3E7238', GL = tin ? '#c3cad2' : '#5f9e57', CAPE = tin ? '#6f7882' : '#4B2A6B', CAPE2 = tin ? '#8a939d' : '#7A3B8F', GOLD = tin ? '#c9d0d8' : '#E3B23C', BELLY = tin ? '#d6dbe0' : '#D2E5A4';
+  return buildCritter({
+    scale: 1.2, idleT: 2.6,
+    paint(ctx, closed) {
+      cellFill(ctx, 0, G, GD, GL, 151);
+      cellFill(ctx, 1, G, GD, GL, 152); cp(ctx, 1, 4, 2, BELLY, 8, 14); for (const y of [5, 9, 13]) cp(ctx, 1, 4, y, GD, 8, 1);
+      cp(ctx, 1, 5, 0, '#ffffff', 6, 2); cp(ctx, 1, 7, 1, '#B3243A', 2, 2);                 // the collar and its red bow
+      cellFill(ctx, 2, G, GD, GL, 153);                                                     // face
+      if (tin) {   // round, friendly robot eyes and rivets; no monocle
+        for (const x of [2, 10]) { cp(ctx, 2, x, 4, '#ffffff', 4, 5); cp(ctx, 2, x - 1, 5, '#ffffff', 6, 3); if (!closed) cp(ctx, 2, x + 1, 5, '#2b2b3a', 2, 3); else cp(ctx, 2, x, 6, '#2b2b3a', 4, 1); }
+        for (const x of [1, 14]) cp(ctx, 2, x, 13, GD, 1, 1);
+      } else {
+      for (const x of [2, 10]) { cp(ctx, 2, x, 5, '#1c120c', 4, 5); cp(ctx, 2, x + 1, 6, '#FFE066', 2, 3); if (!closed) cp(ctx, 2, x + 1, 6, '#1c120c', 1, 3); else cp(ctx, 2, x, 7, '#1c120c', 4, 1); }
+      cp(ctx, 2, 9, 4, GOLD, 6, 1); cp(ctx, 2, 9, 10, GOLD, 6, 1); cp(ctx, 2, 9, 4, GOLD, 1, 7); cp(ctx, 2, 14, 4, GOLD, 1, 7); cp(ctx, 2, 14, 11, GOLD, 1, 4);   // the monocle and its chain
+      }
+      cp(ctx, 2, 1, 2, '#E9EEF1', 5, 2); cp(ctx, 2, 10, 2, '#E9EEF1', 5, 2);               // white brows
+      cellFill(ctx, 3, '#1E1E28', '#15151d', '#2a2a36', 154); cp(ctx, 3, 0, 10, CAPE, 16, 3);   // hat crown and its purple band
+      cellFill(ctx, 4, CAPE, '#3c2156', '#5a3480', 155); cp(ctx, 4, 0, 14, GOLD, 16, 2);    // cape, gold trim
+      cellFill(ctx, 5, CAPE2, '#6a3280', '#8a4a9f', 156);
+      cellFill(ctx, 6, '#5B3A1E', '#4a2f17', '#6b4626', 157);
+      cellFill(ctx, 7, GOLD, '#c99a24', '#f0c85a', 158);
+      cellFill(ctx, 8, G, GD, GL, 159); for (let x = 1; x < 16; x += 4) cp(ctx, 8, x, 10, '#F4F6F8', 3, 2);   // a toothy smile
+      cellFill(ctx, 9, '#1E1E28', '#15151d', '#2a2a36', 160);
+    },
+    legs: { pivot: [0.18, 0.32, 0], parts: [{ s: [0.26, 0.22, 0.32], c: 0, p: [0, -0.2, 0.04] }] },
+    arms: { pivot: [0.38, 0.8, 0.04], parts: [{ s: [0.18, 0.36, 0.22], c: 0, p: [0.02, -0.16, 0.04] }] },
+    torso: [
+      { s: [0.66, 0.66, 0.52], c: [0, 0, 0, 0, 1, 0], p: [0, 0.62, 0] },
+      { s: [1.0, 1.0, 0.06], c: [4, 4, 4, 4, 5, 4], p: [0, 0.54, -0.32] },
+      { s: [0.18, 0.4, 0.06], c: [4, 4, 4, 4, 5, 4], p: [-0.42, 1.16, -0.22], r: [0, 0.3, 0.3] }, { s: [0.18, 0.4, 0.06], c: [4, 4, 4, 4, 5, 4], p: [0.42, 1.16, -0.22], r: [0, -0.3, -0.3] },
+      { s: [0.22, 0.18, 0.5], c: 0, p: [-0.24, 0.28, -0.46], r: [0.2, -0.4, 0] },
+    ].concat(tin ? [] : [{ s: [0.06, 0.9, 0.06], c: 6, p: [0.56, 0.45, 0.2] }, { s: [0.13, 0.13, 0.13], c: 7, p: [0.56, 0.94, 0.2] }]),   // the cane (Robo-Daddy's spins: a mesh of its own)
+    head: {
+      pivot: [0, 0.98, 0], parts: [
+        { s: [0.66, 0.5, 0.54], c: [0, 0, 0, 0, 2, 0], p: [0, 0.26, 0] },
+        { s: [0.48, 0.22, 0.5], c: [0, 0, 0, 0, 8, 0], p: [0.04, 0.1, 0.48] },
+      ].concat(tin ? [] : [
+        { s: [0.66, 0.06, 0.58], c: 9, p: [0, 0.54, 0] },                                       // the brim
+        { s: [0.42, 0.42, 0.38], c: [3, 3, 9, 9, 3, 3], p: [0, 0.78, 0] },                     // the crown
+      ]),
+    },
+  });
+}
+
+/* Robo-Daddy: Baddie Daddy's shape in tin grey with round friendly eyes; his tin top hat (with a bulb) spins on a hit, his
+   cane spins, and the hat band glows the current phase's colour (green once rebooted). 6 + 5 meshes. */
+export function makeRoboDaddy() {
+  const rig = makeBaddieDaddy({ tin: true });
+  const tinM = new THREE.MeshLambertMaterial({ color: 0x9aa3ad }), darkM = new THREE.MeshLambertMaterial({ color: 0x6b737c });
+  const bandM = new THREE.MeshLambertMaterial({ color: 0xff8a30, emissive: 0xff8a30, emissiveIntensity: 0.6 });
+  const bulbM = new THREE.MeshLambertMaterial({ color: 0xfff3a0, emissive: 0xffe066, emissiveIntensity: 0.7 });
+  const hat = new THREE.Group(); hat.position.set(0, 0.54, 0); rig.head.add(hat);
+  const brim = flatMesh(new THREE.BoxGeometry(0.66, 0.06, 0.58), darkM); hat.add(brim);
+  const crown = flatMesh(new THREE.BoxGeometry(0.42, 0.42, 0.38), tinM); crown.position.y = 0.24; hat.add(crown);
+  const band = flatMesh(new THREE.BoxGeometry(0.44, 0.1, 0.4), bandM); band.position.y = 0.1; hat.add(band);
+  const bulb = flatMesh(new THREE.SphereGeometry(0.09, 8, 6), bulbM); bulb.position.y = 0.52; hat.add(bulb);
+  const cane = new THREE.Group(); cane.position.set(0.56, 0.45, 0.2); rig.body.add(cane);
+  const stick = flatMesh(new THREE.BoxGeometry(0.06, 0.9, 0.06), darkM); cane.add(stick);
+  const knob = flatMesh(new THREE.BoxGeometry(0.13, 0.13, 0.13), bulbM); knob.position.y = 0.49; cane.add(knob);
+  rig.robo = { hat, cane, band: bandM, bulb: bulbM, setColor(hex) { bandM.color.setHex(hex); bandM.emissive.setHex(hex); } };
+  return rig;
+}

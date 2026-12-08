@@ -51,3 +51,11 @@ test('every line is word for word from the story, with a known cast voice', () =
   assert.equal(Q.lineText('boss.5', 'flamecharge'), 'Boss fight, Flamecharge! Reboot the copycat!');
   assert.equal(Q.lineText('boss.5', 'wala'), "The real one doesn't beep, Wala! Let's reboot the copycat!");
 });
+
+test('wave 3: the arrival is not complete until startQuest runs; the first reboot makes the bump due once', async () => {
+  const { robotStage: st, startQuest: go, bumpDue, markBumped, markFixed: fix } = await import('../js/quest.js');
+  const { emptySave: e } = await import('../js/state.js');
+  const s = e('p1'); s.unlocks.boulder = true;
+  assert.equal(st(s), 'waiting'); const q = go(s); assert.equal(st(q), 'robots'); assert.equal(st(s), 'waiting');
+  assert.equal(bumpDue(q), false); const r = fix(q, 'frost-1', 'frostbot'); assert.equal(bumpDue(r), true); assert.equal(bumpDue(markBumped(r)), false);
+});

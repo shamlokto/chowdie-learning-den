@@ -4,7 +4,9 @@ import { siteDone, openGate, openChest, CHEST_CENTS } from './sites.js';
 import { GATE, CHEST, BOULDER, WORKSHOP, CULL_FAR } from './layout.js';
 import { dwellStep } from './places/hawker.js';
 import { pickTier, LINES, say as sayLine, beat } from './mine.js';
-import { robotStage } from './quest.js';
+import { robotStage, LINES as QLINES, lineText } from './quest.js';
+import { ROBOT_SPAWNS } from './layout.js';
+import { KINDS } from './fight.js';
 
 /* wave 1's line, before picks were sold; the tap now uses LINES.boulderNoPick */
 export const ROCK_LINE = sayLine(LINES.boulderNoPick);
@@ -19,10 +21,12 @@ export function boulderAction(save, dist) {
 }
 
 export const TALK_R = 2.5;
-const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee', digby: 'Digby', fizz: 'Fizz', dash: 'Immortal Dash' };
+const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee', digby: 'Digby', fizz: 'Fizz', dash: 'Immortal Dash', baddie: 'Baddie', daddy: 'Baddie Daddy' };
 /* wave 3: who is in the village yet. Immortal Dash comes once the robot quest has started. */
 export const QUEST_ON = ['robots', 'boss', 'done'];
-export const present = (id, save) => (id === 'dash' ? QUEST_ON.includes(robotStage(save)) : true);
+export const present = (id, save) => (['dash', 'baddie', 'daddy'].includes(id) ? QUEST_ON.includes(robotStage(save)) : true);
+/* how many haywire robots are not rebooted yet */
+export const haywireLeft = save => ROBOT_SPAWNS.filter(r => KINDS[r.kind].haywire && !save.robots.rebooted.includes(r.id)).length;
 
 /* the nearest villager within TALK_R of (px, pz), or null */
 export function talkTarget(px, pz, spots) {
@@ -50,11 +54,21 @@ export function lineFor(id, save, level) {
     const have = save.counts.stone || 0, need = GATE.stone;
     return { name, say: `Bring me ${need} stone and I will open the garden gate. You have ${have}.`, actions: [{ id: 'give', label: `Give ${need} stone`, enabled: have >= need }] };
   }
+  if (id === 'toffee' && save.robotQuest && save.robotQuest.bumped && !siteDone(save, 'repair:toffee2'))
+    return { name, say: QLINES['toffee.bump'].text, actions: [], voice: 'toffee.bump' };
   if (id === 'mango' || id === 'toffee') {
     const fixed = save.village.thanked.includes(id) || siteDone(save, 'repair:' + id);
     return { name, say: fixed ? 'Thank you for fixing my house!' : 'My house has holes! Can you fill them?', actions: [] };
   }
   if (id === 'fizz') return { name, say: 'Bubble, bubble! Want a potion?', actions: [{ id: 'potions', label: 'Potions', enabled: true }] };
+  if (id === 'baddie' || id === 'daddy') {
+    const st = robotStage(save);
+    if (st === 'done') { const v = id === 'baddie' ? 'boss.end.3' : 'boss.end.2'; return { name, say: lineText(v, save.hero), actions: [], voice: v }; }   // the story's lines: voiced
+    if (id === 'daddy') return { name, say: 'Ho ho ho! Look for the badge colour on each robot.', actions: [] };
+    if (st === 'boss') return { name, say: 'Robo-Daddy is at the workshop!', actions: [] };
+    const n = haywireLeft(save);
+    return { name, say: `${n} ${n === 1 ? 'robot is' : 'robots are'} still haywire. Can you help?`, actions: [] };   // a live count: shown, not voiced
+  }
   if (id === 'dash') return { name, say: 'Spells need a staff and a clever answer.', actions: [{ id: 'staffs', label: 'Staffs', enabled: true }] };
   if (id === 'digby') return { name, say: (save.mine.seen.includes('enter') ? LINES.workshop : LINES.enter).say, actions: [] };
   return { name, say: '', actions: [] };
@@ -116,6 +130,12 @@ export function createVillage(ctx) {
   }
 
   function wander(v, dt) {
+    if (v.enter) {   // walking (or scooting) in to a spot
+      const e = v.enter, dx = e.to.x - v.x, dz = e.to.z - v.z, d = Math.hypot(dx, dz);
+      if (d < 0.05) { v.x = e.to.x; v.z = e.to.z; v.home = { ...e.to }; v.enter = null; v.speed01 = 0; v.face = 0; return; }
+      const step = Math.min(d, e.speed * dt); v.x += dx / d * step; v.z += dz / d * step; v.face = Math.atan2(dx, dz); v.speed01 = 1;
+      v.y = floorAt(v.x, v.z, v.y + 1.1) ?? v.y; return;
+    }
     if (v.id !== 'toffee' || talking === v.id) { v.speed01 = 0; return; }
     if (!v.goal) {
       v.wait -= dt;
@@ -165,7 +185,7 @@ export function createVillage(ctx) {
     const save = getSave();
     updateWorkshop(dt, save);
     for (const v of vs) {
-      v.here = present(v.id, save);
+      v.here = present(v.id, save) || !!v.enter || (ctx.extraPresent && ctx.extraPresent(v.id));
       if (!v.here) { v.rig.root.visible = false; continue; }
       wander(v, dt);
       if (v.id === talking) v.face += ((Math.atan2(player.x - v.x, player.z - v.z) - v.face + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 6);
@@ -232,7 +252,9 @@ export function createVillage(ctx) {
 
   function close() { hud.hideTalk(); if (ctx.onClose) ctx.onClose(); }
 
+  /* walk a villager in from `from` to `to` over secs */
+  function walkIn(id, from, to, secs) { const v = vs.find(k => k.id === id); if (!v) return false; v.x = from.x; v.z = from.z; v.y = floorAt(from.x, from.z, 9) ?? v.y; v.enter = { to, speed: Math.hypot(to.x - from.x, to.z - from.z) / secs }; return true; }
   const hop = id => { const v = vs.find(v => v.id === id); if (v) v.hop = 0.6; };
   const snapshot = () => ({ talk: talking, villagers: vs.map(v => ({ id: v.id, x: v.x, y: v.y, z: v.z, visible: v.rig.root.visible })) });
-  return { update, tap, act, close, hop, snapshot, boulderTap, get workshop() { return { smoke: smoke.visible, clank, wob, puffs: PUFFS }; }, get talking() { return talking; }, get chestOpen() { return !!getSave().unlocks.chest; }, get gateOpen() { return !!getSave().unlocks.gate; } };
+  return { update, tap, act, close, hop, walkIn, snapshot, boulderTap, get workshop() { return { smoke: smoke.visible, clank, wob, puffs: PUFFS }; }, get talking() { return talking; }, get chestOpen() { return !!getSave().unlocks.chest; }, get gateOpen() { return !!getSave().unlocks.gate; } };
 }

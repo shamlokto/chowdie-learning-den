@@ -72,10 +72,13 @@ export function siteDone(save, siteId) {
   const n = siteCells(save, siteId).length;
   return n > 0 && filledOf(save, siteId).length === n;
 }
+/* wave 3: the Toffee bump repair is open once a robot has bumped the house and until it is filled */
+export const bumpOpen = save => !!(save.robotQuest && save.robotQuest.bumped) && !siteDone(save, 'repair:toffee2');
 export function allNeeds(save) {
   const out = {}, add = n => { for (const [t, v] of Object.entries(n)) out[t] = (out[t] || 0) + v; };
   if (!save.house.done.includes(houseId(save))) add(siteNeeds(save, 'house'));
   for (const s of SITES.slice(1)) add(siteNeeds(save, s));
+  if (bumpOpen(save)) add(siteNeeds(save, 'repair:toffee2'));   // wave 3: only after the bump, until it is fixed
   if (!save.unlocks.gate) add({ stone: GATE.stone });
   return out;
 }

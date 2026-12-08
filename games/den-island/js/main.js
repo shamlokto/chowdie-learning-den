@@ -3,7 +3,9 @@ import * as THREE from '../vendor/three.module.min.js';
 import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, paintPictogram, paintItem, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
 import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor, floorAt as worldFloorAt, chunkVisible, applyMine } from './world.js';
 import { CULL_FAR, FOG } from './layout.js';
-import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter, makeMommy, makeFlame, makeVillager, makeDash } from './characters.js';
+import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter, makeMommy, makeFlame, makeVillager, makeDash, makeBaddie, makeBaddieDaddy, makeRoboDaddy } from './characters.js';
+import { createBoss } from './boss.js';
+import { portraitFor } from './portraits.js';
 import { createVillage, lineFor } from './village.js';
 import { momentLine, startLines, snackDue, markSeen, heroLine } from './story.js';
 import { moneyText } from './economy.js';
@@ -27,7 +29,14 @@ import { createRobots } from './robots.js';
 import { robotStage, markSeen as markKindSeen, markSaid, saidOnce, lineText, LINES as QUEST_LINES } from './quest.js';
 import { freshBounces, bounce, knockedOut, refill, BOUNCES, CONTACT, bestSword, applyBonk, toolOf, TOOL_NAMES } from './fight.js';
 import { VILLAGE, DASH_SPOT } from './layout.js';
-import { markFixed } from './quest.js';
+import { markFixed, startQuest, bumpDue, markBumped, SPEAKERS, bossDone } from './quest.js';
+import { bossStep, BOSS_PHASES } from './fight.js';
+import { ARENA } from './layout.js';
+import { bumpOpen } from './sites.js';
+import { BADDIE_SPOT, DADDY_SPOT, TOFFEE_BUMP } from './layout.js';
+import { createSpellPanel } from './spellpanel.js';
+import { elementFor } from './spells/spells.js';
+import { applyCast, chowdieHelp, HELP_COOLDOWN } from './fight.js';
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -112,7 +121,8 @@ const world = new World();
 const info = generate(world);
 for (const [x, y, z, type] of plotCells(save)) world.set(x, y, z, BLOCK_ID[type]);  // the child's saved house (stored plot-relative)
 const SITES = ['house', 'bridge', 'repair:mango', 'repair:toffee'];   // the ghost builds open in this wave so far
-for (const r of ['repair:mango', 'repair:toffee']) {   // the village houses are generated whole: open the holes not yet filled
+if (save.robotQuest && save.robotQuest.bumped) SITES.push('repair:toffee2');   // wave 3: the Toffee bump, once it has happened
+for (const r of SITES.filter(x => x.startsWith('repair:'))) {   // the village houses are generated whole: open the holes not yet filled
   const done = new Set(filledOf(save, r));
   for (const c of siteCells(save, r)) if (!done.has(c.i)) world.set(c.x, c.y, c.z, 0);
 }
@@ -424,6 +434,7 @@ hud.on('select', type => { if (type) setBuild(true, false); });
 hud.on('openLevel', () => { if (!active) hud.openLevel(save.level); });
 hud.on('level', lvl => {
   panels.forEach(p => p.close());   // a level switch mid-payment charges nothing
+  spell.close();                    // and mid-spell casts nothing
   const changed = lvl !== save.level;
   state.commit(setLevel(save, lvl));
   if (changed) { hud.toast(lvl === 'p1' ? 'Primary 1 maths!' : 'Primary 3 maths!', 2.5); newQuestion(); }
@@ -459,6 +470,7 @@ function tapAt(cx, cy) {
   const sign = ray.intersectObject(signpost, true)[0];
   /* Chowdie, tapped: where to get the next missing block (free, as often as the child likes) */
   if (village.tap(ray)) return;
+  if (boss.tap(ray)) { tapBoss(); return; }
   const rt = robots.tap(ray);   // a gift walks there; a robot: Task 6 and 7 act on it
   if (rt && (!build.on || rt.startsWith('gift:'))) { if (!rt.startsWith('gift:')) tapRobot(rt); return; }
   const buddy = ray.intersectObject(chowdie.root, true)[0];
@@ -783,6 +795,7 @@ const ctx = {
   rng: Math.random,
   toast: (msg, secs) => hud.toast(msg, secs),
   showHint: (picture, opts = {}) => hud.showHint(picture, opts),
+  bankBonus: (key, note) => (window.DenGame ? window.DenGame.bankStars(STAR_PATH, key, note) : null),
   bankStars: (place, stage) => (window.DenGame ? window.DenGame.bankStars(STAR_PATH, `${place}-stage-${stage}`, starLabel(place, stage)) : null),
   registerPlace(place) { if (place && !places.includes(place)) places.push(place); return place; },
   burst,
@@ -801,6 +814,8 @@ const ctx = {
   stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; m.userData.hiddenByPlace = !v; }); } },
 };
 /* the village: villagers talk when the child stands near; only a tap on a button acts. Buttons whose panel is not built yet are left off. */
+const TALK_WHO = { Baddie: 'baddie', 'Baddie Daddy': 'daddy', 'Immortal Dash': 'owl', Mommy: 'mommy' };
+var arriving = false;
 const WIRED = new Set(['sell', 'shop', 'give', 'potions', 'staffs']);
 const trade = makeTrade({
   hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 16) },
@@ -831,17 +846,20 @@ const dashShop = makeShop({
 });
 const panels = [trade, shop, fizzShop, dashShop];
 const village = createVillage({
-  THREE, scene, spots: [...VILLAGERS, { id: 'dash', name: 'Immortal Dash', role: 'staffs', x: DASH_SPOT.x, z: DASH_SPOT.z }], animateCritter, reduceMotion, camera, player,
-  makeRig: id => (id === 'mommy' ? makeMommy() : id === 'flame' ? makeFlame() : id === 'dash' ? makeDash() : makeVillager(id)),
+  THREE, scene, spots: [...VILLAGERS, { id: 'dash', name: 'Immortal Dash', role: 'staffs', x: DASH_SPOT.x, z: DASH_SPOT.z },
+    { id: 'baddie', name: 'Baddie', role: 'quest', x: BADDIE_SPOT.x, z: BADDIE_SPOT.z }, { id: 'daddy', name: 'Baddie Daddy', role: 'quest', x: DADDY_SPOT.x, z: DADDY_SPOT.z }], animateCritter, reduceMotion, camera, player,
+  makeRig: id => (id === 'mommy' ? makeMommy() : id === 'flame' ? makeFlame() : id === 'dash' ? makeDash() : id === 'baddie' ? makeBaddie() : id === 'daddy' ? makeBaddieDaddy() : makeVillager(id)),
   floorAt: (x, z, feet) => floorAt(x, z, feet),
   getSave: () => save, level: () => save.level,
-  hud: { ...hud, showTalk: l => hud.showTalk({ ...l, actions: l.actions.filter(a => WIRED.has(a.id)) }), hideTalk: () => hud.hideTalk(), toast: (m, s) => hud.toast(m, s) },
+  hud: { ...hud, showTalk: l => hud.showTalk({ ...l, portrait: portraitFor(TALK_WHO[l.name]), actions: l.actions.filter(a => WIRED.has(a.id)) }), hideTalk: () => hud.hideTalk(), toast: (m, s) => hud.toast(m, s) },
   onAction(id, action) { if (villageActions[action]) villageActions[action](id); },
   panelOpen: () => panels.some(p => p.snapshot().open),
   world, rebuildAround, walkTo: (x, z) => controls.walkTo(x, z), commit: s => state.commit(s),
   signTexture: toTexture(paintPictogram('pickaxe'), { mips: false }),
   onChest: () => { burst(new THREE.Vector3(player.x, player.y + 1.4, player.z), 40); hud.toast(`You found ${moneyText(CHEST_CENTS, save.level === 'p3' ? 'p3' : 'p1')} in the chest!`, 5); moment('chestOpened'); },
   onGate: () => moment('gateOpened'),
+  extraPresent: id => arriving && (id === 'baddie' || id === 'daddy'),
+  onTalk: id => { const l = lineFor(id, save, save.level); if (l.voice) { if (l.voice === 'toffee.bump' && !saidOnce(save, 'toffee.bump')) state.commit(markSaid(save, 'toffee.bump')); sayLine(l.voice); } },
   onTalkEnd: id => { if (id === 'digby') { const b = beat(save, 'enter'); if (b.first) state.commit(b.save); } },   // after the welcome: his next line is the workshop
   say: m => say(m),
   onBoulder: () => {   // a pick in reach: the boulder breaks and the mine opens
@@ -906,6 +924,7 @@ function bump(r) {
 }
 /* three bumps: a white fade, back to the village with Chowdie, bounces refilled, that zone's robots reset. The save is not written. */
 function knockBack(zoneId) {
+  spell.close(); helpRun = null; boss.resetPhase();
   knocking = true; ctx.paused = true; hud.fade(true);
   setTimeout(() => {
     player.x = VILLAGE.x + 0.5; player.z = VILLAGE.z + 0.5; player.y = floorAt(player.x, player.z, 30) ?? player.y; player.vy = 0;
@@ -919,7 +938,6 @@ function knockBack(zoneId) {
 }
 let robotK = 1;   // test only: __den.robotSpeed
 /* the tool belt: the best sword owned, then each staff owned */
-const SPELLS_READY = false;   // Task 7 turns spells on
 function syncTools() {
   const own = save.inventory.tools, sw = bestSword(own);
   const list = (sw ? [sw.id] : []).concat(['staff-ice', 'staff-fire', 'staff-earth'].filter(t => own.includes(t)));
@@ -933,6 +951,78 @@ function rebooted(r) {
   if (!robots.reboot(r.id)) return;
   state.commit(markFixed(save, r.id, r.kind));
   sayQuest('spell.reboot'); sayQuest('spell.fixed');
+  if (bumpDue(save)) bumpToffee();
+}
+/* the first reboot: a runaway robot has bumped Toffee's house; two wall blocks fall out (fixed like wave 1's repairs) */
+function bumpToffee() {
+  state.commit(markBumped(save));
+  for (const [x, y, z] of TOFFEE_BUMP) world.set(x, y, z, 0);
+  rebuildAround(TOFFEE_BUMP[0][0], TOFFEE_BUMP[0][2]);
+  if (!SITES.includes('repair:toffee2')) SITES.push('repair:toffee2');
+  ghosts.setSites(SITES, save);
+}
+/* ---------- the arrival (Task 8): near the village while the quest waits, Baddie scoots in and Baddie Daddy walks in ---------- */
+const ARRIVE_R = 12, ARRIVE_S = 4;
+let arriveT = -1;
+const sceneSteps = ids => ids.map(id => ({ lineId: id, name: SPEAKERS[QUEST_LINES[id].who], text: lineText(id, save.hero), portrait: portraitFor(QUEST_LINES[id].who) }));
+function playScene(ids, done) {
+  ctx.paused = true; controls.clearWalk(); hud.hideTalk();
+  hud.showScene(sceneSteps(ids), { onStep: st => sayLine(st.lineId), onDone: () => { voice.stop(); ctx.paused = false; done(); } });
+}
+/* ---------- the Robo-Daddy boss (Task 9) ---------- */
+const boss = createBoss({
+  THREE, scene, player, camera, reduceMotion, animateCritter, makeRoboDaddy,
+  floorAt: (x, z, feet) => floorAt(x, z, feet),
+  stage: () => robotStage(save), paused: () => !!ctx.paused,
+  onIntro() {
+    if (ctx.paused || hud.scene.open) return false;
+    village.walkIn('baddie', village.snapshot().villagers.find(v => v.id === 'baddie'), { x: ARENA.x - ARENA.r - 1.5, z: ARENA.z - 1 }, 0.6);
+    village.walkIn('daddy', village.snapshot().villagers.find(v => v.id === 'daddy'), { x: ARENA.x - ARENA.r - 1.5, z: ARENA.z + 1 }, 0.6);
+    playScene(['boss.1', 'boss.2', 'boss.3', 'boss.4', 'boss.5', 'boss.6'], () => {});
+    return true;
+  },
+});
+function tapBoss() {
+  const st = robotStage(save);
+  if (st === 'done') { hud.toast('Beep! I am a helper now.', 3); return 'helper'; }
+  if (st !== 'boss' || !boss.intro) return 'none';
+  const el = elementFor(hud.tool), p = boss.pos;
+  if (!el) { hud.toast('Pick a staff, then tap him to cast.', 3); return 'nostaff'; }
+  if (!p || Math.hypot(player.x - p.x, player.z - p.z) > CAST_R) { hud.toast('Walk closer first.', 2.5); controls.walkTo(p.x, p.z); return 'far'; }
+  return spell.open({ element: el, onDone: res => bossCast(el, res) }) ? 'open' : 'none';
+}
+function bossCast(el, res) {
+  if (!res || res.cancelled || robotStage(save) !== 'boss') return;
+  const r = bossStep(boss.state, el, res.outcome), p = boss.pos || player;
+  if (r.bounced) { hud.toast("That spell bounced off. Look at his hat band's colour.", 4); return; }
+  boss.setState(r.state);
+  if (res.outcome === 'zap') { boss.hit(); sayQuest('boss.hit'); burst(new THREE.Vector3(p.x, p.y + 2, p.z), 18); }
+  if (r.bounce > 0) {
+    bounces = bounce(bounces, time, r.bounce); hud.setBounces(bounces.left, BOUNCES); hud.boing();
+    if (knockedOut(bounces)) { knockBack(null); return; }
+  }
+  if (r.done) {
+    playScene(['boss.end.1', 'boss.end.2', 'boss.end.3', 'boss.end.4'], () => {
+      const first = !save.robotQuest.bossDone;
+      state.commit(bossDone(save));
+      if (first) ctx.bankBonus('robo-daddy', 'Den Island · Robo-Daddy rebooted');
+      burst(new THREE.Vector3(p.x, p.y + 2, p.z), 40);
+    });
+  } else if (r.phaseDone) hud.toast(`Phase done! Now ${BOSS_PHASES[r.state.phase]}.`, 3);
+}
+function updateArrival(dt) {
+  boss.update(dt);
+  if (robotStage(save) !== 'waiting' || hud.scene.open || hud.levelOpen || hud.heroOpen || !save.level || !save.hero) return;
+  if (!arriving) {
+    if (active || Math.hypot(player.x - VILLAGE.x, player.z - VILLAGE.z) > ARRIVE_R) return;
+    arriving = true; arriveT = performance.now() + ARRIVE_S * 1000;   // wall clock: a slow device still gets the scene in 4 s
+    village.walkIn('baddie', { x: BADDIE_SPOT.x + 16, z: BADDIE_SPOT.z - 4 }, BADDIE_SPOT, ARRIVE_S);
+    village.walkIn('daddy', { x: DADDY_SPOT.x + 9, z: DADDY_SPOT.z - 2 }, DADDY_SPOT, ARRIVE_S);
+    return;
+  }
+  if (performance.now() < arriveT) return;
+  village.walkIn('baddie', BADDIE_SPOT, BADDIE_SPOT, 0.01); village.walkIn('daddy', DADDY_SPOT, DADDY_SPOT, 0.01);   // there now, however slow the frames were
+  playScene(['start.baddie', 'start.daddy', 'start.chowdie'], () => { state.commit(startQuest(save)); arriving = false; });
 }
 function bonk(id) {
   const r = robots.get(id); if (!r || !r.haywire) return 'none';
@@ -944,17 +1034,85 @@ function bonk(id) {
   hud.toast(`Bonk! ${bestSword(save.inventory.tools).bonks - out.robot.bonks} more.`, 2); burst(new THREE.Vector3(r.x, r.y + 1, r.z), 6);
   return 'hit';
 }
+/* ---------- spells (Task 7): a staff and a robot in sight within CAST_R; the world pauses for one question ---------- */
+const CAST_R = 8;
+const spell = createSpellPanel({
+  voice, level: () => save.level, rng: Math.random, hero: () => save.hero,
+  setPaused: on => { ctx.paused = on; if (on) { controls.clearWalk(); document.getElementById('helpBtn').hidden = true; } },
+  firstTime: () => { if (saidOnce(save, 'spell.first')) return false; state.commit(markSaid(save, 'spell.first')); return true; },
+});
+addEventListener('pagehide', () => spell.close());
+const losRay = new THREE.Raycaster();
+function inSight(r) {
+  const from = new THREE.Vector3(player.x, player.y + 1.2, player.z), to = new THREE.Vector3(r.x, r.y + 0.6, r.z);
+  const d = from.distanceTo(to); losRay.set(from, to.clone().sub(from).normalize()); losRay.far = d;
+  const hit = losRay.intersectObjects(chunkGroup.children.filter(g => g.visible), true)[0];
+  return !hit || hit.distance >= d - 0.75;
+}
+function cast(id) {
+  const r = robots.get(id), el = elementFor(hud.tool);
+  if (!r || !r.haywire || !el) return 'none';
+  if (Math.hypot(player.x - r.x, player.z - r.z) > CAST_R || !inSight(r)) { hud.toast('Walk closer first.', 2.5); controls.walkTo(r.x, r.z); return 'far'; }
+  const ok = spell.open({ element: el, onDone: res => castDone(id, el, res) });
+  return ok ? 'open' : 'none';
+}
+function castDone(id, el, res) {
+  if (!res || res.cancelled) return;
+  const r = robots.get(id); if (!r || !r.haywire) return;
+  const out = applyCast(r, el, res.outcome);
+  if (out.bounced) { hud.toast("That spell bounced off. Look at the robot's badge colour.", 4); return; }
+  robots.set(id, { bars: out.robot.bars, stunned: out.robot.stunned || 0 });
+  burst(new THREE.Vector3(r.x, r.y + 1, r.z), res.outcome === 'zap' ? 16 : 8);
+  if (out.rebooted) rebooted(r);
+  else if (res.outcome === 'zap') hud.toast('Zap! One more spell to reboot it.', 3);
+  if (out.bounce > 0) {
+    bounces = bounce(bounces, time, out.bounce); hud.setBounces(bounces.left, BOUNCES); hud.boing();
+    if (knockedOut(bounces)) knockBack(r.zone);
+  }
+}
+/* "Chowdie, help!": Chowdie runs to the nearest haywire robot within 8 and bonks it (a stun; one bonk on a Wobblebot) */
+const helpBtn = document.getElementById('helpBtn');
+let helpAt = -Infinity, helpRun = null;
+helpBtn.addEventListener('click', () => help());
+function nearestHaywire(R = 8) { let best = null, bd = R; for (const r of robots.list()) if (r.haywire && r.spin === 0) { const d = Math.hypot(r.x - player.x, r.z - player.z); if (d <= bd) { bd = d; best = r; } } return best; }
+function help() {
+  if (ctx.paused || time - helpAt < HELP_COOLDOWN) return false;
+  const r = nearestHaywire(); if (!r) return false;
+  helpAt = time; helpRun = { id: r.id, t: 0 }; sayQuest('chowdie.help');
+  return true;
+}
+function updateHelp(dt) {
+  if (helpRun) {
+    const r = robots.get(helpRun.id); helpRun.t += dt;
+    if (!r || !r.haywire) helpRun = null;
+    else {
+      const dx = r.x - compS.x, dz = r.z - compS.z, d = Math.hypot(dx, dz);
+      if (d > 0.9 && helpRun.t < 3) { const sp = Math.min(d, 9 * dt); compS.x += dx / d * sp; compS.z += dz / d * sp; compS.face = Math.atan2(dx, dz); compS.speed01 = 1; }
+      else {
+        const h = chowdieHelp(r); robots.set(r.id, { stunned: h.stunned, bonks: h.bonks || 0, goal: null });
+        burst(new THREE.Vector3(r.x, r.y + 1.2, r.z), 20);
+        const sw = bestSword(save.inventory.tools), need = sw ? sw.bonks : 3;
+        if (r.kind === 'wobblebot' && (h.bonks || 0) >= need) rebooted(r);
+        helpRun = null;
+      }
+    }
+  }
+  const near = haywireNear && !ctx.paused, left = HELP_COOLDOWN - (time - helpAt);
+  helpBtn.hidden = !near; helpBtn.disabled = left > 0;
+  helpBtn.style.setProperty('--p', String(left > 0 ? 1 - left / HELP_COOLDOWN : 1));
+}
 function tapRobot(id) {
   const r = robots.get(id); if (!r) return null;
   if (build.on) return null;
   const t = toolOf(hud.tool);
   if (t && t.type === 'sword') return bonk(id);
-  if (t && t.type === 'staff') { if (!SPELLS_READY) { hud.toast('Spells come next!', 2.5); return 'soon'; } }
+  if (t && t.type === 'staff') return cast(id);
   controls.walkTo(r.x, r.z); return 'walk';
 }
 function updateRobots(dt, t) {
   robots.update(dt * robotK, t);
   bounces = refill(bounces, t, haywireNear);
+  updateHelp(dt);
   if (haywireNear || bounces.left < BOUNCES) hud.setBounces(bounces.left, BOUNCES);
   else if (hud.bouncesShown) hud.setBounces(null);
 }
@@ -1047,7 +1205,7 @@ function frame() {
   time += dt;
   if (!ctx.paused) {
     updatePlayer(dt);
-    updateCompanion(dt);
+    if (!helpRun) updateCompanion(dt);
     updateRobots(dt, time);
   }
   updateRobot(dt, time);
@@ -1056,6 +1214,7 @@ function frame() {
   build.update(dt);
   village.update(dt, time);
   updateStory();
+  if (typeof updateArrival === 'function') updateArrival(dt);
   heroRig.root.position.set(player.x, player.y, player.z); heroRig.root.rotation.y = player.face;
   updatePotions(dt, time);
   chowdie.root.position.set(compS.x, compS.y, compS.z); chowdie.root.rotation.y = compS.face;
@@ -1150,7 +1309,7 @@ window.__den = {
   get hero() { return save.hero; },
   chooseHero(h) { return chooseHero(h); },
   get companionPos() { return { x: compS.x, y: compS.y, z: compS.z }; },
-  setLevel(l) { state.commit(setLevel(save, l)); newQuestion(); return save.level; },
+  setLevel(l) { spell.close(); state.commit(setLevel(save, l)); newQuestion(); return save.level; },
   buildMode(on) { return setBuild(!!on); },
   placeAt(x, y, z, type) { return build.tryPlace(x, y, z, type); },
   removeAt(x, y, z) { return build.tryRemove(x, y, z); },
@@ -1204,6 +1363,16 @@ window.__den = {
   get tools() { return { owned: save.inventory.tools.slice(), belt: [...document.querySelectorAll('#belt button')].map(b => b.dataset.tool), selected: hud.tool }; },
   selectTool(id) { return hud.selectTool(id); },
   bonk(id) { return tapRobot(id); },
+  cast(id) { return tapRobot(id); },
+  get spell() { return spell.snapshot(); },
+  spellAct(name, arg) { return spell.act(name, arg); },
+  help() { return help(); },
+  get scene() { return hud.scene; },
+  sceneNext() { return hud.sceneNext(); },
+  get quest() { return robotStage(save); },
+  get boss() { const b = boss.snapshot(); return { ...b, sceneOpen: hud.scene.open, done: !!save.robotQuest.bossDone, pos: boss.pos }; },
+  tapBoss() { return tapBoss(); },
+  get helpBtn() { const b = document.getElementById('helpBtn'); return { shown: !b.hidden, disabled: b.disabled }; },
   get dash() { return dashShop.snapshot(); },
   dashAct(name, arg) { return dashShop.act(name, arg); },
   robotSpeed(k) { robotK = k; return robotK; },

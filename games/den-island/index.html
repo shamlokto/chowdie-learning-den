@@ -33,11 +33,17 @@
 <div id="bounces" class="bounces" role="img" aria-label="Bounces left" hidden></div>
 <div id="fade" class="fade" aria-hidden="true"></div>
 <div id="talk" class="talk" role="dialog" aria-live="polite" aria-labelledby="talkName" hidden>
+  <div class="talk-pic" id="talkPic" hidden></div>
   <p class="talk-name" id="talkName"></p>
   <p class="talk-say" id="talkSay"></p>
   <div class="talk-acts" id="talkActs"></div>
 </div>
 
+<div id="scene" class="scene" role="dialog" aria-modal="true" aria-labelledby="sceneName" hidden>
+  <div class="scene-pic" id="scenePic"></div>
+  <div class="scene-body"><p class="scene-name" id="sceneName"></p><p class="scene-say" id="sceneSay"></p>
+  <button type="button" class="scene-next" id="sceneNext">Next</button></div>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <div id="hint" class="hint" role="dialog" aria-label="Hint" hidden>
@@ -62,6 +68,9 @@
   </div>
 </div>
 
+<button type="button" id="helpBtn" class="help-btn" aria-label="Chowdie, help!" hidden>
+  <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="10" cy="11" r="5" fill="#8a5a36"/><circle cx="30" cy="11" r="5" fill="#8a5a36"/><circle cx="20" cy="22" r="14" fill="#a46c43"/><ellipse cx="20" cy="27" rx="9" ry="7" fill="#f1d9b5"/><circle cx="14" cy="19" r="2.6" fill="#2b1a10"/><circle cx="26" cy="19" r="2.6" fill="#2b1a10"/><ellipse cx="20" cy="24" rx="3" ry="2.2" fill="#2b1a10"/><path d="M17 29q3 2.5 6 0" fill="none" stroke="#2b1a10" stroke-width="1.6" stroke-linecap="round"/></svg>
+</button>
 <div id="belt" class="belt" role="toolbar" aria-label="Your tools" hidden></div>
 <div id="stick" class="stick" aria-hidden="true"><div class="knob"></div></div>
 <p class="help" id="help"></p>

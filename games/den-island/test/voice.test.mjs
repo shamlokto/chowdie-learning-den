@@ -22,3 +22,14 @@ test('voice.js has no free-text export', async () => {
   const keys = Object.keys(await import('../js/voice.js'));
   assert.ok(!keys.some(k => /^(say|speak)$/i.test(k)), keys.join());
 });
+
+test('every voiced line has a clip (audio/den-island.js lists them, and each file exists)', async () => {
+  const fs = await import('node:fs'), path = await import('node:path'), { fileURLToPath } = await import('node:url');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+  const src = fs.readFileSync(path.join(root, 'audio/den-island.js'), 'utf8');
+  const clips = new Set(JSON.parse(src.match(/new Set\((\[.*\])\)/)[1]));
+  const { voiceLines: vl, denKey: dk } = await import('../js/voice.js');
+  const missing = vl().filter(l => !clips.has(dk(l.who, l.s)));
+  assert.deepEqual(missing, []);
+  for (const k of clips) assert.ok(fs.existsSync(path.join(root, 'audio/den-island', k + '.mp3')), k);
+});

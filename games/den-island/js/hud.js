@@ -123,8 +123,15 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   }
   let dark = 0;
   function setDark(v) { dark = Math.max(0, Math.min(1, v)); if (darkEl) darkEl.style.opacity = String(dark * 0.45); }
-  function showTalk({ name, say, actions = [] }) {
-    talkName.textContent = name; talkSay.textContent = say;
+  /* a portrait: an image src or an SVG string */
+  const putPic = (box, pic) => {
+    if (!box) return;
+    box.hidden = !pic; box.replaceChildren();
+    if (!pic) return;
+    if (/^\s*<svg/.test(pic)) box.innerHTML = pic; else { const i = new Image(); i.src = pic; i.alt = ''; box.appendChild(i); }
+  };
+  function showTalk({ name, say, actions = [], portrait = null }) {
+    talkName.textContent = name; talkSay.textContent = say; putPic($('talkPic'), portrait);
     talkActs.replaceChildren(...actions.map(a => {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = a.label; b.disabled = !a.enabled; b.dataset.act = a.id;
@@ -234,9 +241,29 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     return tool;
   }
   function setTools(list, sel = tool) { tools = list.slice(); tool = sel && tools.some(t => t.id === sel) ? sel : null; paintBelt(); }
+  /* a scene: [{ name, text, portrait, lineId }] one at a time; onStep(step) as each shows (to voice it); onDone at the end */
+  const sceneEl = $('scene');
+  let scene = null;
+  function paintScene() {
+    if (!sceneEl) return;
+    sceneEl.hidden = !scene;
+    if (!scene) return;
+    const st = scene.steps[scene.i];
+    putPic($('scenePic'), st.portrait); $('sceneName').textContent = st.name; $('sceneSay').textContent = st.text;
+    if (scene.onStep) scene.onStep(st, scene.i);
+  }
+  function showScene(steps, { onStep, onDone } = {}) { if (!steps.length) return; scene = { steps, i: 0, onStep, onDone }; paintScene(); }
+  function sceneNext() {
+    if (!scene) return false;
+    if (scene.i < scene.steps.length - 1) { scene.i++; paintScene(); return true; }
+    const done = scene.onDone; scene = null; paintScene(); if (done) done(); return true;
+  }
+  function closeScene() { scene = null; paintScene(); }
+  if (sceneEl) $('sceneNext').addEventListener('click', () => sceneNext());
   function fade(on) { if (fadeEl) fadeEl.classList.toggle('on', !!on); }
 
   return {
+    showScene, sceneNext, closeScene, get scene() { return scene ? { open: true, step: scene.i, lineId: scene.steps[scene.i].lineId || null } : { open: false, step: -1, lineId: null }; },
     setBounces, boing, fade, setTools, selectTool, get tool() { return tool; }, get bounces() { return bouncesLeft; }, get bouncesShown() { return !!bouncesEl && !bouncesEl.hidden; },
     on(name, fn) { (subs[name] || (subs[name] = [])).push(fn); return () => { subs[name] = subs[name].filter(f => f !== fn); }; },
     setCounts(c, popType = null) {
