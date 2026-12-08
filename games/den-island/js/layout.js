@@ -80,6 +80,7 @@ export const VILLAGERS = [
   { id: 'pebble', name: 'Pebble', role: 'gate', x: 20.5, z: 80.5 },
   { id: 'mango', name: 'Mango', role: 'repair', x: 17.5, z: 50.2 },
   { id: 'toffee', name: 'Toffee', role: 'repair', x: 35.5, z: 58.8 },
+  { id: 'digby', name: 'Digby', role: 'mine', x: 63.5, z: 69.5 },   // in mine room 1, a few steps in from the boulder
 ];
 
 /* chunks whose nearest point is further than CULL_FAR from the camera are hidden; the fog ends before that, so nothing pops */

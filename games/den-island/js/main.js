@@ -9,8 +9,9 @@ import { momentLine, startLines, snackDue, markSeen, heroLine } from './story.js
 import { moneyText } from './economy.js';
 import { makeTrade, makeShop } from './market.js';
 import { VILLAGERS, BOULDER } from './layout.js';
-import { inMine, pickTier, breakBoulder, LINES, say as mineSay } from './mine.js';
-import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells } from './state.js';
+import { inMine, pickTier, breakBoulder, LINES, say as mineSay, beat, mineCells, isDug } from './mine.js';
+import { createDigging } from './digging.js';
+import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells, markPassed } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
 import { makeBuild, filledVoxels } from './build.js';
@@ -336,6 +337,7 @@ const state = {
     hud.setCoins(save.coins, save.level);
     showPick();
     syncSites();
+    if (typeof digging !== 'undefined' && digging) digging.applySave(save);
     return save;
   },
 };
@@ -465,6 +467,7 @@ function tapAt(cx, cy) {
   const n = near.face.normal;
   const bx = Math.floor(near.point.x - n.x * 0.01), by = Math.floor(near.point.y - n.y * 0.01), bz = Math.floor(near.point.z - n.z * 0.01);
   if (build.on) { build.tap({ x: bx, y: by, z: bz, n: [Math.round(n.x), Math.round(n.y), Math.round(n.z)] }); return; }
+  if (digging.tap({ x: bx, y: by, z: bz })) return;   // a mine block: dig it if it is in reach, else walk up to it
   if (n.y > 0.5) controls.walkTo(bx + 0.5, bz + 0.5, by + 1);
 }
 
@@ -807,6 +810,7 @@ const village = createVillage({
   signTexture: toTexture(paintPictogram('pickaxe'), { mips: false }),
   onChest: () => { burst(new THREE.Vector3(player.x, player.y + 1.4, player.z), 40); hud.toast(`You found ${moneyText(CHEST_CENTS, save.level === 'p3' ? 'p3' : 'p1')} in the chest!`, 5); moment('chestOpened'); },
   onGate: () => moment('gateOpened'),
+  onTalk: id => { if (id === 'digby') { const b = beat(save, 'enter'); if (b.first) state.commit(b.save); } },
   onBoulder: () => {   // a pick in reach: the boulder breaks and the mine opens
     const next = breakBoulder(save);
     if (!next) return;
@@ -823,6 +827,13 @@ const villageActions = {
   shop: () => { shop.open(); const it = shop.snapshot().items; if (it.length && it.every(i => i.disabled)) moment('buyTooFew'); },
 };
 hud.on('talkAction', id => village.act(id));
+var digging = createDigging({
+  THREE, world, player, rebuildAround, burst,
+  getSave: () => save, commit: (s, o) => state.commit(s, o),
+  toast: (m, s) => hud.toast(m, s), speak: t => say(t),
+  walkTo: (x, z) => controls.walkTo(x, z),
+  busy: () => build.on || !!active,
+});
 hud.setCoins(save.coins, save.level);
 ctx.registerPlace(createRobotPath(ctx));
 ctx.registerPlace(createHawker(ctx));
@@ -990,6 +1001,12 @@ window.__den = {
   get shop() { return shop.snapshot(); },
   shopAct(name, arg) { return shop.act(name, arg); },
   get pickTier() { return pickTier(save); },
+  get mine() { return { open: !!save.unlocks.boulder, tier: pickTier(save), rock: save.mine.rock.slice(), ore: save.mine.ore.slice(), seen: save.mine.seen.slice() }; },
+  get mineCells() { return mineCells().map(c => ({ ...c, dug: isDug(save, c.i) })); },
+  /* the same path as a real tap on mine cell i (reach included) */
+  digTap(i) { const c = mineCells()[i]; return c ? digging.tap({ x: c.x, y: c.y, z: c.z }) : false; },
+  /* test only: pass a place stage through the same commit the places use (grow-back) */
+  passStage(place, stage) { state.commit(markPassed(save, place, stage).save); return save.mine.ore.length; },
   get boulderOpen() { return !!save.unlocks.boulder; },
   boulderTap() { return village.boulderTap(); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },

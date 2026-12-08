@@ -93,3 +93,15 @@ test('the workshop stands outside the mine, within 12 of the boulder', () => {
   assert.ok(Math.hypot(WORKSHOP.chimney.x - bx, WORKSHOP.chimney.z - bz) <= 12);
   assert.ok(WORKSHOP.x < MINE.x0);
 });
+import { digDecision } from '../js/mine.js';
+test("a dig tap's decision: in reach, out of reach, too hard, no pick, dug, closed", () => {
+  const rock = mineCells().find(c => c.kind === 'rock' && c.room === 1), tough = mineCells().find(c => c.kind === 'tough');
+  const near = c => ({ x: c.x + 0.5, y: 6, z: c.z + 1.5 }), far = c => ({ x: c.x + 0.5, y: 6, z: c.z + 6 });
+  const twig = addTool(open(), 'twig');
+  assert.equal(digDecision(twig, near(rock), rock), 'dig');
+  assert.equal(digDecision(twig, far(rock), rock), 'walk');
+  assert.equal(digDecision(twig, { x: tough.x - 1, y: 6, z: tough.z + 0.5 }, tough), 'say:tooHard');
+  assert.equal(digDecision(open(), near(rock), rock), 'say:noPick');
+  assert.equal(digDecision(dig(twig, rock.i).save, near(rock), rock), 'walk');
+  assert.equal(digDecision(addTool(emptySave('p1'), 'twig'), near(rock), rock), 'walk');
+});

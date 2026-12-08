@@ -116,3 +116,16 @@ test('boulder tap: no pick gives the Chowdie line; a pick in reach breaks it onc
   assert.equal(boulderAction(t, BOULDER_REACH), 'break'); assert.equal(boulderAction(t, BOULDER_REACH + 0.1), 'walk');
   assert.equal(boulderAction({ ...t, unlocks: { ...t.unlocks, boulder: true } }, 1), null);
 });
+
+/* ---------- wave 2: Digby ---------- */
+import { LINES, beat, digDecision, mineCells } from '../js/mine.js';
+test('digby: the welcome line first, nothing to buy, and the 60 fps walk past him at 4.3 and 6.45 u/s changes nothing in the save', () => {
+  const s = emptySave('p1', 'wala'), d = VILLAGERS.find(v => v.id === 'digby');
+  assert.ok(d && d.role === 'mine');
+  const l = lineFor('digby', s, 'p1'); assert.equal(l.name, 'Digby'); assert.equal(l.say, LINES.enter.say); assert.deepEqual(l.actions, []);
+  for (const v of [4.3, 6.45]) {
+    const before = JSON.stringify(s), ax = d.x - 4, bx = d.x + 4, steps = Math.ceil(8 / (v / 60));
+    for (let k = 0; k <= steps; k++) { const id = talkTarget(ax + (bx - ax) * k / steps, d.z + 0.5, spots); if (id) lineFor(id, s, 'p1'); }
+    assert.equal(JSON.stringify(s), before);
+  }
+});

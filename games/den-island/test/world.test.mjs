@@ -47,6 +47,8 @@ test('the gate closes the lookout; the boulder closes the mine', () => {
 test('home places and every villager spot stand on land reachable from the start (bridge built)', () => {
   const { w: w2 } = withBridge();
   for (const p of [{ x: 36, z: 35 }, { x: 15.5, z: 25.5 }, { x: info.bridge.x + 0.5, z: info.bridge.z + 5 }]) assert.equal(reachable(w2, info.start, p), true, JSON.stringify(p));
+  for (const v of VILLAGERS.filter(v => v.role !== 'mine')) assert.equal(reachable(w2, info.start, at(v)), true, v.id);
+  for (const [x, y, z] of BOULDER.cells) w2.set(x, y, z, 0);   // Digby waits in the mine, behind the boulder
   for (const v of VILLAGERS) assert.equal(reachable(w2, info.start, at(v)), true, v.id);
   assert.equal(reachable(w2, info.start, BOULDER.sign), true, 'the boulder sign');
 });

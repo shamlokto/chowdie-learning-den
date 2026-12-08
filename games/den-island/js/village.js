@@ -18,7 +18,7 @@ export function boulderAction(save, dist) {
 }
 
 export const TALK_R = 2.5;
-const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee' };
+const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee', digby: 'Digby', fizz: 'Fizz' };
 
 /* the nearest villager within TALK_R of (px, pz), or null */
 export function talkTarget(px, pz, spots) {
@@ -43,6 +43,7 @@ export function lineFor(id, save, level) {
     const fixed = save.village.thanked.includes(id) || siteDone(save, 'repair:' + id);
     return { name, say: fixed ? 'Thank you for fixing my house!' : 'My house has holes! Can you fill them?', actions: [] };
   }
+  if (id === 'digby') return { name, say: LINES.enter.say, actions: [] };
   return { name, say: '', actions: [] };
 }
 
@@ -139,7 +140,7 @@ export function createVillage(ctx) {
     if (talking && !(ctx.panelOpen && ctx.panelOpen())) {   // a market panel open over the talk: the talk waits
       const l = lineFor(talking, save, level());
       const key = JSON.stringify(l);
-      if (key !== shown) { shown = key; hud.showTalk(l); }
+      if (key !== shown) { shown = key; hud.showTalk(l); if (ctx.onTalk) ctx.onTalk(talking); }
     } else if (shown !== null) { shown = null; hud.hideTalk(); }
   }
 
