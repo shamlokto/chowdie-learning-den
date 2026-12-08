@@ -27,8 +27,10 @@ test('the story team\'s worked examples are right under our checks', () => {
         const q = { input: 'tray', need: t.type === 'bond' ? 2 : 3, params: p };
         assert.equal(Q.check(q, asIndices(p.tray, e.example_answer)), true, e.prompt);
         const all = t.type === 'bond' ? pairsByHand(p.tray, p.gap) : threesByHand(p.tray, p.gap);
-        assert.ok(all.length >= 1); for (const ix of all) assert.equal(Q.check(q, ix), true);
-        if (t.type === 'bond') assert.deepEqual(all.map(ix => ix.map(i => p.tray[i]).sort((a, b) => a - b)).sort().map(String), [...new Set(e.answer.pairs_in_tray.map(String))].sort());
+        for (const ix of all) assert.equal(Q.check(q, ix), true);
+        assert.equal(all.length, 1, 'their tray has exactly one working set too');
+        assert.equal(p.tray.length, Q.TRAY[t.type]);
+        assert.deepEqual(all[0].map(i => p.tray[i]).sort((a, b) => a - b), (e.answer.pair || e.answer.set).slice().sort((a, b) => a - b));
       } else if (t.type === 'tens_ones_fill') {
         const q = { input: 'tens', params: p };
         assert.equal(Q.check(q, e.answer.fewest), true);
@@ -42,7 +44,8 @@ test('the story team\'s worked examples are right under our checks', () => {
   assert.equal(n, 45);
 });
 
-const shape = s => s.replace(/\d+/g, '#').replace(/ten-planks?/g, 'ten-plank').replace(/one-planks?/g, 'one-plank');
+// units per the story rule (their examples may not show all three); ten-plank(s)/one-plank(s) either way
+const shape = s => s.replace(/paper clips|blocks|pencils/g, 'UNIT').replace(/\d+/g, '#').replace(/ten-planks?/g, 'ten-plank').replace(/one-planks?/g, 'one-plank');
 const shapes = {};
 for (const rv of content.rivers) for (const t of rv.types) for (const e of t.examples) (shapes[t.type] = shapes[t.type] || new Set()).add(shape(e.prompt));
 

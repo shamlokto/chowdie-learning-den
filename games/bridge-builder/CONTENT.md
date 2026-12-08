@@ -13,18 +13,16 @@ There are 5 rivers of 6 gaps each; finishing 5 of 6 gaps opens the next river. T
 
 | River | What the child does |
 |---|---|
-| 1 Little stream | Gap 3–10 units. Pick 2 planks from a tray of 5 (lengths 1–9) that add up to the gap (number bonds to 10). |
-| 2 Wide stream | Gap 11–20 units. Pick 2 planks from a tray of 5 (lengths 1–10) (number bonds to 20). |
-| 3 Three-plank river | Gaps 1–2: add three laid planks (each 1–9, total 6–20). Gaps 3–4: pick 3 planks from a tray of 6 to fill a gap of 8–20 units. Gaps 5–6: equal planks (2–5 planks, each 2–5 units long). |
+| 1 Little stream | Gap 3–10 units. Pick the 2 planks, from a tray of 8 (lengths 1–9), that add up to the gap (number bonds to 10). |
+| 2 Wide stream | Gap 11–20 units. Pick the 2 planks from a tray of 8 (lengths 1–10) (number bonds to 20). |
+| 3 Three-plank river | Gaps 1–2: add three laid planks (each 1–9, total 6–20). Gaps 3–4: pick the 3 planks, from a tray of 7, that fill a gap of 8–20 units. Gaps 5–6: equal planks (2–5 planks, each 2–5 units long). |
 | 4 Measuring river | Gaps 3–6, the main content: measure a gap with a cm ruler, 2–15 cm; the gap may start at 0 cm or at 1–5 cm. Gaps 1–2 are an optional warm-up in non-standard units (paper clips, blocks or pencils, 3–15 long). If the warm-up is dropped, all 6 gaps use cm. |
 | 5 Big river | Gaps 1–3: read t ten-planks and o one-planks (10t + o). Gaps 4–6: fill a gap of 20–100 units with tens and ones. |
 
 **Syllabus note:** the MOE 2021 Primary Mathematics syllabus (updated Oct 2025) puts measuring length in centimetres in **P1**, and no longer mentions non-standard units. So `measure_cm` is the main content of river 4 (`level: "P1"`). `measure_units` is an optional warm-up (`level: "P1 warm-up"`) for at most the first 2 gaps. Every type has an `enabled` flag; use only the types where it is true (all are true now).
 
 **Answer checks:**
-- Any planks that add up exactly to the gap are right.
-- For bond questions, `answer.pairs_in_tray` lists every pair in that tray that works.
-- `example_answer` is one valid choice.
+- Every tray has **exactly one** working set: one pair in an 8-plank tray, or one set of three in a 7-plank tray. This means random tapping almost never crosses a river. The working set is `answer.pair` / `answer.set`, also given as `example_answer`.
 - For tens and ones, any mix that totals the gap is right; `answer.fewest` gives the tens and ones that the hint shows.
 
 ## Hints
@@ -38,11 +36,11 @@ The hint keys are `bond10_wrong` (ten-frame), `bond20_wrong` (jump to 10 on a nu
 
 ## Lines
 
-- **`lines.wala`**: welcome, praise, wobble (for a wrong plank: it splashes and she tries again), river_clear, river_retry (`{right}` = the number of gaps right).
+- **`lines.wala`**: welcome, praise, wobble (for a wrong plank: it splashes and she tries again), river_clear, river_retry (`{points}` = points scored: 1 for right first time, ½ after the hint, so 4.5 is possible).
 - **`lines.chowdie`**: cheer.
 
 ## How the arithmetic is checked
 
 - Every type has a generator and a separate checker.
 - The 45 worked examples are checked, plus 500 generated questions per type (4,500 in all).
-- `verify-content.py` re-checks every example. For tray questions it searches every combination of planks, so a tray always has at least one valid answer and the listed pairs are exactly the valid ones: 0 wrong.
+- `verify-content.py` re-checks every example. For tray questions it searches every combination of planks and confirms there is exactly one working set: 0 wrong.

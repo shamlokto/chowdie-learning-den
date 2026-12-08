@@ -173,7 +173,7 @@
     if (first) st.passed.push(game.river);
     st.best = st.best || {}; st.best[game.river] = Math.max(st.best[game.river] || 0, res.points); saved.set(st);
     $('play').hidden = true; $('end').hidden = false; put('endWala', wala(passed ? 'cheer' : 'walk'));
-    $('endSay').textContent = passed ? one(W.river_clear, 'We crossed the river!') : one(W.river_retry, 'Try again with me!').replace(/\{right\}/g, res.points);
+    $('endSay').textContent = passed ? one(W.river_clear, 'We crossed the river!') : one(W.river_retry, 'Try again with me!').replace(/\{points\}|\{right\}/g, res.points);
     $('score').innerHTML = `${res.points} points from ${res.of} gaps${passed ? ' 🎉' : ` · ${Q.PASS} points cross the river`}`;
     G.reader.say($('endSay').textContent);
     if (first) G.bankStars(PATH, 'river-' + game.river, `Wala's Bridge Builder · river ${game.river} (${Q.RIVERS[game.river - 1].title})`);

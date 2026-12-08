@@ -20,7 +20,7 @@ window.BRIDGE_CONTENT = {
     "Hooray! Chowdie is waving at us! Next river!"
    ],
    "river_retry": [
-    "We built {right} out of 6 gaps. Let's build 5 to cross. Try again with me!"
+    "We got {points} points. 5 points cross the river! Try again with me!"
    ]
   },
   "chowdie": {

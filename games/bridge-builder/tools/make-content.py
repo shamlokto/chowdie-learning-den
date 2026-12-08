@@ -9,23 +9,25 @@ R = random.Random(20261208 + 2)
 def pairs(n, lo, hi):
     return [[a, n - a] for a in range(lo, hi + 1) if lo <= n - a <= hi and a <= n - a]
 
-def g_bond(nlo, nhi, plo, phi):
+from itertools import combinations
+def unique_tray(n, k, size, lo, hi):
+    """A tray of `size` planks (lengths lo–hi) in which EXACTLY ONE set of k planks adds up to n (so random tapping
+    almost never crosses). Rejection sampling: pick a working set, add random distractors, keep it only if unique."""
     while True:
-        n = R.randint(nlo, nhi); ps = pairs(n, plo, phi)
-        if ps: break
-    # the tray: one valid pair plus 3 distractor planks that cannot make n with each other or with the pair
-    good = R.choice(ps); tray = list(good)
-    while len(tray) < 5:
-        x = R.randint(plo, phi)
-        if x not in tray: tray.append(x)
-    R.shuffle(tray)
+        good = [R.randint(lo, hi) for _ in range(k - 1)]; last = n - sum(good)
+        if not lo <= last <= hi: continue
+        good.append(last); tray = good + [R.randint(lo, hi) for _ in range(size - k)]
+        if sum(1 for c in combinations(range(size), k) if sum(tray[i] for i in c) == n) == 1:
+            R.shuffle(tray); return sorted(good), tray
+
+def g_bond(nlo, nhi, plo, phi):
+    n = R.randint(nlo, nhi); good, tray = unique_tray(n, 2, 8, plo, phi)
     return {"params": {"gap": n, "tray": tray}, "prompt": f"The gap is {n} units long. Pick two planks that fill it exactly.",
-            "answer": {"rule": "any two planks from the tray whose lengths add up to the gap", "pairs_in_tray": sorted({tuple(sorted(p)) for p in [(a, b) for i, a in enumerate(tray) for b in tray[i+1:] if a + b == n]})}, "example_answer": good}
+            "answer": {"rule": "the only two planks in the tray whose lengths add up to the gap", "pair": good}, "example_answer": good}
 def c_bond(e):
     p = e["params"]; n = p["gap"]
-    found = [(a, b) for i, a in enumerate(p["tray"]) for b in p["tray"][i+1:] if a + b == n]
-    assert found and sorted(tuple(sorted(f)) for f in found) == [tuple(x) for x in e["answer"]["pairs_in_tray"]]
-    assert sum(e["example_answer"]) == n
+    found = [sorted((p["tray"][i], p["tray"][j])) for i, j in combinations(range(len(p["tray"])), 2) if p["tray"][i] + p["tray"][j] == n]
+    assert len(p["tray"]) == 8 and len(found) == 1 and found[0] == e["answer"]["pair"] == e["example_answer"]
 
 def g_add3():
     while True:
@@ -38,19 +40,13 @@ def c_add3(e):
     assert t == e["answer"] <= 20
 
 def g_fill3():
-    while True:
-        n = R.randint(8, 20); a = R.randint(1, 9); b = R.randint(1, 9); c = n - a - b
-        if 1 <= c <= 9: break
-    tray = [a, b, c]
-    while len(tray) < 6:
-        x = R.randint(1, 9); tray.append(x)
-    R.shuffle(tray)
+    n = R.randint(8, 20); good, tray = unique_tray(n, 3, 7, 1, 9)
     return {"params": {"gap": n, "tray": tray}, "prompt": f"The gap is {n} units long. Pick three planks that fill it exactly.",
-            "answer": {"rule": "any three planks from the tray (each used once) whose lengths add up to the gap"}, "example_answer": [a, b, c]}
+            "answer": {"rule": "the only three planks in the tray (each used once) whose lengths add up to the gap", "set": good}, "example_answer": good}
 def c_fill3(e):
-    p = e["params"]; ex = e["example_answer"]; tray = list(p["tray"])
-    for x in ex: tray.remove(x)          # the example really uses planks that are in the tray
-    assert sum(ex) == p["gap"] and len(ex) == 3
+    p = e["params"]; t = p["tray"]
+    found = [sorted(t[i] for i in c) for c in combinations(range(len(t)), 3) if sum(t[i] for i in c) == p["gap"]]
+    assert len(t) == 7 and len(found) == 1 and found[0] == e["answer"]["set"] == e["example_answer"]
 
 def g_equal():
     g = R.randint(2, 5); k = R.randint(2, 5)
@@ -100,13 +96,13 @@ def qt(t, rule, inp, hint, kw={}, label=None, level="P1", enabled=True):
 
 RIVERS = [
  {"river": 1, "title": "Little stream", "gaps": 6, "mix": "all 6 gaps",
-  "types": [qt("bond", "Gap n = 3–10. The tray has 5 planks (lengths 1–9): one pair that adds to n, plus 3 others. Any two planks adding to n are right.", "drag two planks into the gap; check sum == n", "bond10_wrong", {"nlo": 3, "nhi": 10, "plo": 1, "phi": 9}, "number bonds to 10")]},
+  "types": [qt("bond", "Gap n = 3–10. The tray has 8 planks (lengths 1–9) with EXACTLY ONE pair that adds to n (so random tapping almost never wins).", "drag two planks into the gap; check sum == n", "bond10_wrong", {"nlo": 3, "nhi": 10, "plo": 1, "phi": 9}, "number bonds to 10")]},
  {"river": 2, "title": "Wide stream", "gaps": 6, "mix": "all 6 gaps",
-  "types": [qt("bond", "Gap n = 11–20. The tray has 5 planks (lengths 1–10): one pair that adds to n, plus 3 others.", "drag two planks; check sum == n", "bond20_wrong", {"nlo": 11, "nhi": 20, "plo": 1, "phi": 10}, "number bonds to 20")]},
+  "types": [qt("bond", "Gap n = 11–20. The tray has 8 planks (lengths 1–10) with exactly one pair that adds to n.", "drag two planks; check sum == n", "bond20_wrong", {"nlo": 11, "nhi": 20, "plo": 1, "phi": 10}, "number bonds to 20")]},
  {"river": 3, "title": "Three-plank river", "gaps": 6, "mix": "gaps 1–2 add three planks, 3–4 fill with three planks, 5–6 equal planks",
   "types": [qt("add_three", "Three planks a, b, c = 1–9 already laid, total 6–20. Answer a + b + c.", "number pad; check == a + b + c", "add3_wrong", {}, "add three numbers"),
             qt("equal_planks", "g = 2–5 planks, each k = 2–5 units long (equal groups, total ≤ 25). Answer g × k, shown as repeated addition k + k + … (g times).", "number pad; check == g × k", "equal_wrong", {}, "equal planks"),
-            qt("fill_three", "Gap n = 8–20. The tray has 6 planks (1–9) including three that add to n. Any three planks adding to n are right.", "drag three planks; check sum == n", "add3_wrong", {}, "fill with three planks")]},
+            qt("fill_three", "Gap n = 8–20. The tray has 7 planks (1–9) with exactly one set of three that adds to n.", "drag three planks; check sum == n", "add3_wrong", {}, "fill with three planks")]},
  {"river": 4, "title": "Measuring river", "gaps": 6, "mix": "gaps 1–2: optional warm-up in non-standard units (may be dropped; then all 6 gaps use cm); gaps 3–6: centimetres with a ruler (the main content, P1)",
   "types": [qt("measure_units", "Optional warm-up. The gap is n = 3–15 units long, shown with paper clips, blocks or pencils laid end to end. Answer n.", "number pad; check == n", "measure_wrong", {}, "warm-up: measure in units", level="P1 warm-up"),
             qt("measure_cm", "A cm ruler under the gap; the gap runs from s to s + n cm, s = 0 (60% of the time) or 1–5, n = 2–15. Answer n, the length in cm (MOE 2021 P1: measuring length in centimetres, to the nearest cm).", "number pad; check == end − start", "measure_wrong", {}, "measure in cm")]},
@@ -128,7 +124,7 @@ LINES = {
   "praise": ["Yay! The plank fits!", "You did it! Step, step, step, across we go!", "Wheee! Perfect bridge!", "Thank you, Willis! You're a super builder!", "Snug as a bug! Next gap!"],
   "wobble": ["Oops! That plank went wobble-wobble and splash! Let's try again.", "Uh-oh, too long! Or too short? Let's look again.", "Splash! Silly plank. We can do it!"],
   "river_clear": ["We crossed the whole river! Here's a Den star for you!", "Hooray! Chowdie is waving at us! Next river!"],
-  "river_retry": ["We built {right} out of 6 gaps. Let's build 5 to cross. Try again with me!"]},
+  "river_retry": ["We got {points} points. 5 points cross the river! Try again with me!"]},
  "chowdie": {"cheer": ["Go, Willis, go!", "Great building, Willis!"]},
 }
 content = {"version": 1, "title": "Wala's Bridge Builder", "child": "Willis", "level": "P1", "rivers": RIVERS, "hints": HINTS, "lines": LINES,
