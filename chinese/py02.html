@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P1 汉语拼音 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: a chunky picture-book "stage" card with Chowdie's speech bubble below, big round controls for small fingers.
+   Deliberately one bright light world (a children's picture book), so colours are set explicitly for every host theme. */
+:root{
+  color-scheme:light;
+  --bg:#D9F0EA; --paper:#FFFDF6; --paper2:#F3F8F1; --ink:#1F3A4A; --muted:#58707D; --line:#B7D8CF;
+  --accent:#FF7A45; --accent-ink:#B9471A; --sun:#FFC83D; --sky:#5BB8E8; --leaf:#4FAE63; --berry:#E5577A; --grape:#8E6BD8;
+  --good:#3EA45A; --bad:#E0574F;
+  --display:"Baloo 2","Trebuchet MS","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",Verdana,system-ui,sans-serif;
+}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--body);font-size:17px;line-height:1.5;
+  background-image:radial-gradient(circle at 12px 12px, rgba(31,58,74,.07) 2px, transparent 2.5px);background-size:26px 26px}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:18px 36px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow{margin:0;font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,44px);line-height:1.05;text-wrap:balance}
+.starpill{display:flex;align-items:center;gap:6px;font-family:var(--display);font-weight:800;font-size:20px;background:var(--paper);
+  border:3px solid var(--ink);border-radius:999px;padding:2px 14px 0 8px;box-shadow:0 4px 0 var(--ink)}
+.starpill svg{width:26px;height:26px;margin-top:-2px}
+.starpill.bump{animation:bump .5s ease}
+@keyframes bump{40%{transform:scale(1.25) rotate(-6deg)}}
+.parts{display:flex;gap:8px;flex-wrap:wrap}
+.parts button{font-family:var(--display);font-weight:700;font-size:16px;padding:6px 16px 4px;border-radius:999px;border:3px solid var(--ink);
+  background:var(--paper);color:var(--ink);cursor:pointer}
+.parts button[aria-current="true"]{background:var(--ink);color:var(--paper)}
+.stage{background:var(--paper);border:3px solid var(--ink);border-radius:26px;box-shadow:0 7px 0 var(--ink);padding:14px 14px 12px;
+  display:flex;flex-direction:column;gap:10px;position:relative}
+.scene-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tag{font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#fff;
+  padding:3px 11px 1px;border-radius:8px;background:var(--sky)}
+.tag.try{background:var(--leaf)} .tag.check{background:var(--accent)}
+h2{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(22px,4.4vw,30px);line-height:1.1;text-wrap:balance}
+#stage{display:block;width:100%;height:auto;border-radius:16px;background:linear-gradient(rgba(243,248,241,.55),rgba(243,248,241,.55)),url(../img/chinese-garden.webp) center/cover,var(--paper2);font-family:var(--display);user-select:none;-webkit-user-select:none}
+.ui{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ui:empty{display:none}
+.ui button{font-family:var(--display);font-weight:800;font-size:22px;min-width:64px;padding:8px 18px 4px;border-radius:16px;border:3px solid var(--ink);
+  background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:transform .08s}
+.ui button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.ui button.ok{background:var(--good);color:#fff}
+.ui button.no{background:var(--bad);color:#fff;animation:shake .4s}
+.ui button.go{background:var(--sun)}
+.ui button:disabled{cursor:default}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.talk{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:start}
+.talk svg{width:58px;height:58px}
+.bubble{position:relative;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 14px;min-width:0;font-size:18px}
+.bubble::before{content:"";position:absolute;left:-13px;top:16px;border:10px solid transparent;border-right-color:var(--ink)}
+.bubble::after{content:"";position:absolute;left:-8px;top:18px;border:8px solid transparent;border-right-color:#fff}
+.bubble b{color:var(--accent-ink)}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.controls button{font-family:var(--display);font-weight:800;font-size:18px;padding:9px 18px 5px;border-radius:999px;border:3px solid var(--ink);
+  background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.controls button.primary{background:var(--accent);color:#fff}
+.controls button:disabled{opacity:.35;cursor:default;box-shadow:none}
+.controls button[aria-pressed="true"]{background:var(--sun)}
+.dots{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap;min-width:0}
+.dots button{width:13px;height:13px;padding:0;border-radius:50%;border:2px solid var(--ink);background:var(--paper);cursor:pointer;box-shadow:none}
+.dots button.try{border-radius:3px} .dots button.check{transform:rotate(45deg);border-radius:2px}
+.dots button[aria-current="true"]{background:var(--accent)}
+.dots button.done{background:var(--sun)}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.foot{font-size:14px;color:var(--muted);margin:0}
+@media (max-width:520px){ .controls .rd span{display:none} .bubble{font-size:16px} }
+
+/* SVG classes */
+#stage text{font-family:var(--display);font-weight:700;fill:var(--ink)}
+#stage .mid{text-anchor:middle} #stage .end{text-anchor:end}
+#stage .big{font-size:44px;font-weight:800} #stage .h{font-size:28px;font-weight:800} #stage .lab{font-size:20px} #stage .sm{font-size:15px}
+#stage .mut{fill:var(--muted)} #stage .acc{fill:var(--accent-ink)} #stage .wht{fill:#fff}
+#stage .tap{cursor:pointer}
+#stage .tap:hover{filter:brightness(1.05)}
+.a-pop{animation:pop .55s cubic-bezier(.2,.8,.3,1.4) both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:center}
+.a-fade{animation:fade .5s ease-out both;animation-delay:var(--d,0s)}
+.a-drop{animation:drop .65s cubic-bezier(.3,.7,.3,1.2) both;animation-delay:var(--d,0s)}
+.a-grow{animation:grow .8s ease-out both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:left center}
+.a-rise{animation:rise .8s ease-out both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:bottom center}
+.a-bob{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box}
+.a-wig{animation:wig 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.spin{transition:transform 1.1s cubic-bezier(.4,.1,.2,1)}
+.tilt{transition:transform .7s cubic-bezier(.3,.6,.3,1.3)}
+.lvl{transition:all .7s ease}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+@keyframes drop{from{opacity:0;transform:translateY(-50px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes rise{from{transform:scaleY(0)}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes wig{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.conf{animation:conf 1.4s ease-in forwards;transform-box:fill-box;transform-origin:center}
+@keyframes conf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion: reduce){ .a-pop,.a-fade,.a-drop,.a-grow,.a-rise,.a-bob,.a-wig,.conf{animation:none} .spin,.tilt,.lvl{transition:none} }
+/* den-polish:start (shared look, generated by tools/den-polish.py) */
+html{background:#EAF5EF}
+body{background:transparent;background-image:none}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#EAF5EF url(../img/paper-wash.webp) center/cover no-repeat}
+.eyebrow{display:inline-block;background:var(--paper);border:2px solid var(--accent-ink);border-radius:999px;padding:2px 12px 0}
+.stage{box-shadow:0 7px 0 var(--ink),0 26px 40px -18px rgba(31,58,74,.4)}
+.bubble{box-shadow:0 3px 0 rgba(31,58,74,.14)}
+.parts button:not([aria-current="true"]):hover{background:#fff;transform:translateY(-1px)}
+.foot{background:rgba(255,253,246,.8);border-radius:12px;padding:6px 12px;align-self:flex-start}
+@media (max-width:520px){
+ .wrap{padding-top:52px}
+ .controls{gap:8px}
+ .controls .dots{order:-1;flex:1 1 100%;padding:2px 0 4px}
+ .controls>button{font-size:17px;padding:8px 14px 4px}
+ .controls #next{margin-left:auto;padding-inline:20px}
+ .talk{grid-template-columns:44px 1fr;gap:8px} .talk svg{width:44px;height:44px}
+}
+/* den-polish:end */
+</style></head><body>
+<script src="../audio/py02.js"></script>
+<a href="../index.html" style="position:fixed;top:10px;right:12px;z-index:50;font:700 13px/1 system-ui,sans-serif;color:#1F3A4A;background:#fff;border:2px solid #1F3A4A;border-radius:999px;padding:7px 12px;text-decoration:none;box-shadow:0 2px 0 #1F3A4A">&#8592; Hub</a>
+
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">P1 Chinese · 汉语拼音 2</p>
+      <h1>汉语拼音 2</h1>
+    </div>
+    <div class="starpill" id="starpill" title="Stars earned"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1.3-9 8 2.7 12L20 29l-10.7 6.3L12 23.3l-9-8L15 14z" fill="#FFC83D" stroke="#1F3A4A" stroke-width="3" stroke-linejoin="round"/></svg><span id="starcount">0</span></div>
+  </header>
+  <nav class="parts" aria-label="Parts">
+    <button type="button" data-part="learn">Learn</button>
+    <button type="button" data-part="try">Try it!</button>
+    <button type="button" data-part="check">Star check</button>
+  </nav>
+  <section class="stage" aria-live="polite">
+    <div class="scene-head"><span class="tag" id="tag"></span><h2 id="title"></h2></div>
+    <svg id="stage" viewBox="0 0 640 400" role="img"></svg>
+    <div class="ui" id="ui"></div>
+    <div class="talk"><svg viewBox="0 0 100 100" aria-hidden="true" id="face"></svg><div class="bubble" id="say"></div></div>
+  </section>
+  <div class="controls">
+    <button id="prev" type="button">Back</button>
+    <div class="dots" id="dots" role="group" aria-label="Slides"></div>
+    <button id="read" type="button" class="rd" aria-pressed="false" title="Read the words aloud">🔊 <span>Read to me</span></button>
+    <button id="replay" type="button">Replay</button>
+    <button id="next" type="button" class="primary">Next</button>
+  </div>
+  <p class="foot">Primary 1 Chinese, following the MOE 2024 syllabus: 复韵母, 整体认读音节 and spelling syllables. Wala the koala hosts. Use the arrow keys or the big buttons to move around.</p>
+</div>
+
+<script>
+/* ---------- drawing helpers ---------- */
+const C={ink:'#1F3A4A',paper:'#FFFDF6',accent:'#FF7A45',sun:'#FFC83D',sky:'#5BB8E8',leaf:'#4FAE63',berry:'#E5577A',grape:'#8E6BD8',muted:'#58707D',line:'#B7D8CF',good:'#3EA45A',bad:'#E0574F'};
+const T=(x,y,s,cls='lab',ex='')=>`<text x="${x}" y="${y}" class="${cls}" ${ex}>${s}</text>`;
+const G=(inner,cls='',d=0,ex='')=>`<g class="${cls}" style="--d:${d}s" ${ex}>${inner}</g>`;
+function otter(x,y,s=1,o={}){ // origin = feet centre; about 110 tall at s=1
+  const wave=o.wave?`<path d="M30 -58 q16 -14 12 -32" stroke="${C.ink}" stroke-width="3" fill="#9A6A45" stroke-linecap="round"/><ellipse cx="42" cy="-92" rx="8" ry="9" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>`:`<ellipse cx="26" cy="-48" rx="8" ry="12" fill="#9A6A45" stroke="${C.ink}" stroke-width="3" transform="rotate(-25 26 -48)"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.still?'':'a-bob'}">
+  <path d="M-30 -10 q-40 6 -44 -24 q14 14 40 4z" fill="#82552F" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="0" cy="-36" rx="34" ry="38" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>
+  <ellipse cx="0" cy="-30" rx="21" ry="27" fill="#F2DDBE"/>
+  <ellipse cx="-16" cy="-2" rx="12" ry="7" fill="#82552F" stroke="${C.ink}" stroke-width="3"/><ellipse cx="16" cy="-2" rx="12" ry="7" fill="#82552F" stroke="${C.ink}" stroke-width="3"/>
+  <ellipse cx="-26" cy="-48" rx="8" ry="12" fill="#9A6A45" stroke="${C.ink}" stroke-width="3" transform="rotate(25 -26 -48)"/>${wave}
+  <circle cx="-27" cy="-100" r="9" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/><circle cx="27" cy="-100" r="9" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>
+  <circle cx="0" cy="-86" r="32" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>
+  <ellipse cx="0" cy="-74" rx="22" ry="15" fill="#F2DDBE"/>
+  <circle cx="-13" cy="-92" r="5.5" fill="${C.ink}"/><circle cx="13" cy="-92" r="5.5" fill="${C.ink}"/>
+  <circle cx="-11" cy="-94" r="2" fill="#fff"/><circle cx="15" cy="-94" r="2" fill="#fff"/>
+  <ellipse cx="-22" cy="-78" rx="6" ry="3.5" fill="#F4A3A8"/><ellipse cx="22" cy="-78" rx="6" ry="3.5" fill="#F4A3A8"/>
+  <path d="M-6 -81 q6 -5 12 0 q-6 7 -12 0z" fill="${C.ink}"/>
+  <path d="M-6 -71 q6 6 12 0" stroke="${C.ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M-12 -78 l-18 -3 M-12 -75 l-18 2 M12 -78 l18 -3 M12 -75 l18 2" stroke="${C.ink}" stroke-width="1.5" stroke-linecap="round"/>
+  </g></g>`;
+}
+function bubble(x,y,w,h,txt,cls='lab'){ // speech bubble pointing down-left
+  return `<g><path d="M${x} ${y} h${w} a14 14 0 0 1 14 14 v${h-28} a14 14 0 0 1 -14 14 h${-w+40} l-22 18 l4 -18 h-${18} a14 14 0 0 1 -14 -14 v${-(h-28)} a14 14 0 0 1 14 -14z" fill="#fff" stroke="${C.ink}" stroke-width="3"/>${T(x+w/2+7,y+h/2+7,txt,cls+' mid')}</g>`;
+}
+function star(x,y,r=16,fill=C.sun){const p=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.45:r;p.push((x+rr*Math.cos(a)).toFixed(1)+','+(y+rr*Math.sin(a)).toFixed(1))}
+  return `<polygon points="${p.join(' ')}" fill="${fill}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/>`}
+const box=(x,y,w,h,fill='#fff',r=12,ex='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${C.ink}" stroke-width="3" ${ex}/>`;
+const arrow=(x1,y1,x2,y2,col=C.ink)=>{const a=Math.atan2(y2-y1,x2-x1),h=12;return `<path d="M${x1} ${y1} L${x2} ${y2} M${x2-h*Math.cos(a-.5)} ${y2-h*Math.sin(a-.5)} L${x2} ${y2} L${x2-h*Math.cos(a+.5)} ${y2-h*Math.sin(a+.5)}" stroke="${col}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`};
+
+/* ---------- engine ---------- */
+const PARTS={learn:'Learn',try:'Try it!',check:'Star check'};
+let i=0, earned=new Set(), reading=false, timers=[];
+const $=id=>document.getElementById(id);
+const svg=$('stage'), ui=$('ui'), sayEl=$('say');
+$('face').innerHTML=otter(50,112,.86,{still:true});
+function speak(t){ if(!reading) return; try{ vSay(()=>{ const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,'').replace(/ℓ/g,' litres').replace(/\bkg\b/g,'kilograms').replace(/\bmin\b/g,'minutes')); u.rate=.92; u.pitch=1.0; const v=pickVoice(speechSynthesis.getVoices(),false,null); if(v) u.voice=v; return [u];}); }catch(e){} }
+function say(t){ sayEl.innerHTML=t; speak(t); }
+function later(fn,ms=60){ timers.push(setTimeout(fn,ms)); }
+function confetti(){ const cols=[C.sun,C.accent,C.sky,C.leaf,C.berry,C.grape]; let s='';
+  for(let k=0;k<34;k++){const x=320+(Math.random()-.5)*80,y=170, dx=(Math.random()-.5)*640, dy=(Math.random()*.9-.55)*420;
+    s+=`<rect class="conf" x="${x}" y="${y}" width="10" height="14" rx="2" fill="${cols[k%6]}" style="--dx:${dx}px;--dy:${dy}px;--r:${Math.random()*720}deg"/>`}
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.innerHTML=s+`<g class="a-pop">${star(320,120,46)}</g>`; svg.appendChild(g); later(()=>g.remove(),1600); }
+function win(msg){ if(!earned.has(i)){earned.add(i); $('starcount').textContent=earned.size; const p=$('starpill'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump');} confetti(); if(msg) say(msg); drawDots(); }
+const api={svg,ui,say,win,later,confetti,q:s=>svg.querySelector(s),qa:s=>svg.querySelectorAll(s),
+  btn(label,fn,cls=''){const b=document.createElement('button');b.type='button';b.innerHTML=label;if(cls)b.className=cls;b.onclick=()=>fn(b);ui.appendChild(b);return b;}};
+function mountQuiz(sc){ const qz=sc.quiz; let done=false;
+  [...qz.options].sort(()=>Math.random()-.5).forEach(o=>api.btn(o,b=>{ if(done) return;
+    if(o===qz.answer){done=true;b.classList.add('ok');[...ui.children].forEach(x=>x.disabled=true);win('<b>Yes!</b> '+qz.why); if(qz.after) qz.after(api);}
+    else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');say('<b>Not quite.</b> '+qz.hint);} })); }
+function render(){
+  timers.forEach(clearTimeout); timers=[]; try{VTOK++;speechSynthesis.cancel();denStop()}catch(e){}
+  const sc=S[i]; $('tag').textContent=PARTS[sc.part]; $('tag').className='tag '+sc.part; $('title').textContent=sc.title;
+  svg.innerHTML=sc.draw?sc.draw(api):''; ui.innerHTML=''; say(sc.say);
+  if(sc.quiz) mountQuiz(sc); if(sc.mount) sc.mount(api);
+  document.querySelectorAll('.parts button').forEach(b=>b.setAttribute('aria-current', b.dataset.part===sc.part));
+  $('prev').disabled=i===0; $('next').disabled=i===S.length-1; drawDots();
+}
+function drawDots(){ const d=$('dots'); d.innerHTML=''; S.forEach((s,k)=>{const b=document.createElement('button');b.type='button';b.className=s.part+(earned.has(k)?' done':'');
+  b.setAttribute('aria-label',`Slide ${k+1}: ${s.title}`); if(k===i) b.setAttribute('aria-current','true'); b.onclick=()=>{i=k;render()}; d.appendChild(b)}); }
+function go(k){ if(k<0||k>=S.length) return; i=k; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+$('prev').onclick=()=>go(i-1); $('next').onclick=()=>go(i+1); $('replay').onclick=render;
+$('read').onclick=e=>{reading=!reading; e.currentTarget.setAttribute('aria-pressed',reading); if(reading) speak(sayEl.innerHTML); else try{speechSynthesis.cancel();denStop()}catch(x){}};
+document.querySelectorAll('.parts button').forEach(b=>b.onclick=()=>go(S.findIndex(s=>s.part===b.dataset.part)));
+document.addEventListener('keydown',e=>{ if(e.target.closest&&e.target.closest('button')&&e.key===' ') return; if(e.key==='ArrowRight') go(i+1); if(e.key==='ArrowLeft') go(i-1); });
+
+/* ---------- deck ---------- */
+/* shared English helpers: word tokens, sentences, speech bubbles */
+const CW=11.5; // approx px per char at 20px Baloo
+function measure(w,size=20){return w.length*CW*size/20+size*.9}
+/* lay out words as tokens; returns {svg, boxes} ; opts: size, maxW, tap(index)->bool, hi:{idx:color}, fill */
+function sentence(x,y,words,{size=20,maxW=600,tap=null,hi={},pad=8,lineH=null,cls='',fillDefault='#fff'}={}){
+  const lh=lineH||size*2.2;let cx=x,cy=y,svg='';const boxes=[];
+  words.forEach((w,i)=>{const bw=measure(w,size);if(cx+bw>x+maxW){cx=x;cy+=lh}
+    const isTap=tap&&tap(i,w),fill=hi[i]||fillDefault,stroke=hi[i]?C.ink:'#C9D3CE';
+    svg+=`<g class="${isTap?'tap tok':'tok'} ${cls}" data-i="${i}"><rect x="${cx}" y="${cy-size*1.1}" width="${bw}" height="${size*1.7}" rx="${size*.4}" fill="${fill}" stroke="${stroke}" stroke-width="2"/><text x="${cx+bw/2}" y="${cy+size*.18}" class="mid" style="font-size:${size}px;font-weight:700">${w}</text></g>`;
+    boxes.push({x:cx,y:cy,w:bw});cx+=bw+pad});
+  return {svg,boxes,endY:cy}}
+/* plain wrapped sentence text (no boxes) */
+function prose(x,y,str,max=50,cls='lab',lh=28,ex=''){const w=str.split(' '),L=[];let c='';w.forEach(t=>{if((c+' '+t).trim().length>max){L.push(c);c=t}else c=(c+' '+t).trim()});L.push(c);return L.map((l,k)=>T(x,y+k*lh,l,cls,ex)).join('')}
+const speech=(x,y,w,h,txt,size=18,max=30)=>`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="#fff" stroke="${C.ink}" stroke-width="3"/><path d="M${x+40} ${y+h} l-8 20 l26 -20z" fill="#fff" stroke="${C.ink}" stroke-width="3"/><rect x="${x+34}" y="${y+h-3}" width="26" height="6" fill="#fff"/>${prose(x+18,y+34,txt,max,'lab',size*1.35,`style="font-size:${size}px"`)}</g>`;
+const tagPill=(x,y,txt,col=C.sky,w=null)=>{const ww=w||measure(txt,15)+10;return `<rect x="${x}" y="${y}" width="${ww}" height="28" rx="14" fill="${col}"/>`+T(x+ww/2,y+19,txt,'sm mid','style="fill:#fff;font-weight:800"')};
+const blank=(x,y,w=70)=>`<line x1="${x}" y1="${y+6}" x2="${x+w}" y2="${y+6}" stroke="${C.accent}" stroke-width="3"/>`;
+/* small scene props */
+const catI=(x,y,s=1)=>`<image href="../img/sci/an-cat.webp" x="${x+(-30.4)*s}" y="${y+(-33.8)*s}" width="${63.6*s}" height="${63.6*s}" preserveAspectRatio="xMidYMid meet"/>`;
+const dogI=(x,y,s=1)=>`<image href="../img/sci/an-dog.webp" x="${x+(-36.7)*s}" y="${y+(-34.3)*s}" width="${71.6*s}" height="${71.6*s}" preserveAspectRatio="xMidYMid meet"/>`;
+const ballI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="14" fill="${C.bad}" stroke="${C.ink}" stroke-width="2.5"/><path d="M-14 0 q14 -10 28 0 M0 -14 q-10 14 0 28" stroke="#fff" stroke-width="2.5" fill="none"/></g>`;
+const boxI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-26" y="-18" width="52" height="40" rx="4" fill="#D9A066" stroke="${C.ink}" stroke-width="2.5"/><path d="M-26 -18 h52 M0 -18 v40" stroke="${C.ink}" stroke-width="2" opacity=".5"/></g>`;
+const girlI=(x,y,col=C.berry)=>`<g transform="translate(${x} ${y})"><circle cy="-30" r="14" fill="#F2D2B0" stroke="${C.ink}" stroke-width="2.5"/><path d="M-16 -32 q16 -22 32 0 v10 q-4 -6 -8 -4 q-8 -14 -16 -2 q-6 -4 -8 2z" fill="#5B3A1E"/><path d="M-16 -14 q16 -8 32 0 l6 30 h-44z" fill="${col}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="-5" cy="-31" r="1.8" fill="${C.ink}"/><circle cx="5" cy="-31" r="1.8" fill="${C.ink}"/><path d="M-4 -24 q4 3 8 0" stroke="${C.ink}" stroke-width="1.5" fill="none"/></g>`;
+const boyI=(x,y,col=C.sky)=>`<g transform="translate(${x} ${y})"><circle cy="-30" r="14" fill="#F2D2B0" stroke="${C.ink}" stroke-width="2.5"/><path d="M-14 -36 q14 -16 28 0" fill="#2B2B3A"/><path d="M-16 -14 q16 -8 32 0 v30 h-32z" fill="${col}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="-5" cy="-31" r="1.8" fill="${C.ink}"/><circle cx="5" cy="-31" r="1.8" fill="${C.ink}"/><path d="M-4 -24 q4 3 8 0" stroke="${C.ink}" stroke-width="1.5" fill="none"/></g>`;
+const treeI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-6" y="0" width="12" height="30" fill="#8A5A2B" stroke="${C.ink}" stroke-width="2"/><circle cy="-14" r="26" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2.5"/></g>`;
+const sunI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="18" fill="${C.sun}" stroke="${C.ink}" stroke-width="2.5"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="0" y1="-24" x2="0" y2="-30" stroke="${C.ink}" stroke-width="3" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}</g>`;
+/* quiz helper: multiple-choice over a sentence with blank */
+function fillQ(before,after,opts,answer,why,hint,extra=''){return {draw:()=>prose(40,120,before+' ______ '+after,44,'h',38)+extra,quiz:{options:opts,answer,why,hint}}}
+/* ===== Characters: Wala the Koala and Baddie Vampire, plus engine add-ons ===== */
+/* Wala: origin = feet centre, ~115 tall at s=1 (same convention as otter) */
+function wala(x,y,s=1,o={}){
+  const fur='#9FA9B3',fur2='#C9D0D6',ink=C.ink;
+  const arm=o.wave?`<path d="M28 -52 q18 -16 14 -36" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="42" cy="-90" rx="9" ry="10" fill="${fur}" stroke="${ink}" stroke-width="3"/>`
+    :`<ellipse cx="26" cy="-44" rx="9" ry="14" fill="${fur}" stroke="${ink}" stroke-width="3" transform="rotate(-20 26 -44)"/>`;
+  const leaf=o.leaf===false?'':`<g transform="translate(-30 -40) rotate(-30)"><path d="M0 0 q10 -26 0 -44 q-10 18 0 44z" fill="${C.leaf}" stroke="${ink}" stroke-width="2.5"/><line x1="0" y1="2" x2="0" y2="-40" stroke="${ink}" stroke-width="1.5"/></g>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.still?'':'a-bob'}">
+  <ellipse cx="0" cy="-34" rx="33" ry="36" fill="${fur}" stroke="${ink}" stroke-width="3"/>
+  <ellipse cx="0" cy="-28" rx="20" ry="25" fill="${fur2}"/>
+  <ellipse cx="-16" cy="-2" rx="13" ry="7" fill="${fur}" stroke="${ink}" stroke-width="3"/><ellipse cx="16" cy="-2" rx="13" ry="7" fill="${fur}" stroke="${ink}" stroke-width="3"/>
+  ${leaf}<ellipse cx="-26" cy="-44" rx="9" ry="14" fill="${fur}" stroke="${ink}" stroke-width="3" transform="rotate(20 -26 -44)"/>${arm}
+  <circle cx="-36" cy="-104" r="20" fill="${fur}" stroke="${ink}" stroke-width="3"/><circle cx="36" cy="-104" r="20" fill="${fur}" stroke="${ink}" stroke-width="3"/>
+  <circle cx="-36" cy="-104" r="11" fill="#F4C6CC"/><circle cx="36" cy="-104" r="11" fill="#F4C6CC"/>
+  <path d="M-44 -112 q-6 -6 -2 -12 M-30 -118 q0 -8 6 -10 M44 -112 q6 -6 2 -12 M30 -118 q0 -8 -6 -10" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <circle cx="0" cy="-84" r="33" fill="${fur}" stroke="${ink}" stroke-width="3"/>
+  <ellipse cx="0" cy="-72" rx="20" ry="12" fill="${fur2}"/>
+  <circle cx="-15" cy="-92" r="5" fill="${ink}"/><circle cx="15" cy="-92" r="5" fill="${ink}"/>
+  <circle cx="-13" cy="-94" r="1.8" fill="#fff"/><circle cx="17" cy="-94" r="1.8" fill="#fff"/>
+  <ellipse cx="-23" cy="-76" rx="6" ry="3.5" fill="#F4A3A8"/><ellipse cx="23" cy="-76" rx="6" ry="3.5" fill="#F4A3A8"/>
+  <ellipse cx="0" cy="-80" rx="10" ry="12" fill="#3B3F4A" stroke="${ink}" stroke-width="2"/><ellipse cx="-3" cy="-85" rx="3" ry="2" fill="#fff" opacity=".5"/>
+  <path d="M-6 -64 q6 5 12 0" stroke="${ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <g transform="translate(26 -118) rotate(20)"><path d="M0 0 l-12 -8 v16z M0 0 l12 -8 v16z" fill="${C.bad}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/><circle r="4" fill="${C.bad}" stroke="${ink}" stroke-width="2"/></g>
+  </g></g>`;
+}
+/* Baddie Vampire: a crocodile in a vampire cape. origin = feet centre, ~125 tall at s=1. o.busted = caught lying */
+function baddie(x,y,s=1,o={}){
+  const g='#5DAE4E',g2='#4A9440',belly='#D7E9A6',ink=C.ink,b=o.busted;
+  const eyes=b?`<path d="M-20 -116 l10 10 M-10 -116 l-10 10 M8 -118 l10 10 M18 -118 l-10 10" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`
+    :`<ellipse cx="-15" cy="-111" rx="7" ry="8" fill="#FFE066" stroke="${ink}" stroke-width="2"/><ellipse cx="13" cy="-113" rx="7" ry="8" fill="#FFE066" stroke="${ink}" stroke-width="2"/>
+      <ellipse cx="-14" cy="-110" rx="1.8" ry="5" fill="${ink}"/><ellipse cx="14" cy="-112" rx="1.8" ry="5" fill="${ink}"/>
+      <path d="M-25 -124 l16 6 M23 -126 l-16 6" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`;
+  const mouth=b?`<path d="M-2 -76 q10 -6 18 0 q10 6 18 0 q8 -5 14 0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M50 -110 q6 10 0 14 q-6 -4 0 -14z" fill="${C.sky}" stroke="${ink}" stroke-width="1.5"/>`
+    :`<path d="M-6 -78 q30 14 58 -2" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M8 -73 l4 11 l4 -10z M28 -72 l4 11 l4 -11z" fill="#fff" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M18 -71 l2 4 l2 -4 M40 -74 l2 4 l2 -4" stroke="${ink}" stroke-width="1.5" fill="#fff"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.still?'':(b?'a-wig':'a-bob')}">
+  <path d="M-30 -74 q-26 30 -32 74 h124 q-6 -44 -32 -74z" fill="#2B2B3A" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M-22 -66 q-18 30 -24 62 h92 q-6 -32 -24 -62z" fill="#B3243A"/>
+  <path d="M-26 -10 q-30 0 -40 -18 q20 6 38 -4z" fill="${g}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="0" cy="-36" rx="28" ry="34" fill="${g}" stroke="${ink}" stroke-width="3"/>
+  <ellipse cx="0" cy="-32" rx="17" ry="25" fill="${belly}"/>
+  <path d="M-15 -44 h30 M-17 -32 h34 M-15 -20 h30" stroke="${g2}" stroke-width="2"/>
+  <ellipse cx="-15" cy="-2" rx="13" ry="7" fill="${g}" stroke="${ink}" stroke-width="3"/><ellipse cx="15" cy="-2" rx="13" ry="7" fill="${g}" stroke="${ink}" stroke-width="3"/>
+  <ellipse cx="-27" cy="-44" rx="8" ry="13" fill="${g}" stroke="${ink}" stroke-width="3" transform="rotate(20 -27 -44)"/>
+  ${o.point?`<path d="M26 -54 q22 -10 36 -26" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="62" cy="-82" rx="8" ry="7" fill="${g}" stroke="${ink}" stroke-width="3"/>`:`<ellipse cx="27" cy="-44" rx="8" ry="13" fill="${g}" stroke="${ink}" stroke-width="3" transform="rotate(-20 27 -44)"/>`}
+  <path d="M-40 -66 l-16 -36 l22 16 l6 -22 l12 30z M40 -66 l16 -36 l-22 16 l-6 -22 l-12 30z" fill="#2B2B3A" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>
+  <ellipse cx="0" cy="-92" rx="32" ry="26" fill="${g}" stroke="${ink}" stroke-width="3"/>
+  <path d="M10 -100 q46 -4 50 12 q2 14 -48 16z" fill="${g}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="54" cy="-94" r="2.2" fill="${ink}"/><circle cx="46" cy="-95" r="2.2" fill="${ink}"/>
+  <circle cx="-15" cy="-112" r="11" fill="${g}" stroke="${ink}" stroke-width="3"/><circle cx="13" cy="-114" r="11" fill="${g}" stroke="${ink}" stroke-width="3"/>
+  ${eyes}${mouth}
+  <circle cx="-22" cy="-88" r="2" fill="${g2}"/><circle cx="-14" cy="-82" r="2" fill="${g2}"/><circle cx="-26" cy="-80" r="2" fill="${g2}"/>
+  </g></g>`;
+}
+/* ---- engine add-ons ---- */
+(function(){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap';document.head.appendChild(l);
+ const st=document.createElement('style');st.textContent=`
+ :root{--display:"Baloo 2","Noto Sans SC","Noto Sans CJK SC","Trebuchet MS",system-ui,sans-serif;--body:"Atkinson Hyperlegible","Noto Sans SC","Noto Sans CJK SC",Verdana,system-ui,sans-serif}
+ .ui button.zhb{font-family:"Noto Sans SC","Noto Sans CJK SC",var(--display);font-size:24px}
+ #stage .zh{font-family:"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;font-weight:700}
+ #stage .py{font-family:var(--body);font-weight:700;fill:var(--muted)} #stage .en{font-family:var(--body);font-weight:400;fill:var(--muted);font-style:italic}
+ .pyf{font-family:var(--body);font-style:normal} /* Baloo 2 draws macron vowels (ā ē ī ō ū) broken, so pinyin in display text uses the body font */
+ .bubble i.py{font-style:normal;color:var(--muted);font-weight:700} .bubble .zhs{font-family:"Noto Sans SC","Noto Sans CJK SC",sans-serif;font-weight:700}
+ .bubble b.wl{color:#5B6B7A} .bubble b.bd{color:#B3243A}
+ .tag.boss{background:#6B2D5C} .ui button.lie{font-size:18px;text-align:left;max-width:100%}
+ .dots button.boss:not(.done):not([aria-current="true"]){background:#E9D3E5;border-color:#6B2D5C}
+ .parts button[data-part="boss"]{border-color:#6B2D5C;color:#6B2D5C} .parts button[data-part="boss"][aria-current="true"]{background:#6B2D5C;color:#fff}
+ #stage [data-zh]{cursor:pointer}`;document.head.appendChild(st);})();
+const FACES={otter:()=>otter(50,112,.86,{still:true}),wala:()=>wala(50,116,.78,{still:true,leaf:false}),baddie:()=>baddie(38,118,.74,{still:true})};
+let WHO='otter';
+function setWho(w){WHO=FACES[w]?w:'otter';$('face').innerHTML=FACES[WHO]();}
+const CJK=/([⺀-鿿　-〿＀-￯]+)/;
+/* voices: Wala = cute little-kid voice (soft female voice, pitched up, bouncy); Baddie = deep and slow; Chowdie = friendly default */
+const VFEM=/female|samantha|karen|tessa|moira|fiona|victoria|serena|kate|zira|aria|jenny|libby|sonia|maisie|natasha|clara|luna|ava|zoe|allison|susan|nicky|matilda|isha|stephanie|google uk english female|google us english|tingting|ting-ting|lili|yu-shu|shasha|meijia|mei-jia|xiaoxiao|xiaoyi|xiaohan|xiaomeng|huihui|yaoyao|google 普通话|google 國語/i;
+const VODD=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|kathy|fred|deranged|hysterical|princess|eddy|\bflo\b|grandma|grandpa|\breed\b|rocko|sandy|shelley|eloquence/i;
+const VQ=v=>{const s=v.name+' '+v.voiceURI;return /premium/i.test(s)?3:/enhanced|neural|natural/i.test(s)?2:0};
+var VTOK=0, VANDROID=/Android/i.test(navigator.userAgent);
+function vSay(make){const t=++VTOK; speechSynthesis.cancel(); const go=()=>{if(t===VTOK) make().forEach(u=>speechSynthesis.speak(u))};
+  if(!VANDROID) return go(); if(speechSynthesis.getVoices().length) return setTimeout(go,80);
+  let d=false; const f=()=>{if(!d){d=true;go()}}; speechSynthesis.addEventListener('voiceschanged',f,{once:true}); setTimeout(f,1000);}
+const VKID=/zoe/i; /* Wala's own voice (Zoe Premium on Mac/iPad); other characters avoid it so she stands out */
+const VMALE=/\bmale\b|daniel|alex|david|mark|guy|ryan|george|arthur|evan|nathan|\btom\b|aaron|oliver|gordon|\blee\b|yunxi|yunyang|kangkang|google uk english male/i;
+const VOICE={wala:{en:[1.12,1.5],zh:[.9,1.4],pref:VFEM,kid:true},baddie:{en:[.86,.5],zh:[.74,.55],pref:VMALE},otter:{en:[.94,1.0],zh:[.82,1.0],pref:null}};
+function pickVoice(vs,zh,pref,kid){const ok=v=>!VODD.test(v.name+' '+v.voiceURI)&&(zh?(/^(zh|cmn)/i.test(v.lang)&&!/HK|TW|yue/i.test(v.lang)):/^en/i.test(v.lang));
+  const loc=zh?/(CN|SG|Hans)/i:/(SG|GB|AU)/i, score=v=>(pref&&pref.test(v.name)?4:0)+VQ(v)+(loc.test(v.lang)?1:0)+(VKID.test(v.name)?(kid?8:-1):0);
+  let best=null,b=-1; vs.filter(ok).forEach(v=>{const s=score(v); if(s>b){b=s;best=v}}); return best;}
+function speakNow(t,who=WHO){ try{ vSay(()=>{
+  const s=t.replace(/<i class="py">.*?<\/i>/g,' ').replace(/<[^>]+>/g,' ').replace(/ℓ/g,' litres').replace(/\s+/g,' ');
+  const vs=speechSynthesis.getVoices(); const P=VOICE[who]||VOICE.otter;
+  const en=pickVoice(vs,false,P.pref,P.kid), zh=pickVoice(vs,true,P.pref,P.kid);
+  const parts=s.split(CJK).filter(p=>p.replace(/[\s,.!?;:]/g,''));
+  for(let k=parts.length-2;k>0;k--) if(/^[\s\dA-Z%.:,-]+$/.test(parts[k])&&CJK.test(parts[k-1])&&CJK.test(parts[k+1])) parts.splice(k-1,3,parts[k-1]+parts[k].trim()+parts[k+1]);
+  return parts.map(p=>{const z=CJK.test(p);const u=new SpeechSynthesisUtterance(p);
+    const v=z?zh:en; u.lang=v?v.lang.replace('_','-'):(z?'zh-CN':'en-US'); if(v) u.voice=v; const [r,pt]=z?P.zh:P.en; u.rate=r; u.pitch=pt; return u});
+ }); }catch(e){} }
+try{speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}catch(e){}
+/* den-audio:start (pre-made character voices, generated by tools/den-voices.js) */
+var DEN_A=null, DEN_T=0, DEN_CJK=/([⺀-鿿　-〿＀-￯]+)/;
+function denKey(who,s){let h=2166136261;const k=who+'|'+s;for(let n=0;n<k.length;n++){h^=k.charCodeAt(n);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+/* a mixed line becomes English and Chinese parts (one clip each), as the device voices split it */
+function denParts(s){const parts=s.split(DEN_CJK).map(p=>p.trim()).filter(p=>/[\p{L}\p{N}]/u.test(p));
+  for(let k=parts.length-2;k>0;k--) if(/^[\s\dA-Z%.:,-]+$/.test(parts[k])&&DEN_CJK.test(parts[k-1])&&DEN_CJK.test(parts[k+1])) parts.splice(k-1,3,parts[k-1]+parts[k]+parts[k+1]);
+  return parts;}
+function denStop(){DEN_T++;if(DEN_A)try{DEN_A.pause()}catch(e){}}
+function denSay(s,who,device){
+  s=s.replace(/\s+/g,' ').trim(); denStop(); const parts=denParts(s); if(!parts.length) return;
+  if(window.__denCap) parts.forEach(p=>window.__denCap.push({who,s:p}));
+  const clips=window.DEN_AUDIO, ks=parts.map(p=>denKey(who,p));
+  if(!clips||!ks.every(k=>clips.has(k))) return device();
+  try{VTOK++;speechSynthesis.cancel();denStop()}catch(e){}
+  if(!DEN_A) DEN_A=new Audio();
+  const tok=DEN_T; let n=0;
+  const next=()=>{if(tok!==DEN_T||n>=ks.length) return; DEN_A.src=window.DEN_AUDIO_DIR+ks[n++]+'.mp3'; const p=DEN_A.play(); if(p&&p.catch) p.catch(()=>{if(n===1&&tok===DEN_T) device()})};
+  DEN_A.onended=next; next();
+}
+const speakDevice=speakNow;
+speakNow=function(t,who=WHO){denSay(t.replace(/<i class="py">.*?<\/i>/g,' ').replace(/<[^>]+>/g,' ').replace(/ℓ/g,' litres'),who,()=>speakDevice(t,who))};
+/* den-audio:end */
+speak=function(t){ if(reading) speakNow(t); };
+api.as=(w,t)=>{setWho(w); if(t!==undefined) say(t);};
+api.hear=t=>speakNow(t);
+PARTS.boss='Beat Baddie';
+let _charsInit=false; const _render0=render;
+render=function(){
+  if(!_charsInit){_charsInit=true; document.querySelectorAll('.parts button').forEach(b=>{if(!S.some(x=>x.part===b.dataset.part)) b.hidden=true}); if(S.some(s=>s.part==='boss')&&!document.querySelector('.parts [data-part="boss"]')){const b=document.createElement('button');b.type='button';b.dataset.part='boss';b.textContent=PARTS.boss;b.onclick=()=>go(S.findIndex(s=>s.part==='boss'));document.querySelector('.parts').appendChild(b);}}
+  setWho(S[i].who); _render0();
+  svg.querySelectorAll('[data-zh]').forEach(g=>g.addEventListener('click',()=>speakNow(g.dataset.zh,g.dataset.who||WHO)));
+};
+$('replay').onclick=()=>render();
+/* ---- drawing helpers for dialogue ---- */
+/* Chinese word card: hanzi + pinyin (+ English) ; tap to hear */
+const zhw=(x,y,zh,py,en='',sz=34,cls='')=>`<g data-zh="${zh}" class="tap ${cls}">${T(x,y,zh,'zh mid',`style="font-size:${sz}px"`)}${T(x,y+sz*.62,py,'py mid',`style="font-size:${Math.max(13,sz*.44)}px"`)}${en?T(x,y+sz*.62+18,en,'en mid','style="font-size:14px"'):''}</g>`;
+/* dialogue bubble with tail toward the speaker: side 'l' (tail bottom-left) or 'r' (tail bottom-right) */
+const zhLen=(t,cj=24,as=13)=>[...t.replace(/<[^>]+>/g,'')].reduce((n,c)=>n+(/[\u2E80-\u9FFF\uFF00-\uFFEF\u3000-\u303F]/.test(c)?cj:as),0);
+function dlg(x,y,w,zh,py,en,side='l',d=0,who=''){ if(!w){w=Math.max(zhLen(zh),py.length*7.6,(en||'').length*7.2)+40; if(side==='r') x=x-w;} const h=en?92:70, tx=side==='l'?x+30:x+w-30, dir=side==='l'?-1:1;
+  return G(`<g data-zh="${zh.replace(/<[^>]+>/g,'')}" ${who?`data-who="${who}"`:''} class="tap"><path d="M${x+14} ${y} h${w-28} a14 14 0 0 1 14 14 v${h-28} a14 14 0 0 1 -14 14 H${tx+12} l${dir*10} 16 l${-dir*2} -16 H${x+14} a14 14 0 0 1 -14 -14 v${-(h-28)} a14 14 0 0 1 14 -14z" fill="#fff" stroke="${C.ink}" stroke-width="3"/>`
+   +T(x+w/2,y+32,zh,'zh mid','style="font-size:24px"')+T(x+w/2,y+54,py,'py mid','style="font-size:14px"')+(en?T(x+w/2,y+76,en,'en mid','style="font-size:14px"'):'')+`</g>`,'a-pop',d);
+}
+const WL='<b class="wl">Wala:</b> ',CH='<b>Chowdie:</b> ',BD='<b class="bd">Baddie:</b> ';
+/* simple person: feet at (x,y); h = height; girl adds hair bun; old adds grey hair + glasses */
+function kid(x,y,h=100,{girl=false,col=C.sky,old=false,skin='#F2D2B0'}={}){const s=h/100,hair=old?'#C9CED3':'#4A3222';
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-20 0 v-38 q0 -14 20 -14 q20 0 20 14 v38z" fill="${col}" stroke="${C.ink}" stroke-width="3"/>
+  <circle cy="-72" r="22" fill="${skin}" stroke="${C.ink}" stroke-width="3"/><path d="M-22 -76 q2 -20 22 -20 q20 0 22 20 q-10 -10 -22 -8 q-12 -2 -22 8z" fill="${hair}" stroke="${C.ink}" stroke-width="2"/>
+  ${girl?`<circle cx="${old?0:-20}" cy="${old?-98:-90}" r="9" fill="${hair}" stroke="${C.ink}" stroke-width="2"/>${old?'':`<circle cx="20" cy="-90" r="9" fill="${hair}" stroke="${C.ink}" stroke-width="2"/>`}`:''}
+  <circle cx="-8" cy="-70" r="2.8" fill="${C.ink}"/><circle cx="8" cy="-70" r="2.8" fill="${C.ink}"/><path d="M-6 -61 q6 5 12 0" stroke="${C.ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  ${old?`<circle cx="-8" cy="-70" r="7" fill="none" stroke="${C.ink}" stroke-width="2"/><circle cx="8" cy="-70" r="7" fill="none" stroke="${C.ink}" stroke-width="2"/><line x1="-1" y1="-70" x2="1" y2="-70" stroke="${C.ink}" stroke-width="2"/>`:''}
+  <circle cx="-14" cy="-63" r="3.5" fill="#F4A3A8"/><circle cx="14" cy="-63" r="3.5" fill="#F4A3A8"/></g>`;}
+/* ---- Baddie boss slide: he states a lie (or a hard question with a wrong answer); kids pick the correction ---- */
+const gauge=(x,y,lie=false)=>`<g transform="translate(${x} ${y})"><path d="M-90 0 a90 90 0 0 1 180 0z" fill="#fff" stroke="${C.ink}" stroke-width="3"/><path d="M-78 0 a78 78 0 0 1 39 -67.5" fill="none" stroke="${C.good}" stroke-width="14"/><path d="M39 -67.5 a78 78 0 0 1 39 67.5" fill="none" stroke="${C.bad}" stroke-width="14"/><path d="M-39 -67.5 a78 78 0 0 1 78 0" fill="none" stroke="${C.sun}" stroke-width="14"/>`+T(-78,20,'TRUE','sm mid','style="font-size:13px;fill:'+C.good+';font-weight:800"')+T(78,20,'LIE','sm mid','style="font-size:13px;fill:'+C.bad+';font-weight:800"')+`<g class="${lie?'':'a-wig'}" style="transform-origin:0px 0px;transform-box:view-box"><line x1="0" y1="0" x2="${lie?52:0}" y2="${lie?-46:-70}" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/></g><circle r="8" fill="${C.ink}"/>`+T(0,40,'Lie detector','sm mid mut')+`</g>`;
+function bossStage(claimLines,art=''){ if(!art) art=`<g data-gauge="1">${gauge(440,310)}</g>`;
+  return G(baddie(122,374,1.72,{point:true}),'a-drop',.05,'data-bd="1"')
+   +G(`<path d="M232 26 h380 a16 16 0 0 1 16 16 v${claimLines.length*30+30} a16 16 0 0 1 -16 16 h-360 l-28 26 l6 -26 a16 16 0 0 1 -14 -16 v${-(claimLines.length*30+30)} a16 16 0 0 1 16 -16z" fill="#FBEFF4" stroke="#6B2D5C" stroke-width="3"/>`
+     +T(250,54,'Baddie says:','sm','style="fill:#B3243A;font-weight:800"')+claimLines.map((l,k)=>T(250,86+k*30,l,'lab')).join(''),'a-pop',.35)
+   +`<g class="stamp"></g>`+(art?G(art,'a-fade',.7):'');
+}
+function boss(title,{lines,claim,options,answer,why,taunt,hint,art=''}){
+  return {part:'boss',title,who:'baddie',say:`<b class="bd">Baddie:</b> ${claim}`,draw:()=>bossStage(lines,art),
+   mount:a=>{let done=false;[...options].sort(()=>Math.random()-.5).forEach(o=>a.btn(o,b=>{if(done)return;
+     if(o===answer){done=true;b.classList.add('ok');[...a.ui.children].forEach(x=>x.disabled=true);
+       a.q('[data-bd]').innerHTML=baddie(122,374,1.72,{busted:true});
+       a.q('.stamp').innerHTML=`<g class="a-pop" transform="rotate(-12 430 70)"><rect x="352" y="44" width="156" height="58" rx="10" fill="none" stroke="${C.bad}" stroke-width="5"/>${T(430,86,'LIE!','h mid','style="fill:'+C.bad+';font-size:38px;letter-spacing:4px"')}</g>`;
+       const gg=a.q('[data-gauge]'); if(gg) gg.innerHTML=gauge(440,310,true); setWho('otter'); a.win('<b>Busted!</b> '+why);
+     } else {b.classList.remove('no');void b.offsetWidth;b.classList.add('no');
+       a.as('baddie','<b class="bd">Baddie:</b> '+(taunt||'Hehehe! You believe me!'));
+       a.later(()=>a.as('otter','<b>Chowdie:</b> Don\'t trust him! '+hint),2200);}
+   },'lie'))}};
+}
+/* P1 Chinese 1: 你好！我的家人 — greetings, tones, family, measure words */
+PARTS.learn='学一学 Learn';PARTS.try='玩一玩 Play';PARTS.check='考考你 Quiz';
+document.querySelectorAll('.parts button').forEach(b=>b.textContent=PARTS[b.dataset.part]);
+const bookI=(x,y,s=1)=>`<image href="../img/obj/book.webp" x="${x+(-32.4)*s}" y="${y+(-34.4)*s}" width="${64.8*s}" height="${64.8*s}" preserveAspectRatio="xMidYMid meet"/>`;
+const fishC=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-34 0 q20 -20 46 -6 l14 -12 v36 l-14 -12 q-26 14 -46 -6z" fill="${C.accent}" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/><circle cx="-20" cy="-3" r="3" fill="${C.ink}"/></g>`;
+const paperI=(x,y,s=1)=>`<image href="../img/obj/paper.webp" x="${x+(-30.2)*s}" y="${y+(-30.2)*s}" width="${60.5*s}" height="${60.5*s}" preserveAspectRatio="xMidYMid meet"/>`;
+const appleI=(x,y,s=1)=>`<image href="../img/obj/apple.webp" x="${x+(-30.2)*s}" y="${y+(-35.5)*s}" width="${60.5*s}" height="${60.5*s}" preserveAspectRatio="xMidYMid meet"/>`;
+const horseI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="26" ry="14" fill="#B07A4A" stroke="${C.ink}" stroke-width="3"/><path d="M18 -6 l12 -24 q10 -4 14 6 l-6 8 l-10 0 l-4 12z" fill="#B07A4A" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/><path d="M-16 12 v16 M-6 12 v16 M8 12 v16 M18 12 v16" stroke="${C.ink}" stroke-width="4" stroke-linecap="round"/><path d="M26 -26 q-8 2 -10 14" stroke="#5B3A1E" stroke-width="5" fill="none"/><circle cx="36" cy="-22" r="2" fill="${C.ink}"/><path d="M-26 -2 q-12 4 -10 18" stroke="#5B3A1E" stroke-width="5" fill="none" stroke-linecap="round"/></g>`;
+const toneLine=(x,y,t,col,w=80,h=50)=>{const P=[`M${x} ${y} h${w}`,`M${x} ${y+h} L${x+w} ${y}`,`M${x} ${y+h*.5} Q${x+w*.35} ${y+h*1.25} ${x+w} ${y+h*.15}`,`M${x} ${y} L${x+w} ${y+h}`][t-1];
+  return `<rect x="${x-8}" y="${y-10}" width="${w+16}" height="${h+20}" rx="8" fill="#fff" stroke="${C.line}" stroke-width="2"/><path d="${P}" stroke="${col}" stroke-width="7" fill="none" stroke-linecap="round"/>`};
+const TC=[C.sky,C.leaf,C.grape,C.accent];
+/* sentence-building game */
+function tiles(a,rounds,intro){let r=0,got=[];const show=()=>{const R=rounds[r];got=[];
+   a.q('.play').innerHTML=T(320,40,`${r+1} of ${rounds.length}`,'sm mid mut')+box(60,70,520,90,'#FFF4D6',16)+`<g class="built"></g>`+T(320,200,R.en,'lab mid acc')+G(wala(560,392,.95,{still:true}),'')+G(otter(80,392,.95,{still:true}),'');
+   const upd=()=>{a.q('.built').innerHTML=T(320,128,got.join('')+(got.length===R.w.length?'':' ＿'),'zh mid','style="font-size:34px"')};upd();
+   a.ui.innerHTML='';[...R.w].sort(()=>Math.random()-.5).forEach(w=>a.btn(w,b=>{if(b.disabled)return;if(w===R.w[got.length]){got.push(w);b.disabled=true;b.classList.add('ok');a.hear(w);upd();
+     if(got.length===R.w.length){r++;if(r<rounds.length){a.confetti();a.as('wala',WL+'<b>对了！</b> <i class="py">Duì le!</i> '+R.w.join('')+' Next one!');a.later(show,2000)}else a.win(WL+'<b>太棒了！</b> <i class="py">Tài bàng le!</i> You can build Chinese sentences!')}}
+     else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');a.as('wala',WL+R.hint)}},'zhb'));};
+  show();a.as('wala',intro);}
+/* ===== P1 deck helpers (Wala hosts) ===== */
+const im=(p,x,y,w,h=w)=>`<image href="../img/${p}.webp" x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
+const pigI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-30 -22 l-10 -22 l26 8z M30 -22 l10 -22 l-26 8z" fill="#F4A6B8" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="0" cy="0" rx="40" ry="34" fill="#F8BFCB" stroke="${C.ink}" stroke-width="3"/><ellipse cx="0" cy="8" rx="17" ry="12" fill="#F4A6B8" stroke="${C.ink}" stroke-width="3"/><circle cx="-6" cy="8" r="2.5" fill="${C.ink}"/><circle cx="6" cy="8" r="2.5" fill="${C.ink}"/><circle cx="-18" cy="-8" r="4" fill="${C.ink}"/><circle cx="18" cy="-8" r="4" fill="${C.ink}"/></g>`;
+const eggI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="26" ry="34" fill="#F6E3C0" stroke="${C.ink}" stroke-width="3"/><path d="M-12 -14 q6 -10 14 -8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+const penI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s}) rotate(-35)"><rect x="-8" y="-40" width="16" height="64" rx="3" fill="${C.sky}" stroke="${C.ink}" stroke-width="3"/><path d="M-8 24 L0 42 L8 24z" fill="#F3D9B0" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/><rect x="-8" y="-40" width="16" height="14" rx="3" fill="${C.berry}" stroke="${C.ink}" stroke-width="3"/></g>`;
+const nutI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="4" rx="22" ry="26" fill="#B9803F" stroke="${C.ink}" stroke-width="3"/><path d="M-22 -8 q22 -22 44 0 v-8 q-22 -16 -44 0z" fill="#8A5A2B" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/></g>`;
+const bedI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-44" y="-4" width="88" height="22" rx="4" fill="${C.sky}" stroke="${C.ink}" stroke-width="3"/><rect x="-44" y="-30" width="14" height="48" rx="3" fill="#B9803F" stroke="${C.ink}" stroke-width="3"/><rect x="30" y="-18" width="14" height="36" rx="3" fill="#B9803F" stroke="${C.ink}" stroke-width="3"/><rect x="-26" y="-18" width="30" height="14" rx="6" fill="#fff" stroke="${C.ink}" stroke-width="3"/></g>`;
+/* picture registry: PIC[word](x,y,scale) */
+const PIC={
+ cat:(x,y,s=1)=>im('sci/an-cat',x,y,90*s), dog:(x,y,s=1)=>im('sci/an-dog',x,y,96*s), hen:(x,y,s=1)=>im('sci/an-hen',x,y,90*s),
+ hat:(x,y,s=1)=>im('obj/hat',x,y,100*s,56*s), bus:(x,y,s=1)=>im('cn/bus',x,y,100*s), cup:(x,y,s=1)=>im('cn/cup',x,y,86*s),
+ box:(x,y,s=1)=>im('obj/box',x,y,90*s), bag:(x,y,s=1)=>im('obj/bag',x,y,90*s), ball:(x,y,s=1)=>im('obj/ball',x,y,80*s),
+ sun:(x,y,s=1)=>sunI(x,y,1.35*s), pig:(x,y,s=1)=>pigI(x,y,1.3*s), egg:(x,y,s=1)=>eggI(x,y,1.2*s), pen:(x,y,s=1)=>penI(x,y,1.2*s),
+ bed:(x,y,s=1)=>bedI(x,y,1.2*s), nut:(x,y,s=1)=>nutI(x,y,1.3*s), fish:(x,y,s=1)=>im('obj/fish',x,y,90*s), kite:(x,y,s=1)=>im('obj/kite',x,y,90*s),
+ apple:(x,y,s=1)=>im('obj/apple',x,y,80*s), orange:(x,y,s=1)=>im('obj/orange',x,y,80*s), umbrella:(x,y,s=1)=>im('obj/umbrella',x,y,90*s),
+ book:(x,y,s=1)=>im('obj/book',x,y,86*s), jug:(x,y,s=1)=>im('obj/jug',x,y,80*s), pencil:(x,y,s=1)=>im('obj/pencil',x,y,96*s),
+ lion:(x,y,s=1)=>im('sci/an-lion',x,y,90*s), rabbit:(x,y,s=1)=>im('sci/an-rabbit',x,y,90*s), monkey:(x,y,s=1)=>im('sci/eco-monkey',x,y,90*s),
+ girl:(x,y,s=1)=>im('sci/kid-girl',x,y,96*s), boy:(x,y,s=1)=>im('sci/kid-boy',x,y,96*s), teacher:(x,y,s=1)=>im('cn/teacher',x,y,96*s),
+ school:(x,y,s=1)=>im('obj/school',x,y,110*s,76*s), garden:(x,y,s=1)=>im('cn/gardens',x,y,120*s,68*s), duck:(x,y,s=1)=>im('sci/an-duck',x,y,90*s),
+ turtle:(x,y,s=1)=>im('sci/an-turtle',x,y,90*s), watermelon:(x,y,s=1)=>im('obj/watermelon',x,y,86*s), violin:(x,y,s=1)=>im('cn/violin',x,y,90*s),
+ insect:(x,y,s=1)=>im('sci/an-stickinsect',x,y,90*s), shoes:(x,y,s=1)=>im('cn/shoes',x,y,86*s), chair:(x,y,s=1)=>im('obj/chair',x,y,86*s)
+};
+/* a try-it made of multiple-choice rounds: Q=[{draw,say,opts,ans,ok,hint}] */
+function mc(a,Q){let r=0,busy=false;
+  const show=()=>{busy=false;const q=Q[r];a.q('.play').innerHTML=T(320,28,`${r+1} of ${Q.length}`,'sm mid mut')+q.draw();a.ui.innerHTML='';a.say(q.say);
+    [...q.opts].sort(()=>Math.random()-.5).forEach(o=>a.btn(o,b=>{if(busy)return;if(o===q.ans||(q.ans2&&q.ans2.includes(o))){busy=true;b.classList.add('ok');r++;if(r<Q.length){a.confetti();a.say('<b>Yes!</b> '+q.ok);a.later(show,2300)}else a.win('<b>Well done!</b> '+q.ok)}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');a.say(q.hint)}},'go'))};
+  show();}
+/* a try-it where the child taps pieces in the right order: R=[{draw,say,pieces:[in order],extra:[distractors],ok,hint,show(got)}] */
+function build(a,R,{big=44}={}){let r=0,got=[],busy=false;
+  const show=()=>{busy=false;got=[];const q=Object.assign({join:g=>g.join(' ')},R[r]);
+    const upd=()=>{a.q('.built').innerHTML=T(320,q.by||300,q.join(got)+(got.length===q.pieces.length?'':' ＿'),q.cls||'h mid acc',`style="font-size:${q.size||big}px"`)};
+    a.q('.play').innerHTML=T(320,28,`${r+1} of ${R.length}`,'sm mid mut')+q.draw()+`<g class="built"></g>`;upd();a.ui.innerHTML='';a.say(q.say);
+    [...q.pieces,...(q.extra||[])].sort(()=>Math.random()-.5).forEach(p=>a.btn(q.label?q.label(p):p,b=>{if(busy||b.disabled)return;
+      if(p===q.pieces[got.length]){got.push(p);b.disabled=true;b.classList.add('ok');upd();
+        if(got.length===q.pieces.length){busy=true;r++;if(r<R.length){a.confetti();a.say('<b>Yes!</b> '+q.ok);a.later(show,2300)}else a.win('<b>Well done!</b> '+q.ok)}
+        else a.say(q.step?q.step(got):'<b>Good.</b> What comes next?')}
+      else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');a.say(q.hint)}},'go'))};
+  show();}
+const finish=(txt)=>G(wala(170,385,1.55,{wave:true}),'a-pop',.1)+G(star(100,70,34)+star(540,60,28)+star(520,300,22),'a-pop',.3)+T(320,50,txt,'h mid acc')+G(`<path d="M440 330 q60 -150 120 0" stroke="${C.sun}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M450 330 q50 -120 100 0" stroke="${C.sky}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M460 330 q40 -90 80 0" stroke="${C.berry}" stroke-width="10" fill="none" stroke-linecap="round"/>`,'a-fade',.5);
+/* a framed scene picture, as in the Maths decks */
+const scene=(draw,cap)=>G(`<rect x="40" y="22" width="560" height="315" rx="18" fill="#F3F8F1" stroke="${C.ink}" stroke-width="3"/>`+draw+``,'a-pop',.1)+G(T(320,372,cap,'lab mid acc'),'a-fade',.6);
+/* a row/grid of cards: items=[{big, sub, word, pic, col}] */
+function cards(items,{per=4,x0=20,y0=16,w=140,h=160,gap=14,bigSize=44}={}){return items.map((it,k)=>{const x=x0+(k%per)*(w+gap),y=y0+Math.floor(k/per)*(h+gap);
+  return G(box(x,y,w,h,it.col||'#fff',16)+T(x+w/2,y+46,it.big,'mid','style="font-size:'+(it.size||bigSize)+'px;font-weight:800;'+(it.fill?'fill:'+it.fill:'')+'"')
+   +(it.sub?T(x+w/2,y+68,it.sub,'lab mid acc','style="font-size:17px"'):'')+(it.pic?it.pic(x+w/2,y+(it.sub?108:92),.8):'')+(it.word?T(x+w/2,y+h-12,it.word,'lab mid','style="font-size:19px"'):''),'a-pop',.1+k*.12)}).join('')}
+
+/* a multiple-choice try-it, with a plan so every round's wrong-answer hint and praise get a voice clip */
+const strip=s=>s.replace(/<[^>]+>/g,'').trim();
+const mcS=(title,Q)=>({part:'try',title,say:'',draw:()=>`<g class="play"></g>`,plan:Q.map(q=>[[strip(q.opts.find(o=>o!==q.ans))],[strip(q.ans)]]),mount:a=>mc(a,Q)});
+
+/* pinyin card: big letters (the sound) + a tappable word with pinyin and meaning */
+const pcard=(x,y,w,h,big,zh,py,en,{col='#fff',bs=40,zs=30,fill=C.accent,d=0}={})=>G(box(x,y,w,h,col,16)+T(x+w/2,y+bs+2,big,'py mid',`style="font-size:${bs}px;fill:${fill};font-weight:800"`)+zhw(x+w/2,y+bs+zs+16,zh,py,en,zs),'a-pop',d);
+const pgrid=(items,{per=4,x0=14,y0=14,w=148,h=140,gap=10,...o}={})=>items.map(([big,zh,py,en],k)=>pcard(x0+(k%per)*(w+gap),y0+Math.floor(k/per)*(h+gap),w,h,big,zh,py,en,{...o,d:.1+k*.12})).join('');
+const finishZ=(txt)=>G(wala(170,385,1.55,{wave:true}),'a-pop',.1)+G(star(100,70,34)+star(540,60,28)+star(520,300,22),'a-pop',.3)+T(320,50,txt,'h mid acc','style="font-size:32px"');
+const zbig=(zh,x,y,sz)=>`<g data-zh="${zh}" class="tap">${T(x,y,zh,'zh mid',`style="font-size:${sz}px"`)}</g>`;
+
+const S=[
+{part:'learn',title:'Pinyin around us 2',say:'你好！Hi, I\'m <b>Wala</b>! Last time we met the <b>声母</b>, the single vowels and the four tones. Today we learn more <b>韵母</b>, the 整体认读音节 that we read whole, and how to <b>spell</b> syllables. Zack helps Mum at the kopitiam. 加油！',
+ draw:()=>scene(`<image href="../img/cn/kopitiam.webp" x="40" y="22" width="560" height="315" preserveAspectRatio="xMidYMid slice" clip-path="url(#pyc)"/><defs><clipPath id="pyc"><rect x="40" y="22" width="560" height="315" rx="18"/></clipPath></defs>`+G(box(360,36,220,96,'#fff',16)+zhw(470,78,'咖啡','kāfēi','coffee',30),'a-pop',.8),'Pinyin is everywhere')},
+
+{part:'learn',title:'Double vowels 复韵母',say:'These are the <b>复韵母</b>, vowels made of two sounds slid together, like the ones in <b>爱</b>, <b>黑</b>, <b>水</b>, <b>猫</b>, <b>狗</b>, <b>牛</b>, <b>茄</b> and <b>雪</b> <i class="py">(ai, ei, ui, ao, ou, iu, ie, üe)</i>. The ninth one, <b>耳</b> <i class="py">(er)</i>, is special: it is one curled sound. Tap the words: <b>爱</b>, <b>黑</b>, <b>水</b>, <b>猫</b>, <b>狗</b>, <b>牛</b>, <b>茄</b>, <b>雪</b>, <b>耳</b>.',
+ draw:()=>pgrid([['ai','爱','ài','love'],['ei','黑','hēi','black'],['ui','水','shuǐ','water'],['ao','猫','māo','cat'],['ou','狗','gǒu','dog'],['iu','牛','niú','cow'],['ie','茄','qié','brinjal'],['üe','雪','xuě','snow'],['er','耳','ěr','ear']],{per:3,w:196,h:112,gap:8,y0:10,bs:34,zs:26})},
+
+{part:'learn',title:'Nose vowels 鼻韵母',say:'Some 韵母 end with a nose sound. The front nose sounds end with the tip of your tongue up, as in <b>山</b>, <b>门</b>, <b>心</b>, <b>春</b> and <b>军</b> <i class="py">(an, en, in, un, ün)</i>. The back nose sounds end at the back of your throat, as in <b>方</b>, <b>灯</b>, <b>星</b> and <b>红</b> <i class="py">(ang, eng, ing, ong)</i>.',
+ draw:()=>pgrid([['an','山','shān','hill'],['en','门','mén','door'],['in','心','xīn','heart'],['un','春','chūn','spring'],['ün','军','jūn','army'],['ang','方','fāng','square'],['eng','灯','dēng','lamp'],['ing','星','xīng','star'],['ong','红','hóng','red']],{per:3,w:196,h:112,gap:8,y0:10,bs:34,zs:26,col:'#EAF3FB'})},
+
+{part:'learn',title:'Whole syllables 1 整体认读',say:'Some syllables are read <b>whole</b>. We do not split them into a 声母 and a 韵母. These are the <b>整体认读音节</b>. Here are seven. Say each one as a whole: <b>知</b>, <b>吃</b>, <b>十</b>, <b>日</b>, <b>字</b>, <b>次</b>, <b>四</b> <i class="py">(zhi, chi, shi, ri, zi, ci, si)</i>.',
+ draw:()=>pgrid([['zhi','知','zhī','know'],['chi','吃','chī','eat'],['shi','十','shí','ten'],['ri','日','rì','sun, day'],['zi','字','zì','character'],['ci','次','cì','time, turn'],['si','四','sì','four']],{h:130,col:'#FFF4D6'})+G(box(364,288,260,100,C.sun,16)+T(494,332,'7 so far','lab mid')+T(494,366,'read the whole syllable','sm mid'),'a-pop',1.4)},
+
+{part:'learn',title:'Whole syllables 2',say:'Nine more whole syllables. Listen: <b>衣</b>, <b>五</b>, <b>鱼</b>, <b>叶</b>, <b>月</b>, <b>圆</b>, <b>音</b>, <b>云</b>, <b>影</b> <i class="py">(yi, wu, yu, ye, yue, yuan, yin, yun, ying)</i>. Seven and nine make <b>16</b> 整体认读音节 in all!',
+ draw:()=>pgrid([['yi','衣','yī','clothes'],['wu','五','wǔ','five'],['yu','鱼','yú','fish'],['ye','叶','yè','leaf'],['yue','月','yuè','moon'],['yuan','圆','yuán','round'],['yin','音','yīn','sound'],['yun','云','yún','cloud'],['ying','影','yǐng','shadow']],{per:5,w:116,h:128,gap:8,y0:10,bs:30,zs:26,col:'#FFF4D6'}).replace(/$/,'')+G(box(150,282,340,70,C.sun,35)+T(320,328,'7 + 9 = 16 整体认读音节','zh mid','style="font-size:26px"'),'a-pop',1.6)},
+
+{part:'learn',title:'Spelling syllables 拼读',say:'To spell a syllable, join the sounds. A 声母 and a 韵母 make a two-part syllable, like <b>八</b>, eight <i class="py">(b + ā = bā)</i>, and <b>猫</b>, the cat <i class="py">(m + āo = māo)</i>. Some syllables have a middle vowel too, like <b>瓜</b>, melon <i class="py">(g + u + ā = guā)</i>, and <b>小</b>, small <i class="py">(x + i + ǎo = xiǎo)</i>. Look at how the sounds join.',
+ draw:()=>[['b','ā','','bā','八','eight'],['m','āo','','māo','猫','cat'],['g','u','ā','guā','瓜','melon'],['x','i','ǎo','xiǎo','小','small']].map(([a1,b1,c1,r,zh,en],k)=>{const y=14+k*88;const parts=[a1,b1,c1].filter(Boolean);return G(box(14,y,612,78,'#fff',14)+parts.map((p,j)=>T(60+j*84,y+54,p,'py mid',`style="font-size:44px;font-weight:800;fill:${[C.sky,C.leaf,C.grape][j]}"`)+(j<parts.length-1?T(102+j*84,y+52,'+','h mid'):'')).join('')+T(60+parts.length*84-12,y+52,'=','h mid')+T(385,y+54,r,'py mid','style="font-size:44px;font-weight:800"')+zbig(zh,500,y+54,40)+T(578,y+52,en,'lab mid mut'),'a-pop',.1+k*.5)}).join('')},
+
+{part:'learn',title:'The ü rule',say:'Watch the two dots! When the starting sound of <b>鸡</b>, <b>七</b>, <b>西</b> or <b>衣</b> <i class="py">(j, q, x, y)</i> meets the round-lipped vowel in <b>鱼</b> <i class="py">(ü)</i>, we drop the two dots and write the vowel of <b>乌</b> <i class="py">(u)</i> instead. We still say it the round-lipped way. See <b>鱼</b> <i class="py">yú</i> and <b>去</b> <i class="py">qù</i>. But after the starting sound of <b>牛</b> or <b>六</b> <i class="py">(n, l)</i>, we keep the dots, as in <b>女</b> <i class="py">nǚ</i> and <b>绿</b> <i class="py">lǜ</i>.',
+ draw:()=>G(T(160,40,'drop the dots','h mid acc')+[['q+ü','qu','去','qù','go'],['y+ü','yu','鱼','yú','fish']].map(([f,t,zh,py,en],k)=>box(20,60+k*100,280,88,'#E4F5E7',14)+T(80,118+k*100,f.replace('ü','ü'),'py mid','style="font-size:30px"')+T(130,116+k*100,'→','h mid')+zhw(215,106+k*100,zh,py,en,34)).join(''),'a-pop',.1)+G(T(480,40,'keep the dots','h mid acc')+[['n+ü','女','nǚ','girl'],['l+ü','绿','lǜ','green']].map(([f,zh,py,en],k)=>box(340,60+k*100,280,88,'#FFF4D6',14)+T(400,118+k*100,f,'py mid','style="font-size:30px"')+T(450,116+k*100,'→','h mid')+zhw(535,106+k*100,zh,py,en,34)).join(''),'a-pop',.8)+G(T(320,300,'j q x y  +  ü  →  write u','lab mid acc')+T(320,336,'n l  +  ü  →  keep ü','lab mid acc'),'a-fade',1.4)},
+
+{part:'learn',title:'Where does the tone mark go?',say:'The tone mark goes on one vowel. Rule one: the open-mouth vowel in <b>啊</b> <i class="py">(a)</i> always gets the mark, as in <b>猫</b> <i class="py">(māo)</i>. Rule two: if there is none, the mark goes on the vowel in <b>哦</b> or in <b>鹅</b> <i class="py">(o, e)</i>, as in <b>狗</b> <i class="py">(gǒu)</i> and <b>雪</b> <i class="py">(xuě)</i>. Rule three: when two vowels meet, as in <b>牛</b> and <b>水</b> <i class="py">(iu, ui)</i>, the mark goes on the last one.',
+ draw:()=>[['a first','māo','猫','cat',C.sky],['o or e','gǒu','狗','dog',C.leaf],['o or e','xuě','雪','snow',C.leaf],['iu, ui: the last one','niú','牛','cow',C.grape],['iu, ui: the last one','shuǐ','水','water',C.grape]].map(([r,py,zh,en,c],k)=>G(box(14,12+k*70,612,62,'#fff',12)+tagPill(26,28+k*70,r,c,170)+T(300,56+k*70,py,'py mid','style="font-size:34px;font-weight:800"')+zbig(zh,470,58+k*70,32)+T(560,56+k*70,en,'lab mid mut'),'a-pop',.1+k*.35)).join('')},
+
+{part:'try',title:'Build the syllable',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[['āo'],['m','āo']],[['ǒu'],['g','ǒu']],[['ā'],['b','ā']],[['iú'],['n','iú']],[['u'],['h','u','ā']]],
+ mount:a=>{const W=[['猫','cat',['m','āo'],['x']],['狗','dog',['g','ǒu'],['k']],['八','eight',['b','ā'],['p']],['牛','cow',['n','iú'],['l']],['花','flower',['h','u','ā'],['f']]];
+  build(a,W.map(([zh,en,pc,ex])=>({draw:()=>zbig(zh,320,100,80)+T(320,138,en,'lab mid mut')+box(200,168,240,90,'#FFF4D6',16),by:236,size:52,cls:'py mid',join:g=>g.join(''),pieces:pc,extra:ex,label:p=>`<span class="pyf">${p}</span>`,
+   say:`Tap the sounds in order to spell <b>${zh}</b>. Start with the first sound.`,step:g=>'<b>Good.</b> What sound comes next?',ok:`You spelled <b>${zh}</b> <i class="py">(${pc.join('')})</i>. Well done!`,hint:`Start with the 声母. Then add the 韵母.`})))}},
+
+mcS('Whole or in parts?',(()=>{const R=[['zhī',1],['bā',0],['yuè',1],['māo',0],['wǔ',1],['sì',1]];
+  return R.map(([s,w])=>({draw:()=>T(320,200,s,'py mid','style="font-size:120px;font-weight:800"'),say:'Is this a <b>整体认读音节</b>, read as a whole, or do we spell it in parts?',opts:['Read it whole','Spell it in parts'],ans:w?'Read it whole':'Spell it in parts',ok:w?`That syllable <i class="py">(${s})</i> is one of the 16 整体认读音节. We read it whole.`:`That syllable <i class="py">(${s})</i> has a 声母 and a 韵母. We spell it in parts.`,hint:w?'This one is on our list of 16. We do not split it.':'This one has a 声母 at the start and a 韵母 after it.'}));})()),
+
+mcS('Spell it right',(()=>{const R=[['去','go',['qù','qǜ','qü'],'qù'],['女','girl',['nǚ','nǔ','nü'],'nǚ'],['水','water',['shuǐ','shǔi','shui'],'shuǐ'],['猫','cat',['māo','maō','maó'],'māo'],['月','moon',['yuè','yüè','yùe'],'yuè']];
+  return R.map(([zh,en,o,ans])=>({draw:()=>zbig(zh,320,150,110)+T(320,205,en,'lab mid mut'),say:`Which spelling is right for <b>${zh}</b>? Think about the two-dots rule and where the tone mark goes.`,opts:o.map(x=>`<span class="pyf">${x}</span>`),ans:`<span class="pyf">${ans}</span>`,ok:`You spelled <b>${zh}</b> right <i class="py">(${ans})</i>. Well done!`,hint:`Check the two dots and the place of the tone mark.`}));})()),
+
+{part:'check',title:'Star check 1',say:'How many <b>整体认读音节</b> are there?',
+ draw:()=>T(320,170,'整体认读音节','zh mid','style="font-size:56px"')+T(320,260,'zhi · yu · yuan · …','py mid','style="font-size:32px;fill:#58707D"'),
+ quiz:{options:['14','16','18'],answer:'16',why:'There are <b>16</b>: seven like <b>知</b>, <b>吃</b>, <b>十</b>, <b>日</b>, <b>字</b>, <b>次</b> and <b>四</b>, and nine like <b>衣</b>, <b>五</b>, <b>鱼</b>, <b>叶</b>, <b>月</b>, <b>圆</b>, <b>音</b>, <b>云</b> and <b>影</b>.',hint:'We learned them in two groups: 7 and 9.'}},
+
+{part:'check',title:'Star check 2',say:'Which one is a <b>复韵母</b>, a double vowel?',
+ draw:()=>T(320,200,'复韵母','zh mid','style="font-size:90px"'),
+ quiz:{options:['<span class="pyf">ai</span>','<span class="pyf">a</span>','<span class="pyf">zh</span>'],answer:'<span class="pyf">ai</span>',why:'The letters on the screen <i class="py">(ai)</i> are two vowel sounds slid together, so it is a 复韵母.',hint:'A 复韵母 has two vowels joined, like the vowels in 爱, 黑 and 猫.'}},
+
+{part:'check',title:'Star check 3',say:'Which one is a <b>整体认读音节</b>? We read it as a whole.',
+ draw:()=>T(320,200,'整体认读','zh mid','style="font-size:80px"'),
+ quiz:{options:['<span class="pyf">zhi</span>','<span class="pyf">zhu</span>','<span class="pyf">zha</span>'],answer:'<span class="pyf">zhi</span>',why:'The syllable on the screen is one of the 16 whole syllables.',hint:'Think of 知, 吃, 十, 日, 字, 次 and 四. We read those whole.'}},
+
+{part:'check',title:'Star check 4',say:'Join the three sounds on the screen. What is the syllable? It means small, <b>小</b>.',
+ draw:()=>zbig('小',320,120,90)+T(320,230,'x + i + ǎo = ?','py mid','style="font-size:44px;font-weight:800"'),
+ quiz:{options:['<span class="pyf">xiǎo</span>','<span class="pyf">xǐao</span>','<span class="pyf">xiāo</span>'],answer:'<span class="pyf">xiǎo</span>',why:'Joined together, they make <i class="py">(xiǎo)</i>. The tone mark stays on the open-mouth vowel.',hint:'The tone mark goes on the open-mouth vowel, and it is the third tone.'}},
+
+{part:'check',title:'Star check 5',say:'Which spelling is right for <b>鱼</b>, the fish?',
+ draw:()=>zbig('鱼',320,160,120)+T(320,230,'fish','lab mid mut'),
+ quiz:{options:['<span class="pyf">yú</span>','<span class="pyf">yǘ</span>','<span class="pyf">yü</span>'],answer:'<span class="pyf">yú</span>',why:'After the starting sound of <b>衣</b>, we drop the dots <i class="py">(yú)</i>.',hint:'After the starting sounds of 鸡, 七, 西 and 衣, we write the vowel of 乌 without the dots.'}},
+
+{part:'check',title:'You did it!',say:'太棒了！You know the <b>复韵母</b>, the 16 <b>整体认读音节</b>, and how to <b>spell</b> syllables. 谢谢你们！Keep reading pinyin. 再见！',
+ draw:()=>finishZ('拼音小明星！')+zhw(500,330,'再见','zàijiàn','goodbye',34),mount:a=>a.later(()=>a.confetti(),400)}
+];
+S.forEach(s=>s.who='wala');
+
+function wr2(x,y,t){return prose(x,y,t,14,'sm mid mut',16,'style="font-size:13px"')}
+
+
+render();
+</script>
+
+<script id="den-fireworks">
+/* Fireworks: a big show when a deck's final slide celebrates (deck done, Baddie Daddy beaten), a smaller one when
+   the last slide of a stage celebrates (e.g. Baddie beaten) or the last quiz star of a stage is earned. Generated by tools/den-polish.py. */
+(()=>{ if(typeof api!=='object'||typeof S==='undefined'||typeof render!=='function') return;
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const quiet=/\/bible\/[^/]*$/.test(location.pathname);  // Bible stories: a soft glow, no fireworks or confetti finale
+  function glow(){ if(calm||document.hidden) return; const g=document.createElement('div'); g.setAttribute('aria-hidden','true');
+    g.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(circle at 50% 40%,rgba(255,236,170,.55),rgba(255,236,170,0) 65%);opacity:0;transition:opacity 1.2s ease';
+    document.body.appendChild(g); requestAnimationFrame(()=>{g.style.opacity='1'}); setTimeout(()=>{g.style.opacity='0';setTimeout(()=>g.remove(),1300)},2200); }
+  const cols=['#FFB800','#FF6A2B','#2E9BE0','#2FA84F','#E83E6C','#8A55E0','#FF3B3B'];
+  let cv=null, parts=[], rockets=[], until=0, start=0, raf=0, shown=-1;
+  function show(big){ if(calm||document.hidden) return; if(quiet){ if(big) glow(); return; }
+    if(!cv){cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
+      cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40';document.body.appendChild(cv);}
+    const dpr=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
+    const n=big?14:6, span=big?3200:1500, now=performance.now(); if(!raf) start=now;
+    for(let k=0;k<n;k++) rockets.push({t:now+k*span/n+Math.random()*180,x:innerWidth*(.1+.8*Math.random()),y:innerHeight+10,
+      ty:innerHeight*(.1+.35*Math.random()),c:cols[(Math.random()*7)|0],live:false});
+    until=Math.max(until,now+span+2400); if(!raf) raf=requestAnimationFrame(tick); }
+  function burst(r){ const m=80+(Math.random()*30|0), c2=cols[(Math.random()*7)|0], ring=Math.random()<.35, sc=Math.min(innerWidth,900)/900+.4;
+    for(let k=0;k<m;k++){const a=k/m*Math.PI*2+Math.random()*.08, v=(ring?5.2:2+Math.random()*4.4)*sc;
+      parts.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,c:k%3?r.c:c2,s:2.6+Math.random()*2,tw:Math.random()<.3});} }
+  function tick(now){ const g=cv.getContext('2d'); g.clearRect(0,0,innerWidth,innerHeight);
+    const fade=Math.min(1,(now-start)/400,Math.max(0,(until-now)/900)); g.fillStyle=`rgba(24,34,72,${.22*fade})`; g.fillRect(0,0,innerWidth,innerHeight);
+    for(const r of rockets){ if(now<r.t) continue; if(!r.live){r.live=true;r.vy=-(innerHeight-r.ty)/42;}
+      r.y+=r.vy; r.vy*=.985; g.fillStyle=r.c; g.beginPath(); g.arc(r.x,r.y,4,0,7); g.fill();
+      g.fillStyle='rgba(255,184,0,.6)'; g.fillRect(r.x-1.5,r.y+5,3,16);
+      if(r.y<=r.ty||r.vy>-1){burst(r);r.done=true;} }
+    rockets=rockets.filter(r=>!r.done);
+    for(const p of parts){ p.x+=p.vx; p.y+=p.vy; p.vx*=.975; p.vy=p.vy*.975+.045; p.life-=.0085;
+      g.globalAlpha=Math.max(p.life,0)*(p.tw&&Math.random()<.4?.35:1); g.fillStyle=p.c; g.beginPath(); g.arc(p.x,p.y,p.s,0,7); g.fill();
+      g.strokeStyle=p.c; g.lineWidth=2; g.beginPath(); g.moveTo(p.x,p.y); g.lineTo(p.x-p.vx*4,p.y-p.vy*4); g.stroke(); }
+    g.globalAlpha=1; parts=parts.filter(p=>p.life>0);
+    if(now<until||parts.length||rockets.length) raf=requestAnimationFrame(tick); else {raf=0; cv.remove(); cv=null;} }
+  const last=()=>i===S.length-1;
+  const stageDone=k=>{ const sc=S[k]; if(!sc||!sc.quiz) return false;
+    const qs=S.map((s,j)=>j).filter(j=>S[j].part===sc.part&&S[j].quiz); return qs.length>1&&qs.every(j=>earned.has(j)); };
+  const conf0=confetti, win0=win, render0=render;
+  const partEnd=()=>!last()&&S[i+1]&&S[i+1].part!==S[i].part;
+  confetti=function(){ if(!(quiet&&last())) conf0.apply(this,arguments); if((last()||partEnd())&&shown!==i){shown=i;show(last());} };
+  win=function(){ const had=earned.has(i); win0.apply(this,arguments); if(!had&&earned.has(i)&&!last()&&stageDone(i)) show(false); };
+  render=function(){ shown=-1; return render0.apply(this,arguments); };
+  api.confetti=confetti; api.win=win;
+  addEventListener('resize',()=>{ if(cv){const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.getContext('2d').setTransform(d,0,0,d,0,0);} });
+})();
+</script>
+<script id="den-transitions">
+/* Slide transitions: the picture and the answer buttons glide in from the side the child is moving towards
+   (forward from the right, back from the left). Nothing moves with reduced motion. Generated by tools/den-polish.py. */
+(()=>{ if(typeof render!=='function'||typeof S==='undefined'||typeof i==='undefined') return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const st=document.createElement('style'); st.textContent=`@keyframes denInR{from{opacity:0;transform:translateX(22px)}}
+@keyframes denInL{from{opacity:0;transform:translateX(-22px)}}
+.den-in-r{animation:denInR .26s ease-out}.den-in-l{animation:denInL .26s ease-out}`; document.head.appendChild(st);
+  let last=i; const render0=render;
+  render=function(){ const out=render0.apply(this,arguments);
+    if(i!==last){ const cls=i>last?'den-in-r':'den-in-l';
+      for(const id of ['stage','ui']){ const el=document.getElementById(id); if(!el) continue;
+        el.classList.remove('den-in-r','den-in-l'); void el.getBoundingClientRect(); el.classList.add(cls);
+        el.addEventListener('animationend',()=>el.classList.remove(cls),{once:true}); } }
+    last=i; return out; };
+})();
+</script>
+<script id="den-buddy" src="../buddy.js" defer></script>
+<script src="../stars.js" defer></script>
+</body></html>
