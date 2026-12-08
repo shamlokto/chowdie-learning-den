@@ -52,7 +52,7 @@ Confirmed by the owner on 2026-12-08: 1 hidden; 2 yes; 3 check against MOE; 4 ok
 | `tools/den-check.js` (new) | One checker: manifest vs files vs hub cards, slide walk, quiz sanity |
 | `tools/den-levels.py` (new) | Tags hub sections with `data-level`, builds the P2 archive block, orders sections for the signed-in child; re-runnable |
 | `index.html` (modify) | New P1/P3 sections and cards; archive block; level ordering script |
-| `maths/p1-deck01..14.html`, `maths/boss-p1-maths.html` (new) | P1 Maths |
+| `maths/p1-deck01..15.html`, `maths/boss-p1-maths.html` (new) | P1 Maths |
 | `english/p1-eng01..09.html`, `english/boss-p1-eng.html` (new) | P1 English |
 | `chinese/py01.html`, `chinese/py02.html` (new) | P1 Hanyu Pinyin |
 | `maths/p3-deck01..15.html`, `maths/boss-p3-maths.html` (new) | P3 Maths |
@@ -116,6 +116,8 @@ Confirmed by the owner on 2026-12-08: 1 hidden; 2 yes; 3 check against MOE; 4 ok
 - [ ] **Step 4:** Update `tools/den-map.py` badges: remove UPDATED from Maths, English, Chinese, Science, Spelling; run it.
 - [ ] **Step 5: Run `--hub` (PASS) and `node tools/den-check.js` (0 failures).** Screenshot the hub at 1280 and 390 as Willis and as Megan and look at them.
 - [ ] **Step 6: Commit** `Hub: levels per child, Primary 2 archive`.
+
+> **Superseded tables (2026-12-08, after Task 2):** the deck tables in Tasks 4–11 were checked against the MOE syllabuses and corrected. Where they differ, `docs/curriculum/levels.json` (paths and titles) and `docs/curriculum/sources.md` (what each deck must teach, with the syllabus wording) are the authority. Notable changes: P1 Maths has 15 decks (`p1-deck15.html` Money; deck 13 is Telling Time to 5 minutes with a.m./p.m.); P1 length is measured in cm; P3 Time adds the 24-hour clock; P3 Science follows the four P3 topics of the 2023 syllabus; Chinese follows the 2024 syllabus with 《欢乐伙伴2.0》, and 虽然…但是 moves from p3cn03 to p3cn04.
 
 ### Deck recipe (used by Tasks 4–11)
 
