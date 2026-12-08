@@ -1,6 +1,6 @@
 // Den Island build mode: placing and taking back blocks on the child's plot only. The rules live in state.js
 // (canPlace / place / removeAt); this module turns them into taps, pop-in animations and a gentle shake on refusal.
-import { PLOT, canPlace, place, removeAt } from './state.js';
+import { PLOT, canPlace, place, removeAt, plotCells } from './state.js';
 
 export function makeBuild({ THREE, scene, world, mats, blockId, texOf, hud, getSave, commit, occupied, rebuildAround, burst, reduceMotion }) {
   let on = false, take = false, blocked = false;
@@ -80,7 +80,7 @@ export function makeBuild({ THREE, scene, world, mats, blockId, texOf, hud, getS
 
   /* put a saved plot into the world (on load) */
   function applySave(save) {
-    for (const [x, y, z, type] of save.plot) world.set(x, y, z, blockId(type));
+    for (const [x, y, z, type] of plotCells(save)) world.set(x, y, z, blockId(type));
   }
 
   function update(dt) {

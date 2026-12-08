@@ -149,6 +149,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   background: #fff; border: 3px solid var(--wood-d); font-size: 26px; font-weight: 900; line-height: 1;
 }
 
+/* ---- the hero: pick Wala or Flamecharge (once) ---- */
+.hero-pick { background: #fff4dc; border-color: var(--wood-d); box-shadow: 0 6px 0 var(--wood-d); color: #3b2414; }
+.hero-pick img { width: 84px; height: 84px; object-fit: contain; }
+.hero-pick.wala { background: #d9f2ef; }
+.hero-pick.flamecharge { background: #ffe3dc; }
+.hero-pick:active { transform: translateY(4px); box-shadow: none; }
+
 .loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 900; background: #9fdcff; transition: opacity .4s; z-index: 20; }
 .loading.gone { opacity: 0; pointer-events: none; }
 

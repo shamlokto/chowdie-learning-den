@@ -25,14 +25,14 @@ test('loadSave falls back to an empty save', () => {
   const key = S.childKey('willis');
   for (const raw of [undefined, '{bad json', JSON.stringify({ version: 0 }), JSON.stringify({ version: 1, plot: 'x' })]) {
     const st = mem(raw === undefined ? {} : { [key]: raw });
-    assert.deepEqual(S.loadSave(st, 'willis'), S.emptySave('p1'));
+    assert.deepEqual(S.loadSave(st, 'willis'), S.emptySave('p1', 'wala'));
   }
-  assert.deepEqual(S.loadSave({ getItem() { throw new Error('blocked'); } }, 'megan'), S.emptySave('p3'));
+  assert.deepEqual(S.loadSave({ getItem() { throw new Error('blocked'); } }, 'megan'), S.emptySave('p3', 'flamecharge'));
   assert.deepEqual(S.loadSave(mem(), 'daddy'), S.emptySave(null));
 });
 
 const savedWith = (mut, user = 'willis') => {
-  let s = S.award(S.emptySave('p1'), 'brick', 4);
+  let s = S.award(S.emptySave('p1', S.defaultHero(user)), 'brick', 4);
   s = S.place(s, P.x0, P.y0, P.z0, 'brick');
   s = S.place(s, P.x0 + 1, P.y0, P.z0, 'brick');
   s = S.markPassed(s, 'hawker', 2).save;
@@ -41,11 +41,12 @@ const savedWith = (mut, user = 'willis') => {
 };
 
 test('loadSave salvages per field', () => {
-  let r = savedWith(j => j.plot.push([0, 0, 0, 'brick'], [P.x0, P.y0, P.z0 + 1, 'nope'], 'junk', [P.x0, P.y0, P.z0, 'glass']));
+  // v2 plot cells are plot-relative: (-1, 0, 0) is outside, (0, 0, 0) repeats the first placed block
+  let r = savedWith(j => j.plot.push([-1, 0, 0, 'brick'], [8, 0, 0, 'brick'], [0, 0, 1, 'nope'], 'junk', [0, 0, 0, 'glass']));
   assert.deepEqual(r.loaded, r.s, 'bad and duplicate blocks dropped, good kept');
   r = savedWith(j => { j.counts.brick = -3; j.counts.glass = 1.5; delete j.counts.star; j.counts.roof = 'x'; });
   assert.deepEqual(r.loaded.plot, r.s.plot);
-  assert.deepEqual(r.loaded.counts, S.emptySave('p1').counts);
+  assert.deepEqual(r.loaded.counts, S.emptySave('p1', 'wala').counts);
   r = savedWith(j => { j.level = 'p9'; });
   assert.equal(r.loaded.level, 'p1'); assert.deepEqual(r.loaded.plot, r.s.plot);
   r = savedWith(j => { j.level = 'p9'; }, 'daddy');
@@ -61,13 +62,13 @@ test('loadSave salvages per field', () => {
 test('unrecoverable shapes give an empty save', () => {
   const key = S.childKey('willis');
   for (const v of [null, 5, [], { version: 1, plot: [], places: {} }, { version: 1, plot: [], counts: {} }, { version: 1, plot: [], counts: [], places: {} }, { version: 1, counts: {}, places: {} }]) {
-    assert.deepEqual(S.loadSave(mem({ [key]: JSON.stringify(v) }), 'willis'), S.emptySave('p1'));
+    assert.deepEqual(S.loadSave(mem({ [key]: JSON.stringify(v) }), 'willis'), S.emptySave('p1', 'wala'));
   }
 });
 
 test('round trip and write errors', () => {
   const st = mem();
-  let s = S.award(S.emptySave('p1'), 'brick', 3);
+  let s = S.award(S.emptySave('p1', 'wala'), 'brick', 3);
   s = S.place(s, P.x0, P.y0, P.z0, 'brick');
   S.writeSave(st, 'willis', s);
   assert.deepEqual(S.loadSave(st, 'willis'), s);
@@ -167,4 +168,98 @@ test('shownStage: the river has five P1 stages, so its P3 stages are stored 6-8'
   for (let n = 1; n <= 3; n++) assert.equal(S.shownStage(5 + n, 'river'), n);
   assert.equal(S.starLabel('river', 6), 'Den Island · river stage 1');
   assert.equal(S.starLabel('river', 5), 'Den Island · river stage 5');
+});
+
+// ---------- save version 2 ----------
+const store = init => mem(init);
+const V1 = { version: 1, level: 'p3', counts: { brick: 3, glass: 0, roof: 0, plank: 2, stone: 7, lantern: 0, flower: 0, star: 1 },
+  plot: [[21, 6, 30, 'brick'], [99, 6, 30, 'brick']], places: { robot: { passed: [1, 5] }, hawker: { passed: [8] }, river: { passed: [6] } } };
+
+test('v1 migrates to v2 with nothing lost', () => {
+  const s = S.loadSave(store({ 'denIsland:megan': JSON.stringify(V1) }), 'megan');
+  assert.equal(S.SAVE_VERSION, 2);
+  assert.equal(s.version, 2); assert.equal(s.level, 'p3'); assert.equal(s.hero, 'flamecharge'); assert.equal(s.coins, 0);
+  assert.deepEqual(s.counts, V1.counts); assert.deepEqual(s.places, V1.places);          // P3 stages stay as stored (P3_BASE)
+  assert.deepEqual(s.plot, [[1, 0, 1, 'brick']]); assert.deepEqual(S.plotCells(s), [[21, 6, 30, 'brick']]);
+  assert.deepEqual(s.inventory, { tools: [], potions: [] });
+  assert.deepEqual(s.house, { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: [] });
+  assert.deepEqual(s.village, { repairs: { mango: [], toffee: [] }, thanked: [] });
+  assert.deepEqual(s.unlocks, { bridge: [], gate: false, chest: false });
+});
+test('migrate converts a v1 save directly, and refuses a non-v1 shape', () => {
+  const m = S.migrate(V1);
+  assert.equal(m.version, 2); assert.deepEqual(m.plot, [[1, 0, 1, 'brick']]);
+  // a direct migrate is a whole v2 save: every v2 field, with the v2 defaults (hero is left to loadSave, which knows the child)
+  const want = { ...S.emptySave('p3'), counts: V1.counts, places: V1.places, plot: [[1, 0, 1, 'brick']] };
+  assert.deepEqual(m, want);
+  assert.doesNotThrow(() => S.addCoins(m, 5));
+  assert.equal(S.migrate({ version: 2 }), null); assert.equal(S.migrate(null), null);
+});
+test('a parent or guest migrates with hero null', () => {
+  assert.equal(S.loadSave(store({ 'denIsland:daddy': JSON.stringify({ ...V1, level: 'p1' }) }), 'daddy').hero, null);
+  assert.equal(S.loadSave(store({ 'denIsland:guest': JSON.stringify(V1) }), null).hero, null);
+});
+test('defaultHero', () => {
+  assert.deepEqual(S.HEROES, ['wala', 'flamecharge']);
+  assert.equal(S.defaultHero('willis'), 'wala'); assert.equal(S.defaultHero('megan'), 'flamecharge');
+  for (const u of ['daddy', 'mommy', null, 'x']) assert.equal(S.defaultHero(u), null);
+});
+test('v2 salvage per field', () => {
+  const bad = { ...S.emptySave('p1', 'wala'), coins: -5, hero: 'dragon', unlocks: { bridge: [2, 2, -1, 'x'], gate: 'yes', chest: 1 },
+    house: { current: 'tall', owned: ['cottage'], filled: { cottage: [3, 3, 'a'] }, done: [] } };
+  const s = S.loadSave(store({ 'denIsland:willis': JSON.stringify(bad) }), 'willis');
+  assert.equal(s.coins, 0); assert.equal(s.hero, 'wala'); assert.deepEqual(s.unlocks, { bridge: [2], gate: false, chest: false });
+  assert.equal(s.house.current, 'cottage');                    // current must be owned
+  assert.deepEqual(s.house.filled.cottage, [3]);
+});
+test('v2 salvage keeps good fields and drops junk in the new ones', () => {
+  const good = { ...S.emptySave('p3', 'flamecharge'), coins: 235, inventory: { tools: ['x', 'x', 3], potions: 'no' },
+    house: { current: 'tall', owned: ['cottage', 'tall', 'castle'], filled: { cottage: [0, 1, 1.5], tall: [4], castle: [1] }, done: ['cottage', 'moon'] },
+    village: { repairs: { mango: [0, 2, -3], toffee: 'x', sheep: [1] }, thanked: ['mango', 'mango', 'nobody'] },
+    unlocks: { bridge: [0, 1, 5], gate: true, chest: true } };
+  const s = S.loadSave(store({ 'denIsland:megan': JSON.stringify(good) }), 'megan');
+  assert.equal(s.coins, 235); assert.equal(s.hero, 'flamecharge');
+  assert.deepEqual(s.inventory, { tools: ['x'], potions: [] });
+  assert.deepEqual(s.house, { current: 'tall', owned: ['cottage', 'tall'], filled: { cottage: [0, 1], tall: [4] }, done: ['cottage'] });
+  assert.deepEqual(s.village, { repairs: { mango: [0, 2], toffee: [] }, thanked: ['mango'] });
+  assert.deepEqual(s.unlocks, { bridge: [0, 1, 5], gate: true, chest: true });
+  const noField = { ...S.emptySave('p1', 'wala') }; delete noField.house; delete noField.village; delete noField.unlocks; delete noField.inventory; delete noField.coins;
+  const t = S.loadSave(store({ 'denIsland:willis': JSON.stringify(noField) }), 'willis');
+  assert.deepEqual(t, S.emptySave('p1', 'wala'));
+});
+test('round trip v2', () => {
+  const st = mem();
+  const s = S.setHero(S.addCoins(S.place(S.award(S.emptySave('p1'), 'brick', 1), 21, 6, 30, 'brick'), 40), 'wala');
+  S.writeSave(st, 'willis', s);
+  assert.deepEqual(S.loadSave(st, 'willis'), s);
+  assert.deepEqual(s.plot, [[1, 0, 1, 'brick']]);
+});
+test('setHero once', () => {
+  const a = S.setHero(S.emptySave('p1'), 'flamecharge'); assert.equal(a.hero, 'flamecharge');
+  assert.equal(S.setHero(a, 'wala').hero, 'flamecharge'); assert.equal(S.setHero(S.emptySave('p1'), 'x').hero, null);
+  assert.equal(S.setLevel(a, 'p3').hero, 'flamecharge');      // hero and level are independent
+});
+test('coins and spend', () => {
+  const s = S.addCoins(S.emptySave('p1'), 150); assert.equal(s.coins, 150);
+  assert.equal(S.spendCoins(s, 151), null); assert.equal(S.spendCoins(s, 150).coins, 0);
+  assert.equal(S.addCoins(s, 1.5).coins, 150); assert.equal(S.addCoins(s, -3).coins, 150);
+  assert.equal(S.spend(S.award(s, 'stone', 3), 'stone', 4), null); assert.equal(S.spend(S.award(s, 'stone', 3), 'stone', 3).counts.stone, 0);
+  assert.equal(S.spendCoins(s, -1), null); assert.equal(S.spendCoins(s, 0.5), null); assert.equal(S.spend(s, 'moon', 0), null);
+});
+test('clone deep-copies every v2 field', () => {
+  const s = S.emptySave('p1', 'wala');
+  const t = S.addCoins(s, 5);
+  t.house.filled.cottage.push(1); t.village.repairs.mango.push(1); t.unlocks.bridge.push(1); t.inventory.tools.push('x'); t.house.owned.push('tall');
+  assert.deepEqual(s, S.emptySave('p1', 'wala'));
+});
+test('a version 3 save or a non-object gives a fresh save', () => {
+  for (const v of [{ ...S.emptySave('p1'), version: 3 }, [], 'x']) {
+    assert.deepEqual(S.loadSave(store({ 'denIsland:willis': JSON.stringify(v) }), 'willis'), S.emptySave('p1', 'wala'));
+  }
+});
+test('plotCells gives world coordinates', () => {
+  let s = S.award(S.emptySave('p1'), 'glass', 2);
+  s = S.place(s, P.x0 + 3, P.y0 + 1, P.z0 + 2, 'glass');
+  assert.deepEqual(s.plot, [[3, 1, 2, 'glass']]);
+  assert.deepEqual(S.plotCells(s), [[P.x0 + 3, P.y0 + 1, P.z0 + 2, 'glass']]);
 });
