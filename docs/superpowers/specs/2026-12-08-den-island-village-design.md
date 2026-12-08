@@ -18,7 +18,7 @@ Success: the kids keep coming back to the island by choice, and every reward the
 - **Economy**: blocks are earned at the maths places and by mining; blocks can be **sold for coins** or used to **repair houses**; coins **buy pickaxes, swords, potions and staffs**.
 - **Guided house build**: the fenced plot shows a ghost outline of a house; each spot needs a particular block; a checklist tells the child what to go and collect.
 - **Mining** with pickaxes; better pickaxes reach rarer ore and gems.
-- **Fighting**: monsters roam the wild areas. Swords work on some monsters and not others. **Spells** (ice, fire, earth) need a **staff**; casting **pauses the game** and asks a question; a right answer casts a powerful spell.
+- **Fighting**: runaway robots roam the wild areas (Baddie and Baddie Daddy built them and lost control); haywire ones are rebooted to friendly. Swords work on some robots and not others. **Spells** (ice, fire, earth) need a **staff**; casting **pauses the game** and asks a question; a right answer casts a powerful spell.
 
 ## Non-goals
 
@@ -28,7 +28,7 @@ Success: the kids keep coming back to the island by choice, and every reward the
 
 ## Anti-goals (would make it a failure even if it works)
 
-- Scary or gory fighting. Monsters are cute-blocky and go *poof*. Losing a fight never deletes anything.
+- Scary or gory fighting. Haywire robots are cute-blocky and get rebooted, not destroyed. Losing a fight never deletes anything.
 - A spell question that can be guessed or that shows its answer, or one that is wrong for the child's level.
 - Grinding: a child should never have to repeat the same thing for long to progress. Prices and gates are tuned so that a normal play session moves something forward.
 - A slower game on the 2019 iPad. The larger map must keep the frame rate of Den Island 1.
@@ -82,17 +82,29 @@ Wave 1's shop sells starter items whose effects arrive later (pickaxe works in w
 - **Potions** (bought at the shop): gentle effects such as run faster, jump higher, glow in the mine. Timed, shown in the HUD.
 - Digging is limited to the mine (and marked areas) so the kids can't dig holes through the village or the places.
 
-### Wave 3: monsters, swords, staffs, spells
+### Wave 3: runaway robots, swords, staffs, spells
 
-- **Monsters** roam the wild areas (not the village or home area). Cute-blocky, our own designs, colour-coded by weakness: e.g. an ice slime (weak to fire), a fire beetle (weak to ice), a stone golem (weak to earth). Some shrug off swords.
-- **Swords** (bought; tiers) do steady damage to sword-weak monsters.
+**Story (owner's change, 2026-12-08).** Baddie (Baddie Vampire) and Baddie Daddy are silly inventors who live on the island. They are not enemies. They built robots they can't control, and they ask Chowdie, the hero and friends to help fix them. The lines are in `docs/superpowers/specs/2026-12-08-den-island-story.md`, section 4.
+
+- **Robots** replace the monsters. They are our own blocky designs, and they stay in the wild areas (not the village or the home area).
+  - **Friendly robots** wander about and drop blocks.
+  - **Haywire robots** are the opponents. Each is colour-coded by weakness:
+    - Frostbot is weak to fire;
+    - Sparkbot is weak to ice;
+    - Clunkbot is weak to earth;
+    - Wobblebot is fixed by a sword bonk on its reset button.
+
+    Swords don't work on the first three.
+  - Beating a haywire robot **reboots** it: it spins, beeps "thank you", turns friendly and starts giving blocks. Nothing is destroyed.
+- **Swords** (bought; tiers) work on sword-weak robots.
 - **Staffs** (bought) unlock spells: **ice = Chinese, fire = English, earth = Science**.
 - **Casting** pauses the game and shows one question; a right answer casts a strong spell; a wrong answer shows a hint and lets the child try once more (counts as a weaker cast or a fizzle — builder's call, tuned so guessing never wins a fight).
 - **Questions** come from the child's own lessons: Megan — P3 Chinese, English, Science; Willis — ice: Pinyin/P1 Chinese, fire: P1 English, earth: simple **life science or music** questions written fresh for P1 (short, picture-led, read aloud).
 - **Chowdie** can be called to fight alongside (a modest helper attack) or to give a hint on the current spell question (the same hint rules: never the answer).
-- **Baddie** is the monsters' boss, faced last.
+- **Baddie and Baddie Daddy** are the quest-givers. Wave 3 opens when Baddie scoots into the village asking for help.
+- **The boss** is **Robo-Daddy**, the runaway robot that looks like Baddie Daddy (a tin top hat and a spinning cane) and wants to replace the real Baddie Daddy. It is funny, not scary: the two argue "I'm the real one!" Rebooting it turns it into a polite helper robot.
 - **Losing**: the hero is knocked back to the village; nothing is lost.
-- Monsters may damage village houses; repairing uses the wave 1 ghost-fill.
+- Haywire robots may bump village houses; repairing uses the wave 1 ghost-fill.
 
 ## Save format
 
@@ -104,7 +116,7 @@ Each wave is its own plan and PRs, reviewed and merged before the next starts. D
 
 ## Left to the builder
 
-Exact map size and layout; villager names and looks (original, from the crew art where it exists); prices and gate amounts (tuned to avoid grinding); pickaxe and sword tier names; monster designs; potion effects and durations; the spell question format.
+Exact map size and layout; villager names and looks (original, from the crew art where it exists); prices and gate amounts (tuned to avoid grinding); pickaxe and sword tier names; robot designs; potion effects and durations; the spell question format.
 
 ## Settled after the builder check (controller's calls)
 
