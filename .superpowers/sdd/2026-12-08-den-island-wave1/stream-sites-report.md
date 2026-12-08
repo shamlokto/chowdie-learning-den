@@ -26,3 +26,11 @@ Tests read counts from the imported layout where possible, but allNeeds asserts 
 - Not exported: plural/singular names (ghost.js/build.js use BLOCK_NAMES for the 'This spot needs a ...' line).
 
 All functions are pure and do not mutate input. Tests: 42 pass (sites + state).
+
+## Fix round 1
+- New `whyNot` reason `'support'` (order: wrong, filled, clash, support, type-mismatch wrong, empty). Allowed when the cell is on the site's bottom row (lowest y), or the site cell directly below is filled, or (no site cell below) a horizontally adjacent site cell is filled. A cell with no cell below AND no horizontal neighbour at all counts as supported (the "wall or edge" clause). I did NOT count a neighbour position outside the footprint as support for every edge cell: that would let the roof ridge ends float first. Chowdie line: `SUPPORT_LINE = 'That block needs something under it first.'` (exported; the brief has none, so this is the coordinator's wording).
+- New `unfillCell(save, siteId, i) -> Save|null` (block back, counts +1, never touches coins or flags) and `whyNotUndo(save, siteId, i) -> null|'wrong'|'notfilled'|'done'|'holds'`. 'done' = the site is complete (house complete or finished, repair complete or thanked, bridge complete). 'holds' = a filled cell sits directly on it (my addition, so undo cannot leave a floating block).
+- Tests: support refusals (ridge, middle planks, lintel, wall below), a "take the last allowed cell" adversary and 50 random orders finish both houses, the bridge and both repairs; undo refund, no farming, holds, done refusals.
+- I weakened the brief's "dy === 0 or the cell below is in the blueprint" test, because the brief's own blueprints break it (door lintel, middle plank row, roof cap). The test now checks that every cell is on the ground, has a cell below, or is joined through same-level cells to one that does (a closure from the grounded cells, so floating pairs fail).
+- Review minors: singular path tested ("1 more plank."), dead `one` removed, clash test now uses `migrate` and `removeAt` (refund, clashes [], whyNot null), repair test picks the stone cell by type.
+- Integrator: map 'support' to SUPPORT_LINE in build.js, and wire an undo (tap a filled ghost cell while in take mode, say) to unfillCell, then rebuild voxels.

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { register } from 'node:module';
-import { emptySave, award, place, PLOT, plotCells } from '../js/state.js';
+import { emptySave, award, place, removeAt, migrate, PLOT, plotCells } from '../js/state.js';
 
 /* layout.js belongs to Task 3. While it is missing, resolve './layout.js' to the test stub (same names, brief values). */
 const realLayout = new URL('../js/layout.js', import.meta.url);
@@ -13,7 +13,7 @@ if (!existsSync(realLayout)) {
 }
 const X = await import('../js/sites.js');
 const { BLUEPRINTS, siteCells, filledOf, siteNeeds, siteDone, allNeeds, whyNot, fillCell, clashes, finishHouse, checklist, WHERE, chowdieLine,
-  finishRepair, REPAIR_CENTS, openGate, openChest, CHEST_CENTS } = X;
+  finishRepair, REPAIR_CENTS, openGate, openChest, CHEST_CENTS, unfillCell, whyNotUndo, SUPPORT_LINE } = X;
 const { BRIDGE, REPAIRS, GATE } = await import(existsSync(realLayout) ? realLayout.href : new URL('./sites-layout-stub.mjs', import.meta.url).href);
 
 const countBy = bp => bp.cells.reduce((m, c) => (m[c[3]] = (m[c[3]] || 0) + 1, m), {});
@@ -37,10 +37,19 @@ function checkShape(bp) {
   assert.equal(set.size, bp.cells.length);
   for (const [dx, dy, dz] of bp.cells) {
     assert.ok(dx >= 0 && dx < PLOT.w && dy >= 0 && dy < PLOT.h && dz >= 0 && dz < PLOT.d);
-    // supported: on the ground, or something below, or a same-level neighbour (lintel and roof rows span the gaps)
-    const sup = dy === 0 || set.has(key([dx, dy - 1, dz])) || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => set.has(key([dx + a, dy, dz + b])));
-    assert.ok(sup, `floating ${dx},${dy},${dz}`);
   }
+  // Weaker than the brief's "dy === 0 or the cell below is in the blueprint": that rule is broken by the brief's own blueprints
+  // (door lintel, middle plank row, roof cap). Real check: each cell is on the ground, has a cell below, or is joined through
+  // same-level blueprint cells to one that does.
+  const ok = new Set(bp.cells.filter(([dx, dy, dz]) => dy === 0 || set.has(key([dx, dy - 1, dz]))).map(key));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [dx, dy, dz] of bp.cells) {
+      if (ok.has(key([dx, dy, dz]))) continue;
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => ok.has(key([dx + a, dy, dz + b])))) { ok.add(key([dx, dy, dz])); grew = true; }
+    }
+  }
+  assert.equal(ok.size, bp.cells.length, 'some cells float with no route to the ground');
 }
 test('tall: 74 cells, the agreed counts, and it does not overlap the cottage', () => {
   const bp = BLUEPRINTS.tall;
@@ -82,7 +91,8 @@ test('fillCell: wrong type, no blocks, done cell, and an old plot block are all 
   assert.equal(whyNot(award(f, 'stone', 1), 'house', 0, 'stone'), 'filled');
   assert.equal(fillCell(award(f, 'stone', 1), 'house', 0, 'stone'), null);
   // a v1 plot block at cell 0's world spot -> clash, and clashes(save) lists it
-  const old = place(award(emptySave('p1'), 'brick', 1), PLOT.x0, PLOT.y0, PLOT.z0, 'brick');
+  const v1 = { version: 1, level: 'p1', counts: emptySave('p1').counts, places: emptySave('p1').places, plot: [[PLOT.x0, PLOT.y0, PLOT.z0, 'brick']] };
+  const old = migrate(v1);
   const withStone = award(old, 'stone', 1);
   assert.equal(whyNot(withStone, 'house', 0, 'stone'), 'clash');
   assert.equal(fillCell(withStone, 'house', 0, 'stone'), null);
@@ -91,8 +101,9 @@ test('fillCell: wrong type, no blocks, done cell, and an old plot block are all 
   // a block on a free cell inside the house is not a clash; neither is one on a filled cell's spot of another type of site
   const free = place(award(emptySave('p1'), 'brick', 1), PLOT.x0 + 2, PLOT.y0, PLOT.z0 + 1, 'brick'); // the cottage's inside
   assert.deepEqual(clashes(free), []);
-  // taking the old block back clears it
-  assert.equal(whyNot(award(emptySave('p1'), 'stone', 1), 'house', 0, 'stone'), null);
+  // taking the old block back refunds it and clears the clash
+  const back = removeAt(withStone, PLOT.x0, PLOT.y0, PLOT.z0);
+  assert.equal(back.counts.brick, 1); assert.deepEqual(clashes(back), []); assert.equal(whyNot(back, 'house', 0, 'stone'), null);
 });
 
 test('whyNot: bad indexes and unknown sites are refused, never thrown', () => {
@@ -164,18 +175,18 @@ test('Chowdie names the bridge first, then the first missing house block, never 
   lines.push(chowdieLine(s));
   assert.equal(chowdieLine(s), `Your house needs 9 more bricks. ${WHERE.brick}`);
   assert.match(chowdieLine(s), /River/);
-  const one = award(fillAll(emptySave('p1'), 'bridge'), 'stone', 11);
-  // stone held 11, so the first missing row is brick; with 10 held the first missing is stone
+  // with 10 stone held the first missing row is stone
   assert.match(chowdieLine(award(fillAll(emptySave('p1'), 'bridge'), 'stone', 10)), /needs 1 more stone\. Stone comes from the Robot Path/);
-  assert.ok(one);
   s = fillAll(award(award(award(award(s, 'brick', 9), 'plank', 15), 'glass', 4), 'roof', 15), 'house');
   lines.push(chowdieLine(s));
   assert.equal(chowdieLine(s), 'Your house is finished! A bigger house plan is at the village shop.');
   s = finishHouse(s).save;
   assert.equal(chowdieLine(s), 'Your house is finished! A bigger house plan is at the village shop.');
   // one bridge plank left reads in the singular
-  const b = fillCell(award(emptySave('p1'), 'plank', 5), 'bridge', 0, 'plank');
-  assert.match(chowdieLine(b), /needs 5 more planks/);
+  let b = award(emptySave('p1'), 'plank', 5);
+  for (let i = 0; i < 5; i++) b = fillCell(b, 'bridge', i, 'plank');
+  assert.match(chowdieLine(b), /needs 1 more plank\. /);
+  assert.match(chowdieLine(fillCell(award(emptySave('p1'), 'plank', 1), 'bridge', 0, 'plank')), /needs 5 more planks/);
   for (const l of lines) assert.ok(!l.includes('='));
 });
 
@@ -215,7 +226,8 @@ test('the bridge and a repair fill through the same rules', () => {
 
 test('finishRepair pays once and thanks once', () => {
   assert.equal(REPAIR_CENTS, 100);
-  const half = fillCell(award(emptySave('p1'), 'stone', 1), 'repair:mango', 0, 'stone');
+  const sc = siteCells(emptySave('p1'), 'repair:mango').find(c => c.type === 'stone');
+  const half = fillCell(award(emptySave('p1'), 'stone', 1), 'repair:mango', sc.i, 'stone');
   assert.equal(finishRepair(half, 'repair:mango').firstTime, false);
   assert.equal(finishRepair(half, 'mango').save.coins, 0);
   const done = fillAll(emptySave('p1'), 'repair:mango');
@@ -250,4 +262,94 @@ test('sites.js never mutates its input', () => {
   clashes(s); allNeeds(s); checklist(s); chowdieLine(s); whyNot(s, 'house', 0, 'stone');
   assert.equal(JSON.stringify(s), snap);
   assert.deepEqual(plotCells(s), [[PLOT.x0, PLOT.y0, PLOT.z0, 'brick']]);
+});
+
+const tallSave = () => { const s = emptySave('p1'); s.house.owned = ['cottage', 'tall']; s.house.current = 'tall'; s.house.filled.tall = []; return s; };
+const stock = s => { for (const t of ['stone', 'brick', 'plank', 'glass', 'roof']) s = award(s, t, 80); return s; };
+
+test('support: the reviewer shut-in order is refused, and floating cells too', () => {
+  let s = stock(emptySave('p1'));
+  const idx = (x, y, z) => siteCells(s, 'house').find(c => c.x === PLOT.x0 + x && c.y === PLOT.y0 + y && c.z === PLOT.z0 + z).i;
+  assert.equal(SUPPORT_LINE, 'That block needs something under it first.');
+  assert.equal(whyNot(s, 'house', idx(2, 4, 1), 'roof'), 'support');       // the roof ridge, nothing under or beside it
+  assert.equal(whyNot(s, 'house', idx(1, 3, 1), 'plank'), 'support');      // the middle plank row, no neighbour yet
+  assert.equal(whyNot(s, 'house', idx(0, 3, 0), 'roof'), 'support');       // wall below is open
+  assert.equal(whyNot(s, 'house', idx(2, 2, 2), 'plank'), 'support');      // the door lintel
+  assert.equal(whyNot(s, 'house', idx(0, 1, 0), 'brick'), 'support');
+  assert.equal(whyNot(s, 'house', idx(0, 0, 0), 'stone'), null);
+  assert.equal(fillCell(s, 'house', idx(2, 4, 1), 'roof'), null);
+  // support is checked before the type: a wrong block on an unsupported cell says support
+  assert.equal(whyNot(s, 'house', idx(0, 1, 0), 'stone'), 'support');
+  // after the wall is filled below, the cell is allowed
+  s = fillCell(s, 'house', idx(0, 0, 0), 'stone');
+  assert.equal(whyNot(s, 'house', idx(0, 1, 0), 'brick'), null);
+});
+
+test('some fill order completes every cell of both houses, and of every site', () => {
+  for (const [name, mk, site] of [['cottage', emptySave, 'house'], ['tall', tallSave, 'house'], ['bridge', emptySave, 'bridge'],
+    ['mango', emptySave, 'repair:mango'], ['toffee', emptySave, 'repair:toffee']]) {
+    let s = stock(mk('p1'));
+    for (let guard = 0; !siteDone(s, site); guard++) {
+      assert.ok(guard < 200, name + ' never finishes');
+      // a simple adversary: always take the LAST allowed cell, so upper cells go as early as the rule permits
+      const ok = siteCells(s, site).filter(c => whyNot(s, site, c.i, c.type) === null);
+      assert.ok(ok.length > 0, name + ' is stuck');
+      const c = ok[ok.length - 1];
+      s = fillCell(s, site, c.i, c.type);
+    }
+  }
+});
+
+test('no order of the rule can strand a cell: random orders always finish', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+  for (const mk of [emptySave, tallSave]) for (let run = 0; run < 25; run++) {
+    let s = stock(mk('p1'));
+    while (!siteDone(s, 'house')) {
+      const ok = siteCells(s, 'house').filter(c => whyNot(s, 'house', c.i, c.type) === null);
+      assert.ok(ok.length > 0);
+      const c = ok[Math.floor(rnd() * ok.length)];
+      s = fillCell(s, 'house', c.i, c.type);
+    }
+  }
+});
+
+test('undo refunds exactly one block and cannot be farmed', () => {
+  const s0 = award(emptySave('p1'), 'stone', 2);
+  const f = fillCell(s0, 'house', 0, 'stone');
+  assert.equal(f.counts.stone, 1);
+  const u = unfillCell(f, 'house', 0);
+  assert.equal(u.counts.stone, 2); assert.deepEqual(filledOf(u, 'house'), []); assert.equal(u.coins, 0);
+  assert.equal(unfillCell(u, 'house', 0), null);                 // nothing there to take back
+  assert.equal(whyNotUndo(u, 'house', 0), 'notfilled');
+  // fill, undo, fill, undo: always net zero
+  let s = s0;
+  for (let n = 0; n < 5; n++) { s = unfillCell(fillCell(s, 'house', 0, 'stone'), 'house', 0); assert.deepEqual(s.counts, s0.counts); }
+  assert.equal(JSON.stringify(f.counts), JSON.stringify({ ...s0.counts, stone: 1 })); // input untouched
+  for (const i of [-1, 54, 1.5, NaN, null]) assert.equal(unfillCell(f, 'house', i), null);
+  assert.equal(unfillCell(f, 'nope', 0), null);
+  // a cell with a filled cell on top of it stays until that one is taken back
+  let t = stock(emptySave('p1'));
+  t = fillCell(t, 'house', 0, 'stone');
+  const above = siteCells(t, 'house').find(c => c.x === PLOT.x0 && c.y === PLOT.y0 + 1 && c.z === PLOT.z0);
+  t = fillCell(t, 'house', above.i, 'brick');
+  assert.equal(unfillCell(t, 'house', 0), null); assert.equal(whyNotUndo(t, 'house', 0), 'holds');
+  assert.equal(unfillCell(unfillCell(t, 'house', above.i), 'house', 0).counts.stone, 80);
+});
+
+test('undo is refused after a site is done and never reverts a reward', () => {
+  let s = stock(emptySave('p1'));
+  s = fillAll(s, 'house');
+  assert.equal(whyNotUndo(s, 'house', 0), 'done');
+  assert.equal(unfillCell(s, 'house', 0), null);
+  s = finishHouse(s).save;
+  assert.equal(unfillCell(s, 'house', 5), null);
+  let r = fillAll(emptySave('p1'), 'repair:mango');
+  r = finishRepair(r, 'mango').save;
+  assert.equal(unfillCell(r, 'repair:mango', 0), null);
+  assert.equal(r.coins, 100);
+  let b = fillAll(emptySave('p1'), 'bridge');
+  assert.equal(unfillCell(b, 'bridge', 5), null);
+  // before it is done, a bridge cell can be undone
+  b = award(emptySave('p1'), 'plank', 2); b = fillCell(b, 'bridge', 0, 'plank');
+  assert.equal(unfillCell(b, 'bridge', 0).counts.plank, 2);
 });

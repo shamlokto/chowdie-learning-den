@@ -1,7 +1,7 @@
 /* Den Island ghost-build rules: pure (no DOM, no three.js). A "site" is a set of cells that children fill with blocks:
    the house (save.house.current), the bridge, and the two repairs. Every function returns new objects and never mutates its input.
    Site ids: 'house', 'bridge', 'repair:mango', 'repair:toffee'. A cell is {i, x, y, z, type} in world coordinates. */
-import { PLOT, BLOCK_TYPES, spend, addCoins } from './state.js';
+import { PLOT, BLOCK_TYPES, spend, addCoins, award } from './state.js';
 import { BRIDGE, REPAIRS, GATE } from './layout.js';
 
 export const REPAIR_CENTS = 100;
@@ -91,25 +91,64 @@ export function clashes(save) {
   }
   return out;
 }
-/* null when the fill is allowed, else why not: 'wrong' (bad index or site, or not the cell's type), 'filled', 'clash', 'empty' */
+/* Support rule: a cell can be filled only when it is on the site's bottom row, or the site cell directly below it is filled, or (no site
+   cell below: lintels, the middle plank row, the roof cap) a horizontally adjacent site cell in the same row is filled. A cell with no
+   site cell below and no horizontal neighbour at all (it hangs on the wall or edge of its site) counts as supported. */
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function supported(save, siteId, c) {
+  const cells = siteCells(save, siteId), f = new Set(filledOf(save, siteId));
+  const at = new Map(cells.map(k => [k.x + ',' + k.y + ',' + k.z, k]));
+  if (c.y === Math.min(...cells.map(k => k.y))) return true;
+  const below = at.get(c.x + ',' + (c.y - 1) + ',' + c.z);
+  if (below) return f.has(below.i);
+  const side = DIRS.map(([a, b]) => at.get((c.x + a) + ',' + c.y + ',' + (c.z + b))).filter(Boolean);
+  return side.length === 0 || side.some(k => f.has(k.i));
+}
+export const SUPPORT_LINE = 'That block needs something under it first.';
+
+/* null when the fill is allowed, else why not: 'wrong' (bad index, site or type, or not the cell's type), 'filled', 'clash', 'support', 'empty' */
 export function whyNot(save, siteId, i, type) {
   const cells = siteCells(save, siteId);
   if (!isInt(i) || i < 0 || i >= cells.length || !BLOCK_TYPES.includes(type)) return 'wrong';
   const c = cells[i];
   if (filledOf(save, siteId).includes(i)) return 'filled';
   if (siteId === 'house' && plotBlockAt(save, c.x, c.y, c.z)) return 'clash';
+  if (!supported(save, siteId, c)) return 'support';
   if (c.type !== type) return 'wrong';
   if (!(save.counts[type] >= 1)) return 'empty';
   return null;
+}
+function setFilled(s, siteId, list) {
+  if (siteId === 'house' && !s.house.filled[houseId(s)]) s.house.filled[houseId(s)] = [];
+  const l = listOf(s, siteId);
+  l.length = 0; l.push(...list);
 }
 export function fillCell(save, siteId, i, type) {
   if (whyNot(save, siteId, i, type) !== null) return null;
   const s = spend(save, type, 1);
   if (!s) return null;
-  if (siteId === 'house' && !s.house.filled[houseId(s)]) s.house.filled[houseId(s)] = [];
-  const l = listOf(s, siteId);
-  const keep = filledOf(s, siteId);
-  l.length = 0; l.push(...keep, i);
+  setFilled(s, siteId, [...filledOf(s, siteId), i]);
+  return s;
+}
+
+/* Undo: null when allowed, else 'wrong' (bad index or site), 'notfilled', 'done' (a finished site is never undone), 'holds' (a filled cell sits on it). */
+export function whyNotUndo(save, siteId, i) {
+  const cells = siteCells(save, siteId);
+  if (!isInt(i) || i < 0 || i >= cells.length) return 'wrong';
+  const f = filledOf(save, siteId);
+  if (!f.includes(i)) return 'notfilled';
+  const r = repairId(siteId);
+  if (siteDone(save, siteId) || (siteId === 'house' && save.house.done.includes(houseId(save))) || (r && save.village.thanked.includes(r))) return 'done';
+  const c = cells[i];
+  if (cells.some(k => k.x === c.x && k.y === c.y + 1 && k.z === c.z && f.includes(k.i))) return 'holds';
+  return null;
+}
+/* removes a filled cell and gives its block back (counts +1); never touches coins or completion flags */
+export function unfillCell(save, siteId, i) {
+  if (whyNotUndo(save, siteId, i) !== null) return null;
+  const type = siteCells(save, siteId)[i].type;
+  const s = award(save, type, 1);
+  setFilled(s, siteId, filledOf(s, siteId).filter(n => n !== i));
   return s;
 }
 
