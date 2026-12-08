@@ -1,7 +1,8 @@
 // Den Island: the loop. Wires the world, the crew, the controls, the HUD, build mode, places and the save together.
 import * as THREE from '../vendor/three.module.min.js';
 import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
-import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor } from './world.js';
+import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor, floorAt as worldFloorAt, chunkVisible } from './world.js';
+import { CULL_FAR, FOG } from './layout.js';
 import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter } from './characters.js';
 import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells } from './state.js';
 import { makeControls } from './controls.js';
@@ -39,7 +40,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 const HORIZON = [0.80, 0.93, 1.0];
-scene.fog = new THREE.Fog(new THREE.Color().setRGB(...HORIZON, THREE.SRGBColorSpace), 70, 210);
+scene.fog = new THREE.Fog(new THREE.Color().setRGB(...HORIZON, THREE.SRGBColorSpace), FOG.near, FOG.far);   // ends before CULL_FAR: no chunk pops
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
 
 // ---------- sky ----------
@@ -69,7 +70,7 @@ const clouds = new THREE.Group();
       m.position.set(r(-5, 5), r(0, 1), r(-3, 3)); g.add(m);
     }
     const a = (i / 14) * Math.PI * 2 + r(0, 0.4), d = r(40, 110);
-    g.position.set(24 + Math.cos(a) * d, r(30, 42), 24 + Math.sin(a) * d);
+    g.position.set(N / 2 + Math.cos(a) * d, r(30, 42), N / 2 + Math.sin(a) * d);
     clouds.add(g);
   }
   scene.add(clouds);
@@ -80,7 +81,7 @@ const hemi = new THREE.HemisphereLight(0xd6efff, 0x8a7a55, 1.55);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d2, 2.5);
 sun.position.copy(sunDir).multiplyScalar(60).add(new THREE.Vector3(24, 0, 24));
-sun.target.position.set(24, 0, 24);
+sun.target.position.set(24, 0, 24);   // the sun and its shadow box follow the camera target (see frame)
 sun.castShadow = true;
 const sm = touchy || lowEnd ? 1024 : 2048;
 sun.shadow.mapSize.set(sm, sm);
@@ -98,7 +99,28 @@ const chunks = [];
 const chunkGroup = new THREE.Group(); scene.add(chunkGroup);
 const CN = N / CHUNK;
 for (let cz = 0; cz < CN; cz++) for (let cx = 0; cx < CN; cx++) { const g = buildChunk(world, cx, cz, mats); chunks[cz * CN + cx] = g; chunkGroup.add(g); }
-const decor = buildDecor(info.decor, makeDecorAtlas()); scene.add(decor);
+/* decor is built per chunk too, so it culls with its chunk */
+const decorAtlas = makeDecorAtlas();
+const decorChunks = [];
+{
+  const by = Array.from({ length: CN * CN }, () => []);
+  for (const d of info.decor) by[Math.floor(d[2] / CHUNK) * CN + Math.floor(d[0] / CHUNK)].push(d);
+  by.forEach((list, i) => { if (!list.length) return; const m = buildDecor(list, decorAtlas); decorChunks[i] = m; scene.add(m); });
+}
+/* each frame: hide every chunk (and its decor) whose nearest point is beyond CULL_FAR from the camera */
+let visibleChunks = 0;
+function cullChunks() {
+  visibleChunks = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    const v = chunkVisible(i % CN, Math.floor(i / CN), camera.position.x, camera.position.z, CULL_FAR);
+    chunks[i].visible = v; if (decorChunks[i]) decorChunks[i].visible = v;
+    if (v) visibleChunks++;
+  }
+  const homeV = Math.hypot(camera.position.x - HOME_ANCHOR.x, camera.position.z - HOME_ANCHOR.z) <= CULL_FAR + HOME_ANCHOR.r;
+  for (const o of homeProps) o.visible = homeV && !o.userData.hiddenByPlace;
+}
+const HOME_ANCHOR = { x: 24, z: 30, r: 18 };   // the home props (stall extras, fence, signs, the question) all sit within r of here
+const homeProps = [];
 function rebuildAround(x, z) {
   const set = new Set();
   for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
@@ -114,15 +136,16 @@ function rebuildAround(x, z) {
 // water: animated pixel texture on a big plane + a faint second layer for shimmer
 const waterTex = textures.water.clone(); waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping; waterTex.repeat.set(200, 200); waterTex.needsUpdate = true;
 const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshPhongMaterial({ map: waterTex, color: 0xe6fbff, transparent: true, opacity: 0.7, shininess: 90, specular: 0x88ccee, depthWrite: false }));
-water.rotation.x = -Math.PI / 2; water.position.set(24, WATER_Y, 24); water.receiveShadow = true; water.renderOrder = 2;
+water.rotation.x = -Math.PI / 2; water.position.set(N / 2, WATER_Y, N / 2); water.receiveShadow = true; water.renderOrder = 2;
 scene.add(water);
 const shimmerTex = textures.water.clone(); shimmerTex.wrapS = shimmerTex.wrapT = THREE.RepeatWrapping; shimmerTex.repeat.set(130, 130); shimmerTex.needsUpdate = true;
 const shimmer = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ map: shimmerTex, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false }));
-shimmer.rotation.x = -Math.PI / 2; shimmer.position.set(24, WATER_Y + 0.02, 24); shimmer.renderOrder = 3;
+shimmer.rotation.x = -Math.PI / 2; shimmer.position.set(N / 2, WATER_Y + 0.02, N / 2); shimmer.renderOrder = 3;
 scene.add(shimmer);
 const seabedTex = textures.sand.clone(); seabedTex.wrapS = seabedTex.wrapT = THREE.RepeatWrapping; seabedTex.repeat.set(400, 400); seabedTex.needsUpdate = true;
 const seabed = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ map: seabedTex, color: 0x2c7fa6 }));
-seabed.rotation.x = -Math.PI / 2; seabed.position.set(24, 0.96, 24); scene.add(seabed);
+seabed.rotation.x = -Math.PI / 2; seabed.position.set(N / 2, 0.96, N / 2); scene.add(seabed);
+const propsFrom = scene.children.length;   // everything added from here to the characters is a home prop
 
 const addMesh = (parent, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
 
@@ -241,6 +264,8 @@ let signGem = null;
   scene.add(signpost);
 }
 
+homeProps.push(...scene.children.slice(propsFrom));
+
 // ---------- characters ----------
 /* The child plays the hero (Willis: Wala, Megan: Flamecharge, anyone else picks once); Chowdie is the gaming buddy who follows.
    Until a guest or parent has chosen, Wala stands in. */
@@ -272,16 +297,8 @@ const compS = { x: player.x + 1.3, z: player.z + 0.4, y: player.y, face: Math.PI
 const crumbs = [];
 
 function solid(x, y, z) { return world.get(x, y, z) !== 0; }
-function floorAt(x, z, feet) {
-  const bx = Math.floor(x), bz = Math.floor(z);
-  if (bx < 0 || bz < 0 || bx >= N || bz >= N) return null;
-  if (fenceCells.has(`${bx},${bz}`)) return null;
-  let top = null;
-  for (let y = Math.min(H - 1, Math.floor(feet + 0.05)); y >= 0; y--) if (solid(bx, y, bz)) { top = y + 1; break; }
-  if (top === null || top <= SEA) return null;
-  if (solid(bx, top, bz) || solid(bx, top + 1, bz)) return null;
-  return top;
-}
+function fenced(bx, bz) { return fenceCells.has(`${bx},${bz}`); }
+function floorAt(x, z, feet) { return worldFloorAt(world, x, z, feet, fenced); }
 function groundTop(x, z) { return world.top(Math.floor(x), Math.floor(z)); }
 
 // ---------- HUD, controls, build ----------
@@ -389,7 +406,7 @@ const SUMS = [[6, 7], [8, 5], [9, 4], [7, 7], [5, 8]];
 const TIMES = [[6, 7], [7, 8], [8, 6], [9, 4], [7, 9]];
 let qIndex = 0;
 const quiz = { group: new THREE.Group(), star: null, label: null, answers: [], state: 'live', t: 0, a: 0, b: 0, op: '+', ans: 0, lock: 0 };
-scene.add(quiz.group);
+scene.add(quiz.group); homeProps.push(quiz.group);
 function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function labelTexture(text) {
   const [c, ctx] = canvas(512, 200);
@@ -693,7 +710,7 @@ const ctx = {
     focus(f) { controls.cam.focus = f; },
     restore() { const cam = controls.cam; if (this.saved) Object.assign(cam, this.saved); cam.focus = null; this.saved = null; },
   },
-  stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; }); } },
+  stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; m.userData.hiddenByPlace = !v; }); } },
 };
 ctx.registerPlace(createRobotPath(ctx));
 ctx.registerPlace(createHawker(ctx));
@@ -739,6 +756,9 @@ function frame() {
 
   controls.updateCamera(dt, player, Math.sin(heroRig.phase) * 0.05 * player.speed01);
   sky.position.copy(camera.position);
+  const ct = controls.cam.target;
+  sun.target.position.set(ct.x, 0, ct.z); sun.position.copy(sunDir).multiplyScalar(60).add(sun.target.position);
+  cullChunks();
   renderer.render(scene, camera);
   adapt(dt);
   ready = true;
@@ -760,6 +780,18 @@ window.__den = {
   get quiz() { return { a: quiz.a, b: quiz.b, op: quiz.op, ans: quiz.ans, state: quiz.state, answers: quiz.answers.map(m => ({ n: m.userData.n, x: m.userData.base.x, z: m.userData.base.z })) }; },
   get slots() { return [...document.querySelectorAll('#hotbar .slot')].map(b => ({ item: b.dataset.type || null, count: b.dataset.type ? save.counts[b.dataset.type] : 0 })); },
   get fps() { return fps; },
+  get renderInfo() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
+  get visibleChunks() { return visibleChunks; },
+  /* where a world point lands on screen, and whether a visible chunk hides it (hit closer than its distance - 0.75) */
+  seen(x, y, z) {
+    const p = new THREE.Vector3(x, y, z), v = p.clone().project(camera);
+    const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight;
+    const onScreen = v.z < 1 && sx >= 0 && sy >= 0 && sx <= innerWidth && sy <= innerHeight;
+    const dist = camera.position.distanceTo(p);
+    const rc = new THREE.Raycaster(camera.position.clone(), p.clone().sub(camera.position).normalize(), 0, dist);
+    const hit = rc.intersectObjects(chunkGroup.children.filter(g => g.visible), true)[0];
+    return { x: sx, y: sy, onScreen, occluded: !!hit && hit.distance < dist - 0.75 };
+  },
   walkTo(x, z) { controls.walkTo(x, z); },
   project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   blockAt(x, y, z) { return world.get(x, y, z); },

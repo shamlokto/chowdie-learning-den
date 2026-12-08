@@ -2,13 +2,16 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { rng } from './blocks.js';
 import { PLOT } from './state.js';
+import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, MINE_HOLLOW, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE } from './layout.js';
 
-export const N = 48, H = 28, SEA = 4, WATER_Y = SEA + 0.62, CHUNK = 16;
+export { N };
+export const H = 28, SEA = 4, WATER_Y = SEA + 0.62, CHUNK = 16;
 
 export const B = {
   AIR: 0, GRASS: 1, DIRT: 2, SAND: 3, STONE: 4, LOG: 5, LEAVES: 6, PLANKS: 7,
   PALM: 8, FROND: 9, TRACK: 10, AWNING: 11, STAR: 12, TILE: 13, PAD: 14,
   BRICK: 15, GLASS: 16, ROOF: 17, LANTERN: 18, FLOWER: 19, CUTSTONE: 20,
+  HARDROCK: 21, GATE: 22, HEDGE: 23,
 };
 /* state.js BLOCK_TYPES -> voxel id */
 export const BLOCK_ID = { brick: B.BRICK, glass: B.GLASS, roof: B.ROOF, plank: B.PLANKS, stone: B.CUTSTONE, lantern: B.LANTERN, flower: B.FLOWER, star: B.STAR };
@@ -35,6 +38,9 @@ const FACE_TEX = {
   [B.LANTERN]: ['lantern', 'lantern', 'lantern'],
   [B.FLOWER]: ['flower', 'flower', 'flower'],
   [B.CUTSTONE]: ['cutStone', 'cutStone', 'cutStone'],
+  [B.HARDROCK]: ['hardRock', 'hardRock', 'hardRock'],
+  [B.GATE]: ['gate', 'gate', 'gate'],
+  [B.HEDGE]: ['hedge', 'hedge', 'hedge'],
 };
 
 export class World {
@@ -67,7 +73,8 @@ export function generate(world) {
   const reserved = new Uint8Array(N * N);
   const at = (x, z) => z * N + x;
 
-  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+  // ---- the home island (Den Island 1): every loop stays inside HOME, so it is generated exactly as before ----
+  for (let z = 0; z < HOME; z++) for (let x = 0; x < HOME; x++) {
     const dx = (x + 0.5 - 24) / 21.5, dz = (z + 0.5 - 24) / 21.5;
     let d = Math.hypot(dx, dz) + (fbm(x * 0.09, z * 0.09, 3) - 0.5) * 0.3;
     dist[at(x, z)] = d;
@@ -85,7 +92,7 @@ export function generate(world) {
 
   const land = (x, z) => dist[at(x, z)] < 0.94;
   const flatten = (cx, cz, r, blend, target, rect = null) => {
-    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    for (let z = 0; z < HOME; z++) for (let x = 0; x < HOME; x++) {
       if (!land(x, z)) continue;
       const e = rect ? Math.max(Math.abs(x + 0.5 - cx) - rect[0], Math.abs(z + 0.5 - cz) - rect[1], 0) : Math.max(0, Math.hypot(x + 0.5 - cx, z + 0.5 - cz) - r);
       if (e <= 0) hm[at(x, z)] = target;
@@ -116,10 +123,10 @@ export function generate(world) {
   const riverZ = x => 14 + Math.round(1.6 * Math.sin(x * 0.21 + 0.4));
   const riverCells = [];
   const bridgeX = 33;
-  for (let x = 17; x < N; x++) {
+  for (let x = 17; x < HOME; x++) {
     const zc = riverZ(x);
     for (let z = zc - 5; z <= zc + 6; z++) {
-      if (z < 0 || z >= N || !land(x, z)) continue;
+      if (z < 0 || z >= HOME || !land(x, z)) continue;
       const i = at(x, z);
       if (z >= zc - 1 && z <= zc + 2) { hm[i] = SEA - 1; riverCells.push([x, z]); }
       else {
@@ -136,7 +143,7 @@ export function generate(world) {
   }
 
   // fill columns
-  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+  for (let z = 0; z < HOME; z++) for (let x = 0; x < HOME; x++) {
     const h = hm[at(x, z)], d = dist[at(x, z)];
     const sandy = h <= SEA || (h <= SEA + 1 && d > 0.74) || (h <= SEA + 1 && d > 0.6 && fbm(x * 0.3, z * 0.3, 5) > 0.55);
     const rocky = h >= 11 && fbm(x * 0.35, z * 0.35, 9) > 0.55;
@@ -180,9 +187,9 @@ export function generate(world) {
   // trees
   const r = rng(2024);
   const trees = [];
-  const okTree = (x, z) => x > 2 && z > 2 && x < N - 3 && z < N - 3 && !reserved[at(x, z)] && hm[at(x, z)] >= SEA + 1 && trees.every(t => Math.hypot(t[0] - x, t[1] - z) > 3.6);
+  const okTree = (x, z) => x > 2 && z > 2 && x < HOME - 3 && z < HOME - 3 && !reserved[at(x, z)] && hm[at(x, z)] >= SEA + 1 && trees.every(t => Math.hypot(t[0] - x, t[1] - z) > 3.6);
   for (let i = 0; i < 900 && trees.length < 24; i++) {
-    const x = (r() * N) | 0, z = (r() * N) | 0;
+    const x = (r() * HOME) | 0, z = (r() * HOME) | 0;
     if (!okTree(x, z)) continue;
     const d = dist[at(x, z)], y0 = hm[at(x, z)];
     const palm = d > 0.62 || world.get(x, y0 - 1, z) === B.SAND;
@@ -192,7 +199,7 @@ export function generate(world) {
 
   // decorations (cross quads): tufts, hibiscus, frangipani, ferns
   const decor = [];
-  for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) {
+  for (let z = 1; z < HOME - 1; z++) for (let x = 1; x < HOME - 1; x++) {
     const y = world.top(x, z);
     if (world.get(x, y - 1, z) !== B.GRASS) continue;
     if (x >= plot.x0 - 1 && x <= plot.x1 + 1 && z >= plot.z0 - 1 && z <= plot.z1 + 1) continue;  // keep the plot clean
@@ -204,7 +211,188 @@ export function generate(world) {
     else if (v < 0.33) decor.push([x, y, z, 3]);
   }
 
-  return { start, quiz, signpost, plot, plotSign, stall, track, loop, bridge: { x: bridgeX, z: zc }, decor, hm };
+  // ---- Den Island 2: the mainland, east and south across the strait ----
+  const main = addMainland(world, hm);
+  decor.push(...main.decor);
+
+  return { start, quiz, signpost, plot, plotSign, stall, track, loop, bridge: { x: bridgeX, z: zc }, decor, hm, ...main.info };
+}
+
+/* The mainland: everything outside the home island's HOME x (strait) box. A sea ring keeps it apart from the home island;
+   the only way across is the broken bridge (BRIDGE, a ghost site). The village square is flat at top 6; the garden lookout
+   sits in a hedge ring with a gate; the hills are a sheer mesa with the mine's hollow inside, reached only through a canyon
+   the hard-rock boulder blocks. Sea columns here get no voxels (the seabed plane shows instead), except a shallow shelf. */
+function addMainland(world, hm) {
+  const at = (x, z) => z * N + x;
+  const isMain = (x, z) => !(x < HOME && z < STRAIT.mainlandZ);
+  const inRect = (x, z, r, m = 0) => x >= r.x0 - m && x <= r.x1 + m && z >= r.z0 - m && z <= r.z1 + m;
+  const flatAreas = [
+    { ...SQUARE },
+    { x0: HEDGE.x0 - 2, x1: HEDGE.x1 + 3, z0: HEDGE.z0 - 2, z1: HEDGE.z1 + 2 },
+    { x0: 48, x1: MESA.x0 - 1, z0: 60, z1: 72 },                     // the approach to the boulder
+  ];
+  const kind = new Uint8Array(N * N);   // 0 sea, 1 land, 2 mesa, 3 beach
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    if (!isMain(x, z)) continue;
+    const nearBridge = x >= 18 && x <= 32;
+    const wobS = nearBridge ? 0 : Math.round(fbm(x * 0.15, 3.3, 21) * 3);
+    const wobE = Math.round(fbm(7.7, z * 0.15, 23) * 3);
+    const inner = Math.max(z - (STRAIT.mainlandZ + wobS), x - (52 + wobE));
+    const outer = Math.min(x, z, N - 1 - x, N - 1 - z) - 2 - Math.round(fbm(x * 0.2, z * 0.2, 25) * 3);
+    const d = Math.min(inner, outer);
+    let h;
+    if (d < 0) h = 0;
+    else if (d === 0) { h = SEA + 1; kind[at(x, z)] = 3; }
+    else { h = fbm(x * 0.08, z * 0.08, 27) > 0.6 ? 7 : 6; kind[at(x, z)] = 1; }   // mostly flat: few side faces to draw
+    if (flatAreas.some(r => inRect(x, z, r))) { h = 6; kind[at(x, z)] = 1; }
+    if (inRect(x, z, MESA)) {
+      const corner = (x - MESA.x0 < 2 || MESA.x1 - x < 2) && (z - MESA.z0 < 2 || MESA.z1 - z < 2);
+      if (!corner) { h = MESA.top + Math.round(fbm(x * 0.2, z * 0.2, 29) * 2); kind[at(x, z)] = 2; }
+    }
+    if (inRect(x, z, MINE_HOLLOW) || inRect(x, z, CANYON)) { h = 6; kind[at(x, z)] = 2; }
+    hm[at(x, z)] = h;
+  }
+  // fill the columns
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    if (!isMain(x, z)) continue;
+    for (let y = 0; y < H; y++) world.set(x, y, z, 0);   // z 47 inside HOME held the home island's sea floor
+    const h = hm[at(x, z)], k = kind[at(x, z)];
+    if (h <= 1) continue;
+    for (let y = 0; y < h; y++) {
+      let b;
+      if (k === 0) b = B.SAND;
+      else if (k === 3) b = y === h - 1 ? B.SAND : B.STONE;
+      else if (k === 2) b = y === h - 1 ? B.GRASS : B.STONE;
+      else b = y === h - 1 ? B.GRASS : y >= h - 3 ? B.DIRT : B.STONE;
+      world.set(x, y, z, b);
+    }
+  }
+  // a tiled path from the bridge to the middle of the square
+  for (let z = STRAIT.mainlandZ; z <= VILLAGE.z; z++) for (const x of [24, 25]) world.set(x, 5, z, B.TILE);
+  for (let z = VILLAGE.z - 2; z <= VILLAGE.z + 2; z++) for (let x = VILLAGE.x - 3; x <= VILLAGE.x + 3; x++) world.set(x, 5, z, B.TILE);
+  // the bridge: plank stubs on both banks, log piles under the home stub; the gap itself stays open water
+  for (const x of [24, 25]) {
+    world.set(x, 5, 43, B.PLANKS); world.set(x, 5, STRAIT.mainlandZ, B.PLANKS);
+    for (let y = 1; y <= 4; y++) world.set(x, y, 43, B.LOG);
+  }
+  // the village houses: cut-stone footing, a coloured middle course, plank top course, log corners, a roof
+  const houses = [];
+  const walls = { mango: B.BRICK, toffee: B.PLANKS, bluebell: B.BRICK, sunny: B.PLANKS };
+  for (const hs of HOUSES) {
+    const { x0, x1, z0, z1 } = hs;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const edge = x === x0 || x === x1 || z === z0 || z === z1;
+      if (!edge) continue;
+      const corner = (x === x0 || x === x1) && (z === z0 || z === z1);
+      const door = x === hs.door[0] && z === hs.door[1];
+      for (let y = 6; y <= 8; y++) {
+        if (door && y <= 7) continue;
+        let b = corner ? B.LOG : y === 6 ? B.CUTSTONE : y === 7 ? walls[hs.id] : B.PLANKS;
+        const window = !corner && y === 7 && !door && ((z === z0 || z === z1) ? x === (x0 + x1) >> 1 : z === ((z0 + z1) >> 1) - 1);
+        if (window) b = B.GLASS;
+        world.set(x, y, z, b);
+      }
+    }
+    for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) world.set(x, 9, z, B.ROOF);
+    for (let z = z0; z <= z1; z++) for (let x = x0 + 1; x <= x1 - 1; x++) world.set(x, 10, z, B.ROOF);
+    for (let z = z0 + 1; z <= z1 - 1; z++) world.set((x0 + x1) >> 1, 11, z, B.ROOF);
+    houses.push({ id: hs.id, x0, x1, z0, z1, door: hs.door });
+  }
+  // two open stalls: log posts and an awning (the shop) or roof tiles (the trader)
+  for (const [id, st] of Object.entries(STALLS)) {
+    for (const [x, z] of [[st.x0, st.z0], [st.x1, st.z0], [st.x0, st.z1], [st.x1, st.z1]]) for (let y = 6; y <= 8; y++) world.set(x, y, z, B.LOG);
+    for (let z = st.z0; z <= st.z1; z++) for (let x = st.x0; x <= st.x1; x++) world.set(x, 9, z, id === 'shop' ? B.AWNING : B.ROOF);
+  }
+  // the garden: a 2-high hedge ring with the gate, flowers inside, and a raised lookout with a step
+  for (let z = HEDGE.z0; z <= HEDGE.z1; z++) for (let x = HEDGE.x0; x <= HEDGE.x1; x++) {
+    if (!(x === HEDGE.x0 || x === HEDGE.x1 || z === HEDGE.z0 || z === HEDGE.z1)) continue;
+    for (const y of [6, 7]) world.set(x, y, z, B.HEDGE);
+  }
+  for (const [x, y, z] of GATE.cells) world.set(x, y, z, B.GATE);
+  const lx = Math.floor(LOOKOUT.x), lz = Math.floor(LOOKOUT.z);
+  for (let z = lz - 1; z <= lz + 1; z++) for (let x = lx - 1; x <= lx + 1; x++) { world.set(x, 6, z, B.CUTSTONE); world.set(x, 7, z, B.CUTSTONE); }
+  world.set(lx + 2, 6, lz, B.CUTSTONE);   // the step up
+  for (const [x, z] of [[8, 76], [16, 76], [8, 84], [16, 84], [9, 80], [12, 76], [12, 84]]) world.set(x, 6, z, B.FLOWER);
+  // the boulder of hard rock in the canyon mouth (wave 2's pickaxe breaks it)
+  for (const [x, y, z] of BOULDER.cells) world.set(x, y, z, B.HARDROCK);
+
+  // trees on the wild ground (not in the village, the garden, the hills or by the bridge)
+  const r = rng(2025);
+  const trees = [];
+  const keepClear = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 24 || inRect(x, z, SQUARE, 2) || inRect(x, z, HEDGE, 3) || inRect(x, z, MESA, 2) || inRect(x, z, flatAreas[2], 1);
+  for (let i = 0; i < 3000 && trees.length < 30; i++) {
+    const x = (r() * N) | 0, z = (r() * N) | 0;
+    if (!isMain(x, z) || kind[at(x, z)] !== 1 || keepClear(x, z) || x < 3 || z < 3 || x > N - 4 || z > N - 4) continue;
+    if (trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 4.2)) continue;
+    roundTree(world, x, hm[at(x, z)], z, r);
+    trees.push([x, z]);
+  }
+  // decorations on the mainland grass
+  const decor = [];
+  for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) {
+    if (!isMain(x, z) || kind[at(x, z)] === 0) continue;
+    const y = world.top(x, z);
+    if (world.get(x, y - 1, z) !== B.GRASS) continue;
+    if (inRect(x, z, HEDGE) && !inRect(x, z, HEDGE, -1)) continue;
+    const v = hash(x, z, 99);
+    if (v < 0.12) decor.push([x, y, z, 0]);
+    else if (v < 0.16) decor.push([x, y, z, 1]);
+    else if (v < 0.18) decor.push([x, y, z, 2]);
+    else if (v < 0.21) decor.push([x, y, z, 3]);
+  }
+  return {
+    decor,
+    info: {
+      village: { ...VILLAGE }, houses,
+      bridgeSite: { cells: BRIDGE.cells.map(c => c.slice()), type: BRIDGE.type },
+      gate: { cells: GATE.cells.map(c => c.slice()), stone: GATE.stone },
+      lookout: { ...LOOKOUT, chest: { ...CHEST, y: 8 } },
+      boulder: { cells: BOULDER.cells.map(c => c.slice()), sign: { ...BOULDER.sign } },
+      mineInside: { ...MINE_INSIDE },
+    },
+  };
+}
+
+/* the floor a walker standing at (x, z) with feet at `feet` would stand on: a step up of at most one block, two blocks of
+   headroom, never at sea level. blocked(bx, bz) marks extra cells nobody can stand in (the plot fence). */
+export function floorAt(world, x, z, feet, blocked = null) {
+  const bx = Math.floor(x), bz = Math.floor(z);
+  if (bx < 0 || bz < 0 || bx >= N || bz >= N) return null;
+  if (blocked && blocked(bx, bz)) return null;
+  let top = null;
+  for (let y = Math.min(H - 1, Math.floor(feet + 0.05)); y >= 0; y--) if (world.get(bx, y, bz) !== 0) { top = y + 1; break; }
+  if (top === null || top <= SEA) return null;
+  if (world.get(bx, top, bz) !== 0 || world.get(bx, top + 1, bz) !== 0) return null;
+  return top;
+}
+
+/* can a walker get from one spot to another? A 4-way flood over floorAt (up one block at most, down any amount). */
+export function reachable(world, from, to, blocked = null) {
+  const tx = Math.floor(to.x), tz = Math.floor(to.z);
+  const f0 = floorAt(world, from.x, from.z, H, blocked);
+  if (f0 === null) return false;
+  const seen = new Uint8Array(N * N);
+  const q = [[Math.floor(from.x), Math.floor(from.z), f0]];
+  seen[Math.floor(from.z) * N + Math.floor(from.x)] = 1;
+  while (q.length) {
+    const [x, z, f] = q.pop();
+    if (x === tx && z === tz) return true;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, nz = z + dz;
+      if (nx < 0 || nz < 0 || nx >= N || nz >= N || seen[nz * N + nx]) continue;
+      const nf = floorAt(world, nx + 0.5, nz + 0.5, f, blocked);
+      if (nf === null) continue;
+      seen[nz * N + nx] = 1;
+      q.push([nx, nz, nf]);
+    }
+  }
+  return false;
+}
+
+/* is any part of chunk (cx, cz) within `far` of the camera's (x, z)? */
+export function chunkVisible(cx, cz, camX, camZ, far) {
+  const nx = Math.min(Math.max(camX, cx * CHUNK), (cx + 1) * CHUNK), nz = Math.min(Math.max(camZ, cz * CHUNK), (cz + 1) * CHUNK);
+  return Math.hypot(camX - nx, camZ - nz) <= far;
 }
 
 function roundTree(world, x, y0, z, r) {

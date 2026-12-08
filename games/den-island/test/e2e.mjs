@@ -894,6 +894,37 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 18. Den Island 2: frame cost against the Den Island 1 baseline ----------
+  if (want(18)) {
+    const basePath = path.join(here, 'perf-baseline.json');
+    const { context, page, errors } = await open('Perf: draw calls and triangles (desktop, q=high)', { storage: { denUser: 'willis' }, url: URL_ + '?q=high' });
+    const view = async () => { await den(page, () => __den.setCam(0, 0.6, 13)); await wait(1500); return den(page, () => __den.renderInfo); };
+    const start = await view();
+    console.log(`  (start view: ${start.calls} calls, ${start.triangles} triangles)`);
+    if (!fs.existsSync(basePath)) {
+      fs.writeFileSync(basePath, JSON.stringify({ view: 'start', q: 'high', calls: start.calls, triangles: start.triangles }, null, 2) + '\n');
+      console.log('  (wrote perf-baseline.json)');
+    }
+    const base = JSON.parse(fs.readFileSync(basePath, 'utf8'));
+    const within = (r, label) => check(`${label}: within 1.3x of the baseline`, r.calls <= 1.3 * base.calls && r.triangles <= 1.3 * base.triangles,
+      `${r.calls}/${base.calls} calls, ${r.triangles}/${base.triangles} triangles`);
+    within(start, 'start view');
+    await page.screenshot({ path: path.join(shots, 'perf-start.png') });
+    check('distance culling hides some chunks at the start view', await den(page, () => __den.visibleChunks) < 36, String(await den(page, () => __den.visibleChunks)));
+    // the strait: the village is across the water and the bridge is broken
+    await den(page, () => { __den.teleport(24.5, 42.5); __den.walkTo(24.5, 49.5); });
+    await wait(3000);
+    const p = await den(page, () => __den.player);
+    check('the broken bridge stops the walk at the home bank', p.z < 44, JSON.stringify(p));
+    await page.screenshot({ path: path.join(shots, 'strait.png') });
+    await den(page, () => __den.teleport(26, 62));
+    const village = await view();
+    console.log(`  (village view: ${village.calls} calls, ${village.triangles} triangles)`);
+    within(village, 'village view');
+    await page.screenshot({ path: path.join(shots, 'perf-village.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

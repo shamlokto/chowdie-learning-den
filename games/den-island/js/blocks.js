@@ -189,6 +189,21 @@ const PAINTERS = {
       px(ctx, x, y, '#9eeef2', 4, 1); px(ctx, x + 4, y - 1, '#c8f8f8', 2, 1);
     }
   },
+  /* Den Island 2 (added last, so the earlier textures keep their seeds) */
+  hardRock(ctx, r) {   // dark, dense rock with bright flecks: clearly tougher than plain stone
+    speckle(ctx, r, '#5b5f6e', [[0.18, '#4a4e5c'], [0.14, '#6b7080'], [0.03, '#8a90a2']]);
+    for (let k = 0; k < 5; k++) px(ctx, (r() * 15) | 0, (r() * 15) | 0, '#c9d6ff');
+    for (let x = 0; x < 16; x++) { px(ctx, x, (x * 7 + 3) % 16, '#3a3d48'); }
+  },
+  gate(ctx, r) {       // a wooden garden gate: vertical slats with two cross rails
+    speckle(ctx, r, '#b67a42', [[0.15, '#a46c3f'], [0.12, '#c98b4c']]);
+    for (let x = 0; x < 16; x += 4) for (let y = 0; y < 16; y++) px(ctx, x, y, '#6b4423');
+    for (let x = 0; x < 16; x++) { px(ctx, x, 3, '#8e5a2c'); px(ctx, x, 4, '#8e5a2c'); px(ctx, x, 11, '#8e5a2c'); px(ctx, x, 12, '#8e5a2c'); }
+    px(ctx, 13, 7, '#ffcf3a', 2, 2);   // a latch
+  },
+  hedge(ctx, r) {      // a clipped hedge: dense leaves, darker than tree leaves
+    speckle(ctx, r, '#3f8f3a', [[0.2, '#357a31'], [0.16, '#4ea546'], [0.05, '#2a6528'], [0.03, '#6cc35c']]);
+  },
 };
 
 export const TEX_NAMES = Object.keys(PAINTERS);
