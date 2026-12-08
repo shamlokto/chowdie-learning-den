@@ -76,7 +76,7 @@ export function createVillage(ctx) {
     }
     const id = talkTarget(player.x, player.z, vs);
     if (id !== talking) { if (talking) close(); talking = id; shown = ''; }
-    if (talking) {
+    if (talking && !(ctx.panelOpen && ctx.panelOpen())) {   // a market panel open over the talk: the talk waits
       const l = lineFor(talking, save, level());
       const key = JSON.stringify(l);
       if (key !== shown) { shown = key; hud.showTalk(l); }
@@ -99,7 +99,7 @@ export function createVillage(ctx) {
     const a = l.actions.find(x => x.id === name);
     if (!a || !a.enabled) return false;
     onAction(talking, name, arg);
-    shown = '';
+    shown = null; hud.hideTalk();
     return true;
   }
 
