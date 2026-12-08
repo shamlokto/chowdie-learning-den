@@ -104,8 +104,9 @@ export function makeControls({ THREE, cv, camera, scene, touchy, reduceMotion, g
 
   function updateCamera(dt, player, sway) {
     const k = 1 - Math.exp(-dt * 7);
-    cam.target.x += (player.x - cam.target.x) * k;
-    cam.target.z += (player.z - cam.target.z) * k;
+    const fx = cam.focus ? cam.focus.x : player.x, fz = cam.focus ? cam.focus.z : player.z;   // a place may frame its own spot
+    cam.target.x += (fx - cam.target.x) * k;
+    cam.target.z += (fz - cam.target.z) * k;
     cam.target.y += (player.y + 1.3 - cam.target.y) * (1 - Math.exp(-dt * 5));
     const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
     camera.position.set(cam.target.x + Math.sin(cam.yaw) * cp * cam.dist, cam.target.y + sp * cam.dist + (reduceMotion ? 0 : sway), cam.target.z + Math.cos(cam.yaw) * cp * cam.dist);

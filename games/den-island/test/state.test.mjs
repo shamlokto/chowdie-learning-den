@@ -143,3 +143,14 @@ test('markPassed rejects bad stages; setLevel rejects bad levels', () => {
   assert.deepEqual(S.setLevel(s, 'p2'), s);
   assert.equal(S.stageResult('moon', [], fns).passed, false);
 });
+
+test('shownStage: P3 stages are stored as the shown stage + 4, for every place; the stored number alone decides', () => {
+  for (const place of S.PLACES) {
+    for (let n = 1; n <= 5; n++) {
+      assert.equal(S.shownStage(4 + n), n, `${place} p3 stage ${n}`);
+      assert.equal(S.shownStage(n <= 4 ? n : 4), n <= 4 ? n : 4);
+    }
+    assert.equal(S.starLabel(place, 7), `Den Island · ${place} stage 3`);   // even if the level was switched mid-stage
+    assert.equal(S.starLabel(place, 2), `Den Island · ${place} stage 2`);
+  }
+});

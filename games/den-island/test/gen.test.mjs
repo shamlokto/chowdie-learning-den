@@ -157,3 +157,200 @@ test('no hint text prints the answer as a result', () => {
 test('stage 4 sums stop at 99 (a column hint never needs a third digit)', () => {
   for (const q of allQuestions(4, 1300)) for (const [, , , r] of steps(q)) assert.ok(r <= 99, q.prompt);
 });
+
+/* ---------------- P1 money (Hawker Stall) ---------------- */
+const M = require('../js/gen/p1-money.js');
+const HawkerQ = require('../../hawker-stall/questions.js');
+const moneyRound = (stage, seed, rounds = 70) => {
+  const rng = core.rngFrom(seed), out = [];
+  for (let i = 0; i < rounds; i++) out.push(...M.round(stage, rng));
+  return out;
+};
+const DENOMS = [5, 10, 20, 50, 100, 200, 500, 1000];
+/* every multiset of denominations (at most 6 pieces) that sums to a price, by brute force */
+function combos(price, max = 6) {
+  const out = [];
+  (function go(i, left, cur) {
+    if (left === 0) { out.push(cur.slice()); return; }
+    if (i >= DENOMS.length || cur.length >= max) return;
+    for (let k = 0; k * DENOMS[i] <= left && cur.length + k <= max; k++) go(i + 1, left - k * DENOMS[i], cur.concat(Array(k).fill(DENOMS[i])));
+  })(0, price, []);
+  return out;
+}
+
+test('P1Money: two stages, eight customers, pass mark 6', () => {
+  assert.equal(M.STAGES.length, 2);
+  M.STAGES.forEach((s, i) => { assert.equal(s.stage, i + 1); assert.ok(s.title); assert.equal(s.level, 'P1'); });
+  assert.equal(M.CUSTOMERS, 8); assert.equal(M.PASS, 6);
+  for (let st = 1; st <= 2; st++) assert.equal(M.round(st, core.rngFrom(st)).length, 8);
+});
+
+test('P1Money: 500 questions per stage, each with a correct response and nothing near it accepted', () => {
+  for (let st = 1; st <= 2; st++) {
+    const qs = moneyRound(st, 40 + st);
+    assert.ok(qs.length >= 500);
+    for (const q of qs.slice(0, 500)) {
+      assert.equal(q.stage, st);
+      const right = st === 1 ? q.answer : M.solve(q.price);
+      assert.equal(M.check(q, right), true, q.prompt);
+      assert.equal(M.check(q, null), false); assert.equal(M.check(q, undefined), false); assert.equal(M.check(q, NaN), false);
+      assert.equal(M.check(q, 'x'), false); assert.equal(M.check(q, []), false);
+      if (st === 2) {
+        assert.equal(M.check(q, [...right, 5]), false);                          // overpaying is wrong
+        assert.equal(M.check(q, right.slice(1)), false);                         // so is paying too little
+        assert.equal(M.check(q, [q.price + 7]), false);
+        assert.equal(M.check(q, [q.price]), DENOMS.includes(q.price));          // a lone piece only if one exists
+        assert.equal(M.check(q, [...right, 0]), false);
+        assert.equal(M.check(q, [...right, 1.5]), false);
+        assert.equal(M.check(q, ['50', ...right]), false);
+      }
+    }
+  }
+});
+
+test('P1Money stage 2: check accepts any multiset that sums to the price, not just the fewest pieces', () => {
+  const seen = new Set();
+  for (const q of moneyRound(2, 77)) {
+    if (seen.has(q.price)) continue;
+    seen.add(q.price);
+    const ok = combos(q.price);
+    assert.ok(ok.length >= 2, `only one way to pay ${q.price}`);
+    for (const c of ok) {
+      assert.equal(M.check(q, c), true, `${q.price}: ${c}`);
+      assert.equal(M.check(q, c.slice().reverse()), true);                      // order does not matter
+    }
+    const long = ok.sort((a, b) => b.length - a.length)[0], short = ok[ok.length - 1];
+    assert.ok(long.length > short.length || ok.length > 1);
+    assert.equal(M.check(q, long), true);
+    assert.equal(M.check(q, short), true);
+    assert.equal(M.check(q, short.concat(5)), false);
+  }
+  assert.ok(seen.size >= 10);
+});
+
+test('P1Money stage 1: one of each coin and note, four choices, exactly one right', () => {
+  for (let i = 0; i < 40; i++) {
+    const r = M.round(1, core.rngFrom(500 + i));
+    assert.deepEqual(r.map(q => q.answer).sort((a, b) => a - b), DENOMS);
+    for (const q of r) {
+      assert.equal(q.choices.length, 4);
+      assert.equal(new Set(q.choices).size, 4);
+      assert.ok(q.choices.every(c => DENOMS.includes(c)));
+      assert.equal(q.choices.filter(c => M.check(q, c)).length, 1);
+      assert.ok(q.choices.includes(q.answer));
+      assert.deepEqual(q.choices, [...q.choices].sort((a, b) => a - b));
+      assert.equal(q.family, q.answer >= 200 ? 'note' : 'coin');
+      // the child must read ¢ against $: both units are always offered, and one choice has the answer's digits in the other unit
+      assert.ok(q.choices.some(c => c < 100) && q.choices.some(c => c >= 100), q.choices.join());
+      assert.ok(q.choices.includes(q.twin) && q.twin !== q.answer && (q.twin < 100) !== (q.answer < 100) && /^\d+$/.test(String(q.twin)));
+      assert.equal(String(q.twin).replace(/0+$/, ''), String(q.answer).replace(/0+$/, '') || String(q.answer), `${q.answer} twin ${q.twin}`);
+      assert.equal(M.check(q, [q.answer]), true);
+    }
+  }
+});
+
+test('P1Money: only Singapore coins and notes. Never 1¢, never a $20 note', () => {
+  const ok = new Set(DENOMS);
+  for (let st = 1; st <= 2; st++) for (const q of moneyRound(st, 90 + st)) {
+    for (const c of [...(q.choices || []), ...M.solve(q.price || q.answer)]) { assert.ok(ok.has(c), `${c}`); assert.notEqual(c, 1); assert.notEqual(c, 2000); }
+    const text = [q.prompt, JSON.stringify(q.params)].join(' ');
+    assert.ok(!/\$20\b|\b1¢|\$0\.|\$\d+\.\d/.test(text), text);
+  }
+  const hints = [M.hint(moneyRound(1, 3)[0], 5), M.hint(moneyRound(2, 3)[0], [5, 5])];
+  for (const h of hints) assert.ok(!/\$20\b|\b1¢/.test(h.lines.join(' ')));
+});
+
+test('P1Money stage 2: prices are 60¢ to 95¢ in 5¢ steps or whole dollars $2 to $6; no decimals anywhere', () => {
+  const prices = new Set();
+  for (const q of moneyRound(2, 120)) {
+    prices.add(q.price);
+    assert.ok((q.price >= 60 && q.price < 100 && q.price % 5 === 0) || (q.price >= 200 && q.price <= 600 && q.price % 100 === 0), q.price);
+    assert.ok(!/\./.test(q.prompt) || /\.$/.test(q.prompt) && !/\d\.\d/.test(q.prompt), q.prompt);   // no $0.50 or $1.20
+    assert.equal(q.prompt, `Pay ${M.say(q.price)}.`);
+  }
+  assert.ok(prices.size >= 12, `${prices.size} different prices`);
+  assert.equal(M.say(65), '65¢'); assert.equal(M.say(300), '$3'); assert.equal(M.say(165), '$1 and 65¢'); assert.equal(M.say(5), '5¢');
+});
+
+test('P1Money: a round never prices two customers the same, and a price is not the same as the one before', () => {
+  for (let i = 0; i < 60; i++) {
+    const r = M.round(2, core.rngFrom(900 + i));
+    assert.equal(new Set(r.map(q => q.price)).size, 8);
+    assert.ok(r.some(q => q.price < 100) && r.some(q => q.price >= 200));
+  }
+});
+
+test('P1Money hints: lines of at most one =, never the final combination, picture only the child\'s own pieces', () => {
+  for (const q of moneyRound(2, 130)) {
+    for (const r of [[], [5], [5, 5, 5], [50], [1000, 5], [200, 200, 200, 200, 200, 200], solveShort(q)]) {
+      if (M.check(q, r)) continue;
+      const h = M.hint(q, r);
+      assert.ok(h.key && h.lines.length >= 1);
+      for (const line of h.lines) assert.ok((line.match(/=/g) || []).length <= 1, line);
+      const text = h.lines.join(' ');
+      assert.ok(!/\$\d+\.\d|\b1¢|\$20\b/.test(text), text);
+      const total = r.reduce((a, b) => a + b, 0);
+      if (!r.length) assert.equal(h.picture.type, 'none');
+      else {
+        assert.equal(h.picture.type, 'money');
+        const shown = Object.entries(h.picture.pieces).reduce((a, [c, n]) => a + c * n, 0);
+        assert.equal(shown, total);                                              // the child's pile, nothing more
+      }
+      // the only amounts in the words are the price and the child's own total
+      const allowed = new Set([M.say(q.price), M.say(total)]);
+      const amounts = text.match(/\$\d+(?: and \d+¢)?|\d+¢/g) || [];
+      for (const a of amounts) assert.ok(allowed.has(a), `${a} in "${text}"`);
+      if (total < q.price && r.length) assert.ok(text.includes('?'), text);
+    }
+  }
+});
+function solveShort(q) { return M.solve(q.price).slice(1); }
+
+test('P1Money hints never show a combination that pays the price', () => {
+  for (const q of moneyRound(2, 140)) for (const r of [[5], [10, 10], [200], [500, 200, 200, 200], []]) {
+    if (M.check(q, r)) continue;
+    const h = M.hint(q, r);
+    for (const line of h.lines) assert.ok(!/\+/.test(line) || /\?/.test(line), line);   // a sum is only ever shown with its missing part
+    if (h.picture.type === 'money') assert.notEqual(Object.entries(h.picture.pieces).reduce((a, [c, n]) => a + c * n, 0), q.price);
+  }
+});
+
+test('P1Money stage 1 hints name no number, and are the same for every coin (so they cannot leak the answer)', () => {
+  const byFamily = {};
+  for (const q of moneyRound(1, 150)) {
+    const h = M.hint(q, q.choices.find(c => c !== q.answer));
+    const text = h.lines.join(' ');
+    assert.ok(!/\d/.test(text), text);
+    for (const line of h.lines) assert.ok((line.match(/=/g) || []).length <= 1, line);
+    assert.equal(h.picture.type, 'money');
+    const key = JSON.stringify(h);
+    assert.equal(byFamily[q.family] || (byFamily[q.family] = key), key);          // identical for every question of its family
+    assert.ok(Object.keys(h.picture.pieces).map(Number).includes(q.answer));      // a chart of the whole family, not a pointer
+    assert.ok(Object.keys(h.picture.pieces).length >= 3);
+  }
+  assert.deepEqual(Object.keys(byFamily).sort(), ['coin', 'note']);
+});
+
+test('P1Money wording: more/fewer for groups and greater/smaller for numbers, never "bigger", "less than" or "more than" for amounts', () => {
+  const all = [];
+  for (const q of moneyRound(2, 160, 20)) for (const r of [[5], [1000, 500], []]) all.push(M.hint(q, r).lines.join(' '));
+  for (const q of moneyRound(1, 161, 5)) all.push(M.hint(q, q.choices[0]).lines.join(' '), q.prompt);
+  for (const t of all) assert.ok(!/bigger|larger|less than|more than/i.test(t), t);
+  assert.ok(all.some(t => /greater/.test(t)));
+});
+
+test('P1Money: solve() returns the pieces for a price and they add up', () => {
+  for (const p of [60, 65, 95, 200, 300, 400, 500, 600]) { const s = M.solve(p); assert.equal(s.reduce((a, b) => a + b, 0), p); assert.ok(s.every(c => DENOMS.includes(c))); }
+});
+
+test('P1Money: a short pile gets a "+ ? =" line only in one unit; mixed units just ask what can be added', () => {
+  const q = M.round(2, core.rngFrom(3)).find(x => x.price >= 200);
+  const mixed = M.hint(q, [50]);                       // cents against dollars
+  assert.ok(!mixed.lines.join(' ').includes('+'), mixed.lines.join(' '));
+  assert.ok(mixed.lines.join(' ').includes('What can you add?'));
+  const dollars = M.hint({ ...q, price: 500 }, [100]);  // $1 against $5: same unit
+  assert.ok(dollars.lines.join(' ').includes('$1 + ? = $5.'));
+  const cents = M.hint({ ...q, price: 95 }, [50]);
+  assert.ok(cents.lines.join(' ').includes('50¢ + ? = 95¢.'));
+  assert.ok(!M.hint({ ...q, price: 300 }, [100, 50]).lines.join(' ').includes('+'));
+});
