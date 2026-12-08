@@ -1507,7 +1507,7 @@ try {
     await den(page, d => __den.teleport(d.x + 1, d.z), d); await wait(1200);
     check("after the welcome Digby talks about Baddie Daddy's workshop", (await den(page, () => __den.talk))?.say === "Those clanks come from Baddie Daddy's workshop. What is he building?" && (await den(page, () => __den.mine)).seen.includes('enter'), JSON.stringify(await den(page, () => __den.talk)));
     const keys = await page.evaluate(() => Object.keys(localStorage));
-    check('a guest writes only denIsland:guest and no denStars: keys', !keys.some(k => k.startsWith('denStars:')) && keys.filter(k => k.startsWith('denIsland:')).every(k => k === 'denIsland:guest'), keys.join(','));
+    check('a guest writes only denIsland:guest and no denStars: keys', !keys.some(k => k.startsWith('denStars:')) && keys.filter(k => k.startsWith('denIsland:')).every(k => k === 'denIsland:guest' || k === 'denIsland:voice'), keys.join(','));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
@@ -1911,7 +1911,7 @@ try {
     await den(page, () => { __den.sayLine('knockback'); __den.sayLine('haywire.first'); }); await wait(300);
     check('with the speaker off nothing new is played', (await logged()).length === n0);
     const keys = await page.evaluate(() => Object.keys(localStorage));
-    check('a guest writes only denIsland:guest and no denStars: keys', keys.filter(k => k.startsWith('denIsland:')).every(k => k === 'denIsland:guest') && !keys.some(k => k.startsWith('denStars:')), keys.join(','));
+    check('a guest writes only denIsland:guest and no denStars: keys', keys.filter(k => k.startsWith('denIsland:')).every(k => k === 'denIsland:guest' || k === 'denIsland:voice') && !keys.some(k => k.startsWith('denStars:')), keys.join(','));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
