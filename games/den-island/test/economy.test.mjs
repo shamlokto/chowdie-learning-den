@@ -229,7 +229,7 @@ test('shop: the plan row shows after the cottage and buying it opens the tall pl
 });
 test('shop: the coming-soon sign is pictograms with no buy path', () => {
   const h = shopOf('p1', addCoins(emptySave('p1'), 9999)); h.shop.open();
-  assert.deepEqual(h.shop.snapshot().soon, COMING_SOON); assert.equal(COMING_SOON.length, 3);   // wave 2: the pickaxe left the sign
+  assert.deepEqual(h.shop.snapshot().soon, COMING_SOON); assert.equal(COMING_SOON.length, 2);   // wave 2: the pickaxe and the potion left the sign
   h.shop.act('buy', 'pickaxe'); assert.equal(h.shop.snapshot().view, 'list'); assert.equal(h.save.coins, 9999);
 });
 
@@ -289,4 +289,16 @@ test('shop rows: a pick row by its state; the wave 1 block rows are unchanged', 
   assert.deepEqual(h.save.inventory.tools, ['twig']); assert.equal(h.save.coins, 50);
   assert.ok(!h.shop.snapshot().items.some(i => i.id === 'pick-twig'));
   const peb = h.shop.snapshot().items.find(i => i.id === 'pick-pebble'); assert.equal(peb.disabled, true); assert.equal(peb.state, 'poor');
+});
+
+test('potions sell at Fizz only, one carried at a time, and fit the price rules', () => {
+  const pots = SHOP.filter(i => i.potion);
+  assert.deepEqual(pots.map(i => [i.id, i.stall, i.price.p1, i.price.p3]), [['potion-zoom', 'fizz', 30, 35], ['potion-bouncy', 'fizz', 40, 45], ['potion-glow', 'fizz', 50, 55]]);
+  const s = addCoins(emptySave('p1'), 100);
+  assert.deepEqual(shopItems(s, 'fizz').map(i => i.id), ['potion-zoom', 'potion-bouncy', 'potion-glow']);
+  assert.ok(!shopItems(s, 'mommy').some(i => i.potion));
+  const a = buy(s, 'p1', 'potion-zoom'); assert.deepEqual(a.inventory.potions, ['zoom']); assert.equal(a.coins, 70);
+  assert.equal(itemState(a, 'p1', 'potion-zoom'), 'have'); assert.equal(buy(a, 'p1', 'potion-zoom'), null);
+  const h = shopOf('p1', a, { stall: 'fizz' }); h.shop.open();
+  assert.deepEqual(h.shop.snapshot().soon, []); assert.equal(h.shop.snapshot().items.find(i => i.id === 'potion-zoom').need, 'You have this.');
 });

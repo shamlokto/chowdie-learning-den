@@ -116,3 +116,53 @@ test('boulder tap: no pick gives the Chowdie line; a pick in reach breaks it onc
   assert.equal(boulderAction(t, BOULDER_REACH), 'break'); assert.equal(boulderAction(t, BOULDER_REACH + 0.1), 'walk');
   assert.equal(boulderAction({ ...t, unlocks: { ...t.unlocks, boulder: true } }, 1), null);
 });
+
+/* ---------- wave 2: Digby ---------- */
+import { LINES, beat, digDecision, mineCells } from '../js/mine.js';
+test('digby: the welcome line first, nothing to buy, and the 60 fps walk past him at 4.3 and 6.45 u/s changes nothing in the save', () => {
+  const s = emptySave('p1', 'wala'), d = VILLAGERS.find(v => v.id === 'digby');
+  assert.ok(d && d.role === 'mine');
+  const l = lineFor('digby', s, 'p1'); assert.equal(l.name, 'Digby'); assert.equal(l.say, LINES.enter.say); assert.deepEqual(l.actions, []);
+  for (const v of [4.3, 6.45]) {
+    const before = JSON.stringify(s), ax = d.x - 4, bx = d.x + 4, steps = Math.ceil(8 / (v / 60));
+    for (let k = 0; k <= steps; k++) { const id = talkTarget(ax + (bx - ax) * k / steps, d.z + 0.5, spots); if (id) lineFor(id, s, 'p1'); }
+    assert.equal(JSON.stringify(s), before);
+  }
+});
+
+/* ---------- wave 2: Zoom Juice never trips the stop-to-drop rule ---------- */
+test('walking past the Hawker blocks at Zoom speed (6.45 u/s) from four sides never drops; stopping still does', () => {
+  const c = { key: 1, x: 10, z: 10 };
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const st = { key: null, t: 0 }; let fired = 0;
+    for (let t = -2; t <= 2; t += 6.45 / 60) if (dwellStep(st, 1 / 60, c.x + dx * t, c.z + dz * t, 6.45, [c]).fire !== null) fired++;
+    assert.equal(fired, 0);
+    for (let k = 0; k < 30; k++) if (dwellStep(st, 1 / 60, c.x, c.z, 0, [c]).fire !== null) fired++;
+    assert.equal(fired, 1);
+  }
+});
+test('walking past Fizz and Digby at 6.45 u/s changes nothing', () => {
+  const s = emptySave('p1', 'wala'), before = JSON.stringify(s);
+  for (const id of ['fizz', 'digby']) {
+    const v = VILLAGERS.find(x => x.id === id); assert.ok(v, id);
+    for (let t = -4; t <= 4; t += 6.45 / 60) { const who = talkTarget(v.x + t, v.z, spots); if (who) lineFor(who, s, 'p1'); }
+    const l = lineFor('fizz', s, 'p1'); assert.equal(l.say, 'Bubble, bubble! Want a potion?'); assert.deepEqual(l.actions.map(a => a.id), ['potions']);
+  }
+  assert.equal(JSON.stringify(s), before);
+});
+
+import { beepingStep, BEEP_R } from '../js/village.js';
+import { WORKSHOP } from '../js/layout.js';
+import { LINES as MLINES } from '../js/mine.js';
+test('workshop: Digby says the workshop line after the welcome; the beeping beat fires once within 6; no "=" in either', () => {
+  let s = emptySave('p1', 'wala');
+  assert.equal(lineFor('digby', s, 'p1').say, MLINES.enter.say);
+  s.mine.seen.push('enter');
+  assert.equal(lineFor('digby', s, 'p1').say, MLINES.workshop.say);
+  assert.equal(BEEP_R, 6);
+  assert.equal(beepingStep(s, WORKSHOP.x + 7, WORKSHOP.z).first, false);
+  const a = beepingStep(s, WORKSHOP.x + 5, WORKSHOP.z);
+  assert.equal(a.first, true); assert.ok(a.save.mine.seen.includes('beeping'));
+  assert.equal(beepingStep(a.save, WORKSHOP.x + 5, WORKSHOP.z).first, false);
+  for (const l of [MLINES.workshop, MLINES.beeping]) assert.ok(!l.say.includes('='));
+});

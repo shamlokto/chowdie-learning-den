@@ -1,9 +1,9 @@
 /* The village: who you can talk to and what they say (pure), and the villagers in the scene (createVillage).
    Walking past never acts: the talk panel only shows words and buttons; only a tap on a button does anything. */
 import { siteDone, openGate, openChest, CHEST_CENTS } from './sites.js';
-import { GATE, CHEST, BOULDER } from './layout.js';
+import { GATE, CHEST, BOULDER, WORKSHOP, CULL_FAR } from './layout.js';
 import { dwellStep } from './places/hawker.js';
-import { pickTier, LINES, say as sayLine } from './mine.js';
+import { pickTier, LINES, say as sayLine, beat } from './mine.js';
 
 /* wave 1's line, before picks were sold; the tap now uses LINES.boulderNoPick */
 export const ROCK_LINE = sayLine(LINES.boulderNoPick);
@@ -18,7 +18,7 @@ export function boulderAction(save, dist) {
 }
 
 export const TALK_R = 2.5;
-const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee' };
+const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee', digby: 'Digby', fizz: 'Fizz' };
 
 /* the nearest villager within TALK_R of (px, pz), or null */
 export function talkTarget(px, pz, spots) {
@@ -28,6 +28,13 @@ export function talkTarget(px, pz, spots) {
     if (d <= bd) { bd = d; best = s.id; }
   }
   return best;
+}
+
+/* the first time the hero comes within BEEP_R of Baddie Daddy's workshop, Chowdie hears beeping (a line only) */
+export const BEEP_R = 6;
+export function beepingStep(save, x, z) {
+  if (Math.hypot(x - WORKSHOP.x, z - WORKSHOP.z) > BEEP_R) return { save, first: false };
+  return beat(save, 'beeping');
 }
 
 export function lineFor(id, save, level) {
@@ -43,6 +50,8 @@ export function lineFor(id, save, level) {
     const fixed = save.village.thanked.includes(id) || siteDone(save, 'repair:' + id);
     return { name, say: fixed ? 'Thank you for fixing my house!' : 'My house has holes! Can you fill them?', actions: [] };
   }
+  if (id === 'fizz') return { name, say: 'Bubble, bubble! Want a potion?', actions: [{ id: 'potions', label: 'Potions', enabled: true }] };
+  if (id === 'digby') return { name, say: (save.mine.seen.includes('enter') ? LINES.workshop : LINES.enter).say, actions: [] };
   return { name, say: '', actions: [] };
 }
 
@@ -117,8 +126,39 @@ export function createVillage(ctx) {
     v.x = nx; v.z = nz; v.y = f; v.face = Math.atan2(dx, dz); v.speed01 = 0.5;
   }
 
+  /* the workshop chimney: a little pot that wobbles every 6-10 s (a clank, no sound), and 8 grey puffs rising from it */
+  const ch = WORKSHOP.chimney, cx = ch.x + 0.5, cy = ch.y + 1, cz = ch.z + 0.5;
+  const pot = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.35, 0.7), new THREE.MeshLambertMaterial({ color: 0x6f6a66 }));
+  pot.position.set(cx, cy + 0.17, cz); scene.add(pot);
+  const PUFFS = 8, puffAt = new Float32Array(PUFFS * 3), puffT = Array.from({ length: PUFFS }, (_, i) => i / PUFFS);
+  const smokeGeo = new THREE.BufferGeometry(); smokeGeo.setAttribute('position', new THREE.BufferAttribute(puffAt, 3));
+  const smoke = new THREE.Points(smokeGeo, new THREE.PointsMaterial({ color: 0x9a9a9a, size: 0.9, transparent: true, opacity: 0.55, depthWrite: false }));
+  smoke.frustumCulled = false; smoke.name = 'workshopSmoke'; scene.add(smoke);
+  let clank = 6 + Math.random() * 4, wob = 0, beepSeen = false;
+  function updateWorkshop(dt, save) {
+    const far = Math.hypot(cx - camera.position.x, cz - camera.position.z) > CULL_FAR;
+    smoke.visible = pot.visible = !far;
+    if (!far) {
+      const rate = reduceMotion ? 0.08 : 0.25;
+      for (let i = 0; i < PUFFS; i++) {
+        puffT[i] = (puffT[i] + dt * rate) % 1; const t = puffT[i];
+        puffAt[i * 3] = cx + Math.sin(i * 2.4 + t * 3) * 0.3 * t + t * 0.8; puffAt[i * 3 + 1] = cy + 0.4 + t * 3; puffAt[i * 3 + 2] = cz + Math.cos(i * 1.7) * 0.3 * t;
+      }
+      smokeGeo.attributes.position.needsUpdate = true;
+      clank -= dt; if (clank <= 0) { clank = 6 + Math.random() * 4; wob = 0.5; }
+      wob = Math.max(0, wob - dt);
+      const a = wob > 0 && !reduceMotion ? Math.sin(wob * 40) * 0.12 * (wob / 0.5) : 0;
+      pot.rotation.z = a; pot.position.y = cy + 0.17 + (wob > 0 ? 0.05 * (wob / 0.5) : 0);
+    }
+    if (!beepSeen) {
+      if (save.mine.seen.includes('beeping')) beepSeen = true;
+      else { const b = beepingStep(save, player.x, player.z); if (b.first) { beepSeen = true; ctx.commit(b.save); if (ctx.say) ctx.say(sayLine(LINES.beeping)); } }
+    }
+  }
+
   function update(dt, time) {
     const save = getSave();
+    updateWorkshop(dt, save);
     for (const v of vs) {
       wander(v, dt);
       if (v.id === talking) v.face += ((Math.atan2(player.x - v.x, player.z - v.z) - v.face + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 6);
@@ -135,11 +175,11 @@ export function createVillage(ctx) {
       if (r.firstTime) { commit(r.save); showChest(true); if (onChest) onChest(r.save); }
     }
     const id = talkTarget(player.x, player.z, vs);
-    if (id !== talking) { if (talking) close(); talking = id; shown = ''; }
+    if (id !== talking) { if (talking) { close(); if (ctx.onTalkEnd) ctx.onTalkEnd(talking); } talking = id; shown = ''; }
     if (talking && !(ctx.panelOpen && ctx.panelOpen())) {   // a market panel open over the talk: the talk waits
       const l = lineFor(talking, save, level());
       const key = JSON.stringify(l);
-      if (key !== shown) { shown = key; hud.showTalk(l); }
+      if (key !== shown) { shown = key; hud.showTalk(l); if (ctx.onTalk) ctx.onTalk(talking); }
     } else if (shown !== null) { shown = null; hud.hideTalk(); }
   }
 
@@ -187,5 +227,5 @@ export function createVillage(ctx) {
 
   const hop = id => { const v = vs.find(v => v.id === id); if (v) v.hop = 0.6; };
   const snapshot = () => ({ talk: talking, villagers: vs.map(v => ({ id: v.id, x: v.x, y: v.y, z: v.z, visible: v.rig.root.visible })) });
-  return { update, tap, act, close, hop, snapshot, boulderTap, get talking() { return talking; }, get chestOpen() { return !!getSave().unlocks.chest; }, get gateOpen() { return !!getSave().unlocks.gate; } };
+  return { update, tap, act, close, hop, snapshot, boulderTap, get workshop() { return { smoke: smoke.visible, clank, wob, puffs: PUFFS }; }, get talking() { return talking; }, get chestOpen() { return !!getSave().unlocks.chest; }, get gateOpen() { return !!getSave().unlocks.gate; } };
 }

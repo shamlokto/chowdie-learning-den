@@ -300,6 +300,7 @@ export function paintPictogram(name) {
 
 /* item icons (wave 2): the three picks, each head its own material; no words. Kept out of PICTOS and PAINTERS. */
 const PICK_HEADS = { twig: ['#b9844f', '#8e5a2c'], pebble: ['#b8bcc5', '#80848e'], shiny: ['#d8f4ff', '#6fb6d9'] };
+const POTION_COLS = { zoom: ['#ff8a3d', '#ffc08a'], bouncy: ['#f06aa8', '#ffb0d4'], glow: ['#ffd93a', '#fff2a0'] };
 export function paintItem(id) {
   const [c, ctx] = canvas(16, 16);
   const pick = /^pick-(\w+)$/.exec(id);
@@ -310,6 +311,16 @@ export function paintItem(id) {
     head.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') px(ctx, 2 + x, 2 + y, y === 0 ? hi : lo); }));
     px(ctx, 8, 3, lo, 2, 2);
     if (pick[1] === 'shiny') { px(ctx, 13, 1, '#ffffff'); px(ctx, 1, 6, '#ffffff'); }
+  }
+  const pot = /^potion-(\w+)$/.exec(id);
+  if (pot && POTION_COLS[pot[1]]) {   // a round bottle with a cork; the drink's own colour and mark
+    const [col, hi] = POTION_COLS[pot[1]];
+    px(ctx, 6, 1, '#8e5a2c', 4, 2); px(ctx, 7, 3, '#dff4fa', 2, 2);
+    px(ctx, 4, 5, '#dff4fa', 8, 1); px(ctx, 3, 6, '#dff4fa', 10, 8); px(ctx, 4, 14, '#dff4fa', 8, 1);
+    px(ctx, 4, 8, col, 8, 6); px(ctx, 5, 14, col, 6, 1); px(ctx, 4, 8, hi, 8, 1);
+    if (pot[1] === 'zoom') { px(ctx, 6, 10, '#ffffff', 4, 1); px(ctx, 8, 9, '#ffffff', 2, 1); px(ctx, 8, 11, '#ffffff', 2, 1); }   // an arrow
+    if (pot[1] === 'bouncy') { px(ctx, 6, 11, '#ffffff', 1, 2); px(ctx, 7, 10, '#ffffff', 2, 1); px(ctx, 9, 11, '#ffffff', 1, 2); }  // a hop
+    if (pot[1] === 'glow') { px(ctx, 7, 9, '#ffffff', 2, 4); px(ctx, 6, 10, '#ffffff', 4, 2); }                                  // a twinkle
   }
   return c;
 }
