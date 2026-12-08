@@ -1,4 +1,4 @@
-// Den Island test: every block texture is painted here, 16x16, in code.
+// Den Island blocks: every block texture is painted here, 16x16, in code (no borrowed textures).
 import * as THREE from '../vendor/three.module.min.js';
 
 export function rng(seed) {
@@ -129,6 +129,59 @@ const PAINTERS = {
     const s = ['.......X.......', '......XXX......', '..XXXXXXXXXXX..', '...XXXXXXXXX...', '....XXXXXXX....', '...XXXX.XXXX...', '..XX.......XX..'];
     s.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') px(ctx, x + 1, y + 4, '#fffbe6'); }));
   },
+  // ---- the building blocks children earn (BLOCK_TYPES in state.js) ----
+  brick(ctx, r) {
+    px(ctx, 0, 0, '#e9dcc4', 16, 16);  // mortar
+    for (let row = 0; row < 4; row++) {
+      const off = row % 2 ? 4 : 0;
+      for (let k = -1; k < 3; k++) {
+        const x0 = off + k * 8, y0 = row * 4;
+        const tone = ['#c8553d', '#b94a35', '#d4664a', '#c05040'][(row * 3 + k + 4 + ((r() * 4) | 0)) % 4];
+        for (let y = y0; y < y0 + 3; y++) for (let x = x0; x < x0 + 7; x++) if (x >= 0 && x < 16) px(ctx, x, y, r() < 0.12 ? '#a8402e' : tone);
+        if (x0 + 1 >= 0 && x0 + 1 < 16) px(ctx, x0 + 1, y0, '#e07a5c', Math.min(5, 15 - x0), 1);
+      }
+    }
+  },
+  glass(ctx) {
+    px(ctx, 0, 0, '#f2f0e6', 16, 16);                          // white frame
+    px(ctx, 1, 1, '#9fdcef', 14, 14);
+    px(ctx, 1, 1, '#c4ecf7', 14, 6);
+    px(ctx, 7, 1, '#f2f0e6', 2, 14); px(ctx, 1, 7, '#f2f0e6', 14, 2);   // window cross
+    for (let i = 0; i < 4; i++) { px(ctx, 2 + i, 5 - i, '#ffffff'); px(ctx, 10 + i, 13 - i, '#e6f8fc'); }
+    px(ctx, 0, 15, '#d6d1c0', 16, 1);
+  },
+  roof(ctx, r) {
+    for (let row = 0; row < 4; row++) {
+      const off = row % 2 ? 2 : 0;
+      for (let y = row * 4; y < row * 4 + 4; y++) for (let x = 0; x < 16; x++) {
+        const edge = y === row * 4 + 3, seam = (x + off) % 4 === 0;
+        px(ctx, x, y, edge ? '#7d2f1f' : seam ? '#a84330' : (r() < 0.12 ? '#c4553c' : '#d0613f'));
+      }
+      for (let x = 0; x < 16; x++) if ((x + off) % 4 === 1) px(ctx, x, row * 4, '#e48a66');
+    }
+  },
+  lantern(ctx) {
+    px(ctx, 0, 0, '#5a2a1a', 16, 16);
+    px(ctx, 1, 2, '#e8343a', 14, 12);
+    px(ctx, 2, 3, '#ff5a4a', 12, 10);
+    px(ctx, 5, 5, '#ffd36a', 6, 6); px(ctx, 6, 6, '#fff3c0', 4, 4);   // glowing middle
+    for (let x = 2; x < 14; x += 3) px(ctx, x, 3, '#c42a30', 1, 10);   // ribs
+    px(ctx, 0, 0, '#ffcf3a', 16, 2); px(ctx, 0, 14, '#ffcf3a', 16, 2); // gold caps
+    px(ctx, 7, 14, '#e09a12', 2, 2);
+  },
+  flower(ctx, r) {
+    speckle(ctx, r, '#4caa3e', [[0.2, '#3c8f33'], [0.16, '#62c24d'], [0.05, '#2f7a2b']]);
+    const bloom = (x, y, petal, mid) => { px(ctx, x - 1, y, petal, 3, 1); px(ctx, x, y - 1, petal, 1, 3); px(ctx, x, y, mid); };
+    const spots = [[3, 3, '#ff5468'], [11, 2, '#fff8ec'], [7, 7, '#ff8fc0'], [2, 11, '#fff8ec'], [12, 10, '#ff5468'], [7, 13, '#ffcf3a']];
+    for (const [x, y, c] of spots) bloom(x, y, c, '#ffd23a');
+  },
+  cutStone(ctx, r) {
+    speckle(ctx, r, '#b9bcc4', [[0.14, '#a9adb6'], [0.12, '#c8cbd2']]);
+    for (let x = 0; x < 16; x++) { px(ctx, x, 7, '#8d929c'); px(ctx, x, 15, '#8d929c'); }
+    for (let y = 0; y < 7; y++) px(ctx, 7, y, '#8d929c');
+    for (let y = 8; y < 15; y++) { px(ctx, 3, y, '#8d929c'); px(ctx, 12, y, '#8d929c'); }
+    for (let x = 0; x < 16; x++) { px(ctx, x, 0, '#d4d7dd'); px(ctx, x, 8, '#d4d7dd'); }
+  },
   water(ctx, r) {
     speckle(ctx, r, '#45c9da', [[0.12, '#3dbfd3'], [0.08, '#50d0de']]);
     for (let i = 0; i < 2; i++) {
@@ -139,6 +192,11 @@ const PAINTERS = {
 };
 
 export const TEX_NAMES = Object.keys(PAINTERS);
+
+/* state.js BLOCK_TYPES -> the texture each building block uses (all faces) */
+export const BLOCK_TEX = { brick: 'brick', glass: 'glass', roof: 'roof', plank: 'planks', stone: 'cutStone', lantern: 'lantern', flower: 'flower', star: 'star' };
+/* friendly names for screen readers (the hotbar itself is pictures only) */
+export const BLOCK_NAMES = { brick: 'Brick', glass: 'Window', roof: 'Roof tile', plank: 'Plank', stone: 'Stone', lantern: 'Lantern', flower: 'Flower bush', star: 'Star block' };
 
 export function paintTexture(name, seed = 1) {
   const [c, ctx] = canvas();

@@ -1,13 +1,17 @@
-// Den Island test: voxel island generation + chunk meshing (visible faces only, baked AO).
+// Den Island world: voxel island generation + chunk meshing (visible faces only, baked AO).
 import * as THREE from '../vendor/three.module.min.js';
-import { rng } from './textures.js';
+import { rng } from './blocks.js';
+import { PLOT } from './state.js';
 
 export const N = 48, H = 28, SEA = 4, WATER_Y = SEA + 0.62, CHUNK = 16;
 
 export const B = {
   AIR: 0, GRASS: 1, DIRT: 2, SAND: 3, STONE: 4, LOG: 5, LEAVES: 6, PLANKS: 7,
   PALM: 8, FROND: 9, TRACK: 10, AWNING: 11, STAR: 12, TILE: 13, PAD: 14,
+  BRICK: 15, GLASS: 16, ROOF: 17, LANTERN: 18, FLOWER: 19, CUTSTONE: 20,
 };
+/* state.js BLOCK_TYPES -> voxel id */
+export const BLOCK_ID = { brick: B.BRICK, glass: B.GLASS, roof: B.ROOF, plank: B.PLANKS, stone: B.CUTSTONE, lantern: B.LANTERN, flower: B.FLOWER, star: B.STAR };
 
 // [top, side, bottom] texture names per block
 const FACE_TEX = {
@@ -25,6 +29,12 @@ const FACE_TEX = {
   [B.STAR]: ['star', 'star', 'star'],
   [B.TILE]: ['tile', 'dirt', 'dirt'],
   [B.PAD]: ['pad', 'track', 'track'],
+  [B.BRICK]: ['brick', 'brick', 'brick'],
+  [B.GLASS]: ['glass', 'glass', 'glass'],
+  [B.ROOF]: ['roof', 'roof', 'roof'],
+  [B.LANTERN]: ['lantern', 'lantern', 'lantern'],
+  [B.FLOWER]: ['flower', 'flower', 'flower'],
+  [B.CUTSTONE]: ['cutStone', 'cutStone', 'cutStone'],
 };
 
 export class World {
@@ -84,15 +94,23 @@ export function generate(world) {
   };
   const reserve = (x0, z0, x1, z1) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (x >= 0 && z >= 0 && x < N && z < N) reserved[at(x, z)] = 1; };
 
-  // landmarks
-  const start = { x: 24.5, z: 36.5 };
-  const quiz = { x: 24, z: 31 };
+  // landmarks. The child's plot (PLOT, state.js) is clean flat grass with a fence ring one block outside it;
+  // the start and the sample question stay out of it: the start is south of the fence, the question west of it.
+  const plot = { x0: PLOT.x0, z0: PLOT.z0, x1: PLOT.x0 + PLOT.w - 1, z1: PLOT.z0 + PLOT.d - 1 };
+  const start = { x: 24.5, z: 40.5 };
+  const quiz = { x: 14, z: 34 };
+  const signpost = { x: 28.5, z: 40.5 };
+  const plotSign = { x: plot.x0 + PLOT.w / 2 + 1.8, z: plot.z1 + 1.75 };
   const stall = { x0: 9, x1: 13, z0: 23, z1: 27 };
   const track = { x0: 31, x1: 40, z0: 31, z1: 38 };
   flatten(24.5, 33.5, 5, 4, 6);
   flatten(12.5, 25.5, 5.5, 3, 6);
   flatten((track.x0 + track.x1 + 1) / 2, (track.z0 + track.z1 + 1) / 2, 0, 3, 6, [(track.x1 - track.x0 + 1) / 2 + 1, (track.z1 - track.z0 + 1) / 2 + 1]);
-  reserve(17, 23, 31, 47); reserve(6, 20, 19, 31); reserve(track.x0 - 2, track.z0 - 2, track.x1 + 2, track.z1 + 2);
+  const rect = (x0, z0, x1, z1, blend) => flatten((x0 + x1 + 1) / 2, (z0 + z1 + 1) / 2, 0, blend, PLOT.y0, [(x1 - x0 + 1) / 2, (z1 - z0 + 1) / 2]);
+  rect(plot.x0 - 1, plot.z0 - 1, plot.x1 + 1, plot.z1 + 1, 2);  // the plot and its fence ring
+  rect(17, plot.z1 + 1, 31, 42, 2);                            // the start, south of the plot
+  rect(11, 30, 18, 38, 2);                                     // the sample question, west of the plot
+  reserve(17, 23, 31, 47); reserve(6, 20, 19, 31); reserve(8, 29, 20, 44); reserve(track.x0 - 2, track.z0 - 2, track.x1 + 2, track.z1 + 2);  // (8..20, 29..44): no trees around the sample question
 
   // river: from a spring pond at the foot of the hill to the east coast
   const riverZ = x => 14 + Math.round(1.6 * Math.sin(x * 0.21 + 0.4));
@@ -177,6 +195,7 @@ export function generate(world) {
   for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) {
     const y = world.top(x, z);
     if (world.get(x, y - 1, z) !== B.GRASS) continue;
+    if (x >= plot.x0 - 1 && x <= plot.x1 + 1 && z >= plot.z0 - 1 && z <= plot.z1 + 1) continue;  // keep the plot clean
     const v = hash(x, z, 99);
     if (v < 0.2) decor.push([x, y, z, 0]);
     else if (v < 0.25) decor.push([x, y, z, 1]);
@@ -184,7 +203,7 @@ export function generate(world) {
     else if (v < 0.33) decor.push([x, y, z, 3]);
   }
 
-  return { start, quiz, stall, track, loop, bridge: { x: bridgeX, z: zc }, decor, hm };
+  return { start, quiz, signpost, plot, plotSign, stall, track, loop, bridge: { x: bridgeX, z: zc }, decor, hm };
 }
 
 function roundTree(world, x, y0, z, r) {
@@ -241,6 +260,7 @@ export function makeBlockMaterials(textures) {
     const opts = { map: textures[name], vertexColors: true };
     if (name === 'star') Object.assign(opts, { emissive: 0xffb020, emissiveIntensity: 0.45 });
     if (name === 'pad') Object.assign(opts, { emissive: 0x1fbfb0, emissiveIntensity: 0.35 });
+    if (name === 'lantern') Object.assign(opts, { emissive: 0xff5a2a, emissiveIntensity: 0.4 });
     mats[name] = new THREE.MeshLambertMaterial(opts);
   }
   return mats;

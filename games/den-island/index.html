@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>Den Island</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world" aria-label="Den Island: a blocky island to walk around"></canvas>
+
+<a class="back" href="../../index.html">&larr; Den</a>
+<button type="button" id="signBtn" class="sign-btn" aria-label="Change maths level">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="4" width="3" height="26" rx="1" fill="#8e5a2c"/><path d="M17 7h9l4 3.5-4 3.5h-9z" fill="#22b8b0" stroke="#147a74" stroke-width="1.2"/><path d="M15 15H6l-4 3.5 4 3.5h9z" fill="#ff6b5e" stroke="#c94a40" stroke-width="1.2"/><rect x="13" y="2" width="6" height="4" rx="1.5" fill="#ffcf3a"/></svg>
+</button>
+<div class="fps-tag" hidden aria-hidden="true"><span id="fps"></span></div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<div id="hint" class="hint" role="dialog" aria-label="Hint" hidden>
+  <div class="hint-pic" id="hintPic"></div>
+  <p class="hint-say" id="hintSay"></p>
+  <button type="button" class="hint-ok" id="hintOk">OK</button>
+</div>
+
+<div class="dock" id="dock">
+  <div id="hotbar" class="hotbar" role="toolbar" aria-label="Your blocks">
+    <button type="button" id="pagePrev" class="page" aria-label="Previous blocks" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 4 8l6.5 6z"/></svg></button>
+    <div id="slots" class="slots"></div>
+    <button type="button" id="pageNext" class="page" aria-label="More blocks" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2 12 8l-6.5 6z"/></svg></button>
+  </div>
+  <div class="tools">
+    <button type="button" id="takeBtn" class="tool take" aria-label="Take a block back" aria-pressed="false" hidden>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 14l10-5 10 5-10 5z" fill="#f2d391"/><path d="M6 14v10l10 5V19z" fill="#c98b4c"/><path d="M26 14v10l-10 5V19z" fill="#a46c3f"/><path d="M16 2v11M11 7l5-5 5 5" fill="none" stroke="#e0473b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button type="button" id="buildBtn" class="tool build" aria-label="Build mode" aria-pressed="false">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14" y="11" width="5" height="19" rx="2" transform="rotate(35 16.5 20.5)" fill="#a46c3f" stroke="#6b4423" stroke-width="1.2"/><path d="M6 6.5 17.5 2l6.5 4.5-3 4.5-4-1.5-6.5 6-4-3z" fill="#9aa4b0" stroke="#4b5563" stroke-width="1.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="stick" class="stick" aria-hidden="true"><div class="knob"></div></div>
+<p class="help" id="help"></p>
+
+<div id="levelDialog" class="level" role="dialog" aria-modal="true" aria-labelledby="levelTitle" hidden>
+  <div class="level-card">
+    <button type="button" id="levelClose" class="level-close" aria-label="Close">&times;</button>
+    <svg class="level-pic" viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="4" width="3" height="26" rx="1" fill="#8e5a2c"/><path d="M17 7h9l4 3.5-4 3.5h-9z" fill="#22b8b0"/><path d="M15 15H6l-4 3.5 4 3.5h9z" fill="#ff6b5e"/></svg>
+    <h2 id="levelTitle">Which maths today?</h2>
+    <div class="level-choices">
+      <button type="button" data-level="p1" class="lv p1"><b>P1</b><span>Primary 1</span></button>
+      <button type="button" data-level="p3" class="lv p3"><b>P3</b><span>Primary 3</span></button>
+    </div>
+    <p class="level-note">You can change this at the signpost. Your blocks and your house stay.</p>
+  </div>
+</div>
+
+<div id="loading" class="loading">Building the island&hellip;</div>
+<script src="../shared/den-games-core.js"></script>
+<script src="../shared/den-games-ui.js"></script>
+<script src="../../stars.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
