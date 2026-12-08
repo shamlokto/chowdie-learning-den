@@ -8,10 +8,11 @@ import net from 'node:net';
 import fs from 'node:fs';
 
 // The node unit suite globs games/den-island/test/*.mjs; the browser check runs only when called directly.
-if (process.env.NODE_TEST_CONTEXT && !process.env.DEN_E2E) {
-  console.log('Den Island e2e: skipped under node --test (run: node games/den-island/test/e2e.mjs)');
-  process.exit(0);
-}
+const SKIP = !!process.env.NODE_TEST_CONTEXT && !process.env.DEN_E2E;
+if (SKIP) {
+  const { test } = await import('node:test');
+  test('den island e2e (browser)', { skip: 'run with DEN_E2E=1, or: node games/den-island/test/e2e.mjs' }, () => {});
+} else {
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -105,6 +106,27 @@ try {
     check('the reloaded block is in the world', await den(page, p => __den.blockAt(p.x0 + 1, p.y0, p.z0 + 1), PLOT) !== 0);
     check('removeAt takes it back into the count', await den(page, p => { __den.buildMode(true); return __den.removeAt(p.x0 + 1, p.y0, p.z0 + 1); }, PLOT) === true
       && (await den(page, () => __den.save.counts.star)) === 1 && (await den(page, () => __den.save.plot.length)) === 0);
+    // a place's onWalkInto fires once per walk-in (edge-triggered), and again only after leaving and coming back
+    await den(page, () => {
+      window.__walkCalls = 0; window.__placeLog = [];
+      const mesh = { position: { x: 26.5, y: 6.5, z: 41.5 }, scale: { y: 1 }, geometry: { parameters: { height: 1 } } };
+      __den.registerPlace({ id: 'dummy', anchor: { x: 26, z: 41 }, radius: 3, touchables: [mesh],
+        enter() { __placeLog.push('enter'); }, leave() { __placeLog.push('leave'); }, update() {},
+        onWalkInto(m) { if (m === mesh) window.__walkCalls++; } });
+      __den.teleport(26.5, 41.5);
+    });
+    await wait(1500);
+    check('a place becomes active near its anchor', await den(page, () => __den.activePlace) === 'dummy');
+    check('onWalkInto fires once while standing on a touchable', await den(page, () => window.__walkCalls) === 1, String(await den(page, () => window.__walkCalls)));
+    check('build mode is off while a place is active', await den(page, () => __den.buildMode(true)) === false);
+    await den(page, () => __den.teleport(24.5, 41.5));
+    await wait(800);
+    await den(page, () => __den.teleport(26.5, 41.5));
+    await wait(800);
+    check('onWalkInto fires again after leaving and coming back', await den(page, () => window.__walkCalls) === 2, String(await den(page, () => window.__walkCalls)));
+    await den(page, () => __den.teleport(20.5, 40.5));
+    await wait(800);
+    check('the place is left far from its anchor', await den(page, () => __den.activePlace) === null && JSON.stringify(await den(page, () => window.__placeLog)) === '["enter","leave"]');
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
@@ -208,7 +230,23 @@ try {
     check('every tap target is at least 44 px', small.length === 0, JSON.stringify(small));
     await page.screenshot({ path: path.join(shots, 'phone.png') });
     await den(page, () => __den.buildMode(true));
+    await page.locator('#hotbar .slot[data-type="brick"]').click();
     await page.screenshot({ path: path.join(shots, 'phone-build.png') });
+    // a quick pinch over the plot in build mode must not end as a tap (no block placed, nothing spent)
+    const c = await den(page, p => __den.project(p.x0 + 4, p.y0, p.z0 + 4), PLOT);
+    // Pointer events are sent in one synchronous burst: headless Chromium handles CDP touches about a second apart, which
+    // would hide the bug behind the 600 ms tap limit. Finger 1 moves and lifts first, then finger 2 lifts unmoved, quickly.
+    const gesture = steps => page.evaluate(([steps, c]) => {
+      const cv = document.getElementById('world');
+      for (const [type, id, dx] of steps) cv.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: c.x + dx, clientY: c.y, bubbles: true }));
+    }, [steps, c]);
+    await gesture([['pointerdown', 1, -30], ['pointerdown', 2, 30], ['pointermove', 1, -55], ['pointerup', 1, -55], ['pointerup', 2, 30]]);
+    await wait(600);
+    check('a quick pinch in build mode places nothing', await den(page, () => __den.save.plot.length) === 0 && await den(page, () => __den.save.counts.brick) === 3);
+    // control: a plain tap at the same spot does build
+    await gesture([['pointerdown', 3, 30], ['pointerup', 3, 30]]);
+    await wait(600);
+    check('a plain tap there does place a block', await den(page, () => __den.save.plot.length) === 1, JSON.stringify(await den(page, () => __den.save.plot)));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
@@ -221,3 +259,4 @@ try {
 }
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
+}  // !SKIP

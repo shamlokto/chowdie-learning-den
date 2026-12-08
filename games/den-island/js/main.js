@@ -497,23 +497,38 @@ function answer(m) {
 }
 
 // ---------- places (Robot Path and others plug in here in later steps) ----------
+/* A place is { id, anchor: {x, z}, radius, enter(), leave(), update(dt, time), onWalkInto?(mesh), touchables? }.
+   main.js calls enter() when the player comes within radius of anchor and leave() once they are radius + 1 away;
+   only one place is active at a time, and build mode is off while one is.
+   touchables: an optional array of meshes, read again every frame (so a place may swap it). onWalkInto(mesh) fires once
+   when the player walks into one (within 0.85 across, feet within 1.2 of the mesh's base) and again only after the
+   player has left that mesh and come back. */
 const places = [];
-let active = null;
+let active = null, touching = null;
+const TOUCH_R = 0.85;
+function touchedMesh(place) {
+  if (!place.onWalkInto || !Array.isArray(place.touchables)) return null;
+  for (const m of place.touchables) {
+    if (!m || !m.position) continue;
+    const half = (m.geometry && m.geometry.parameters && m.geometry.parameters.height ? m.geometry.parameters.height * m.scale.y : 1) / 2;
+    if (Math.hypot(player.x - m.position.x, player.z - m.position.z) < TOUCH_R && Math.abs(player.y - (m.position.y - half)) < 1.2) return m;
+  }
+  return null;
+}
 function updatePlaces(dt, time) {
   if (active) {
     const d = Math.hypot(player.x - active.anchor.x, player.z - active.anchor.z);
-    if (d > active.radius + 1) { const p = active; active = null; p.leave(); build.block(false); return; }  // +1: no flicker at the edge
+    if (d > active.radius + 1) { const p = active; active = null; touching = null; p.leave(); build.block(false); return; }  // +1: no flicker at the edge
     active.update(dt, time);
-    if (active && active.onWalkInto && active.touchables) {
-      for (const m of active.touchables) {
-        if (Math.hypot(player.x - m.position.x, player.z - m.position.z) < 0.85) { active.onWalkInto(m); break; }
-      }
-    }
+    if (!active) return;
+    const m = touchedMesh(active);
+    if (m && m !== touching) { touching = m; active.onWalkInto(m); }   // edge-triggered: once per walk-in
+    else if (!m) touching = null;
     return;
   }
   for (const p of places) {
     if (Math.hypot(player.x - p.anchor.x, player.z - p.anchor.z) < p.radius) {
-      active = p; build.block(true); hud.closeLevel(); controls.clearWalk(); p.enter(); break;
+      active = p; touching = null; build.block(true); hud.closeLevel(); controls.clearWalk(); p.enter(); break;
     }
   }
 }
@@ -710,6 +725,8 @@ window.__den = {
   get save() { return JSON.parse(JSON.stringify(save)); },
   get level() { return save.level; },
   get activePlace() { return active ? active.id : null; },
+  registerPlace(place) { return ctx.registerPlace(place); },
+  teleport(x, z) { player.x = x; player.z = z; player.y = floorAt(x, z, 30) ?? player.y; controls.clearWalk(); },
   get companion() { return companionName; },
   get companionPos() { return { x: compS.x, y: compS.y, z: compS.z }; },
   setLevel(l) { state.commit(setLevel(save, l)); newQuestion(); return save.level; },

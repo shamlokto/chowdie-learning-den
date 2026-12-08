@@ -45,9 +45,11 @@ export function makeControls({ THREE, cv, camera, scene, touchy, reduceMotion, g
   // ---- drag / pinch to look, tap to walk (or build) ----
   const pointers = new Map();
   let pinch = null;
+  let multi = false;  // this gesture has had two fingers down: it can never end as a tap (no stray block placed after a pinch)
   cv.addEventListener('pointerdown', e => {
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: 0 });
+    if (pointers.size >= 2) multi = true;
     if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; }
   });
   cv.addEventListener('pointermove', e => {
@@ -68,7 +70,9 @@ export function makeControls({ THREE, cv, camera, scene, touchy, reduceMotion, g
     const p = pointers.get(e.pointerId); if (!p) return;
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = null;
-    if (e.type === 'pointerup' && p.moved < 8 && performance.now() - p.t < 600 && pointers.size === 0) onTap(e.clientX, e.clientY);
+    const wasMulti = multi;
+    if (pointers.size === 0) multi = false;
+    if (e.type === 'pointerup' && !wasMulti && p.moved < 8 && performance.now() - p.t < 600 && pointers.size === 0) onTap(e.clientX, e.clientY);
   };
   cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel', endPointer);
   cv.addEventListener('wheel', e => { e.preventDefault(); cam.dist = THREE.MathUtils.clamp(cam.dist * (1 + Math.sign(e.deltaY) * 0.08), 5, 20); }, { passive: false });

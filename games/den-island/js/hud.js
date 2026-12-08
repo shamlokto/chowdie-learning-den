@@ -10,7 +10,8 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   const buildBtn = $('buildBtn'), takeBtn = $('takeBtn');
   const toastEl = $('toast'), hintEl = $('hint'), hintPic = $('hintPic'), hintSay = $('hintSay');
   const dialog = $('levelDialog'), dialogClose = $('levelClose');
-  const cb = { select() {}, build() {}, take() {}, level() {}, hintClosed() {} };
+  const subs = {};  // event name -> listeners; hud.on adds one, so several parts of the game can listen to one event
+  const emit = (name, ...args) => (subs[name] || []).forEach(fn => fn(...args));
   let counts = {}, page = 0, selected = null, build = false, take = false, buildEnabled = true;
   let toastTimer = 0, hintTimer = 0, shakeTimer = 0;
   const iconCache = {};
@@ -36,7 +37,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
         img.src = iconCache[type] || (iconCache[type] = iconFor(type));
         img.alt = ''; b.appendChild(img);
         const n = document.createElement('span'); n.className = 'n'; n.textContent = counts[type]; b.appendChild(n);
-        b.addEventListener('click', () => { selected = selected === type ? null : type; render(); cb.select(selected); });
+        b.addEventListener('click', () => { selected = selected === type ? null : type; render(); emit('select', selected); });
       } else {
         b.setAttribute('aria-label', 'Empty slot'); b.disabled = true;
       }
@@ -58,8 +59,8 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     takeBtn.setAttribute('aria-pressed', String(take));
     document.body.classList.toggle('building', build);
   }
-  buildBtn.addEventListener('click', () => cb.build(!build));
-  takeBtn.addEventListener('click', () => cb.take(!take));
+  buildBtn.addEventListener('click', () => emit('build', !build));
+  takeBtn.addEventListener('click', () => emit('take', !take));
 
   function toast(msg, secs = 3) {
     toastEl.textContent = msg; toastEl.hidden = false;
@@ -81,7 +82,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     hintTimer = ctx.secs || 0;
     return true;
   }
-  function hideHint() { if (hintEl.hidden) return; hintEl.hidden = true; cb.hintClosed(); }
+  function hideHint() { if (hintEl.hidden) return; hintEl.hidden = true; emit('hintClosed'); }
   $('hintOk').addEventListener('click', hideHint);
 
   /* the signpost: pick P1 or P3. With no level yet the choice is required (no close button). */
@@ -94,9 +95,9 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     (dialog.querySelector(`[data-level="${current}"]`) || dialog.querySelector('[data-level]')).focus();
   }
   function closeLevel() { dialog.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
-  dialog.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { closeLevel(); cb.level(b.dataset.level); }));
+  dialog.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { closeLevel(); emit('level', b.dataset.level); }));
   dialogClose.addEventListener('click', closeLevel);
-  $('signBtn').addEventListener('click', () => cb.openLevel && cb.openLevel());
+  $('signBtn').addEventListener('click', () => emit('openLevel'));
 
   function tick(dt) {
     if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) toastEl.hidden = true; }
@@ -105,7 +106,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   }
 
   return {
-    on(name, fn) { cb[name] = fn; },
+    on(name, fn) { (subs[name] || (subs[name] = [])).push(fn); return () => { subs[name] = subs[name].filter(f => f !== fn); }; },
     setCounts(c, popType = null) {
       counts = { ...c };
       if (popType) { const i = owned().indexOf(popType); if (i >= 0) page = Math.floor(i / PAGE); }
@@ -113,7 +114,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     },
     get selected() { return selected; },
     select(type) { selected = type; render(); },
-    selectSlot(i) { const t = owned()[page * PAGE + i]; if (t) { selected = selected === t ? null : t; render(); cb.select(selected); } },
+    selectSlot(i) { const t = owned()[page * PAGE + i]; if (t) { selected = selected === t ? null : t; render(); emit('select', selected); } },
     setBuild(on, takeOn = false) { build = on; take = on && takeOn; paintBuild(); },
     setBuildEnabled(on) { buildEnabled = on; paintBuild(); },
     toast, shake, showHint, hideHint, tick, openLevel, closeLevel,
