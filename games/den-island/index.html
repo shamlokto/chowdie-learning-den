@@ -33,11 +33,17 @@
 <div id="bounces" class="bounces" role="img" aria-label="Bounces left" hidden></div>
 <div id="fade" class="fade" aria-hidden="true"></div>
 <div id="talk" class="talk" role="dialog" aria-live="polite" aria-labelledby="talkName" hidden>
+  <div class="talk-pic" id="talkPic" hidden></div>
   <p class="talk-name" id="talkName"></p>
   <p class="talk-say" id="talkSay"></p>
   <div class="talk-acts" id="talkActs"></div>
 </div>
 
+<div id="scene" class="scene" role="dialog" aria-modal="true" aria-labelledby="sceneName" hidden>
+  <div class="scene-pic" id="scenePic"></div>
+  <div class="scene-body"><p class="scene-name" id="sceneName"></p><p class="scene-say" id="sceneSay"></p>
+  <button type="button" class="scene-next" id="sceneNext">Next</button></div>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <div id="hint" class="hint" role="dialog" aria-label="Hint" hidden>

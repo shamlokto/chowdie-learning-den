@@ -80,8 +80,8 @@ export function createRobots(ctx) {
   });
   /* the six meshes */
   const geos = [new THREE.BoxGeometry(1, 1, 1), new THREE.BoxGeometry(1, 1, 1),
-    new THREE.CylinderGeometry(0.1, 0.1, 0.04, 14).rotateX(Math.PI / 2), new THREE.CylinderGeometry(0.05, 0.05, 0.04, 10).rotateX(Math.PI / 2),
-    new THREE.CylinderGeometry(0.18, 0.18, 0.12, 12).rotateZ(Math.PI / 2), new THREE.BoxGeometry(1, 1, 1)];
+    new THREE.CylinderGeometry(0.1, 0.1, 0.04, 8).rotateX(Math.PI / 2), new THREE.CylinderGeometry(0.05, 0.05, 0.04, 6).rotateX(Math.PI / 2),
+    new THREE.CylinderGeometry(0.18, 0.18, 0.12, 8).rotateZ(Math.PI / 2), new THREE.BoxGeometry(1, 1, 1)];
   const counts = [0, 0, 0, 0, 0, 0];
   for (const r of R) for (const p of r.parts) { p.slot = counts[p.mesh]++; }
   const meshes = geos.map((g, k) => {
@@ -140,9 +140,11 @@ export function createRobots(ctx) {
     if (!on) return;
     const cx = camera.position.x, cz = camera.position.z, hero = { x: player.x, z: player.z };
     let haywireNear = false, friendlyNear = null;
+    let anyNear = false;
     for (const r of R) {
       const dc = Math.hypot(r.x - cx, r.z - cz);
       if (dc > CULL_FAR) { place(r, true); continue; }
+      anyNear = true;
       if (dc <= ACTIVE_R || r.spin > 0) {
         const zone = zoneOf(r.zone);
         if (r.spin > 0) { r.spin = Math.max(0, r.spin - dt); if (r.spin === 0) paint(r); }
@@ -161,7 +163,7 @@ export function createRobots(ctx) {
       if (!r.haywire && dh < GIFTS.near) friendlyNear = r;
       if (contactHit(r, hero, t)) { r.lastHit = t; if (ctx.onContact) ctx.onContact(r); }
     }
-    for (const m of meshes) m.instanceMatrix.needsUpdate = true;
+    for (const m of meshes) { m.instanceMatrix.needsUpdate = true; m.visible = anyNear; }   // none in view range: no draw calls at all
     /* a friendly robot near the hero drops a block every GIFTS.every seconds, up to GIFTS.perSession */
     if (friendlyNear && given < GIFTS.perSession) {
       giftT += dt;

@@ -28,6 +28,9 @@ export function markFixed(save, robotId, kind) {
   if (KIND_IDS.includes(kind) && !s.bestiary.seen.includes(kind)) s.bestiary.seen = KIND_IDS.filter(k => k === kind || s.bestiary.seen.includes(k));
   return s;
 }
+/* wave 3: the first reboot bumps Toffee's house (once) */
+export const bumpDue = save => !!save.robotQuest && !save.robotQuest.bumped && save.robots.rebooted.length >= 1;
+export function markBumped(save) { const s = cloneSave(save); s.robotQuest.bumped = true; return s; }
 export function markSaid(save, lineId) {
   const s = cloneSave(save);
   if (typeof lineId === 'string' && !s.robotQuest.said.includes(lineId)) s.robotQuest.said.push(lineId);

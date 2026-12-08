@@ -27,7 +27,10 @@ export const HOUSES = [
 export const REPAIRS = {
   mango: [[16, 6, 52, 'stone'], [17, 6, 52, 'stone'], [18, 6, 52, 'stone'], [17, 8, 52, 'plank']],
   toffee: [[34, 6, 56, 'stone'], [35, 6, 56, 'stone'], [36, 6, 56, 'stone'], [35, 8, 56, 'plank']],
+  /* wave 3: a robot bumps Toffee's east wall after the first reboot (open only once robotQuest.bumped is set) */
+  toffee2: [[37, 6, 55, 'stone'], [37, 7, 55, 'plank']],
 };
+export const TOFFEE_BUMP = REPAIRS.toffee2;
 /* two open stalls (log posts and an awning): Mommy's shop and Flame's trading stall */
 export const STALLS = { shop: { x0: 21, x1: 24, z0: 65, z1: 68 }, trader: { x0: 28, x1: 31, z0: 65, z1: 68 } };
 

@@ -181,3 +181,22 @@ test('wave 3: Immortal Dash is absent while locked or waiting and sells staffs o
   assert.ok((text.match(/=/g) || []).length === 0); assert.doesNotMatch(text, BANNED);
   assert.ok(Number.isFinite(DASH_SPOT.x) && Number.isFinite(DASH_SPOT.z));
 });
+
+import { LINES as QL } from '../js/quest.js';
+test('wave 3: Baddie and Baddie Daddy at each stage; only the story lines are voiced, and none carries a number', () => {
+  const at = (started, rebooted = [], fixed = [], bossDone = false) => { const s = emptySave('p1'); s.unlocks.boulder = true; s.robotQuest.started = started; s.robotQuest.bossDone = bossDone; s.robots.rebooted = rebooted; s.bestiary.fixed = fixed; return s; };
+  const waiting = at(false), robots = at(true, ['frost-1']), boss = at(true, [], ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot']), done = at(true, [], ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot'], true);
+  assert.equal(present('baddie', waiting), false); assert.equal(present('daddy', robots), true);
+  assert.equal(lineFor('baddie', robots, 'p1').say, '11 robots are still haywire. Can you help?');
+  assert.equal(lineFor('baddie', boss, 'p1').say, 'Robo-Daddy is at the workshop!');
+  assert.equal(lineFor('baddie', done, 'p1').say, QL['boss.end.3'].text); assert.equal(lineFor('baddie', done, 'p1').voice, 'boss.end.3');
+  assert.equal(lineFor('daddy', robots, 'p1').say, 'Ho ho ho! Look for the badge colour on each robot.');
+  done.hero = 'wala'; assert.equal(lineFor('daddy', done, 'p1').say, 'Ho ho ho! Thank you, Wala! No more robots for me… maybe just one.');
+  for (const s of [robots, boss, done]) for (const id of ['baddie', 'daddy']) {
+    const l = lineFor(id, s, 'p1');
+    if (l.voice) assert.doesNotMatch(l.say, /\d/); else assert.equal(l.voice, undefined);
+    assert.doesNotMatch(l.say, BANNED);
+  }
+  const b = at(true, ['frost-1']); b.robotQuest.bumped = true;
+  assert.equal(lineFor('toffee', b, 'p1').voice, 'toffee.bump');
+});
