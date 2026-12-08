@@ -11,3 +11,5 @@
 .work{margin-top:12px}
 @media (max-width:520px){.scene{grid-template-columns:1fr}.helper{flex-direction:row;max-width:none}.face{width:64px;height:64px;font-size:38px}.order{font-size:17px}}
 .modehead{margin:16px 0 0;font-size:18px}.modehead small{font-weight:600;color:var(--soft);font-size:14px}
+.dishes{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.dishes img,.dishes .ph{width:72px;height:72px;object-fit:contain;display:grid;place-items:center;font-size:44px;background:#fff;border:2.5px solid var(--ink);border-radius:16px}

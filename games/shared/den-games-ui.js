@@ -27,6 +27,17 @@
     return r;
   }
 
+  /* screen timers: every delayed step goes through later(); clear() cancels them all, so leaving a screen (or starting
+     again) can never let an old step run on the new screen. Each game calls clear() whenever it changes screen. */
+  function timers() {
+    const live = new Set();
+    return {
+      later(fn, ms) { const id = setTimeout(() => { live.delete(id); fn(); }, ms); live.add(id); return id; },
+      clear() { live.forEach(clearTimeout); live.clear(); },
+      get pending() { return live.size; },
+    };
+  }
+
   const reader = {
     on: ls.get('denGamesRead') === '1',
     toggle() { this.on = !this.on; ls.set('denGamesRead', this.on ? '1' : '0'); return this.on; },
@@ -217,5 +228,5 @@
   }
   const baddieSvg = (busted) => `<svg viewBox="-80 -150 160 160" role="img" aria-label="Baddie">${baddie(0, 0, 1, { still: true, busted })}</svg>`;
 
-  window.DenGame = { store, bankStars, reader, pic, pad, drawHint, rulerSvg, chowdie, baddie: baddieSvg, esc, el, user };
+  window.DenGame = { store, bankStars, timers, reader, pic, pad, drawHint, rulerSvg, chowdie, baddie: baddieSvg, esc, el, user };
 })();

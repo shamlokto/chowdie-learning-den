@@ -10,7 +10,7 @@
   const W = (CONTENT.lines && CONTENT.lines.wala) || {}, C = (CONTENT.lines && CONTENT.lines.chowdie) || {}, H = CONTENT.hints || {};
   const $ = id => document.getElementById(id), esc = G.esc, el = G.el;
   const PATH = 'games/bridge-builder/index.html';
-  const saved = G.store('Bridge');
+  const saved = G.store('Bridge'), T = G.timers();
   const rng = core.rngFrom((Date.now() ^ (Math.random() * 2 ** 31)) >>> 0);
   const one = (list, fallback) => Array.isArray(list) && list.length ? list[Math.floor(rng() * list.length)] : (list || fallback || '');
   const test = /[?&]test\b/.test(location.search);
@@ -19,7 +19,7 @@
 
   /* ---- title ---- */
   function showTitle() {
-    game = null;
+    T.clear(); game = null; input = null;
     ['play', 'end'].forEach(id => $(id).hidden = true); $('title').hidden = false;
     put('introWala', wala('cheer'));
     $('welcome').textContent = W.welcome || 'Can you help me build the bridge?';
@@ -38,6 +38,7 @@
   /* ---- a river: 6 gaps ---- */
   let game = null, input = null;
   function start(river) {
+    T.clear();
     game = { river, qs: Q.round(river, rng), k: 0, outcomes: [], tries: 0, busy: false };
     $('title').hidden = true; $('end').hidden = true; $('play').hidden = false;
     $('riverName').textContent = `River ${river} · ${Q.RIVERS[river - 1].title}`;
@@ -139,7 +140,7 @@
       const p = one(W.praise, 'Yay! The plank fits!'); say(`<b>${esc(p)}</b> ${esc(one(C.cheer))}`); G.reader.say(p);
       put('walaFace', wala('cheer')); $('river').classList.add('cross');
       game.outcomes.push(game.tries === 1 ? 'first' : 'second'); game.k++;
-      setTimeout(() => { if (game) next(); }, test ? 300 : 2200);
+      T.later(next, test ? 300 : 2200);
     } else {
       splash();
       if (game.tries === 1) {
@@ -150,10 +151,10 @@
       } else {
         game.busy = true; $('buildBtn').disabled = true;
         say(`Good try! Here's how: <b>${esc(Q.answerText(q))}</b>.`); G.reader.say(Q.answerText(q));
-        setTimeout(() => { if (!game) return; if (q.input === 'tray') lay(q.answer, q.params.gap); else if (q.input === 'tens') lay([...Array(q.answer.tens).fill(10), ...Array(q.answer.ones).fill(1)], q.params.gap, false);
+        T.later(() => { if (q.input === 'tray') lay(q.answer, q.params.gap); else if (q.input === 'tens') lay([...Array(q.answer.tens).fill(10), ...Array(q.answer.ones).fill(1)], q.params.gap, false);
           else $('gapLen').textContent = String(q.answer); }, test ? 0 : 1000);
         game.outcomes.push('missed'); game.k++;
-        setTimeout(() => { if (game) next(); }, test ? 300 : 3600);
+        T.later(next, test ? 300 : 3600);
       }
     }
   };
@@ -162,11 +163,12 @@
     if (laid.children.length && current().input !== 'number') laid.classList.add('fall');
     river.classList.remove('wobble'); void river.offsetWidth; river.classList.add('wobble');
     put('wala', wala('wobble')); put('walaFace', wala('wobble'));
-    const s = el('div', 'splash'); s.appendChild(G.pic('art/splash.webp', '💦')); $('river').appendChild(s); setTimeout(() => s.remove(), 1100);
+    const s = el('div', 'splash'); s.appendChild(G.pic('art/splash.webp', '💦')); $('river').appendChild(s); T.later(() => s.remove(), 1100);
   }
 
   /* ---- end of the river ---- */
   function finish() {
+    T.clear();
     const res = core.score(game.outcomes), passed = res.points >= Q.PASS, st = saved.get();
     st.passed = st.passed || [];
     const first = passed && !st.passed.includes(game.river);
@@ -184,6 +186,6 @@
   $('quitBtn').onclick = showTitle;
   $('readBtn').setAttribute('aria-pressed', String(G.reader.on));
   $('readBtn').onclick = () => { $('readBtn').setAttribute('aria-pressed', String(G.reader.toggle())); const q = current(); if (q) G.reader.say(q.prompt); };
-  if (test) window.BridgeTest = { current };
+  if (test) window.BridgeTest = { pending: () => T.pending, current };
   showTitle();
 })();

@@ -7,7 +7,8 @@
   const CONTENT = window.HAWKER_CONTENT || { dishes: [], customers: [], lines: {} }, L = CONTENT.lines || {};
   const $ = id => document.getElementById(id), esc = G.esc;
   const PATH = 'games/hawker-stall/index.html';
-  const saved = G.store('Hawker');
+  const saved = G.store('Hawker'), T = G.timers();
+  const test = /[?&]test\b/.test(location.search);
   const rng = core.rngFrom((Date.now() ^ (Math.random() * 2 ** 31)) >>> 0);
   const one = list => Array.isArray(list) ? list[Math.floor(rng() * list.length)] : (list || '');
 
@@ -18,6 +19,7 @@
 
   /* ---- title ---- */
   function showTitle() {
+    T.clear(); game = null; pad = null;
     ['play', 'end'].forEach(id => $(id).hidden = true); $('title').hidden = false;
     $('introChowdie').innerHTML = G.chowdie(true);
     $('welcome').textContent = L.welcome || 'Welcome to our hawker stall!';
@@ -42,6 +44,7 @@
   /* ---- a stage: 8 customers ---- */
   let game = null, pad = null;
   function start(mode, stage) {
+    T.clear();
     game = { mode, stage, qs: Q.round(mode, stage, rng), k: 0, outcomes: [], tries: 0, coins: 0, who: null };
     $('title').hidden = true; $('end').hidden = true; $('play').hidden = false;
     $('stageName').textContent = `${Q.mode(mode).level} stage ${stage} · ${Q.mode(mode).stages[stage - 1].title}`;
@@ -56,6 +59,7 @@
     game.who = c; const cust = CONTENT.customers[c] || { name: 'A customer', greeting: '' };
     $('face').innerHTML = ''; $('face').appendChild(cust.art ? G.pic(`art/${cust.art}.webp`, FACES[c % FACES.length], cust.name) : document.createTextNode(FACES[c % FACES.length]));
     $('order').innerHTML = `<span class="who">${esc(cust.name)}</span>${cust.greeting ? esc(cust.greeting) + ' ' : ''}<b>${esc(q.prompt)}</b>`;
+    showDishes(q);
     say(q.input === 'divide' ? `Type the number ${q.params.boxes ? 'in each box' : 'on each plate'}, then the left over.` : q.input === 'money' ? 'Type the amount: the dot is put in for you.'
       : q.unit === '¢' ? 'Type the number of cents.' : q.unit === '$' ? 'Type the number of dollars.' : 'Type your answer.');
     G.reader.say(`${cust.name} says: ${q.prompt}`);
@@ -63,6 +67,13 @@
     progress();
   }
   const say = t => { $('say').innerHTML = t; };
+  /* the dishes in this order, as the art team's pictures (art/dish-<id without underscores>.webp), emoji until they land */
+  const DISH_EMOJI = { chwee_kueh: '🍮', satay: '🍢', roti_prata: '🫓', kopi: '☕', curry_puff: '🥟', ice_kachang: '🍧', chicken_rice: '🍚', char_kway_teow: '🍜' };
+  function showDishes(q) {
+    const p = q.params, ids = [...new Set(p.items || (p.dish ? [p.dish] : []))], box = $('dishes'); box.innerHTML = '';
+    for (const id of ids) box.appendChild(G.pic(`art/dish-${id.replace(/_/g, '')}.webp`, DISH_EMOJI[id] || '🍽️', id.replace(/_/g, ' ')));
+    box.hidden = !ids.length;
+  }
 
   $('serveBtn').onclick = () => {
     if (!game || game.k >= game.qs.length || !pad) return;
@@ -74,7 +85,7 @@
       game.outcomes.push(how); game.coins += got;
       say(`<b>${esc(cust.thanks || one(L.happy))}</b> ${esc(one(L.happy))} +${got} coins`); G.reader.say(one(L.happy));
       $('chowdie').innerHTML = G.chowdie(true); $('serveBtn').disabled = true; $('hint').hidden = true; pad = null; game.k++;
-      setTimeout(() => { $('chowdie').innerHTML = G.chowdie(false); next(); }, 1600);
+      T.later(() => { $('chowdie').innerHTML = G.chowdie(false); next(); }, test ? 300 : 1600);
     } else if (game.tries === 1) {
       const h = Q.hint(q, r);
       G.drawHint($('hint'), h.picture, { artDir: 'art' });
@@ -84,12 +95,13 @@
       game.outcomes.push('missed'); $('serveBtn').disabled = true; pad = null;
       say(`${esc(cust.unhappy || '')} ${esc(one(L.secondTryWrong))} The answer was <b>${esc(Q.answerText(q))}</b>.`);
       G.reader.say('The answer was ' + Q.answerText(q));
-      game.k++; setTimeout(next, 3200);
+      game.k++; T.later(next, test ? 300 : 3200);
     }
   };
 
   /* ---- end of the stage ---- */
   function finish() {
+    T.clear();
     const res = core.score(game.outcomes), passed = res.points >= Q.PASS, st = saved.get(), id = `${game.mode}-${game.stage}`;
     st.coins = (st.coins || 0) + game.coins;
     if (!st.passed || Array.isArray(st.passed)) st.passed = {};  // (an early test build kept one list)
@@ -112,6 +124,6 @@
   $('quitBtn').onclick = showTitle;
   $('readBtn').setAttribute('aria-pressed', String(G.reader.on));
   $('readBtn').onclick = () => { $('readBtn').setAttribute('aria-pressed', String(G.reader.toggle())); if (game && game.k < game.qs.length) G.reader.say(game.qs[game.k].prompt); };
-  if (/[?&]test\b/.test(location.search)) window.HawkerTest = { current: () => game && game.qs[game.k] };  // browser tests only
+  if (test) window.HawkerTest = { current: () => game && game.qs[game.k], pending: () => T.pending };  // browser tests only
   showTitle();
 })();

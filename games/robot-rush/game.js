@@ -11,7 +11,7 @@
   const B = (CONTENT.lines && CONTENT.lines.baddie) || {}, C = (CONTENT.lines && CONTENT.lines.chowdie) || {}, H = CONTENT.hints || {};
   const $ = id => document.getElementById(id), esc = G.esc;
   const PATH = 'games/robot-rush/index.html';
-  const saved = G.store('Robot');
+  const saved = G.store('Robot'), T = G.timers();
   const rng = core.rngFrom((Date.now() ^ (Math.random() * 2 ** 31)) >>> 0);
   const one = (list, fallback) => Array.isArray(list) && list.length ? list[Math.floor(rng() * list.length)] : (list || fallback || '');
   const test = /[?&]test\b/.test(location.search);
@@ -20,7 +20,7 @@
 
   /* ---- title ---- */
   function showTitle() {
-    stopMarch(); game = null;
+    stopMarch(); T.clear(); game = null; pad = null;
     ['play', 'end'].forEach(id => $(id).hidden = true); $('title').hidden = false;
     $('introBaddie').innerHTML = G.baddie(false);
     $('intro').textContent = `${one(B.intro, 'My robots are coming!')} ${C.welcome || ''}`.trim();
@@ -39,6 +39,7 @@
   /* ---- a stage ---- */
   let game = null, pad = null, raf = 0;
   function start(stage) {
+    stopMarch(); T.clear();
     const r = Q.round(stage, rng);
     game = { stage, waves: r.waves, boss: r.boss, w: 0, k: 0, outcomes: [[], [], []], bossOutcome: null, tries: 0, busy: false };
     $('title').hidden = true; $('end').hidden = true; $('play').hidden = false;
@@ -96,7 +97,7 @@
     const q = current(); game.busy = true; $('zapBtn').disabled = true;
     baddieSay(one(gotAway())); say(`That robot reached the Den! It was <b>${esc(q.prompt.replace('?', q.answer))}</b>. On to the next one.`);
     G.reader.say('The answer was ' + q.answer);
-    record('missed'); setTimeout(next, 2800);
+    record('missed'); T.later(next, test ? 300 : 2800);
   }
 
   const gotAway = () => (B.wrong || []).filter(t => !/slow|try again/i.test(t));  // Baddie's lines when a robot gets past
@@ -115,7 +116,7 @@
       const p = one(C.praise, 'Zap! Robot stopped!'); say(`<b>${esc(p)}</b>`); G.reader.say(p); baddieSay(one(B.robot_stopped));
       $('chowdie').innerHTML = G.chowdie(true); $('baddie').innerHTML = G.baddie(true);
       record(game.tries === 1 ? 'first' : 'second');
-      setTimeout(() => { if (!game) return; $('chowdie').innerHTML = G.chowdie(false); $('baddie').innerHTML = G.baddie(false); next(); }, test ? 300 : 1400);
+      T.later(() => { $('chowdie').innerHTML = G.chowdie(false); $('baddie').innerHTML = G.baddie(false); next(); }, test ? 300 : 1400);
     } else if (game.tries === 1) {
       const h = Q.hint(q, r), lines = H[h.key] || {};
       G.drawHint($('hint'), h.picture, { artDir: 'art' });
@@ -129,13 +130,13 @@
       const shown = q.boss ? q.answer : q.prompt.replace('?', q.answer);
       say(`Good try! The answer was <b>${esc(shown)}</b>.${q.boss ? '' : ' That robot slips past.'}`); baddieSay(one(gotAway()));
       G.reader.say('The answer was ' + q.answer);
-      record('missed'); setTimeout(next, test ? 300 : 3200);
+      record('missed'); T.later(next, test ? 300 : 3200);
     }
   };
 
   /* ---- end of the stage ---- */
   function finish() {
-    stopMarch();
+    stopMarch(); T.clear();
     const res = Q.result({ waves: game.outcomes, boss: game.bossOutcome }), st = saved.get();
     st.passed = st.passed || [];
     const first = res.passed && !st.passed.includes(game.stage);
@@ -154,6 +155,6 @@
   $('quitBtn').onclick = showTitle;
   $('readBtn').setAttribute('aria-pressed', String(G.reader.on));
   $('readBtn').onclick = () => { $('readBtn').setAttribute('aria-pressed', String(G.reader.toggle())); const q = current(); if (q) G.reader.say(q.prompt); };
-  if (test) window.RobotTest = { current, state: () => game && { w: game.w, k: game.k, pos: game.pos, speed: game.speed, outcomes: game.outcomes, boss: game.bossOutcome } };
+  if (test) window.RobotTest = { pending: () => T.pending, current, state: () => game && { w: game.w, k: game.k, pos: game.pos, speed: game.speed, outcomes: game.outcomes, boss: game.bossOutcome } };
   showTitle();
 })();
