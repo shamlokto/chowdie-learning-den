@@ -82,10 +82,9 @@
 
   // ---------- stage 3: join, take away, fill ----------
   const cmPart = v => v % 100;
-  const rnd = int;
   function join(rng, regroup) {
     for (;;) {
-      const x = rnd(rng, 30, 399), y = rnd(rng, 30, 399), T = x + y;
+      const x = int(rng, 30, 399), y = int(rng, 30, 399), T = x + y;
       if (!validCompound(x) || !validCompound(y) || !validCompound(T) || T > 699) continue;
       if ((cmPart(x) + cmPart(y) >= 100) !== regroup) continue;
       const tray = pile(rng, T, [T + 100, T - 100, T + 10, T - 10, Math.abs(x - y), Math.max(x, y), T + 20, T - 20], 'compound');
@@ -96,7 +95,7 @@
   }
   function rest(rng, borrow) {
     for (;;) {
-      const x = rnd(rng, 30, 399), R = rnd(rng, 30, 399), G = x + R;
+      const x = int(rng, 30, 399), R = int(rng, 30, 399), G = x + R;
       if (!validCompound(x) || !validCompound(R) || !validCompound(G) || G > 699) continue;
       if ((cmPart(G) < cmPart(x)) !== borrow) continue;
       // the smaller cm taken from the larger whichever way round (3 m 45 cm for 2 m 55 cm); no plank is as long as the whole gap
@@ -110,11 +109,11 @@
   const pairs = (tray, G) => { const out = []; for (let i = 0; i < tray.length; i++) for (let j = i + 1; j < tray.length; j++) if (tray[i] + tray[j] === G) out.push([i, j]); return out; };
   function fill(rng) {
     for (;;) {
-      const p = rnd(rng, 20, 330), q2 = rnd(rng, 20, 330), G = p + q2;
+      const p = int(rng, 20, 330), q2 = int(rng, 20, 330), G = p + q2;
       if (!validCompound(p) || !validCompound(q2) || p === q2 || !validCompound(G) || G > 699) continue;
       const tray = [p, q2]; let guard = 0;
       while (tray.length < PAIR_TRAY && guard++ < 300) {
-        const x = rnd(rng, 20, 450);
+        const x = int(rng, 20, 450);
         if (!validCompound(x) || tray.includes(x)) continue;
         if (pairs(tray.concat(x), G).length === 1) tray.push(x);
       }

@@ -5,7 +5,7 @@
 // The question sets are BridgeQ rivers 1-5 (games/bridge-builder/questions.js, P1) and P3LengthQ (js/gen/p3-length.js, P3); the P1
 // pictures and words here are our own (BridgeQ's hint pictures show the answer). Pure helpers are exported for the node tests;
 // createRiver(ctx) needs the browser.
-import { award, markPassed, rewardFor, stageResult } from '../state.js';
+import { award, markPassed, rewardFor, stageResult, P3_BASE } from '../state.js';
 import { answerOnce } from './robot-path.js';
 import { padNew, padPress, padEnter, padText, dwellStep, DWELL, TOUCH_R } from './hawker.js';
 
@@ -359,7 +359,7 @@ export function createRiver(ctx) {
   const astate = { answered: new Set(), hintShowing: false, lock: 0 };
   let flashT = 0, flashText = '';
 
-  const levelStages = () => (ctx.level === 'p3' ? { mode: 'p3', n: 3, base: 5 } : { mode: 'p1', n: 5, base: 0 });
+  const levelStages = () => (ctx.level === 'p3' ? { mode: 'p3', n: 3, base: P3_BASE.river } : { mode: 'p1', n: 5, base: 0 });
   /* P1 rivers are stored as stages 1-5 and P3 as the stage shown + 5 (6-8), so the two levels never share a tick (state.js) */
   function pickStage() {
     const L = levelStages(), passed = ctx.state.save.places.river.passed;
@@ -470,7 +470,7 @@ export function createRiver(ctx) {
     if (q.input === 'tens') {
       if (key === 'back') { const last = order.pop(); if (last === 't') tens--; else if (last === 'o') ones--; paint(); return !!last; }
       if (tens + ones >= 20) { flash('That is plenty! Stop on the bell, or take one back.'); return false; }
-      if (key === 't' && tens < 10) { tens++; order.push('t'); } else if (key === 'o') { ones++; order.push('o'); } else return false;
+      if (key === 't' && tens < 10) { tens++; order.push('t'); } else if (key === 'o') { if (ones >= 9) { flash('Ten one-planks make a ten-plank.'); return false; } ones++; order.push('o'); } else return false;
       paint(); return true;
     }
     pad = padPress(pad, q, key); paint(); return true;
@@ -570,7 +570,7 @@ export function createRiver(ctx) {
       const gs = r.under !== null && slotOf(r.under);
       if (gs) {
         glow.visible = true; glow.position.set(gs.x, gs.base.y - (gs.kind === 'plank' ? PLANK.h / 2 : CUBE.s / 2) + 0.05, gs.z);
-        glow.scale.set(gs.kind === 'plank' ? 1.75 : 1, 1, 1 + 0); glow.scale.x *= 1 + r.t / DWELL.time * 0.2; glow.material.opacity = 0.45 + r.t / DWELL.time * 0.5;
+        glow.scale.set(gs.kind === 'plank' ? 1.75 : 1, 1, 1); glow.scale.x *= 1 + r.t / DWELL.time * 0.2; glow.material.opacity = 0.45 + r.t / DWELL.time * 0.5;
       } else glow.visible = false;
       if (r.fire) press(r.fire);
     } else if (phase === 'won') {
@@ -601,13 +601,12 @@ export function createRiver(ctx) {
     return {
       phase, mode, stage, storeStage, qIndex: qi, total: items.length, attempts, lock, hintShowing: ctx.hud.hintVisible, side,
       prompt: q ? q.prompt : null, kind: q ? q.kind : null, input: q ? q.input : null, need: q && q.need || null, bridge: bridgeUp,
-      answer: q ? (isTray(q) ? q.answer : q.input === 'tens' ? q.answer : q.answer) : null,
+      answer: q ? q.answer : null,
       tray: q && isTray(q) ? q.params.tray.map((v, i) => ({ i, label: trayLabel(q, i), right: responseOk(q, [i]) })) : null,
       picks: picks.slice(), tens, ones, typed: pad && q && q.input === 'number' ? padText(pad, q) : null,
       keys: slots3.map(s => ({ key: s.key, kind: s.kind, x: s.x, z: s.z, armed: s.armed, sel: s.sel, y: s.base.y })),
       board: corners(), outcomes: outcomes.slice(), last: place.lastResult || null, speed,
       barText: bar.hidden ? null : [barQ.textContent, barMine.textContent].filter(Boolean).join(' '),
-      barBox: bar.hidden ? null : null,
     };
   };
   place.act = (name, arg) => {

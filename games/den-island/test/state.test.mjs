@@ -149,11 +149,17 @@ test('shownStage: P3 stages are stored as the shown stage + 4, for every place; 
     for (let n = 1; n <= 5; n++) {
       if (place === 'river') continue;
       assert.equal(S.shownStage(4 + n, place), n, `${place} p3 stage ${n}`);
-      
+      assert.equal(S.shownStage(n <= 4 ? n : 4, place), n <= 4 ? n : 4);   // P1 stages 1-4 show as themselves
     }
     if (place !== 'river') assert.equal(S.starLabel(place, 7), `Den Island · ${place} stage 3`);   // even if the level was switched mid-stage
     assert.equal(S.starLabel(place, 2), `Den Island · ${place} stage 2`);
   }
+});
+
+test('P3_BASE: every place has a base at least its P1 stage count, and robot/hawker keep 4 (saves and star keys depend on it)', () => {
+  const P1_STAGES = { robot: 4, hawker: 2, river: 5 };
+  for (const p of S.PLACES) assert.ok(S.P3_BASE[p] >= P1_STAGES[p], p);
+  assert.equal(S.P3_BASE.robot, 4); assert.equal(S.P3_BASE.hawker, 4);
 });
 
 test('shownStage: the river has five P1 stages, so its P3 stages are stored 6-8', () => {

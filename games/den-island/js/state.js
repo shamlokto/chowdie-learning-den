@@ -6,8 +6,10 @@ export const PLOT = { x0: 20, z0: 29, y0: 6, w: 8, d: 8, h: 6 };
 export const BLOCK_TYPES = ['brick', 'glass', 'roof', 'plank', 'stone', 'lantern', 'flower', 'star'];
 export const PER_CORRECT = 1;
 export const PLACES = ['robot', 'hawker', 'river'];
-/* Stages are stored per place as whole numbers. P1 stages are 1, 2, 3 ...; P3 stages are the stage the child sees + 4 (5, 6, 7),
-   so the two levels never share a tick. Every place (robot, hawker, river) follows this rule. */
+/* Stages are stored per place as whole numbers. P1 stages are 1, 2, 3 ...; a P3 stage is stored as the stage the child sees
+   + P3_BASE[place], so the two levels never share a tick. The base must be at least that place's number of P1 stages.
+   robot and hawker use 4 (frozen: existing saves and star keys depend on it); the river has five P1 stages, so it uses 5
+   (its P3 stages are stored 6-8). Every place reads its base from P3_BASE. */
 const KNOWN = ['willis', 'megan', 'daddy', 'mommy'];
 const LEVELS = ['p1', 'p3'];
 const REWARD_N = 5;
@@ -110,8 +112,8 @@ export function stageResult(placeId, outcomes, fns) {
   return { points, passed: points >= mark };
 }
 
-/* The stage number a child sees. P1 stages are stored as 1-4 and P3 as shown + 4 (5 and up), so the stored number alone says which. */
-export const P3_BASE = { robot: 4, hawker: 4, river: 5 };   // the river has five P1 stages, so its P3 stages are stored 6-8
+/* The stage number a child sees. A stored number above the place's base is P3 (shown = stored - base); otherwise it is P1. The stored number alone says which. */
+export const P3_BASE = { robot: 4, hawker: 4, river: 5 };
 export const shownStage = (stage, placeId) => { const base = P3_BASE[placeId] || 4; return stage > base ? stage - base : stage; };
 export const starLabel = (placeId, stage) => `Den Island · ${placeId} stage ${shownStage(stage, placeId)}`;
 

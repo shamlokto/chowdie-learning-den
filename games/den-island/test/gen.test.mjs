@@ -414,7 +414,7 @@ test('P3Length stage 1: a ruler of whole metres and a cm strip in 5 cm steps; th
   for (const q of p3Round(1, 3400, 40)) {
     assert.equal(q.kind, 'read'); assert.equal(q.form, 'compound'); assert.equal(q.need, 1);
     assert.ok(q.params.metres >= 1 && q.params.metres <= 4 && q.params.cm >= 5 && q.params.cm <= 95 && q.params.cm % 5 === 0);
-    assert.equal(q.params.gap, q.params.metres * 100 + q.params.cm);
+    assert.equal(L3.label(q.params.tray[L3.working(q)[0][0]]), `${q.params.metres} m ${q.params.cm} cm`, 'the right plank reads the ruler');
     assert.ok(!/\d/.test(q.prompt), 'reading the ruler is the skill: no reading in the words');
   }
 });
