@@ -126,7 +126,7 @@ const MAX_PIECES = 20;
 const money = c => (c < 100 ? `${c}¢` : `$${c / 100}`);
 const PIECE_R = { 5: 0.12, 10: 0.14, 20: 0.16, 50: 0.19, 100: 0.19 };
 const PIECE_COL = { 5: 0xcfd8e0, 10: 0xcfd8e0, 20: 0xcfd8e0, 50: 0xcfd8e0, 100: 0xf0c14b, 200: 0xa78bda, 500: 0x6fbf7f, 1000: 0xe87b7b };
-const FACE = {   // [light, dark] for a block's face
+export const FACE = {   // [light, dark] for a block's face
   coin: ['#d9e1e8', '#8fa0ae'], gold: ['#f6d56a', '#b8892a'], 200: ['#b9a2e6', '#6f55b0'], 500: ['#86d097', '#3f8f55'], 1000: ['#f09a9a', '#b24848'],
   digit: ['#fff0c9', '#c98b4c'], bell: ['#ffe28a', '#c9972a'], back: ['#ffb4a2', '#c4594a'], name: ['#bfe3f7', '#4a8fb8'],
 };
@@ -138,6 +138,29 @@ export const faceFor = key => {
   }
   return key === 'bell' ? FACE.bell : key === 'back' ? FACE.back : FACE.digit;
 };
+
+const FONT = '"Trebuchet MS", "Avenir Next", system-ui, sans-serif';
+export const roundRect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+
+/* a coin or a note drawn big; value shows as the number printed on it, as on a real one. size is the radius of a coin */
+export function drawPiece(g, d, cx, cy, s) {
+  if (d >= 200) {
+    const [light, dark] = FACE[d], w = s * 1.7, h = s * 0.9;
+    g.fillStyle = dark; roundRect(g, cx - w / 2, cy - h / 2, w, h, s * 0.1); g.fill();
+    g.fillStyle = light; roundRect(g, cx - w / 2 + s * 0.06, cy - h / 2 + s * 0.06, w - s * 0.12, h - s * 0.12, s * 0.07); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(cx + w * 0.27, cy, h * 0.28, 0, 7); g.fill();
+    g.font = `900 ${s * 0.5}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.strokeStyle = dark; g.lineWidth = s * 0.08;
+    g.strokeText(money(d), cx - w * 0.15, cy + s * 0.02); g.fillText(money(d), cx - w * 0.15, cy + s * 0.02);
+    return;
+  }
+  const [light, dark] = d === 100 ? FACE.gold : FACE.coin, r = s * (0.5 + (PIECE_R[d] - 0.12) * 3.2);
+  g.fillStyle = '#1f3a4a'; g.beginPath(); g.arc(cx, cy, r + s * 0.05, 0, 7); g.fill();
+  g.fillStyle = light; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  g.strokeStyle = dark; g.lineWidth = s * 0.07; g.beginPath(); g.arc(cx, cy, r * 0.8, 0, 7); g.stroke();
+  g.font = `900 ${r * (money(d).length > 2 ? 0.72 : 0.9)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1f2a33';
+  g.fillText(money(d), cx, cy + r * 0.04);
+}
+
 
 export function createHawker(ctx) {
   const { THREE } = ctx;
@@ -157,28 +180,7 @@ export function createHawker(ctx) {
   const custGroup = new THREE.Group(); group.add(custGroup);
   const wood = new THREE.MeshLambertMaterial({ color: 0xb9854a });
 
-  const roundRect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-  const FONT = '"Trebuchet MS", "Avenir Next", system-ui, sans-serif';
-
-  /* a coin or a note drawn big; value shows as the number printed on it, as on a real one. size is the radius of a coin */
-  function drawPiece(g, d, cx, cy, s) {
-    if (d >= 200) {
-      const [light, dark] = FACE[d], w = s * 1.7, h = s * 0.9;
-      g.fillStyle = dark; roundRect(g, cx - w / 2, cy - h / 2, w, h, s * 0.1); g.fill();
-      g.fillStyle = light; roundRect(g, cx - w / 2 + s * 0.06, cy - h / 2 + s * 0.06, w - s * 0.12, h - s * 0.12, s * 0.07); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(cx + w * 0.27, cy, h * 0.28, 0, 7); g.fill();
-      g.font = `900 ${s * 0.5}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.strokeStyle = dark; g.lineWidth = s * 0.08;
-      g.strokeText(money(d), cx - w * 0.15, cy + s * 0.02); g.fillText(money(d), cx - w * 0.15, cy + s * 0.02);
-      return;
-    }
-    const [light, dark] = d === 100 ? FACE.gold : FACE.coin, r = s * (0.5 + (PIECE_R[d] - 0.12) * 3.2);
-    g.fillStyle = '#1f3a4a'; g.beginPath(); g.arc(cx, cy, r + s * 0.05, 0, 7); g.fill();
-    g.fillStyle = light; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
-    g.strokeStyle = dark; g.lineWidth = s * 0.07; g.beginPath(); g.arc(cx, cy, r * 0.8, 0, 7); g.stroke();
-    g.font = `900 ${r * (money(d).length > 2 ? 0.72 : 0.9)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1f2a33';
-    g.fillText(money(d), cx, cy + r * 0.04);
-  }
 
   /* the dishes as pictograms: simple shapes, no words */
   function drawDish(g, id, cx, cy, s) {
