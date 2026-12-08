@@ -216,3 +216,47 @@ export function makeRobot() {
   root.scale.setScalar(1.5);
   return { root, head, wheels, bulb, s: 0 };
 }
+
+/* Hawker Stall customers: original block people, one design per look (skin, shirt, hair, a hat or a bun). Same rig as the
+   crew (legs, arms, head, body, blink), so animateCritter moves them. No real person is drawn. */
+export const CUSTOMER_LOOKS = [
+  { skin: '#f0c49a', shirt: '#e6494f', trim: '#fff1c9', hair: '#2b1b14', hat: 'cap', hatCol: '#2f8fcf', pants: '#4a5a78' },
+  { skin: '#c98e5a', shirt: '#2fa58f', trim: '#ffe28a', hair: '#1c120c', hat: 'bun', hatCol: '#1c120c', pants: '#6b4a36' },
+  { skin: '#8a5a38', shirt: '#f2a63a', trim: '#ffffff', hair: '#150d09', hat: 'none', hatCol: '#150d09', pants: '#3f3a56' },
+  { skin: '#f4d2b0', shirt: '#7e63c9', trim: '#f6e7ff', hair: '#7a3b1e', hat: 'braid', hatCol: '#7a3b1e', pants: '#2f4a3a' },
+  { skin: '#d9a173', shirt: '#4aa3df', trim: '#fffbe0', hair: '#3a2a20', hat: 'visor', hatCol: '#ffcf3a', pants: '#5a4630' },
+  { skin: '#a56b42', shirt: '#7cc24f', trim: '#2c5a1e', hair: '#e8e0d0', hat: 'none', hatCol: '#e8e0d0', pants: '#4a4f5c' },
+];
+export function makeCustomer(look = CUSTOMER_LOOKS[0]) {
+  const L = look;
+  const skinC = (() => { const [c, g] = canvas(); const r = rng(11); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(g, x, y, r() < 0.12 ? '#00000012' : L.skin); return c; })();
+  const flat = col => { const [c, g] = canvas(); px(g, 0, 0, col, 16, 16); return c; };
+  const faceC = closed => { const [c, g] = canvas(); px(g, 0, 0, L.skin, 16, 16);
+    px(g, 0, 0, L.hair, 16, 3);                                       // fringe
+    if (closed) { px(g, 3, 8, '#24140c', 3, 1); px(g, 10, 8, '#24140c', 3, 1); } else { px(g, 3, 6, '#1c120c', 3, 4); px(g, 10, 6, '#1c120c', 3, 4); px(g, 3, 6, '#ffffff'); px(g, 10, 6, '#ffffff'); }
+    px(g, 5, 12, '#9a3c32', 6, 1); px(g, 4, 11, '#9a3c32'); px(g, 11, 11, '#9a3c32');            // a smile
+    px(g, 1, 9, '#f08a7a', 2, 2); px(g, 13, 9, '#f08a7a', 2, 2); return c; };
+  const shirtC = (() => { const [c, g] = canvas(); px(g, 0, 0, L.shirt, 16, 16); px(g, 0, 7, L.trim, 16, 2); px(g, 6, 0, L.trim, 4, 3); return c; })();
+  const skin = mat(skinC), shirt = mat(shirtC), pants = mat(flat(L.pants)), hairM = mat(flat(L.hair)), hatM = mat(flat(L.hatCol));
+  const open = mat(faceC(false)), shut = mat(faceC(true));
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const legs = [], arms = [];
+  for (const sx of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(0.14 * sx, 0.32, 0);
+    const leg = box(0.22, 0.32, 0.24, pants); leg.position.y = -0.16; pivot.add(leg); body.add(pivot); legs.push(pivot);
+  }
+  const torso = box(0.56, 0.54, 0.34, faces(shirt, shirt, shirt, shirt)); torso.position.y = 0.6; body.add(torso);
+  for (const sx of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(0.36 * sx, 0.82, 0);
+    const arm = box(0.15, 0.4, 0.17, skin); arm.position.y = -0.18; pivot.add(arm);
+    const sleeve = box(0.17, 0.16, 0.19, shirt); sleeve.position.y = -0.02; pivot.add(sleeve); body.add(pivot); arms.push(pivot);
+  }
+  const head = new THREE.Group(); head.position.y = 0.88; body.add(head);
+  const skull = box(0.6, 0.58, 0.56, [skin, skin, hairM, skin, open, hairM]); skull.position.y = 0.29; head.add(skull);
+  if (L.hat === 'cap') { const cap = box(0.64, 0.14, 0.6, hatM); cap.position.y = 0.62; head.add(cap); const brim = box(0.5, 0.05, 0.22, hatM); brim.position.set(0, 0.56, 0.36); head.add(brim); }
+  if (L.hat === 'bun') { const bun = box(0.26, 0.26, 0.26, hairM); bun.position.set(0, 0.7, -0.08); head.add(bun); }
+  if (L.hat === 'braid') { for (let k = 0; k < 3; k++) { const b = box(0.14, 0.14, 0.14, hairM); b.position.set(0.3, 0.34 - k * 0.14, -0.2); head.add(b); } }
+  if (L.hat === 'visor') { const v = box(0.62, 0.07, 0.34, hatM); v.position.set(0, 0.6, 0.3); head.add(v); }
+  root.scale.setScalar(1.12);
+  return { root, body, legs, arms, head, tail: null, blink: { mesh: skull, open, shut }, phase: 0, idleT: Math.random() * 6 };
+}
