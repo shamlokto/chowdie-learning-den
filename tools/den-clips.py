@@ -14,6 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # deck -> {still as the deck writes it: clip path without extension}
 CLIPS = {
+    "maths/p1-deck04.html":     {"../img/maths/p1-m04.webp": "../img/maths/p1-m04-clip"},
     "stories/eagle-adv.html":   {"../img/eagle/peaksky.webp": "../img/eagle/v-peaksky"},
     "stories/leak-adv.html":    {"../img/leak/storm.webp": "../img/leak/v-storm"},
     "stories/trombone-adv.html": {"../img/trombone/night.webp": "../img/trombone/v-night"},
