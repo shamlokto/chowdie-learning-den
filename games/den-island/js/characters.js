@@ -1,8 +1,7 @@
-// Den Island test: the crew rebuilt as block characters (Chowdie the otter, Wala the koala) + a little track robot.
+// Den Island: the crew rebuilt as block characters (Chowdie the otter, Wala the koala, Flamecharge the fire bird) + a little track robot.
 import * as THREE from '../vendor/three.module.min.js';
-import { canvas, px, rng, toTexture } from './textures.js';
+import { canvas, px, rng, toTexture } from './blocks.js';
 
-const matCache = new Map();
 function mat(c, opts = {}) {
   const m = new THREE.MeshLambertMaterial({ map: toTexture(c, { mips: false }), ...opts });
   return m;
@@ -125,6 +124,58 @@ export function makeWala() {
   root.scale.setScalar(1.0);
 
   return { root, body, legs, arms, head, tail: null, blink: { mesh: skull, open, shut }, phase: 0, idleT: 1.3 };
+}
+
+/* Flamecharge (img/crew/flamecharge.webp): an orange fire bird with a cream belly with yellow zigzags,
+   a red-orange flame crest, a yellow beak and feet, and a flame tail. */
+export function makeFlamecharge() {
+  const C = { orange: '#f07a2a', dark: '#d9611c', light: '#ff9a45', cream: '#fbe7b8', creamD: '#f2d391', zig: '#f2c230', red: '#e0402a', yellow: '#f5b829', pink: '#f49a8c' };
+  const furM = mat(fur(C.orange, C.dark, C.light, 21));
+  const headFront = closed => fur(C.orange, C.dark, C.light, 22, ctx => {
+    px(ctx, 3, 3, '#6b2a14', 4, 1); px(ctx, 9, 3, '#6b2a14', 4, 1);   // brows
+    eye(ctx, 4, 4, closed); eye(ctx, 10, 4, closed);
+    px(ctx, 1, 9, C.pink, 3, 2); px(ctx, 12, 9, C.pink, 3, 2);
+  });
+  const open = mat(headFront(false)), shut = mat(headFront(true));
+  const beakM = mat(fur(C.yellow, '#d99a1a', '#ffd15a', 23, ctx => px(ctx, 0, 12, '#c9801a', 16, 4)));
+  const bellyM = mat(fur(C.orange, C.dark, C.light, 24, (ctx, r) => {
+    for (let y = 2; y < 16; y++) for (let x = 3; x < 13; x++) { if (y < 4 && (x < 5 || x > 10)) continue; px(ctx, x, y, r() < 0.15 ? C.creamD : C.cream); }
+    for (const y0 of [6, 11]) for (let x = 4; x < 12; x++) px(ctx, x, y0 + (x % 2), C.zig);   // the zigzags
+  }));
+  const wingM = mat(fur(C.orange, C.red, C.light, 25, ctx => { for (let y = 10; y < 16; y++) for (let x = 0; x < 16; x += 3) px(ctx, x, y, C.red, 2, 1); }));
+  const footM = mat(fur(C.yellow, '#d99a1a', '#ffd15a', 26));
+  const flameM = mat(fur(C.red, '#c42a1c', '#ff6a3a', 27, ctx => { px(ctx, 5, 0, C.yellow, 6, 5); px(ctx, 7, 0, '#ffe58a', 2, 3); }));
+  const flameY = new THREE.MeshLambertMaterial({ color: 0xffc230, emissive: 0xff8a10, emissiveIntensity: 0.25 });
+
+  const root = new THREE.Group();
+  const body = new THREE.Group(); root.add(body);
+  const legs = [], arms = [];
+  for (const sx of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(0.14 * sx, 0.28, 0);
+    const leg = box(0.1, 0.28, 0.1, footM); leg.position.y = -0.14; pivot.add(leg);
+    const toes = box(0.2, 0.06, 0.24, footM); toes.position.set(0, -0.26, 0.05); pivot.add(toes);
+    body.add(pivot); legs.push(pivot);
+  }
+  const torso = box(0.62, 0.56, 0.46, faces(furM, furM, furM, bellyM)); torso.position.y = 0.56; body.add(torso);
+  for (const sx of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(0.38 * sx, 0.8, 0);
+    const wing = box(0.12, 0.46, 0.34, wingM); wing.position.y = -0.2; pivot.add(wing); body.add(pivot); arms.push(pivot);
+  }
+  const head = new THREE.Group(); head.position.y = 0.84; body.add(head);
+  const skull = box(0.72, 0.6, 0.6, faces(furM, furM, furM, open)); skull.position.y = 0.3; head.add(skull);
+  const beak = box(0.2, 0.18, 0.2, beakM); beak.position.set(0, 0.2, 0.38); head.add(beak);
+  const tip = box(0.12, 0.1, 0.1, beakM); tip.position.set(0, 0.12, 0.5); head.add(tip);
+  // flame crest: a fan of red spikes with yellow cores
+  [[-0.2, 0.18, 0.3], [0, 0.3, 0], [0.2, 0.18, -0.3], [-0.08, 0.22, 0.15], [0.1, 0.24, -0.15]].forEach(([x, h, tilt], k) => {
+    const sp = box(0.14, h, 0.14, k < 3 ? flameM : flameY); sp.position.set(x, 0.6 + h / 2, -0.08 - (k < 3 ? 0 : 0.04)); sp.rotation.z = -tilt; head.add(sp);
+  });
+  const tail = new THREE.Group(); tail.position.set(0, 0.45, -0.22); body.add(tail);
+  [[-0.14, 0.45], [0, 0.6], [0.14, 0.45]].forEach(([x, len], k) => {
+    const f = box(0.1, 0.1, len, k === 1 ? flameY : flameM); f.position.set(x, 0.05, -len / 2); f.rotation.y = x * 1.4; tail.add(f);
+  });
+  tail.rotation.x = -0.45;
+  root.scale.setScalar(1.0);
+  return { root, body, legs, arms, head, tail, blink: { mesh: skull, open, shut }, phase: 0, idleT: 2.1 };
 }
 
 // arms/legs swing with speed, idle bob when still; blink every few seconds
