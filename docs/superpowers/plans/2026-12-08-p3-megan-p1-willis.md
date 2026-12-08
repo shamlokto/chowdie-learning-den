@@ -16,8 +16,10 @@
 2. **Subjects.** P1 (Willis): Maths, English, Chinese (the 8 existing P1 Chinese decks stay; 2 Hanyu Pinyin decks are added), Spelling/听写. P3 (Megan): Maths, English, Chinese, Higher Chinese, Science, Spelling/听写. Music, Stories, Bible, Cantonese and Grown-ups are level-free and unchanged.
 3. **Syllabus source.** Topics follow the MOE primary syllabuses (Maths 2021, Science 2023, English 2020, Chinese 2015 with 欢乐伙伴). Task 2 checks every deck list below against the published MOE documents before any deck is written. School 听写 and spelling lists come from the owner; until then the decks use syllabus-level word sets.
 4. **Order of delivery.** Term 1 topics first (decks numbered 01–04 in each subject), so both children have material when school starts in January 2027.
-5. **Art and voices.** No RunPod. Reuse existing art (`img/obj`, `img/eng`, `img/scene`, `img/maths`, `img/sci`); new pictures only through xAI Grok images at $0.02 each, at most 3 per deck. Voices through `tools/den-voices.js` (xAI) as today.
-6. **Existing "Life Science for Kids" decks (`science/sci-01`–`sci-08`)** stay as level-free enrichment. P3 Science gets its own syllabus decks.
+5. **Art and voices.** Reuse existing art first (`img/obj`, `img/eng`, `img/scene`, `img/maths`, `img/sci`). New pictures and clips come from the owner's new RunPod setup (Pod B Studio), run the way the "AI tools development 2.0" session specifies and within the budget the owner sets; until that session answers, xAI Grok images at $0.02 each, at most 3 per deck. Voices through `tools/den-voices.js` (xAI) as today.
+6. **Existing "Life Science for Kids" decks (`science/sci-01`–`sci-08`)** stay as level-free enrichment, and the microbes deck gains *Staphylococcus aureus* and *Escherichia coli* (Task 7b). P3 Science gets its own syllabus decks.
+
+Confirmed by the owner on 2026-12-08: 1 hidden; 2 yes; 3 check against MOE; 4 ok; 5 and 6 as written above. Execution: subagent-driven.
 
 ## Global Constraints
 
@@ -186,6 +188,19 @@ Templates: `english/p2-eng05.html`, `chinese/p2cn01.html`, `science/sci-08.html`
 | `science/p3-sci03.html` | Animals | groups by body covering, movement, reproduction |
 
 - [ ] Build with the recipe. Commit in two PRs: English+Chinese, then Science.
+
+### Task 7b: Life Science: two named bacteria
+
+**Files:**
+- Modify: `science/sci-06.html` (Microbes for Kids)
+
+- [ ] **Step 1:** Add two learn slides after the bacteria slide, and one quiz question for each:
+  - *Staphylococcus aureus* ("staph"): round bacteria in clusters like grapes; lives on skin and in the nose of many healthy people; can cause skin infections if it gets into a cut; wash hands and keep cuts clean and covered.
+  - *Escherichia coli* (*E. coli*): rod-shaped; most kinds live harmlessly in the gut of people and animals and help there; some kinds cause food poisoning; wash hands, cook food well, wash fruit and vegetables.
+  - Check each fact against a public-health source (WHO, CDC or Singapore's HealthHub/SFA) and cite it in a code comment.
+- [ ] **Step 2:** Italicise the scientific names; show the short names kids can say. Reuse `img/sci/mic-coccus.webp` and `img/sci/mic-rod.webp`.
+- [ ] **Step 3:** Run polish, voice-tune, den-voices and `node tools/den-check.js science/sci-06.html`: expect 0 failures.
+- [ ] **Step 4:** Mark the hub card UPDATED. Commit `Life Science: S. aureus and E. coli`.
 
 ### Task 8: P1 Maths 05–14 and boss (Willis)
 
