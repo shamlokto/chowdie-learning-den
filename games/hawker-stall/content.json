@@ -78,76 +78,81 @@
  ],
  "customers": [
   {
-   "id": "uncle_tan",
-   "name": "Uncle Tan",
-   "kind": "taxi uncle",
-   "greeting": "Hello, boss! Busy today, ah?",
-   "thanks": "Wah, so fast! Thank you!",
-   "unhappy": "Aiyah, not quite right. Never mind, try again next time!",
+   "id": "wala",
+   "art": "cust-1",
+   "name": "Wala",
+   "kind": "little koala",
+   "greeting": "Hello! I'm sooo hungry!",
+   "thanks": "Yummy! Thank you!",
+   "unhappy": "Hmm, that's not what I asked for…",
    "phrases": [
     "{order}",
-    "Boss! {order}",
-    "Busy day, ah? {order}"
+    "Um, excuse me! {order}"
    ]
   },
   {
-   "id": "auntie_mei",
-   "name": "Auntie Mei",
-   "kind": "market auntie",
-   "greeting": "Good morning, dear!",
-   "thanks": "Very good! Your stall is the best.",
-   "unhappy": "Oh dear, that's not what I asked for.",
+   "id": "flamecharge",
+   "art": "cust-2",
+   "name": "Flamecharge",
+   "kind": "phoenix, spelling champion",
+   "greeting": "Greetings, hawkers! Spelling practice makes me hungry!",
+   "thanks": "Blazing service! Thank you!",
+   "unhappy": "Oops, let's check that again.",
    "phrases": [
     "{order}",
-    "Hello, dear. {order}"
+    "Quick, before my next spelling test! {order}"
    ]
   },
   {
-   "id": "auntie_rosnah",
-   "name": "Auntie Rosnah",
-   "kind": "school canteen auntie",
-   "greeting": "Hello, little hawkers!",
-   "thanks": "Terima kasih! Thank you!",
-   "unhappy": "Hmm, let's check that again.",
+   "id": "mommy",
+   "art": "cust-3",
+   "name": "Mommy",
+   "kind": "elephant music teacher",
+   "greeting": "Good afternoon, dear chefs!",
+   "thanks": "Lovely! That was music to my ears.",
+   "unhappy": "Hmm, let's count that again, slowly.",
    "phrases": [
     "{order}",
-    "For the canteen. {order}"
+    "After my music class: {order}"
    ]
   },
   {
-   "id": "jun_wei",
-   "name": "Jun Wei",
-   "kind": "P2 schoolboy",
-   "greeting": "Hi! I just finished school!",
+   "id": "flame",
+   "art": "cust-4",
+   "name": "Flame",
+   "kind": "eagle",
+   "greeting": "Flying in for lunch!",
+   "thanks": "Thanks! Now I can fly all afternoon!",
+   "unhappy": "Not quite right. Let's look again.",
+   "phrases": [
+    "{order}",
+    "Landing at your stall! {order}"
+   ]
+  },
+  {
+   "id": "mei",
+   "art": "cust-5",
+   "name": "Mei",
+   "kind": "P2 schoolgirl",
+   "greeting": "Hi! School just finished!",
    "thanks": "Yay, thank you!",
-   "unhappy": "Huh? That's not right…",
-   "phrases": [
-    "{order}",
-    "Um… {order}"
-   ]
-  },
-  {
-   "id": "priya",
-   "name": "Priya",
-   "kind": "P4 schoolgirl",
-   "greeting": "Hello! Recess time!",
-   "thanks": "Thanks! See you tomorrow!",
-   "unhappy": "Oops, I think there's a mistake.",
+   "unhappy": "Huh? I think there's a mistake.",
    "phrases": [
     "{order}",
     "Hi! {order}"
    ]
   },
   {
-   "id": "grandpa_bala",
-   "name": "Grandpa Bala",
-   "kind": "retired uncle",
-   "greeting": "Good afternoon, young chef!",
-   "thanks": "Excellent! You are a clever one.",
-   "unhappy": "Take your time, and count again.",
+   "id": "arjun",
+   "art": "cust-6",
+   "name": "Arjun",
+   "kind": "P4 schoolboy",
+   "greeting": "Hello! Recess time!",
+   "thanks": "Thanks! See you tomorrow!",
+   "unhappy": "Oops, that's not right.",
    "phrases": [
     "{order}",
-    "Young chef! {order}"
+    "For my football team! {order}"
    ]
   }
  ],
@@ -175,7 +180,7 @@
    "Wow, the whole queue is happy! Next stage unlocked!"
   ],
   "stage_retry": [
-   "You got {right} out of 8. Get 6 to open the next stage. Let's try again!"
+   "You scored {points} points. Get 6 to open the next stage. Let's try again!"
   ],
   "welcome": "Hi, Megan! Today's queue is long. Let's serve every customer and give the right change!"
  },
@@ -186,14 +191,14 @@
    "when": "served count ≠ n"
   },
   "add_wrong": {
-   "picture": "Both groups side by side; the bigger group circled, the smaller one numbered as we count on.",
-   "chowdie": "Start from the bigger number and count on the rest. You can do it!",
-   "when": "answer ≠ a + b (often a − b, or off by one when counting on)"
+   "picture": "Place-value columns (hundreds, tens, ones) with both numbers lined up; the ones added first, then tens, then hundreds, with any regrouping shown.",
+   "chowdie": "Line up the hundreds, tens and ones. Add the ones first, and regroup when you make ten!",
+   "when": "answer ≠ a + b (often a missed regrouping)"
   },
   "subtract_wrong": {
-   "picture": "All the items ordered; the ones to take back crossed out.",
-   "chowdie": "Cross out the ones they still want. How many are left to take back?",
-   "when": "answer ≠ a − k (often gave k, the number kept, instead)"
+   "picture": "Place-value columns with the starting number on top and the number sold below; the ones taken away first, with regrouping from the tens or hundreds shown.",
+   "chowdie": "Take away the ones that were sold. Line up the columns and start with the ones, then tens, then hundreds.",
+   "when": "answer ≠ a − b (often subtracted the smaller digit from the bigger one in a column instead of regrouping)"
   },
   "groups_wrong": {
    "picture": "The plates drawn in a row, each with its items, and a running total under each plate (e.g. 3, 6, 9).",

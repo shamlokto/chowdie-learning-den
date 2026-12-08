@@ -306,8 +306,8 @@ P3 = {"id":"p3","child":"Megan","level":"P3","pass_mark":{"right":6,"of":8},"sta
 
 HINTS = {
  "count_wrong":{"picture":"The items in a ten-frame tray: rows of 5, the ones already served ticked.","chowdie":"Let's count them together, row by row: five, ten, and then the rest!"},
- "add_wrong":{"picture":"Both groups side by side; the bigger group circled, the smaller one numbered as we count on.","chowdie":"Start from the bigger number and count on the rest. You can do it!"},
- "subtract_wrong":{"picture":"All the items ordered; the ones to take back crossed out.","chowdie":"Cross out the ones they still want. How many are left to take back?"},
+ "add_wrong":{"picture":"Place-value columns (hundreds, tens, ones) with both numbers lined up; the ones added first, then tens, then hundreds, with any regrouping shown.","chowdie":"Line up the hundreds, tens and ones. Add the ones first, and regroup when you make ten!"},
+ "subtract_wrong":{"picture":"Place-value columns with the starting number on top and the number sold below; the ones taken away first, with regrouping from the tens or hundreds shown.","chowdie":"Take away the ones that were sold. Line up the columns and start with the ones, then tens, then hundreds."},
  "groups_wrong":{"picture":"The plates drawn in a row, each with its items, and a running total under each plate (e.g. 3, 6, 9).","chowdie":"Count plate by plate: add the same number each time!"},
  "tens_ones_wrong":{"picture":"Tens as bundles of 10 satay sticks, ones as single sticks, in two columns.","chowdie":"Tens with tens, ones with ones. Line them up!"},
  "money_wrong":{"picture":"The chosen coins/notes laid out in a row with a running total under each one.","chowdie":"Let's add the money one piece at a time and see if it matches."},
@@ -322,8 +322,8 @@ HINTS = {
 }
 MISTAKES = {
  "count_wrong":"served count ≠ n",
- "add_wrong":"answer ≠ a + b (often a − b, or off by one when counting on)",
- "subtract_wrong":"answer ≠ a − k (often gave k, the number kept, instead)",
+ "add_wrong":"answer ≠ a + b (often a missed regrouping)",
+ "subtract_wrong":"answer ≠ a − b (often subtracted the smaller digit from the bigger one in a column instead of regrouping)",
  "groups_wrong":"answer ≠ g × s (often g + s)",
  "tens_ones_wrong":"answer ≠ the sum/difference (often tens and ones mixed up)",
  "money_wrong":"coins/notes do not add up to the amount",
@@ -338,19 +338,19 @@ MISTAKES = {
 }
 for k,v in HINTS.items(): v["when"]=MISTAKES[k]
 
-CUSTOMERS = [
- {"id":"uncle_tan","name":"Uncle Tan","kind":"taxi uncle","greeting":"Hello, boss! Busy today, ah?","thanks":"Wah, so fast! Thank you!","unhappy":"Aiyah, not quite right. Never mind, try again next time!",
-  "phrases":["{order}","Boss! {order}","Busy day, ah? {order}"]},
- {"id":"auntie_mei","name":"Auntie Mei","kind":"market auntie","greeting":"Good morning, dear!","thanks":"Very good! Your stall is the best.","unhappy":"Oh dear, that's not what I asked for.",
-  "phrases":["{order}","Hello, dear. {order}"]},
- {"id":"auntie_rosnah","name":"Auntie Rosnah","kind":"school canteen auntie","greeting":"Hello, little hawkers!","thanks":"Terima kasih! Thank you!","unhappy":"Hmm, let's check that again.",
-  "phrases":["{order}","For the canteen. {order}"]},
- {"id":"jun_wei","name":"Jun Wei","kind":"P2 schoolboy","greeting":"Hi! I just finished school!","thanks":"Yay, thank you!","unhappy":"Huh? That's not right…",
-  "phrases":["{order}","Um… {order}"]},
- {"id":"priya","name":"Priya","kind":"P4 schoolgirl","greeting":"Hello! Recess time!","thanks":"Thanks! See you tomorrow!","unhappy":"Oops, I think there's a mistake.",
+CUSTOMERS = [  # the art team's customer pictures cust-1 … cust-6 (Den characters)
+ {"id":"wala","art":"cust-1","name":"Wala","kind":"little koala","greeting":"Hello! I'm sooo hungry!","thanks":"Yummy! Thank you!","unhappy":"Hmm, that's not what I asked for…",
+  "phrases":["{order}","Um, excuse me! {order}"]},
+ {"id":"flamecharge","art":"cust-2","name":"Flamecharge","kind":"phoenix, spelling champion","greeting":"Greetings, hawkers! Spelling practice makes me hungry!","thanks":"Blazing service! Thank you!","unhappy":"Oops, let's check that again.",
+  "phrases":["{order}","Quick, before my next spelling test! {order}"]},
+ {"id":"mommy","art":"cust-3","name":"Mommy","kind":"elephant music teacher","greeting":"Good afternoon, dear chefs!","thanks":"Lovely! That was music to my ears.","unhappy":"Hmm, let's count that again, slowly.",
+  "phrases":["{order}","After my music class: {order}"]},
+ {"id":"flame","art":"cust-4","name":"Flame","kind":"eagle","greeting":"Flying in for lunch!","thanks":"Thanks! Now I can fly all afternoon!","unhappy":"Not quite right. Let's look again.",
+  "phrases":["{order}","Landing at your stall! {order}"]},
+ {"id":"mei","art":"cust-5","name":"Mei","kind":"P2 schoolgirl","greeting":"Hi! School just finished!","thanks":"Yay, thank you!","unhappy":"Huh? I think there's a mistake.",
   "phrases":["{order}","Hi! {order}"]},
- {"id":"grandpa_bala","name":"Grandpa Bala","kind":"retired uncle","greeting":"Good afternoon, young chef!","thanks":"Excellent! You are a clever one.","unhappy":"Take your time, and count again.",
-  "phrases":["{order}","Young chef! {order}"]},
+ {"id":"arjun","art":"cust-6","name":"Arjun","kind":"P4 schoolboy","greeting":"Hello! Recess time!","thanks":"Thanks! See you tomorrow!","unhappy":"Oops, that's not right.",
+  "phrases":["{order}","For my football team! {order}"]},
 ]
 
 CHOWDIE = {
@@ -358,7 +358,7 @@ CHOWDIE = {
  "encourage":["Not quite. Let's look at the picture together.","Almost! Try once more.","That's okay. Mistakes help us learn!","Let's slow down and check it step by step.","Good try! Look at the hint and have another go."],
  "second_try_wrong":["That's all right. Let's see the answer together, and you'll get the next one!"],
  "stage_clear":["Stage cleared! You've earned a Den star!","Wow, the whole queue is happy! Next stage unlocked!"],
- "stage_retry":["You got {right} out of 8. Get 6 to open the next stage. Let's try again!"],
+ "stage_retry":["You scored {points} points. Get 6 to open the next stage. Let's try again!"],
  "welcome":"Hi, Megan! Today's queue is long. Let's serve every customer and give the right change!",
 }
 
@@ -385,9 +385,10 @@ json.dump(content, open(sys.argv[1],"w"), ensure_ascii=False, indent=1)
 if len(sys.argv) > 2:
     H = content["hints"]
     js = {"dishes":[{"id":d["id"],"name":d["name"],"one":d["one"],"unit":d["unit"],"plural":d["plural"],"price":d["price_cents"]} for d in DISHES],
-          "customers":[{"id":c["id"],"name":c["name"],"kind":c["kind"],"greeting":c["greeting"],"thanks":c["thanks"],"unhappy":c["unhappy"]} for c in CUSTOMERS],
+          "customers":[{"id":c["id"],"art":c["art"],"name":c["name"],"kind":c["kind"],"greeting":c["greeting"],"thanks":c["thanks"],"unhappy":c["unhappy"]} for c in CUSTOMERS],
           "lines":{"welcome":CHOWDIE["welcome"],"happy":CHOWDIE["praise"],"sad":CHOWDIE["encourage"],
                    "hint":{"count":H["count_wrong"]["chowdie"],"add":H["add_wrong"]["chowdie"],"sub":H["subtract_wrong"]["chowdie"],"coins":H["coins"]["chowdie"],
                            "times":H["times_wrong"]["chowdie"],"share":H["divide_wrong"]["chowdie"],"bill":H["bill_wrong"]["chowdie"],"change":H["change_wrong"]["chowdie"]},
+                   "hints":{k:v["chowdie"] for k,v in H.items()},"hintPictures":{k:v["picture"] for k,v in H.items()},
                    "stageClear":CHOWDIE["stage_clear"],"stageRetry":CHOWDIE["stage_retry"],"secondTryWrong":CHOWDIE["second_try_wrong"]}}
     open(sys.argv[2],"w").write("/* Chowdie's Hawker Stall: dishes, customers and Chowdie's lines (story team; generated by tools/make-content.py from the same data as content.json).\n   Prices are in cents. The full question rules, worked examples and picture hints are in content.json. */\nwindow.HAWKER_CONTENT = "+json.dumps(js, ensure_ascii=False, indent=1)+";\n")

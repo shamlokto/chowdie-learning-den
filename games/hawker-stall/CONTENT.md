@@ -57,15 +57,24 @@ In `content.json`, each stage lists its `types[]`. Each type has:
 - `picture`: the drawing to show. Draw it in code; no words in pictures, numbers only.
 - `chowdie`: his line.
 
-`content.js` `lines.hint` gives Chowdie's line for the software's eight keys (count, add, sub, coins, times, share, bill, change).
+In `content.js`, `lines.hints` gives Chowdie's line for **every** hint key, and `lines.hintPictures` gives the picture for each. `lines.hint` keeps the original eight short keys (count, add, sub, coins, times, share, bill, change). `lines.stageRetry` uses `{points}`, because a correct answer after the hint scores ½.
 
 Special checks:
 - **Division**: the answer is right only when `each × plates + left == sticks` **and** `left < plates`. If only the second condition fails, use `remainder_too_big`.
 - **Two-step**: if the answer equals the step-1 result, use `two_step_one_step`.
 
-## Customers (6, all invented)
+## Customers (6 Den characters, matching the art team's pictures)
 
-Uncle Tan (taxi uncle), Auntie Mei, Auntie Rosnah (school canteen), Jun Wei (P2), Priya (P4) and Grandpa Bala. Each has a `greeting`, `thanks`, `unhappy` line, and `phrases`: templates where `{order}` is the generated prompt, unchanged, after an optional short greeting.
+| Customer | Picture | Who they are |
+|---|---|---|
+| Wala | cust-1 | Little koala |
+| Flamecharge | cust-2 | Phoenix, spelling champion |
+| Mommy | cust-3 | Elephant music teacher |
+| Flame | cust-4 | Eagle |
+| Mei | cust-5 | P2 schoolgirl |
+| Arjun | cust-6 | P4 schoolboy |
+
+Each has `art` (the picture id), a `greeting`, `thanks`, `unhappy` line, and `phrases`: templates where `{order}` is the generated prompt, unchanged, after an optional short greeting.
 
 ## How the arithmetic is checked
 
