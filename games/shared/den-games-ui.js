@@ -121,6 +121,29 @@
         + `<div class="eq">${p.left} × ${p.hide === 'top' ? p.right : '?'} = ${p.hide === 'top' ? '?' : p.top}</div>`);
     } else if (p.type === 'steps') {
       add('steps', p.steps.map((s, k) => `<div class="${k ? 'glow' : ''}">${esc(s)}</div>`).join(''));
+    } else if (p.type === 'tenframe') {  // the whole as counters in a ten-frame, in two colours for one pair that works
+      const f = add('tenframe');
+      for (let k = 0; k < 10; k++) f.appendChild(el('i', k < p.a ? 'a' : k < p.whole ? 'b' : ''));
+      add('caption', `${p.whole} = ? + ?`);
+    } else if (p.type === 'jumpline') {  // number line 0–max: a jump to 10, then the rest
+      const W = 320, x = v => 10 + v * (W - 20) / p.max, end = p.jumps[0] + p.jumps[1];
+      const ticks = Array.from({ length: p.max + 1 }, (_, v) => `<line x1="${x(v)}" y1="58" x2="${x(v)}" y2="${v % 5 ? 64 : 68}" />`).join('');
+      const arc = (a, b, c) => `<path d="M${x(a)} 56 Q${(x(a) + x(b)) / 2} ${c} ${x(b)} 56" class="jump"/>`;
+      add('jumpline', `<svg viewBox="0 0 ${W} 90" role="img" aria-label="number line">${arc(0, p.jumps[0], 6)}${arc(p.jumps[0], end, 22)}`
+        + `<line x1="${x(0)}" y1="61" x2="${x(p.max)}" y2="61"/>${ticks}`
+        + [0, 10, end].map(v => `<text x="${x(v)}" y="84">${v}</text>`).join('') + `</svg>`);
+    } else if (p.type === 'make10') {  // join two planks first (to 10 if they make 10), then add the last one
+      const plank = n => `<span class="plank" style="--n:${n}">${n}</span>`;
+      add('make10', `<div class="joined">${plank(p.first[0])}${plank(p.first[1])}</div><em>+</em>${plank(p.last)}`);
+      add('caption', `${p.first[0]} + ${p.first[1]} = ? &nbsp; ? + ${p.last} = ${p.gap != null ? p.gap : '?'}`);
+    } else if (p.type === 'runsum') {  // equal planks end to end, running total under each (the last is for the child)
+      add('runsum', Array.from({ length: p.count }, (_, k) => `<div><span class="plank" style="--n:${p.each}">${p.each}</span><small>${k < p.count - 1 ? p.each * (k + 1) : '?'}</small></div>`).join(''));
+    } else if (p.type === 'units') {  // the units laid end to end, the first few numbered from the start of the gap
+      add('units', Array.from({ length: p.length }, (_, k) => `<div><b>${p.icon}</b><small>${k < p.numbered ? k + 1 : ''}</small></div>`).join(''));
+    } else if (p.type === 'tensones') {  // ten-planks counted 10, 20, 30…, then the one-planks
+      const tens = Array.from({ length: p.tens }, (_, k) => `<div><span class="plank ten"></span><small>${(k + 1) * 10}</small></div>`).join('');
+      const ones = Array.from({ length: p.ones }, () => `<span class="plank one"></span>`).join('');
+      add('tensones', `<div class="tens">${tens}</div>${p.ones ? `<div class="ones">${ones}<small>+${p.ones}</small></div>` : ''}`);
     } else host.hidden = true;
   }
 

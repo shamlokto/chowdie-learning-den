@@ -47,20 +47,20 @@ window.ROBOT_CONTENT = {
  },
  "hints": {
   "times_wrong": {
-   "chowdie": "Count in steps of the table: one row at a time.",
-   "baddie": "Bzzt! Skip-count along the rows. My robots do it in their sleep!"
+   "baddie": "Bzzt! Skip-count along the rows. My robots do it in their sleep!",
+   "chowdie": "Count in steps of the table: one row at a time."
   },
   "divide_wrong": {
-   "chowdie": "How many groups of that size make the big number? Use the times table backwards.",
-   "baddie": "Ha! Share them out fairly, if you can!"
+   "baddie": "Ha! Share them out fairly, if you can!",
+   "chowdie": "How many groups of that size make the big number? Use the times table backwards."
   },
   "missing_wrong": {
-   "chowdie": "Use the fact family: multiplication and division are partners.",
-   "baddie": "My robot hid a number! Find it before it finds you… just kidding!"
+   "baddie": "My robot hid a number! Find it before it finds you… just kidding!",
+   "chowdie": "Use the fact family: multiplication and division are partners."
   },
   "boss_one_step": {
-   "chowdie": "That's step 1. Now use it for step 2!",
-   "baddie": "Ooh, so close! The boss robot has TWO steps!"
+   "baddie": "Ooh, so close! The boss robot has TWO steps!",
+   "chowdie": "That's step 1. Now use it for step 2!"
   }
  }
 };

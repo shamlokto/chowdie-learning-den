@@ -91,3 +91,28 @@ h1{margin:2px 0 0;font-size:clamp(26px,6vw,38px);line-height:1.05}
 .family .glow{color:#B9471A}
 .family .top:has(.glow),.family .corners span:has(.glow){background:var(--glow);box-shadow:0 0 0 4px var(--sun)}
 .family .eq{font-size:18px;color:var(--soft)}
+/* Bridge Builder hints */
+.tenframe{display:grid;grid-template-columns:repeat(5,30px);gap:4px;padding:6px;border:3px solid var(--ink);border-radius:8px;background:#fff}
+.tenframe i{width:30px;height:30px;border-radius:6px;border:1.5px solid #C9D3DA;display:grid;place-items:center}
+.tenframe i.a::after,.tenframe i.b::after{content:"";width:22px;height:22px;border-radius:50%;border:2px solid var(--ink)}
+.tenframe i.a::after{background:var(--bad)}.tenframe i.b::after{background:var(--sky)}
+.jumpline svg{width:min(100%,360px);height:auto;overflow:visible}
+.jumpline line{stroke:var(--ink);stroke-width:2.5}
+.jumpline .jump{fill:none;stroke:#B9471A;stroke-width:3;stroke-dasharray:6 4}
+.jumpline text{font-size:16px;font-weight:800;text-anchor:middle;fill:var(--ink)}
+.plank{display:inline-grid;place-items:center;height:30px;width:calc(var(--n) * 18px + 10px);min-width:30px;border-radius:7px;border:2.5px solid var(--ink);
+ background:repeating-linear-gradient(90deg,#E9C48E 0 17px,#D7AE73 17px 18px);font-weight:800;font-size:16px}
+.make10{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.make10 .joined{display:flex;padding:4px;border-radius:12px;background:var(--glow);box-shadow:0 0 0 3px var(--sun)}
+.make10 em{font-style:normal;font-size:24px;font-weight:800}
+.runsum{display:flex;flex-wrap:wrap;justify-content:center}
+.runsum div{display:flex;flex-direction:column;align-items:flex-end}
+.runsum small{font-weight:800;font-size:16px;padding-right:2px}
+.units{display:flex;flex-wrap:wrap;justify-content:center;gap:0}
+.units div{display:flex;flex-direction:column;align-items:center;width:30px}
+.units b{font-size:24px;line-height:1.1}.units small{font-weight:800;min-height:1.2em}
+.tensones{display:flex;flex-direction:column;align-items:center;gap:6px}
+.tensones .tens{display:flex;flex-direction:column;gap:3px}
+.tensones .tens div{display:flex;align-items:center;gap:8px}
+.tensones .ten{width:180px;height:18px}.tensones .one{width:18px;height:18px;min-width:18px;margin-right:3px}
+.tensones .ones{display:flex;align-items:center}.tensones small{font-weight:800;font-size:15px;min-width:2em}
