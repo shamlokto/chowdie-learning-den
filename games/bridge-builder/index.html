@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wala's Bridge Builder</title>
+<meta name="color-scheme" content="light">
+<link rel="stylesheet" href="../shared/den-games.css">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<a class="hub" href="../../index.html">← Den</a>
+<main class="wrap">
+  <header class="top">
+    <div><p class="eyebrow">Maths game · P1</p><h1>Wala's Bridge Builder</h1></div>
+    <div class="coins" title="Gaps built"><span aria-hidden="true">🪵</span><b id="plankCount">0</b></div>
+  </header>
+
+  <section id="title" class="card">
+    <div class="intro"><div class="wala" id="introWala" aria-hidden="true"></div><p id="welcome" class="bubble"></p></div>
+    <ol class="stages" id="rivers" aria-label="Rivers"></ol>
+    <p class="small">Help Wala build a bridge over each river. There is no timer. Build 5 of the 6 gaps to cross the river and open the next one.</p>
+  </section>
+
+  <section id="play" class="card" hidden>
+    <div class="playbar"><span class="name" id="riverName"></span><span class="progress" id="progress" aria-label="Gaps"></span>
+      <button type="button" id="readBtn" class="small-btn" aria-pressed="false">🔊 Read to me</button>
+      <button type="button" id="quitBtn" class="small-btn">Stop playing</button></div>
+    <div class="river" id="river">
+      <div class="bank left"></div>
+      <div class="water"><div class="gap" id="gap"><span class="len" id="gapLen"></span><div class="laid" id="laid"></div></div><div class="under" id="under"></div></div>
+      <div class="bank right"><div class="chowdie" id="chowdie" aria-hidden="true"></div></div>
+      <div class="wala walker" id="wala" aria-hidden="true"></div>
+    </div>
+    <div class="who"><div class="wala small" id="walaFace" aria-hidden="true"></div><p class="bubble small" id="say" aria-live="polite"></p></div>
+    <p class="ask bubble" id="ask"></p>
+    <div class="hint" id="hint" hidden></div>
+    <div class="work" id="work"></div>
+    <div class="actions"><button type="button" id="buildBtn" class="serve" disabled>Build 🪵</button></div>
+  </section>
+
+  <section id="end" class="card" hidden>
+    <div class="intro"><div class="wala" id="endWala" aria-hidden="true"></div><p class="bubble" id="endSay"></p></div>
+    <p class="score" id="score"></p>
+    <div class="actions"><button type="button" id="againBtn" class="serve">Play again</button><button type="button" id="menuBtn" class="small-btn">Choose a river</button></div>
+  </section>
+</main>
+<script src="../shared/den-games-core.js"></script>
+<script src="../shared/den-games-ui.js"></script>
+<script src="content.js"></script>
+<script src="questions.js"></script>
+<script src="game.js"></script>
+<script src="../../stars.js"></script>
+</body></html>

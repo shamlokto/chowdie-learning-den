@@ -1,0 +1,848 @@
+// Den Island end-to-end check (Playwright, Chromium). Run: node games/den-island/test/e2e.mjs
+// Serves the repo with python3 -m http.server, blocks the star sync, and saves screenshots to test/shots/.
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import net from 'node:net';
+import fs from 'node:fs';
+
+// The node unit suite globs games/den-island/test/*.mjs; the browser check runs only when called directly.
+const SKIP = !!process.env.NODE_TEST_CONTEXT && !process.env.DEN_E2E;
+if (SKIP) {
+  const { test } = await import('node:test');
+  test('den island e2e (browser)', { skip: 'run with DEN_E2E=1, or: node games/den-island/test/e2e.mjs' }, () => {});
+} else {
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '../../..');
+const shots = path.join(here, 'shots');
+fs.mkdirSync(shots, { recursive: true });
+
+const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
+const port = await freePort();
+const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', root], { stdio: 'ignore' });
+const URL_ = `http://127.0.0.1:${port}/games/den-island/index.html`;
+for (let i = 0; i < 50; i++) {
+  const ok = await new Promise(res => { const c = net.connect(port, '127.0.0.1', () => { c.end(); res(true); }); c.on('error', () => res(false)); });
+  if (ok) break;
+  await new Promise(r => setTimeout(r, 100));
+}
+
+let failed = 0, passed = 0;
+function check(name, ok, extra = '') {
+  if (ok) { passed++; console.log(`  ok   ${name}`); } else { failed++; console.log(`  FAIL ${name}${extra ? ' :: ' + extra : ''}`); }
+}
+
+const browser = await chromium.launch();
+const PLOT = { x0: 20, z0: 29, y0: 6, w: 8, d: 8, h: 6 };
+const fullSave = (extra = {}) => JSON.stringify({
+  version: 1, level: 'p1',
+  counts: { brick: 3, glass: 2, roof: 2, plank: 2, stone: 2, lantern: 1, flower: 1, star: 1 },
+  plot: [], places: { robot: { passed: [] }, hawker: { passed: [] }, river: { passed: [] } }, ...extra,
+});
+
+/* a page with localStorage set before any script runs; collects console errors */
+async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_ } = {}) {
+  const context = await browser.newContext({ ...device });
+  await context.route('https://script.google.com/**', r => r.abort());
+  await context.addInitScript(s => {
+    if (sessionStorage.getItem('__seeded')) return;  // seed once, so a reload keeps what the game saved
+    sessionStorage.setItem('__seeded', '1');
+    localStorage.clear();
+    for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+  }, storage);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => {
+    if (m.type() !== 'error') return;
+    if ((m.location()?.url || '').includes('script.google.com')) return;
+    errors.push('console: ' + m.text());
+  });
+  await page.goto(url);
+  await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
+  console.log(`\n${name}`);
+  return { context, page, errors };
+}
+const den = (page, fn, arg) => page.evaluate(fn, arg);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+try {
+  // ---------- 1. desktop, Willis ----------
+  {
+    const { context, page, errors } = await open('Desktop 1280x800, Willis', { storage: { denUser: 'willis' } });
+    check('level is p1', await den(page, () => __den.level) === 'p1');
+    check('Wala is the companion', await den(page, () => __den.companion) === 'wala');
+    check('no level dialog for Willis', await page.locator('#levelDialog').isHidden());
+    // earn a star block from the sample question by walking into the right answer
+    const q = await den(page, () => __den.quiz);
+    const ri = q.answers.findIndex(a => a.n === q.ans), right = q.answers[ri];
+    const wrong = q.answers[ri === 0 ? 1 : ri - 1];
+    await den(page, a => __den.walkTo(a.x, a.z), wrong);
+    await page.waitForFunction(() => __den.hintVisible, null, { timeout: 60000 }).catch(() => {});
+    check('a wrong answer shows the picture hint', await den(page, () => __den.hintVisible) && await page.locator('#hintPic .steps').count() === 1);
+    check('a wrong answer earns nothing', await den(page, () => __den.save.counts.star) === 0);
+    await page.screenshot({ path: path.join(shots, 'desktop-hint.png') });
+    // step back out of the row first, so the walk to the right answer crosses no other answer
+    await den(page, a => __den.walkTo(a.x, a.z + 2), right);
+    await page.waitForFunction(a => Math.hypot(__den.player.x - a.x, __den.player.z - a.z - 2) < 0.3, right, { timeout: 60000 }).catch(() => {});
+    await den(page, a => __den.walkTo(a.x, a.z), right);
+    await page.waitForFunction(() => __den.save.counts.star === 1, null, { timeout: 60000 }).catch(() => {});
+    console.log(`  (headless fps ${Math.round(await den(page, () => __den.fps))})`);
+    check('the sample question awards 1 star block', await den(page, () => __den.save.counts.star) === 1);
+    await page.screenshot({ path: path.join(shots, 'desktop.png') });
+    check('build mode turns on', await den(page, () => __den.buildMode(true)) === true);
+    await page.screenshot({ path: path.join(shots, 'desktop-build.png') });
+    const placed = await den(page, p => __den.placeAt(p.x0 + 1, p.y0, p.z0 + 1, 'star'), PLOT);
+    check('placeAt inside the plot puts a block there', placed === true && (await den(page, () => __den.save.plot.length)) === 1);
+    await page.waitForFunction(p => __den.blockAt(p.x0 + 1, p.y0, p.z0 + 1) !== 0, PLOT, { timeout: 10000 }).catch(() => {});
+    check('the block shows in the world', await den(page, p => __den.blockAt(p.x0 + 1, p.y0, p.z0 + 1), PLOT) !== 0);
+    await page.reload();
+    await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
+    check('a reload keeps it (save.plot.length === 1)', await den(page, () => __den.save.plot.length) === 1);
+    check('the reloaded block is in the world', await den(page, p => __den.blockAt(p.x0 + 1, p.y0, p.z0 + 1), PLOT) !== 0);
+    check('removeAt takes it back into the count', await den(page, p => { __den.buildMode(true); return __den.removeAt(p.x0 + 1, p.y0, p.z0 + 1); }, PLOT) === true
+      && (await den(page, () => __den.save.counts.star)) === 1 && (await den(page, () => __den.save.plot.length)) === 0);
+    // a place's onWalkInto fires once per walk-in (edge-triggered), and again only after leaving and coming back
+    await den(page, () => {
+      window.__walkCalls = 0; window.__placeLog = [];
+      const mesh = { position: { x: 26.5, y: 6.5, z: 41.5 }, scale: { y: 1 }, geometry: { parameters: { height: 1 } } };
+      __den.registerPlace({ id: 'dummy', anchor: { x: 26, z: 41 }, radius: 3, touchables: [mesh],
+        enter() { __placeLog.push('enter'); }, leave() { __placeLog.push('leave'); }, update() {},
+        onWalkInto(m) { if (m === mesh) window.__walkCalls++; } });
+      __den.teleport(26.5, 41.5);
+    });
+    await wait(1500);
+    check('a place becomes active near its anchor', await den(page, () => __den.activePlace) === 'dummy');
+    check('onWalkInto fires once while standing on a touchable', await den(page, () => window.__walkCalls) === 1, String(await den(page, () => window.__walkCalls)));
+    check('build mode is off while a place is active', await den(page, () => __den.buildMode(true)) === false);
+    await den(page, () => __den.teleport(24.5, 41.5));
+    await wait(800);
+    await den(page, () => __den.teleport(26.5, 41.5));
+    await wait(800);
+    check('onWalkInto fires again after leaving and coming back', await den(page, () => window.__walkCalls) === 2, String(await den(page, () => window.__walkCalls)));
+    await den(page, () => __den.teleport(20.5, 40.5));
+    await wait(800);
+    check('the place is left far from its anchor', await den(page, () => __den.activePlace) === null && JSON.stringify(await den(page, () => window.__placeLog)) === '["enter","leave"]');
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 2. refusals and the paged hotbar ----------
+  {
+    const { context, page, errors } = await open('Refusals and paging (8 block types owned)', { storage: { denUser: 'willis', 'denIsland:willis': fullSave() } });
+    await den(page, () => __den.buildMode(true));
+    const out = await den(page, p => __den.placeAt(p.x0 - 1, p.y0, p.z0 + 2, 'brick'), PLOT);
+    check('placing outside the plot is refused', out === false);
+    check('a shake class shows', await page.locator('#hotbar.shake').count() === 1);
+    await wait(700);
+    check('placing above the plot height is refused', await den(page, p => __den.placeAt(p.x0 + 2, p.y0 + p.h, p.z0 + 2, 'brick'), PLOT) === false);
+    check('removing an island block is refused', await den(page, p => __den.removeAt(p.x0 + 2, p.y0 - 1, p.z0 + 2), PLOT) === false);
+    check('nothing was spent', await den(page, () => __den.save.counts.brick) === 3);
+    check('build mode is off when asked', await den(page, () => __den.buildMode(false)) === false);
+    check('placing with build mode off is refused', await den(page, p => __den.placeAt(p.x0 + 2, p.y0, p.z0 + 2, 'brick'), PLOT) === false);
+    check('hotbar shows 5 slots', await page.locator('#hotbar .slot').count() === 5);
+    check('page arrows show with more than 5 types', await page.locator('#pageNext').isVisible());
+    await page.locator('#pageNext').click();
+    const second = await page.locator('#hotbar .slot[data-type]').evaluateAll(els => els.map(e => e.dataset.type));
+    check('the next page shows the other 3 types', JSON.stringify(second) === JSON.stringify(['lantern', 'flower', 'star']), JSON.stringify(second));
+    check('each slot shows its count', (await page.locator('#hotbar .slot[data-type="lantern"] .n').textContent()) === '1');
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 3. iPad, Megan ----------
+  {
+    const { context, page, errors } = await open('iPad (gen 7), Megan', { device: devices['iPad (gen 7)'], storage: { denUser: 'megan' } });
+    check('level is p3', await den(page, () => __den.level) === 'p3');
+    check('Flamecharge is the companion', await den(page, () => __den.companion) === 'flamecharge');
+    check('the thumb-stick shows', await page.locator('#stick').isVisible());
+    const before = await den(page, () => __den.player);
+    const box = await page.locator('#stick').boundingBox();
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
+    for (let k = 1; k <= 6; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + k * 4, y: cy - k * 8 }] }); await wait(30); }
+    await wait(1200);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const after = await den(page, () => __den.player);
+    const moved = Math.hypot(after.x - before.x, after.z - before.z);
+    check('the thumb-stick moves the player', moved > 1, `moved ${moved.toFixed(2)}`);
+    await wait(1500);
+    const comp = await den(page, () => __den.companionPos);
+    const gap = Math.hypot(comp.x - after.x, comp.z - after.z);
+    check('Flamecharge follows', gap < 3.5, `gap ${gap.toFixed(2)}`);
+    await page.screenshot({ path: path.join(shots, 'ipad.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 4. guest ----------
+  {
+    const { context, page, errors } = await open('Guest (no denUser)', { storage: {} });
+    check('the signpost dialog asks P1 or P3', await page.locator('#levelDialog').isVisible()
+      && await page.locator('#levelDialog [data-level="p1"]').isVisible() && await page.locator('#levelDialog [data-level="p3"]').isVisible());
+    await page.screenshot({ path: path.join(shots, 'guest-signpost.png') });
+    await page.locator('#levelDialog [data-level="p3"]').click();
+    check('choosing sets the level', await den(page, () => __den.level) === 'p3');
+    check('the dialog closes', await page.locator('#levelDialog').isHidden());
+    const saved = await den(page, () => JSON.parse(localStorage.getItem('denIsland:guest') || 'null'));
+    check('denIsland:guest is written', saved && saved.level === 'p3');
+    await page.locator('#signBtn').click();
+    await page.locator('#levelDialog [data-level="p1"]').click();
+    check('switching level keeps progress', await den(page, () => __den.level) === 'p1' && JSON.parse(await den(page, () => localStorage.getItem('denIsland:guest'))).level === 'p1');
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  for (const who of ['daddy', 'mommy']) {
+    const { context, page, errors } = await open(`Parent (${who})`, { storage: { denUser: who } });
+    check('gets a level choice', await page.locator('#levelDialog').isVisible());
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 5. corrupted save ----------
+  {
+    const { context, page, errors } = await open('Corrupted save', { storage: { denUser: 'willis', 'denIsland:willis': '{bad' } });
+    check('loads with an empty plot', await den(page, () => __den.save.plot.length) === 0);
+    check('level falls back to p1', await den(page, () => __den.level) === 'p1');
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 6. phone 390x844 ----------
+  {
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const { context, page, errors } = await open('Phone 390x844, portrait', { device: phone, storage: { denUser: 'willis', 'denIsland:willis': fullSave() } });
+    const ids = ['#hotbar', '#stick', '#signBtn', '#buildBtn'];
+    const boxes = {};
+    for (const id of ids) boxes[id] = await page.locator(id).boundingBox();
+    check('all controls are on screen', ids.every(id => boxes[id] && boxes[id].x >= 0 && boxes[id].y >= 0 && boxes[id].x + boxes[id].width <= 390 && boxes[id].y + boxes[id].height <= 844), JSON.stringify(boxes));
+    let clash = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (overlap(boxes[ids[i]], boxes[ids[j]])) clash.push(ids[i] + '/' + ids[j]);
+    check('hotbar, thumb-stick, signpost and build buttons do not overlap', clash.length === 0, clash.join(', '));
+    check('each is at least 44 px high', ids.every(id => boxes[id].height >= 44), JSON.stringify(Object.fromEntries(ids.map(id => [id, boxes[id].height]))));
+    const targets = await page.locator('button:visible, a:visible').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { id: e.id || e.className, w: r.width, h: r.height }; }));
+    const small = targets.filter(t => t.w < 44 || t.h < 44);
+    check('every tap target is at least 44 px', small.length === 0, JSON.stringify(small));
+    await page.screenshot({ path: path.join(shots, 'phone.png') });
+    await den(page, () => __den.buildMode(true));
+    await page.locator('#hotbar .slot[data-type="brick"]').click();
+    await page.screenshot({ path: path.join(shots, 'phone-build.png') });
+    // a quick pinch over the plot in build mode must not end as a tap (no block placed, nothing spent)
+    const c = await den(page, p => __den.project(p.x0 + 4, p.y0, p.z0 + 4), PLOT);
+    // Pointer events are sent in one synchronous burst: headless Chromium handles CDP touches about a second apart, which
+    // would hide the bug behind the 600 ms tap limit. Finger 1 moves and lifts first, then finger 2 lifts unmoved, quickly.
+    const gesture = steps => page.evaluate(([steps, c]) => {
+      const cv = document.getElementById('world');
+      for (const [type, id, dx] of steps) cv.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: c.x + dx, clientY: c.y, bubbles: true }));
+    }, [steps, c]);
+    await gesture([['pointerdown', 1, -30], ['pointerdown', 2, 30], ['pointermove', 1, -55], ['pointerup', 1, -55], ['pointerup', 2, 30]]);
+    await wait(600);
+    check('a quick pinch in build mode places nothing', await den(page, () => __den.save.plot.length) === 0 && await den(page, () => __den.save.counts.brick) === 3);
+    // control: a plain tap at the same spot does build
+    await gesture([['pointerdown', 3, 30], ['pointerup', 3, 30]]);
+    await wait(600);
+    check('a plain tap there does place a block', await den(page, () => __den.save.plot.length) === 1, JSON.stringify(await den(page, () => __den.save.plot)));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  const LOW = URL_ + '?q=low';   // the Robot Path runs are long: the lighter renderer keeps headless Chromium moving
+  // ---------- 7. Robot Path: Willis plays a whole stage ----------
+  const inPlace = (page, ph) => page.waitForFunction(p => window.__den.place && window.__den.place.phase === p, ph, { timeout: 60000 });
+  const askingQ = (page, qi) => page.waitForFunction(q => window.__den.place && window.__den.place.phase === 'ask' && window.__den.place.qIndex === q, qi, { timeout: 60000 });
+  const starLog = (page, who) => page.evaluate(w => ((JSON.parse(localStorage.getItem('denStars:' + w)) || {}).log || []).map(e => e.key), who);
+  {
+    const { context, page, errors } = await open('Robot Path, Willis (desktop)', { storage: { denUser: 'willis' }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 45000 });
+    check('the Robot Path becomes the active place', await den(page, () => __den.activePlace) === 'robot');
+    check('the ambient robot is taken over (one robot on the track)', await den(page, () => __den.ambientRobotHeld) === true);
+    check('build mode is blocked on the Robot Path', await den(page, () => __den.buildMode(true)) === false);
+    await askingQ(page, 0);
+    let ph = await den(page, () => __den.place);
+    check('three gates, one right', ph.gates.length === 3 && ph.gates.filter(g => g.right).length === 1);
+    check('P1 stage 1 asks a sum within 10', /^\d+ [+−] \d+ = \?$|^\d+ \+ \? = \d+$/.test(ph.prompt) && ph.stage === 1, ph.prompt);
+    check('a boss comes last (21 questions)', ph.total === 21);
+    await den(page, () => __den.setCam(0.3, 0.7, 9));
+    await wait(400);
+    await page.screenshot({ path: path.join(shots, 'robot-path-desktop.png') });
+    // a wrong gate, walked into for real: the hint shows and nothing is earned
+    const wrong = ph.gates.find(g => !g.right);
+    await den(page, g => __den.walkTo(g.x, g.z), wrong);
+    await page.waitForFunction(() => __den.hintVisible, null, { timeout: 30000 });
+    ph = await den(page, () => __den.place);
+    check('a wrong gate shows the picture hint', ph.hintShowing && ph.attempts === 1);
+    check('a wrong gate earns no stone', await den(page, () => __den.save.counts.stone) === 0);
+    await page.screenshot({ path: path.join(shots, 'robot-path-hint.png') });
+    // tapping again while the hint shows must not score or skip it
+    const again = await den(page, () => [__den.placeAct('answer', 'wrong'), __den.placeAct('answer', 'right'), __den.placeAct('answer', 'right')]);
+    ph = await den(page, () => __den.place);
+    check('answers while the hint shows are refused', JSON.stringify(again) === '[false,false,false]' && ph.attempts === 1 && ph.qIndex === 0 && await den(page, () => __den.save.counts.stone) === 0);
+    await page.locator('#hintOk').click();
+    check('the hint closes', !(await den(page, () => __den.hintVisible)));
+    // the right gate, walked into for real, counts a half
+    const right = ph.gates.find(g => g.right);
+    await den(page, g => __den.walkTo(g.x, g.z), right);
+    await askingQ(page, 1);
+    ph = await den(page, () => __den.place);
+    check('the right answer after the hint counts as second try', ph.outcomes.waves[0][0] === 'second');
+    check('the right answer awards a stone block', await den(page, () => __den.save.counts.stone) === 1);
+    // a double answer in one frame scores once
+    const dbl = await den(page, () => [__den.placeAct('answer', 'right'), __den.placeAct('answer', 'right')]);
+    await askingQ(page, 2);
+    check('two answers at once score only once', JSON.stringify(dbl) === '[true,false]' && await den(page, () => __den.save.counts.stone) === 2, JSON.stringify(dbl));
+    // the rest of the stage with the robot sped up
+    await den(page, () => __den.placeAct('speed', 8));
+    for (let q = 2; q < 21; q++) {
+      await askingQ(page, q);
+      if (q === 20) check('the last question is the boss, on a bigger robot', (await den(page, () => __den.place)).robot.boss === true && (await den(page, () => __den.place)).boss === true);
+      if (q === 20) { await den(page, () => __den.placeAct('speed', 1)); await page.screenshot({ path: path.join(shots, 'robot-path-boss.png') }); }
+      await den(page, () => __den.placeAct('answer', 'right'));
+    }
+    await inPlace(page, 'done');
+    const sv = await den(page, () => __den.save);
+    check('stage 1 is saved as passed', sv.places.robot.passed.includes(1), JSON.stringify(sv.places.robot));
+    check('a stone block for every right answer (21)', sv.counts.stone === 21, String(sv.counts.stone));
+    check('the stage reward is 5 blocks', sv.counts.brick === 5, JSON.stringify(sv.counts));
+    check('the star bonus key is in DenStars storage', (await starLog(page, 'willis')).includes('bonus:games/den-island/index.html:robot-stage-1'));
+    check('...and was banked once', (await starLog(page, 'willis')).filter(k => k === 'bonus:games/den-island/index.html:robot-stage-1').length === 1);
+    // the next round is stage 2, and passing stage 1 again is not rewarded twice
+    await page.waitForFunction(() => __den.place && __den.place.stage === 2, null, { timeout: 45000 });
+    check('after a pass the next stage starts', (await den(page, () => __den.place)).stage === 2);
+    await den(page, () => __den.teleport(24.5, 40.5));
+    await wait(800);
+    check('leaving gives the ambient robot back', await den(page, () => __den.ambientRobotHeld) === false && await den(page, () => __den.activePlace) === null);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 8. Robot Path: failing a stage, and a second wrong answer ----------
+  {
+    const { context, page, errors } = await open('Robot Path, a missed boss', { storage: { denUser: 'willis' }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 45000 });
+    await den(page, () => __den.placeAct('speed', 8));
+    await askingQ(page, 0);
+    // two wrong answers in a row: the right gate lights up, the robot does not count, and the walk on goes through
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    await page.locator('#hintOk').click();
+    await wait(1000);
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    {
+      const ph = await den(page, () => __den.place);
+      check('a second wrong answer is a miss that still lets the robot go on', ph.attempts === 2 && ph.phase === 'ask');
+    }
+    await page.locator('#hintOk').click();
+    await den(page, () => __den.placeAct('answer', 'right'));
+    await askingQ(page, 1);
+    check('the missed robot earned no stone', await den(page, () => __den.save.counts.stone) === 0 && (await den(page, () => __den.place)).outcomes.waves[0][0] === 'missed');
+    for (let q = 1; q < 21; q++) {
+      await askingQ(page, q);
+      if (q === 20) { await den(page, () => __den.placeAct('answer', 'wrong')); await page.locator('#hintOk').click(); await wait(1000); await den(page, () => __den.placeAct('answer', 'wrong')); await page.locator('#hintOk').click(); await den(page, () => __den.placeAct('answer', 'right')); }
+      else await den(page, () => __den.placeAct('answer', 'right'));
+    }
+    await inPlace(page, 'done');
+    const r = (await den(page, () => __den.place)).last;
+    check('a stopped-boss miss means the stage is not passed', r && r.passed === false && (await den(page, () => __den.save.places.robot.passed)).length === 0, JSON.stringify(r));
+    check('no star bonus is banked', (await starLog(page, 'willis')).length === 0);
+    await page.waitForFunction(() => __den.place && __den.place.phase !== 'done' && __den.place.stage === 1 && __den.place.qIndex <= 0, null, { timeout: 45000 });
+    check('the same stage starts again', (await den(page, () => __den.place)).stage === 1);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 9. Robot Path: Megan, times tables ----------
+  {
+    const { context, page, errors } = await open('Robot Path, Megan (iPad)', { device: devices['iPad (gen 7)'], storage: { denUser: 'megan' }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 45000 });
+    await askingQ(page, 0);
+    const ph = await den(page, () => __den.place);
+    check('Megan starts at her stage 1 (RobotQ stage 3)', ph.stage === 1 && ph.storeStage === 5);
+    check('the first question is a times-table fact', /×|÷/.test(ph.prompt), ph.prompt);
+    check('Flamecharge is still her companion', await den(page, () => __den.companion) === 'flamecharge');
+    await den(page, () => __den.setCam(0.3, 0.7, 9));
+    await wait(400);
+    await page.screenshot({ path: path.join(shots, 'robot-path-ipad.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // a guest and a parent can play it too; a parent's stars bank through DenStars
+  {
+    const { context, page, errors } = await open('Robot Path, daddy (parent)', { storage: { denUser: 'daddy', 'denIsland:daddy': fullSave({ level: 'p1' }) }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 45000 });
+    await den(page, () => __den.placeAct('speed', 8));
+    for (let q = 0; q < 21; q++) { await askingQ(page, q); await den(page, () => __den.placeAct('answer', 'right')); }
+    await inPlace(page, 'done');
+    check('a parent can pass a stage', (await den(page, () => __den.save.places.robot.passed)).includes(1));
+    check('and the parent banks the stars (beta user)', (await starLog(page, 'daddy')).includes('bonus:games/den-island/index.html:robot-stage-1'));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  {
+    const { context, page, errors } = await open('Robot Path, guest (no stars account)', { storage: { 'denIsland:guest': fullSave({ level: 'p1' }) }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 45000 });
+    await den(page, () => __den.placeAct('speed', 8));
+    for (let q = 0; q < 21; q++) { await askingQ(page, q); await den(page, () => __den.placeAct('answer', 'right')); }
+    await inPlace(page, 'done');
+    check('a guest passes the stage and no star is banked', (await den(page, () => __den.save.places.robot.passed)).includes(1) && !(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('denStars:')))));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 10. Robot Path on a phone ----------
+  {
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const { context, page, errors } = await open('Robot Path, phone 390x844', { device: phone, storage: { denUser: 'willis' }, url: LOW });
+    await den(page, () => __den.teleport(36.5, 36.5));
+    await page.waitForFunction(() => __den.activePlace === 'robot', null, { timeout: 45000 });
+    await askingQ(page, 0);
+    await den(page, () => __den.setCam(0.3, 0.8, 11));
+    await wait(500);
+    await page.screenshot({ path: path.join(shots, 'robot-path-phone.png') });
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    await page.waitForFunction(() => __den.hintVisible, null, { timeout: 10000 });
+    await wait(300);
+    const ids = ['#hint', '#hotbar', '#stick', '#signBtn'];
+    const boxes = {};
+    for (const id of ids) boxes[id] = await page.locator(id).boundingBox();
+    let clash = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (boxes[ids[i]] && boxes[ids[j]] && overlap(boxes[ids[i]], boxes[ids[j]])) clash.push(ids[i] + '/' + ids[j]);
+    check('the hint does not cover the hotbar or the thumb-stick', clash.length === 0, clash.join(', ') + ' ' + JSON.stringify(boxes));
+    const okBox = await page.locator('#hintOk').boundingBox();
+    check('the hint OK button is at least 44 px', okBox && okBox.width >= 44 && okBox.height >= 44);
+    await page.screenshot({ path: path.join(shots, 'robot-path-phone-hint.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 11. Hawker Stall: Willis pays an exact price ----------
+  const askingH = (page, qi) => page.waitForFunction(q => window.__den.place && window.__den.place.phase === 'ask' && window.__den.place.qIndex === q, qi, { timeout: 60000 });
+  const hawkerSave = (level, passed) => fullSave({ level, places: { robot: { passed: [] }, hawker: { passed }, river: { passed: [] } }, counts: { brick: 0, glass: 0, roof: 0, plank: 0, stone: 0, lantern: 0, flower: 0, star: 0 } });
+  /* every tray block's centre must be on screen and clear of every HUD element (checked at the stall's own camera) */
+  async function blocksVisible(page, label) {
+    const vp = page.viewportSize();
+    const hud = {};
+    for (const sel of ['.hawker-bar', '#hotbar', '#stick', '#signBtn', '.back', '#buildBtn', '#takeBtn', '.help']) {
+      const el = page.locator(sel).first();
+      if (await el.count() && await el.isVisible()) hud[sel] = await el.boundingBox();
+    }
+    const ph = await den(page, () => __den.place);
+    const pts = await den(page, keys => keys.map(k => ({ key: k.key, ...__den.project(k.x, 6.41, k.z) })), ph.keys);
+    const bad = [];
+    for (const p of pts) {
+      if (p.x < 30 || p.x > vp.width - 30 || p.y < 30 || p.y > vp.height - 30) bad.push(`${p.key} off screen (${Math.round(p.x)},${Math.round(p.y)})`);
+      for (const [sel, b] of Object.entries(hud)) if (b && p.x > b.x - 20 && p.x < b.x + b.width + 20 && p.y > b.y - 20 && p.y < b.y + b.height + 20) bad.push(`${p.key} under ${sel}`);
+    }
+    check(`${label}: all ${pts.length} blocks, take-back included, are on screen and clear of the HUD`, bad.length === 0 && pts.some(p => p.key === 'back'), bad.join('; '));
+  }
+  const AISLE = { x: 18.6, z: 25.0 };   // the tray's entry point: from here a straight walk to any block touches only that block
+  {
+    const { context, page, errors } = await open('Hawker Stall, Willis pays (desktop)', { storage: { denUser: 'willis', 'denIsland:willis': hawkerSave('p1', [1]) }, url: LOW });
+    await den(page, a => __den.teleport(a.x, a.z), AISLE);
+    await page.waitForFunction(() => __den.activePlace === 'hawker', null, { timeout: 15000 });
+    await askingH(page, 0);
+    let ph = await den(page, () => __den.place);
+    check('the Hawker Stall becomes the active place', await den(page, () => __den.activePlace) === 'hawker');
+    check('Willis starts at stage 2 (stage 1 is passed), paying a price', ph.mode === 'p1' && ph.stage === 2 && ph.kind === 'pay' && /^Pay (\d+¢|\$\d)\.$/.test(ph.prompt), ph.prompt);
+    check('eight customers, and a bar shows the order and the total', ph.total === 8 && /On the counter: nothing yet/.test(ph.barText), ph.barText);
+    check('build mode is blocked at the stall', await den(page, () => __den.buildMode(true)) === false);
+    check('the tray has the eight coins and notes, a take-back and a bell', ph.keys.length === 10 && ph.keys.some(k => k.key === 'c1000') && ph.keys.some(k => k.key === 'bell') && !ph.keys.some(k => k.key === 'c2000' || k.key === 'c1'));
+    await wait(1500);   // the camera glides to the stall's own framing
+    await blocksVisible(page, 'desktop');
+    await page.screenshot({ path: path.join(shots, 'hawker-desktop.png') });
+    // an empty bell is not an answer
+    const emptyBell = await den(page, () => __den.placeAct('press', 'bell'));
+    ph = await den(page, () => __den.place);
+    check('ringing the bell with an empty counter is refused, and costs no try', emptyBell === false && ph.attempts === 0 && !ph.hintShowing);
+    // a coin block walked into for real puts one coin on the counter, and only that one
+    for (const key of ['c200', 'c5', 'c1000']) {
+      const k = ph.keys.find(x => x.key === key);
+      await den(page, a => __den.teleport(a.x, a.z), AISLE);
+      await wait(200);
+      await den(page, k => __den.walkTo(k.x, k.z), k);
+      await page.waitForFunction(() => __den.place && __den.place.pile.length >= 1, null, { timeout: 20000 });
+      await wait(400);
+      ph = await den(page, () => __den.place);
+      check(`walking straight to ${key} drops exactly that piece`, JSON.stringify(ph.pile) === JSON.stringify([Number(key.slice(1))]), JSON.stringify(ph.pile));
+      await den(page, () => __den.placeAct('press', 'back'));
+      ph = await den(page, () => __den.place);
+    }
+    await den(page, () => __den.placeAct('press', 'c200'));
+    ph = await den(page, () => __den.place);
+    check('the $2 note is on the counter and the total shows', JSON.stringify(ph.pile) === '[200]' && /On the counter: \$2$/.test(ph.barText), JSON.stringify(ph.pile) + ph.barText);
+    await den(page, a => __den.teleport(a.x, a.z), AISLE);
+    const price = ph.answer;
+    // too much is wrong: a hint with the child's own pile, and no score
+    await den(page, () => __den.placeAct('press', 'c1000'));
+    await den(page, () => __den.placeAct('press', 'bell'));
+    ph = await den(page, () => __den.place);
+    check('paying too much is wrong and shows the hint', ph.hintShowing && ph.attempts === 1 && /greater than the price/.test(await den(page, () => document.getElementById('hintSay').textContent)), JSON.stringify(ph));
+    check('the hint shows the child\'s own coins and notes', await page.locator('#hintPic .money').count() === 1 && await page.locator('#hintPic .money > *').count() === 2);
+    check('a wrong payment earns no plank', await den(page, () => __den.save.counts.plank) === 0);
+    await page.screenshot({ path: path.join(shots, 'hawker-hint.png') });
+    // tapping the bell again while the hint shows must not score or skip it
+    const again = await den(page, () => [__den.placeAct('press', 'bell'), __den.placeAct('answer', 'right'), __den.placeAct('press', 'c5')]);
+    ph = await den(page, () => __den.place);
+    check('presses while the hint shows are refused', JSON.stringify(again) === '[false,false,false]' && ph.attempts === 1 && ph.qIndex === 0 && ph.pile.length === 2);
+    await page.locator('#hintOk').click();
+    await page.waitForFunction(() => __den.place.lock === 0, null, { timeout: 30000 });   // the lock after a wrong answer
+    // take both back, then pay exactly with a way that is not the fewest pieces
+    await den(page, () => { __den.placeAct('press', 'back'); __den.placeAct('press', 'back'); });
+    ph = await den(page, () => __den.place);
+    check('take-back empties the counter', ph.pile.length === 0 && ph.paid === 0);
+    const unlocked = () => page.waitForFunction(() => __den.place && __den.place.lock === 0, null, { timeout: 30000 });
+    const solve = c => { const out = []; for (const d of [1000, 500, 200, 100, 50, 20, 10, 5]) while (c >= d) { out.push(d); c -= d; } return out; };
+    const fine = price >= 200 ? Array(price / 100).fill(100) : [10, ...solve(price - 10)];   // $1 coins for dollars; for cents a 10¢ plus the greedy rest: not the fewest pieces
+    await den(page, ks => ks.forEach(k => __den.placeAct('press', 'c' + k)), fine);
+    ph = await den(page, () => __den.place);
+    check('any combination that adds up shows its total', ph.paid === price, `${ph.paid} vs ${price}`);
+    await den(page, () => __den.placeAct('press', 'bell'));
+    await askingH(page, 1);
+    ph = await den(page, () => __den.place);
+    check('the right payment after the hint counts as second try', ph.outcomes[0] === 'second');
+    check('and awards a plank block', await den(page, () => __den.save.counts.plank) === 1);
+    // two bells at once score once
+    const dbl = await den(page, () => { const r = __den.place; __den.placeAct('answer', 'right'); return [__den.placeAct('press', 'bell'), __den.placeAct('press', 'bell')]; });
+    await askingH(page, 2);
+    check('a double bell scores only once', await den(page, () => __den.save.counts.plank) === 2 && JSON.stringify(dbl) === '[false,false]', JSON.stringify(dbl));
+    // two misses: the customer shows how, and the customer does not count
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    await page.locator('#hintOk').click(); await unlocked();
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    ph = await den(page, () => __den.place);
+    check('a second miss shows one way to pay, and the answer is not scored', ph.phase === 'revealed' && /Here is one way to pay/.test(await den(page, () => document.getElementById('hintSay').textContent)) && ph.paid === ph.answer);
+    await page.locator('#hintOk').click();
+    await askingH(page, 3);
+    check('the missed customer earned no plank', (await den(page, () => __den.place)).outcomes[2] === 'missed' && await den(page, () => __den.save.counts.plank) === 2);
+    // the rest of the stage, sped up
+    await den(page, () => __den.placeAct('speed', 8));
+    for (let q = 3; q < 8; q++) { await askingH(page, q); await den(page, () => __den.placeAct('answer', 'right')); }
+    await inPlace(page, 'done');
+    const sv = await den(page, () => __den.save);
+    check('a second try, a miss and six right first time is 6.5: stage 2 passes', sv.places.hawker.passed.includes(2) && sv.places.hawker.passed.length === 2, JSON.stringify(sv.places.hawker));
+    check('the stage reward and the star bonus are banked once', sv.counts.stone === 5 && (await starLog(page, 'willis')).filter(k => k === 'bonus:games/den-island/index.html:hawker-stage-2').length === 1, JSON.stringify(sv.counts));
+    // leaving clears everything: coins, the bar, the hint; coming back starts clean
+    await page.waitForFunction(() => __den.place && __den.place.stage === 2 && __den.place.qIndex === 0 && __den.place.phase === 'ask', null, { timeout: 30000 });
+    await den(page, () => { __den.placeAct('press', 'c50'); __den.placeAct('press', 'bell'); });
+    check('a wrong payment is on the counter with its hint', (await den(page, () => __den.place)).hintShowing);
+    await den(page, () => __den.teleport(24.5, 40.5));
+    await wait(800);
+    check('leaving: no active place, no hint, no bar', await den(page, () => __den.activePlace) === null && !(await den(page, () => __den.hintVisible)) && await page.locator('.hawker-bar').isHidden());
+    await den(page, a => __den.teleport(a.x, a.z), AISLE);
+    await page.waitForFunction(() => __den.activePlace === 'hawker' && __den.place && __den.place.phase === 'ask', null, { timeout: 20000 });
+    ph = await den(page, () => __den.place);
+    check('coming back starts clean: the first customer, an empty counter', ph.qIndex === 0 && ph.pile.length === 0 && ph.paid === 0 && ph.attempts === 0 && !ph.hintShowing && ph.outcomes.every(o => o === 'missed'));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 12. Hawker Stall: Willis, stage 1 (name the coin) ----------
+  {
+    const { context, page, errors } = await open('Hawker Stall, Willis names coins', { storage: { denUser: 'willis' }, url: LOW });
+    await den(page, a => __den.teleport(a.x, a.z), AISLE);
+    await page.waitForFunction(() => __den.activePlace === 'hawker', null, { timeout: 15000 });
+    await askingH(page, 0);
+    let ph = await den(page, () => __den.place);
+    check('stage 1 asks which coin it is, with four name blocks', ph.stage === 1 && ph.kind === 'name' && ph.keys.length === 4 && ph.keys.every(k => /^name\d+$/.test(k.key)) && ph.keys.some(k => k.key === 'name' + ph.answer));
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    ph = await den(page, () => __den.place);
+    check('a wrong name shows the coin chart, with no answer picked out', ph.hintShowing && await page.locator('#hintPic .money').count() === 1 && /^Not \d+¢|^Not \$\d/.test(await den(page, () => document.getElementById('hintSay').textContent)));
+    await page.locator('#hintOk').click(); await page.waitForFunction(() => __den.place.lock === 0, null, { timeout: 30000 });
+    await den(page, () => __den.placeAct('answer', 'right'));
+    await askingH(page, 1);
+    check('the right name after the hint is a second try and earns a plank', (await den(page, () => __den.place)).outcomes[0] === 'second' && await den(page, () => __den.save.counts.plank) === 1);
+    await den(page, () => __den.placeAct('speed', 8));
+    for (let q = 1; q < 8; q++) { await askingH(page, q); await den(page, () => __den.placeAct('answer', 'right')); }
+    await inPlace(page, 'done');
+    const sv = await den(page, () => __den.save);
+    check('stage 1 passes with 7.5 of 8 and unlocks stage 2', sv.places.hawker.passed.includes(1) && sv.counts.plank === 8 + 5, JSON.stringify(sv.counts));
+    await page.waitForFunction(() => __den.place && __den.place.stage === 2, null, { timeout: 20000 });
+    check('the next round is stage 2', (await den(page, () => __den.place)).stage === 2);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 13. Hawker Stall: Megan gives change ----------
+  {
+    const { context, page, errors } = await open('Hawker Stall, Megan gives change (iPad)', { device: devices['iPad (gen 7)'], storage: { denUser: 'megan', 'denIsland:megan': hawkerSave('p3', [5, 6, 7]) }, url: LOW });
+    await den(page, a => __den.teleport(a.x, a.z), AISLE);
+    await page.waitForFunction(() => __den.activePlace === 'hawker', null, { timeout: 15000 });
+    await askingH(page, 0);
+    let ph = await den(page, () => __den.place);
+    check('Megan is on P3 stage 4 (stored as 8): Bills and change', ph.mode === 'p3' && ph.stage === 4 && ph.storeStage === 8);
+    check('Flamecharge is her companion', await den(page, () => __den.companion) === 'flamecharge');
+    check('P3 has number blocks, a take-back and a bell', ph.keys.length === 12 && ['0', '9', 'back', 'bell'].every(k => ph.keys.some(x => x.key === k)));
+    await den(page, () => __den.placeAct('speed', 8));
+    for (let q = 0; q < 4; q++) { await askingH(page, q); await den(page, () => __den.placeAct('answer', 'right')); }
+    await askingH(page, 4);
+    ph = await den(page, () => __den.place);
+    check('customer 5 pays with a note and wants change (money answer)', ph.input === 'money' && /change/.test(ph.prompt), ph.prompt);
+    await den(page, () => __den.placeAct('speed', 1));
+    await wait(1500);
+    await blocksVisible(page, 'iPad (digits 1 to 0, take-back, bell)');
+    // type the change on the number blocks, one block at a time, and ring the bell
+    const digits = String(ph.answer).split('');
+    await den(page, ds => ds.forEach(d => __den.placeAct('press', d)), digits);
+    ph = await den(page, () => __den.place);
+    check('the typed change shows as dollars and cents', ph.typed === `$${Math.floor(ph.answer / 100)}.${String(ph.answer % 100).padStart(2, '0')}` && new RegExp('Your answer: \\$').test(ph.barText), ph.typed + ' / ' + ph.barText);
+    await page.screenshot({ path: path.join(shots, 'hawker-ipad.png') });
+    await den(page, () => __den.placeAct('press', 'bell'));
+    await askingH(page, 5);
+    ph = await den(page, () => __den.place);
+    check('the right change counts first time and earns a plank', ph.outcomes[4] === 'first' && await den(page, () => __den.save.counts.plank) === 5);
+    // a wrong amount shows the picture hint with Chowdie\'s line
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    ph = await den(page, () => __den.place);
+    const say = await den(page, () => document.getElementById('hintSay').textContent);
+    check('a wrong amount shows the hint and the line, and does not print the answer', ph.hintShowing && /Not \$/.test(say) && !say.includes(`$${Math.floor(ph.answer / 100)}.${String(ph.answer % 100).padStart(2, '0')}`), say);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // Megan's whole stage 1 (stored 5) is banked with the stage she saw, not the stored number
+  {
+    const { context, page, errors } = await open('Hawker Stall, Megan stage 1 star label', { storage: { denUser: 'megan' }, url: LOW });
+    await den(page, a => __den.teleport(a.x, a.z), AISLE);
+    await page.waitForFunction(() => __den.activePlace === 'hawker', null, { timeout: 15000 });
+    await den(page, () => __den.placeAct('speed', 8));
+    for (let q = 0; q < 8; q++) { await askingH(page, q); await den(page, () => __den.placeAct('answer', 'right')); }
+    await inPlace(page, 'done');
+    check('Megan passes stage 1 (stored as 5)', (await den(page, () => __den.save.places.hawker.passed)).includes(5));
+    const log = await page.evaluate(() => ((JSON.parse(localStorage.getItem('denStars:megan')) || {}).log || []).map(e => [e.key, e.note]));
+    check('the star key uses the stored stage', log.some(([k]) => k === 'bonus:games/den-island/index.html:hawker-stage-5'), JSON.stringify(log));
+    check('the star label shows the stage she saw (stage 1)', log.some(([k, n]) => k === 'bonus:games/den-island/index.html:hawker-stage-5' && n === 'Den Island · hawker stage 1'), JSON.stringify(log));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 14. Hawker Stall on a phone ----------
+  {
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const { context, page, errors } = await open('Hawker Stall, phone 390x844', { device: phone, storage: { denUser: 'willis', 'denIsland:willis': hawkerSave('p1', [1]) }, url: LOW });
+    await den(page, a => __den.teleport(a.x, a.z), AISLE);
+    await page.waitForFunction(() => __den.activePlace === 'hawker', null, { timeout: 15000 });
+    await askingH(page, 0);
+    await wait(1500);
+    await blocksVisible(page, 'phone');
+    await den(page, () => __den.placeAct('press', 'c50'));
+    await wait(900);
+    await page.screenshot({ path: path.join(shots, 'hawker-phone.png') });
+    await den(page, () => __den.placeAct('press', 'bell'));
+    await page.waitForFunction(() => __den.hintVisible, null, { timeout: 10000 });
+    await wait(400);
+    const ids = ['#hint', '#hotbar', '#stick', '#signBtn'];
+    const boxes = {};
+    for (const id of ids) boxes[id] = await page.locator(id).boundingBox();
+    let clash = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (boxes[ids[i]] && boxes[ids[j]] && overlap(boxes[ids[i]], boxes[ids[j]])) clash.push(ids[i] + '/' + ids[j]);
+    check('the hint does not cover the hotbar or the thumb-stick', clash.length === 0, clash.join(', ') + ' ' + JSON.stringify(boxes));
+    const okBox = await page.locator('#hintOk').boundingBox();
+    check('the hint OK button is at least 44 px', okBox && okBox.width >= 44 && okBox.height >= 44);
+    const barBox = await page.locator('.hawker-bar').boundingBox();
+    check('the order bar stays on the screen', barBox && barBox.x >= 0 && barBox.x + barBox.width <= 390 && barBox.y >= 0, JSON.stringify(barBox));
+    await page.screenshot({ path: path.join(shots, 'hawker-phone-hint.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 15. River: Willis (desktop), phone and iPad framing ----------
+  const riverSave = (level, passed, extra = {}) => fullSave({ level, places: { robot: { passed: [] }, hawker: { passed: [] }, river: { passed } }, counts: { brick: 0, glass: 0, roof: 0, plank: 0, stone: 0, lantern: 0, flower: 0, star: 0 }, ...extra });
+  const FREE_N = { x: 38.3, z: 11.5 };   // a free spot beside the pile, so the child does not stand on a plank in the checks and shots
+  const BANK_N = { x: 33.5, z: 10.8 }, BANK_S = { x: 33.5, z: 21.2 };
+  const askingR = (page, q) => page.waitForFunction(i => window.__den.place && window.__den.place.phase === 'ask' && window.__den.place.qIndex === i, q, { timeout: 60000 });
+  async function riverVisible(page, label) {
+    const vp = page.viewportSize(), hud = {};
+    for (const sel of ['.river-bar', '#hotbar', '#stick', '#signBtn', '.back', '#buildBtn', '#takeBtn', '.help']) {
+      const el = page.locator(sel).first();
+      if (await el.count() && await el.isVisible()) hud[sel] = await el.boundingBox();
+    }
+    const ph = await den(page, () => __den.place);
+    const pts = await den(page, ph => [
+      ...ph.keys.map(k => ({ key: k.key, ...__den.project(k.x, k.y + 0.2, k.z) })),
+      ...ph.board.map((c, i) => ({ key: 'board' + i, ...__den.project(c.x, 6.9, c.z) })),
+    ], ph);
+    const bad = [];
+    for (const p of pts) {
+      if (p.x < 24 || p.x > vp.width - 24 || p.y < 24 || p.y > vp.height - 24) bad.push(`${p.key} off screen (${Math.round(p.x)},${Math.round(p.y)})`);
+      for (const [sel, b] of Object.entries(hud)) if (b && p.x > b.x - 12 && p.x < b.x + b.width + 12 && p.y > b.y - 12 && p.y < b.y + b.height + 12) bad.push(`${p.key} under ${sel}`);
+    }
+    check(`${label}: every plank, the board corners and the bell are on screen and clear of the HUD`, bad.length === 0 && pts.length > 8, bad.join('; '));
+  }
+  async function crossGap(page) {
+    await page.waitForFunction(() => __den.place && __den.place.phase === 'built', null, { timeout: 30000 });
+    const side = await den(page, () => __den.place.side);
+    await den(page, s => __den.teleport(33.5, s < 0 ? 18.7 : 13.3), side);
+  }
+  {
+    const { context, page, errors } = await open('River, Willis (desktop)', { storage: { denUser: 'willis', 'denIsland:willis': riverSave('p1', []) }, url: LOW });
+    await den(page, a => __den.teleport(a.x, a.z), BANK_N);
+    await page.waitForFunction(() => __den.activePlace === 'river', null, { timeout: 15000 });
+    await askingR(page, 0);
+    let ph = await den(page, () => __den.place);
+    check('the River becomes the active place; Willis starts at river 1', ph.mode === 'p1' && ph.stage === 1 && ph.total === 6 && ph.side === -1, JSON.stringify([ph.mode, ph.stage, ph.total, ph.side]));
+    check('river 1 has no "units" in its words', !/units/.test(ph.prompt));
+    await den(page, a => __den.teleport(a.x, a.z), FREE_N);
+    await wait(1500);
+    await riverVisible(page, 'desktop');
+    await page.screenshot({ path: path.join(shots, 'river-desktop.png') });
+    // wrong: a hint, no leak, no brick
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    ph = await den(page, () => __den.place);
+    check('a wrong answer shows a hint and earns nothing', ph.hintShowing && ph.attempts === 1 && await den(page, () => __den.save.counts.brick) === 0);
+    const say = await den(page, () => document.getElementById('hintSay').textContent + ' ' + document.getElementById('hintPic').textContent);
+    check('the hint does not name the right planks', !ph.tray || ph.tray.filter(t => t.right).every(t => !say.includes(t.label)), say);
+    await page.screenshot({ path: path.join(shots, 'river-hint.png') });
+    check('walking presses are refused while the hint shows', (await den(page, () => [__den.placeAct('press', 'bell'), __den.placeAct('answer', 'right')])).every(x => x === false));
+    await page.locator('#hintOk').click();
+    await page.waitForFunction(() => __den.place.lock === 0, null, { timeout: 30000 });
+    await den(page, () => __den.placeAct('answer', 'right'));
+    await page.waitForFunction(() => __den.place.phase === 'built', null, { timeout: 15000 });
+    ph = await den(page, () => __den.place);
+    check('a right second try builds the bridge and earns a brick (half mark)', ph.bridge === true && await den(page, () => __den.save.counts.brick) === 1);
+    await wait(600);
+    await page.screenshot({ path: path.join(shots, 'river-bridge.png') });
+    await crossGap(page);
+    await askingR(page, 1);
+    ph = await den(page, () => __den.place);
+    check('after crossing, the next gap is on the far bank', ph.side === 1 && ph.bridge === false, JSON.stringify([ph.side, ph.bridge]));
+    // leave and come back: clean
+    await den(page, () => __den.teleport(20, 40));
+    await page.waitForFunction(() => __den.activePlace === null, null, { timeout: 15000 });
+    check('leaving: no place, no hint, no bar', !(await den(page, () => __den.hintVisible)) && await page.locator('.river-bar').isHidden());
+    await den(page, a => __den.teleport(a.x, a.z), BANK_S);
+    await page.waitForFunction(() => __den.activePlace === 'river' && __den.place && __den.place.phase === 'ask', null, { timeout: 20000 });
+    ph = await den(page, () => __den.place);
+    check('re-entering starts the stage clean', ph.qIndex === 0 && ph.attempts === 0 && ph.picks.length === 0 && ph.bridge === false && ph.outcomes.every(o => o === 'missed'), JSON.stringify([ph.qIndex, ph.outcomes]));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  {
+    const { context, page, errors } = await open('River, Willis walks onto a plank for real', { storage: { denUser: 'willis', 'denIsland:willis': riverSave('p1', []) }, url: LOW });
+    await den(page, a => __den.teleport(a.x, a.z), BANK_N);
+    await page.waitForFunction(() => __den.activePlace === 'river', null, { timeout: 15000 });
+    await askingR(page, 0);
+    await wait(1200);
+    let ph = await den(page, () => __den.place);
+    // walking past the pile from one side to the other drops nothing
+    const far = ph.keys.filter(k => k.kind === 'plank');
+    await den(page, () => __den.teleport(29, 10.8));
+    await wait(150);
+    await den(page, () => __den.walkTo(38, 10.8));
+    await wait(2500);
+    ph = await den(page, () => __den.place);
+    check('walking past the planks picks nothing up', ph.picks.length === 0, JSON.stringify(ph.picks));
+    const k = far[0];
+    await den(page, a => __den.teleport(a.x, a.z + (a.z < 16 ? -3 : 3)), k);
+    await wait(150);
+    await den(page, k => __den.walkTo(k.x, k.z), k);
+    await page.waitForFunction(() => __den.place.picks.length >= 1, null, { timeout: 20000 });
+    await wait(500);
+    ph = await den(page, () => __den.place);
+    check('stopping on a plank picks up that plank, and only it', ph.picks.length === 1 && 'p' + ph.picks[0] === k.key, JSON.stringify(ph.picks));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  {
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const { context, page, errors } = await open('River, Megan (phone 390x844)', { device: phone, storage: { denUser: 'megan', 'denIsland:megan': riverSave('p3', []) }, url: LOW });
+    await den(page, a => __den.teleport(a.x, a.z), BANK_N);
+    await page.waitForFunction(() => __den.activePlace === 'river', null, { timeout: 15000 });
+    await askingR(page, 0);
+    await den(page, a => __den.teleport(a.x, a.z), FREE_N);
+    await wait(1500);
+    let ph = await den(page, () => __den.place);
+    check('Megan starts the length stage 1: reading the block ruler', ph.mode === 'p3' && ph.stage === 1 && ph.storeStage === 6 && ph.kind === 'read', JSON.stringify([ph.mode, ph.stage, ph.storeStage, ph.kind]));
+    await riverVisible(page, 'phone');
+    await page.screenshot({ path: path.join(shots, 'river-phone.png') });
+    await den(page, () => __den.placeAct('answer', 'wrong'));
+    await page.waitForFunction(() => __den.hintVisible, null, { timeout: 10000 });
+    await wait(400);
+    const ids = ['#hint', '#hotbar', '#stick', '#signBtn'], boxes = {};
+    for (const id of ids) boxes[id] = await page.locator(id).boundingBox();
+    const clash = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (boxes[ids[i]] && boxes[ids[j]] && overlap(boxes[ids[i]], boxes[ids[j]])) clash.push(ids[i] + '/' + ids[j]);
+    check('the hint does not cover the hotbar or the thumb-stick', clash.length === 0, clash.join(', '));
+    const barBox = await page.locator('.river-bar').boundingBox();
+    check('the question bar stays on the screen', barBox && barBox.x >= 0 && barBox.x + barBox.width <= 390 && barBox.y >= 0, JSON.stringify(barBox));
+    await page.screenshot({ path: path.join(shots, 'river-phone-hint.png') });
+    await page.locator('#hintOk').click();
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  {
+    const { context, page, errors } = await open('River, Megan (iPad), a whole stage and the star label', { device: devices['iPad (gen 7)'], storage: { denUser: 'megan', 'denIsland:megan': riverSave('p3', [6, 7]) }, url: LOW });
+    await den(page, a => __den.teleport(a.x, a.z), BANK_N);
+    await page.waitForFunction(() => __den.activePlace === 'river', null, { timeout: 15000 });
+    await askingR(page, 0);
+    await den(page, a => __den.teleport(a.x, a.z), FREE_N);
+    await wait(1500);
+    let ph = await den(page, () => __den.place);
+    check('Megan resumes at length stage 3 (stored 8)', ph.mode === 'p3' && ph.stage === 3 && ph.storeStage === 8, JSON.stringify([ph.stage, ph.storeStage]));
+    await riverVisible(page, 'iPad');
+    await page.screenshot({ path: path.join(shots, 'river-ipad.png') });
+    await den(page, () => __den.placeAct('speed', 8));
+    for (let q = 0; q < 6; q++) {
+      await askingR(page, q);
+      await den(page, () => __den.placeAct('answer', 'right'));
+      await crossGap(page);
+      if (q < 5) await wait(100);
+    }
+    await inPlace(page, 'done');
+    check('Megan passes length stage 3 (stored 8)', (await den(page, () => __den.save.places.river.passed)).includes(8));
+    check('six bricks for six right answers', await den(page, () => __den.save.counts.brick) === 6);
+    const log = await page.evaluate(() => ((JSON.parse(localStorage.getItem('denStars:megan')) || {}).log || []).map(e => [e.key, e.note]));
+    check('the star label shows the stage she saw (3), the key the stored one (8)', log.some(([k, n]) => k === 'bonus:games/den-island/index.html:river-stage-8' && n === 'Den Island · river stage 3'), JSON.stringify(log));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  {
+    const { context, page, errors } = await open('River, a guest earns no stars', { storage: {}, url: LOW });
+    await den(page, a => __den.teleport(a.x, a.z), BANK_N);
+    await page.waitForFunction(() => __den.activePlace === 'river', null, { timeout: 15000 });
+    await den(page, () => __den.placeAct('speed', 8));
+    const lv = await den(page, () => __den.level);
+    for (let q = 0; q < 6; q++) {
+      await askingR(page, q);
+      await den(page, () => __den.placeAct('answer', 'right'));
+      await crossGap(page);
+    }
+    await inPlace(page, 'done');
+    const keys = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('denStars')));
+    check(`a guest (${lv}) finishes a river and no star record is written`, keys.length === 0, keys.join(','));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  {
+    const { context, page, errors } = await open('River, a parent (daddy) earns stars', { storage: { denUser: 'daddy' }, url: LOW });
+    await den(page, a => __den.teleport(a.x, a.z), BANK_N);
+    await page.waitForFunction(() => __den.activePlace === 'river', null, { timeout: 15000 });
+    await den(page, () => __den.placeAct('speed', 8));
+    const lv = await den(page, () => __den.level);
+    for (let q = 0; q < 6; q++) {
+      await askingR(page, q);
+      await den(page, () => __den.placeAct('answer', 'right'));
+      await crossGap(page);
+    }
+    await inPlace(page, 'done');
+    const log = await page.evaluate(() => ((JSON.parse(localStorage.getItem('denStars:daddy')) || {}).log || []).map(e => e.key));
+    check('a parent finishing a river banks its stars', log.some(k => /river-stage-/.test(k)), JSON.stringify(log));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+} catch (e) {
+  failed++;
+  console.log('  FAIL (exception) ' + (e && e.stack || e));
+} finally {
+  await browser.close();
+  server.kill();
+}
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
+}  // !SKIP

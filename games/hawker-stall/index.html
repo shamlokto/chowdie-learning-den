@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chowdie's Hawker Stall</title>
+<meta name="color-scheme" content="light">
+<link rel="stylesheet" href="../shared/den-games.css">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<a class="hub" href="../../index.html">← Den</a>
+<main class="wrap">
+  <header class="top">
+    <div><p class="eyebrow">Maths game · P2–P3</p><h1>Chowdie's Hawker Stall</h1></div>
+    <div class="coins" title="Coins earned"><span class="coin-ic" aria-hidden="true"></span><b id="coinCount">0</b></div>
+  </header>
+
+  <section id="title" class="card">
+    <div class="intro"><div class="chowdie" id="introChowdie" aria-hidden="true"></div><p id="welcome" class="bubble"></p></div>
+    <div id="stages"></div>
+    <p class="small">Right first time earns a full point, right after a hint earns half. Get 6 points from 8 customers to open the next stage. P3 opens after P2 stage 5.</p>
+  </section>
+
+  <section id="play" class="card" hidden>
+    <div class="playbar"><span class="name" id="stageName"></span><span class="progress" id="progress" aria-label="Customers"></span>
+      <button type="button" id="readBtn" class="small-btn" aria-pressed="false">🔊 Read to me</button>
+      <button type="button" id="quitBtn" class="small-btn">Close stall</button></div>
+    <div class="scene">
+      <div class="customer"><div class="face" id="face" aria-hidden="true"></div><div class="order bubble" id="order" aria-live="polite"></div></div>
+      <div class="dishes" id="dishes" aria-hidden="true" hidden></div>
+      <div class="helper"><div class="chowdie" id="chowdie" aria-hidden="true"></div><p class="bubble small" id="say" aria-live="polite"></p></div>
+    </div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="work" id="work"></div>
+    <div class="actions"><button type="button" id="serveBtn" class="serve" disabled>Serve ✓</button></div>
+  </section>
+
+  <section id="end" class="card" hidden>
+    <div class="intro"><div class="chowdie" id="endChowdie" aria-hidden="true"></div><p class="bubble" id="endSay"></p></div>
+    <p class="score" id="score"></p>
+    <div class="actions"><button type="button" id="againBtn" class="serve">Play again</button><button type="button" id="menuBtn" class="small-btn">Choose a stage</button></div>
+  </section>
+</main>
+<script src="../shared/den-games-core.js"></script>
+<script src="../shared/den-games-ui.js"></script>
+<script src="content.js"></script>
+<script src="questions.js"></script>
+<script src="game.js"></script>
+<script src="../../stars.js"></script>
+</body></html>

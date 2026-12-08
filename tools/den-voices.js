@@ -24,6 +24,7 @@ const run = (cmd, args, input) => new Promise((ok, bad) => { const c = execFile(
 const {chromium} = require(fs.existsSync('/opt/node-tools/node_modules/playwright') ? '/opt/node-tools/node_modules/playwright' : 'playwright');
 
 const ROOT = path.resolve(__dirname, '..');
+const {playSlide} = require('./den-play.js');
 /* who -> xAI voice; pitch >1 is higher (and younger), tempo is the speaking speed after the pitch change. */
 const CAST = {
   wala:   {voice: 'eve',    pitch: 1.19, tempo: 1.05},  // little koala: young and bouncy
@@ -92,7 +93,9 @@ speak=function(t){ if(!reading) return; denSay(t.replace(/<[^>]+>/g,' ').replace
 const NOW_AT = '\nspeak=function(t){ if(reading) speakNow(t); };', NARR_AT = '\nfunction say(t){ sayEl.innerHTML=t; speak(t); }';
 
 /* What the voice is sent (the clip key still uses the deck's own text): no emoji, and "速 = fast" read as "速 means fast". */
-const spoken = t => t.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/\s*=\s*/g, ' means ').replace(/\s+/g, ' ').trim();
+const spoken = t => t.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '')
+  .replace(/\s*=\s*/g, /[⺀-鿿　-〿＀-￯]/.test(t) ? ' means ' : ' equals ')  // "速 = fast" is a gloss; "3 + 2 = 5" is a number sentence
+  .replace(/\s*−\s*(?=\d)/g, ' minus ').replace(/\s*×\s*(?=[\d?])/g, ' times ').replace(/\s*÷\s*(?=[\d?])/g, ' divided by ').replace(/\s+/g, ' ').trim();
 
 async function curlTts(text, voice, out) {
   const body = out + '.json';
@@ -135,19 +138,7 @@ async function capture(browser, deck) {
   await p.evaluate(() => { window.DEN_AUDIO = null; const b = document.getElementById('read'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); });
   const n = await p.evaluate(() => document.querySelectorAll('#dots button').length);
   const count = async () => got.length;
-  for (let k = 0; k < n; k++) {
-    await p.evaluate(k => document.querySelectorAll('#dots button')[k].click(), k);
-    await tick(400);
-    for (let round = 0; round < 8; round++) {  // tap everything, let the round move on, repeat while new lines appear
-      const before = await count();
-      await p.evaluate(() => {
-        document.querySelectorAll('#stage [data-zh]').forEach(g => g.dispatchEvent(new MouseEvent('click', {bubbles: true})));
-        document.querySelectorAll('#ui button, #stage button').forEach(b => { try { b.click(); } catch (e) {} });
-      });
-      await tick(3500);
-      if (await count() === before) break;
-    }
-  }
+  for (let k = 0; k < n; k++) await playSlide(p, k, tick, count);
   const keyed = got.map(l => ({...l, k: denKey(l.who, l.s)}));  // the page may have left the deck by now
   await ctx.close();
   const uniq = new Map(); for (const l of keyed) if (l.s) uniq.set(l.k, l);

@@ -1,0 +1,268 @@
+// Den Island blocks: every block texture is painted here, 16x16, in code (no borrowed textures).
+import * as THREE from '../vendor/three.module.min.js';
+
+export function rng(seed) {
+  let s = (seed * 2654435761) >>> 0 || 1;
+  return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+
+export function canvas(w = 16, h = 16) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  return [c, ctx];
+}
+
+export function px(ctx, x, y, col, w = 1, h = 1) { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); }
+
+// pick a colour by weighted bands: [[p, col], ...] with a fallback base
+function band(r, base, list) {
+  const v = r();
+  let acc = 0;
+  for (const [p, c] of list) { acc += p; if (v < acc) return c; }
+  return base;
+}
+
+function speckle(ctx, r, base, list, x0 = 0, y0 = 0, w = 16, h = 16) {
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) px(ctx, x, y, band(r, base, list));
+}
+
+const PAINTERS = {
+  grassTop(ctx, r) {
+    speckle(ctx, r, '#78c850', [[0.13, '#62b240'], [0.13, '#8cd65c'], [0.05, '#a3e36d'], [0.03, '#55a43a']]);
+    // a few soft blades in clumps
+    for (let i = 0; i < 6; i++) { const x = (r() * 16) | 0, y = (r() * 15) | 0; px(ctx, x, y, '#9be268'); px(ctx, x, y + 1, '#6fbf47'); }
+    if (r() < 0.9) px(ctx, (r() * 14 + 1) | 0, (r() * 14 + 1) | 0, '#fff2a8');
+  },
+  dirt(ctx, r) {
+    speckle(ctx, r, '#a3703f', [[0.16, '#8a5c31'], [0.14, '#b9844f'], [0.04, '#cfa278'], [0.03, '#76502c']]);
+  },
+  grassSide(ctx, r) {
+    PAINTERS.dirt(ctx, r);
+    for (let x = 0; x < 16; x++) {
+      const d = 3 + (r() < 0.55 ? 1 : 0) + (r() < 0.25 ? 1 : 0);
+      for (let y = 0; y < d; y++) px(ctx, x, y, y === d - 1 ? '#5aa53a' : band(r, '#78c850', [[0.2, '#8cd65c'], [0.12, '#66b544']]));
+    }
+  },
+  sand(ctx, r) {
+    speckle(ctx, r, '#f4dd98', [[0.16, '#fbe9b8'], [0.14, '#e8cb80'], [0.04, '#dcbb6e']]);
+    if (r() < 0.6) { const x = (r() * 13 + 1) | 0, y = (r() * 13 + 1) | 0; px(ctx, x, y, '#f8b8a6'); px(ctx, x + 1, y, '#fbd3c6'); }
+  },
+  stone(ctx, r) {
+    speckle(ctx, r, '#a6a9b2', [[0.16, '#959aa4'], [0.14, '#b8bcc5'], [0.03, '#c9ccd4']]);
+    // a couple of cracks / pebble outlines
+    for (let k = 0; k < 3; k++) {
+      let x = (r() * 16) | 0, y = (r() * 16) | 0;
+      for (let i = 0; i < 4; i++) { px(ctx, x, y, '#80848e'); x += r() < 0.5 ? 1 : 0; y += 1; if (x > 15 || y > 15) break; }
+    }
+  },
+  logSide(ctx, r) {
+    for (let x = 0; x < 16; x++) {
+      const base = ['#8c5b33', '#7b4e2b', '#9a693e', '#85562f'][x % 4];
+      for (let y = 0; y < 16; y++) px(ctx, x, y, r() < 0.15 ? '#6c4426' : base);
+    }
+    for (let i = 0; i < 2; i++) { const x = (r() * 14) | 0, y = (r() * 14) | 0; px(ctx, x, y, '#5e3a20', 2, 2); }
+  },
+  logTop(ctx) {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
+      px(ctx, x, y, d > 6.5 ? '#7b4e2b' : (Math.floor(d) % 2 ? '#c38c55' : '#d6a26a'));
+    }
+  },
+  palmSide(ctx, r) {
+    speckle(ctx, r, '#c9a26a', [[0.15, '#b88f58'], [0.1, '#d8b47c']]);
+    for (let y = 3; y < 16; y += 5) for (let x = 0; x < 16; x++) { px(ctx, x, y, '#9c7744'); if (r() < 0.5) px(ctx, x, y + 1, '#a9844f'); }
+  },
+  leaves(ctx, r) {
+    speckle(ctx, r, '#4caa3e', [[0.2, '#3c8f33'], [0.16, '#62c24d'], [0.06, '#86d866'], [0.05, '#2f7a2b']]);
+    for (let i = 0; i < 4; i++) { const x = (r() * 14) | 0, y = (r() * 14) | 0; px(ctx, x, y, '#8fdf6c', 2, 1); px(ctx, x, y + 1, '#5fb848', 2, 1); }
+  },
+  frond(ctx, r) {
+    speckle(ctx, r, '#7ccf47', [[0.2, '#5fb23a'], [0.15, '#9be05f'], [0.05, '#4b9a32']]);
+    for (let i = 0; i < 16; i++) px(ctx, i, i, '#5aa634');
+    for (let i = 0; i < 16; i += 3) px(ctx, 15 - i, i, '#a8e86a');
+  },
+  planks(ctx, r) {
+    for (let row = 0; row < 4; row++) {
+      const tones = ['#d89a5c', '#cc8d50', '#e0a668', '#d29456'];
+      const base = tones[(row + (r() * 4 | 0)) % 4];
+      for (let y = row * 4; y < row * 4 + 4; y++) for (let x = 0; x < 16; x++) {
+        px(ctx, x, y, y % 4 === 3 ? '#9c6534' : (r() < 0.12 ? '#c4844a' : base));
+      }
+      const seam = (row % 2 ? 4 : 11);
+      for (let y = row * 4; y < row * 4 + 3; y++) px(ctx, seam, y, '#a96f3b');
+      px(ctx, seam - 2, row * 4 + 1, '#7d4f27');
+    }
+  },
+  track(ctx) {
+    px(ctx, 0, 0, '#35405a', 16, 16);
+    px(ctx, 1, 1, '#5b6f95', 14, 14);
+    px(ctx, 1, 1, '#7489b2', 14, 1); px(ctx, 1, 1, '#7489b2', 1, 14);
+    px(ctx, 2, 14, '#4a5a7c', 13, 1); px(ctx, 14, 2, '#4a5a7c', 1, 13);
+    // circuit traces + a glowing node
+    px(ctx, 4, 7, '#46e0d2', 8, 2); px(ctx, 7, 4, '#46e0d2', 2, 8);
+    px(ctx, 6, 6, '#a9fff6', 4, 4); px(ctx, 7, 7, '#ffffff', 2, 2);
+  },
+  awning(ctx, r) {
+    for (let x = 0; x < 16; x++) {
+      const red = Math.floor(x / 4) % 2 === 0;
+      for (let y = 0; y < 16; y++) px(ctx, x, y, red ? (r() < 0.1 ? '#d63f45' : '#e6494f') : (r() < 0.1 ? '#f4e6cf' : '#fff4df'));
+    }
+    for (let x = 0; x < 16; x++) px(ctx, x, 15, '#b8333a');
+  },
+  tile(ctx) {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const q = ((x >> 3) + (y >> 3)) % 2;
+      px(ctx, x, y, q ? '#e38a5f' : '#f6ecd8');
+    }
+    for (let i = 0; i < 16; i++) { px(ctx, i, 0, '#c9b9a0'); px(ctx, 0, i, '#c9b9a0'); px(ctx, i, 8, '#d8c9b0'); px(ctx, 8, i, '#d8c9b0'); }
+    px(ctx, 11, 3, '#f0a07a', 2, 2); px(ctx, 3, 11, '#f0a07a', 2, 2);
+  },
+  pad(ctx) {
+    px(ctx, 0, 0, '#1b8f86', 16, 16); px(ctx, 1, 1, '#2fd3c4', 14, 14); px(ctx, 2, 2, '#53e6d8', 12, 1);
+    const bolt = ['......XX', '.....XX.', '....XX..', '...XXXXX', '.....XX.', '....XX..', '...XX...', '...X....'];
+    bolt.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') px(ctx, x + 4, y + 4, '#ffe15a'); }));
+  },
+  star(ctx) {
+    px(ctx, 0, 0, '#e09a12', 16, 16); px(ctx, 1, 1, '#ffc93c', 14, 14); px(ctx, 1, 1, '#ffe48a', 14, 1); px(ctx, 1, 1, '#ffe48a', 1, 14);
+    const s = ['.......X.......', '......XXX......', '..XXXXXXXXXXX..', '...XXXXXXXXX...', '....XXXXXXX....', '...XXXX.XXXX...', '..XX.......XX..'];
+    s.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') px(ctx, x + 1, y + 4, '#fffbe6'); }));
+  },
+  // ---- the building blocks children earn (BLOCK_TYPES in state.js) ----
+  brick(ctx, r) {
+    px(ctx, 0, 0, '#e9dcc4', 16, 16);  // mortar
+    for (let row = 0; row < 4; row++) {
+      const off = row % 2 ? 4 : 0;
+      for (let k = -1; k < 3; k++) {
+        const x0 = off + k * 8, y0 = row * 4;
+        const tone = ['#c8553d', '#b94a35', '#d4664a', '#c05040'][(row * 3 + k + 4 + ((r() * 4) | 0)) % 4];
+        for (let y = y0; y < y0 + 3; y++) for (let x = x0; x < x0 + 7; x++) if (x >= 0 && x < 16) px(ctx, x, y, r() < 0.12 ? '#a8402e' : tone);
+        if (x0 + 1 >= 0 && x0 + 1 < 16) px(ctx, x0 + 1, y0, '#e07a5c', Math.min(5, 15 - x0), 1);
+      }
+    }
+  },
+  glass(ctx) {
+    px(ctx, 0, 0, '#f2f0e6', 16, 16);                          // white frame
+    px(ctx, 1, 1, '#9fdcef', 14, 14);
+    px(ctx, 1, 1, '#c4ecf7', 14, 6);
+    px(ctx, 7, 1, '#f2f0e6', 2, 14); px(ctx, 1, 7, '#f2f0e6', 14, 2);   // window cross
+    for (let i = 0; i < 4; i++) { px(ctx, 2 + i, 5 - i, '#ffffff'); px(ctx, 10 + i, 13 - i, '#e6f8fc'); }
+    px(ctx, 0, 15, '#d6d1c0', 16, 1);
+  },
+  roof(ctx, r) {
+    for (let row = 0; row < 4; row++) {
+      const off = row % 2 ? 2 : 0;
+      for (let y = row * 4; y < row * 4 + 4; y++) for (let x = 0; x < 16; x++) {
+        const edge = y === row * 4 + 3, seam = (x + off) % 4 === 0;
+        px(ctx, x, y, edge ? '#7d2f1f' : seam ? '#a84330' : (r() < 0.12 ? '#c4553c' : '#d0613f'));
+      }
+      for (let x = 0; x < 16; x++) if ((x + off) % 4 === 1) px(ctx, x, row * 4, '#e48a66');
+    }
+  },
+  lantern(ctx) {
+    px(ctx, 0, 0, '#5a2a1a', 16, 16);
+    px(ctx, 1, 2, '#e8343a', 14, 12);
+    px(ctx, 2, 3, '#ff5a4a', 12, 10);
+    px(ctx, 5, 5, '#ffd36a', 6, 6); px(ctx, 6, 6, '#fff3c0', 4, 4);   // glowing middle
+    for (let x = 2; x < 14; x += 3) px(ctx, x, 3, '#c42a30', 1, 10);   // ribs
+    px(ctx, 0, 0, '#ffcf3a', 16, 2); px(ctx, 0, 14, '#ffcf3a', 16, 2); // gold caps
+    px(ctx, 7, 14, '#e09a12', 2, 2);
+  },
+  flower(ctx, r) {
+    speckle(ctx, r, '#4caa3e', [[0.2, '#3c8f33'], [0.16, '#62c24d'], [0.05, '#2f7a2b']]);
+    const bloom = (x, y, petal, mid) => { px(ctx, x - 1, y, petal, 3, 1); px(ctx, x, y - 1, petal, 1, 3); px(ctx, x, y, mid); };
+    const spots = [[3, 3, '#ff5468'], [11, 2, '#fff8ec'], [7, 7, '#ff8fc0'], [2, 11, '#fff8ec'], [12, 10, '#ff5468'], [7, 13, '#ffcf3a']];
+    for (const [x, y, c] of spots) bloom(x, y, c, '#ffd23a');
+  },
+  cutStone(ctx, r) {
+    speckle(ctx, r, '#b9bcc4', [[0.14, '#a9adb6'], [0.12, '#c8cbd2']]);
+    for (let x = 0; x < 16; x++) { px(ctx, x, 7, '#8d929c'); px(ctx, x, 15, '#8d929c'); }
+    for (let y = 0; y < 7; y++) px(ctx, 7, y, '#8d929c');
+    for (let y = 8; y < 15; y++) { px(ctx, 3, y, '#8d929c'); px(ctx, 12, y, '#8d929c'); }
+    for (let x = 0; x < 16; x++) { px(ctx, x, 0, '#d4d7dd'); px(ctx, x, 8, '#d4d7dd'); }
+  },
+  water(ctx, r) {
+    speckle(ctx, r, '#45c9da', [[0.12, '#3dbfd3'], [0.08, '#50d0de']]);
+    for (let i = 0; i < 2; i++) {
+      const x = (r() * 10) | 0, y = 3 + i * 7 + ((r() * 3) | 0);
+      px(ctx, x, y, '#9eeef2', 4, 1); px(ctx, x + 4, y - 1, '#c8f8f8', 2, 1);
+    }
+  },
+};
+
+export const TEX_NAMES = Object.keys(PAINTERS);
+
+/* state.js BLOCK_TYPES -> the texture each building block uses (all faces) */
+export const BLOCK_TEX = { brick: 'brick', glass: 'glass', roof: 'roof', plank: 'planks', stone: 'cutStone', lantern: 'lantern', flower: 'flower', star: 'star' };
+/* friendly names for screen readers (the hotbar itself is pictures only) */
+export const BLOCK_NAMES = { brick: 'Brick', glass: 'Window', roof: 'Roof tile', plank: 'Plank', stone: 'Stone', lantern: 'Lantern', flower: 'Flower bush', star: 'Star block' };
+
+export function paintTexture(name, seed = 1) {
+  const [c, ctx] = canvas();
+  PAINTERS[name](ctx, rng(seed + name.length * 97));
+  return c;
+}
+
+export function toTexture(c, { mips = true } = {}) {
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = mips ? THREE.NearestMipmapLinearFilter : THREE.NearestFilter;
+  t.generateMipmaps = mips;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function makeTextures() {
+  const canvases = {}, textures = {};
+  TEX_NAMES.forEach((n, i) => { canvases[n] = paintTexture(n, 11 + i * 31); textures[n] = toTexture(canvases[n]); });
+  return { canvases, textures };
+}
+
+// Cross-quad decorations atlas: 4 sprites of 16x16 in a 64x16 strip.
+export function makeDecorAtlas() {
+  const [c, ctx] = canvas(64, 16);
+  const r = rng(77);
+  // 0: grass tuft
+  for (let i = 0; i < 7; i++) {
+    const x = 1 + i * 2 + (r() * 2 | 0), h = 5 + (r() * 8 | 0);
+    for (let y = 0; y < h; y++) px(ctx, x + (y > h - 3 && i % 2 ? 1 : 0), 15 - y, y < 2 ? '#4c9a35' : (y > h - 3 ? '#a9e874' : '#78c850'));
+  }
+  // 1: hibiscus (red)
+  const stem = (ox) => { for (let y = 9; y < 16; y++) px(ctx, ox + 7, y, '#4f9a37'); px(ctx, ox + 4, 11, '#5fae3c', 3, 2); px(ctx, ox + 9, 12, '#5fae3c', 3, 2); };
+  stem(16);
+  const flower = (ox, petal, dark, mid) => {
+    const rows = ['...XXX...', '.XXXXXXX.', 'XXXXXXXXX', 'XXXXoXXXX', 'XXXoooXXX', 'XXXXoXXXX', 'XXXXXXXXX', '.XXXXXXX.', '...XXX...'];
+    rows.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === '.') return;
+      const edge = y === 0 || y === 8 || x === 0 || x === 8 || row[x - 1] === '.' || row[x + 1] === '.';
+      px(ctx, ox + 3 + x, 1 + y, ch === 'o' ? mid : edge ? dark : petal);
+    }));
+    px(ctx, ox + 7, 0, '#ffe35a'); px(ctx, ox + 8, 1, '#ffe35a');
+  };
+  flower(16, '#ff5468', '#d8324c', '#8e1730');
+  // 2: frangipani-ish (white/yellow)
+  stem(32);
+  flower(32, '#fff8ec', '#f0d6b0', '#ffc63a');
+  // 3: little fern
+  for (let y = 4; y < 16; y++) px(ctx, 48 + 7, y, '#3f8f30');
+  for (let y = 5; y < 15; y += 2) { const w = Math.min(6, (y - 2) >> 1); px(ctx, 48 + 7 - w, y, '#5cb444', w, 1); px(ctx, 48 + 8, y, '#6fc450', w, 1); }
+  const t = toTexture(c, { mips: false });
+  return t;
+}
+
+// Isometric block icon for the hotbar, drawn from a 16x16 texture canvas.
+export function blockIcon(texCanvas, size = 96) {
+  const [c, ctx] = canvas(size, size);
+  const s = size / 48;
+  const face = (a, b, cc, d, e, f, shade) => {
+    ctx.setTransform(a * s, b * s, cc * s, d * s, e * s, f * s);
+    ctx.drawImage(texCanvas, 0, 0);
+    if (shade) { ctx.fillStyle = shade; ctx.fillRect(0, 0, 16, 16); }
+  };
+  face(20 / 16, -10 / 16, 20 / 16, 10 / 16, 4, 14, null);              // top
+  face(20 / 16, 10 / 16, 0, 20 / 16, 4, 14, 'rgba(60,30,0,0.18)');     // left
+  face(20 / 16, -10 / 16, 0, 20 / 16, 24, 24, 'rgba(40,10,0,0.34)');   // right
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  return c;
+}
