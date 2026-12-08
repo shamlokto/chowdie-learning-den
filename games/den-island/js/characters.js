@@ -346,7 +346,39 @@ export const VILLAGER_LOOKS = {
   pebble: { id: 'pebble', animal: 'tortoise', skin: '#6aa955', skinD: '#558f43', shell: '#8b6a3c', shellD: '#6e5230', rim: '#c9a566', belly: '#e6d3a0' },
   mango: { id: 'mango', animal: 'parrot', body: '#3fb04c', bodyD: '#2f9440', head: '#e8412e', beak: '#f6e7b4', wing: '#2e9aa8', wingTip: '#f2c230', tail: '#2d6fd0' },
   toffee: { id: 'toffee', animal: 'goat', fur: '#efd9b0', furD: '#dcc294', patch: '#a9743f', horn: '#d8b878', hoof: '#4a3322', nose: '#f0a59a' },
+  digby: { id: 'digby', animal: 'mole', fur: '#5a3d2b', furD: '#47301f', snout: '#f2a0a8', paw: '#f0c0b0', helmet: '#f2c230', helmetD: '#c99a14', lamp: '#fff6b0' },
 };
+
+/* Digby: a dark brown mole with big digging paws, a pink snout and a yellow helmet with a little lamp (a bright atlas
+   cell, no light object) */
+function mole(k) {
+  return buildCritter({
+    scale: 1.0, idleT: 2.1,
+    paint(ctx, closed) {
+      cellFill(ctx, 0, k.fur, k.furD, '#6e4c36', 101);
+      cellFill(ctx, 1, k.fur, k.furD, '#6e4c36', 102); for (let y = 3; y < 16; y++) for (let x = 3; x < 13; x++) cp(ctx, 1, x, y, (x + y) % 6 === 0 ? '#7a5a44' : '#86644c');   // lighter belly
+      cellFill(ctx, 2, k.fur, k.furD, '#6e4c36', 103);                                // face: tiny eyes, a pink snout
+      if (closed) { cp(ctx, 2, 4, 6, '#140c08', 2, 1); cp(ctx, 2, 10, 6, '#140c08', 2, 1); }
+      else for (const x of [4, 10]) { cp(ctx, 2, x, 5, '#140c08', 2, 2); cp(ctx, 2, x, 5, '#ffffff'); }
+      cp(ctx, 2, 6, 9, k.snout, 4, 3); cp(ctx, 2, 7, 9, '#c8707a', 2, 1);
+      cellFill(ctx, 3, k.helmet, k.helmetD, '#ffd95a', 104); cp(ctx, 3, 0, 13, k.helmetD, 16, 3);   // helmet
+      cellFill(ctx, 4, k.lamp, '#ffe680', '#ffffff', 105);                             // the lamp
+      cellFill(ctx, 5, k.paw, '#d8a090', '#ffd8c8', 106); for (const x of [1, 5, 9, 13]) cp(ctx, 5, x, 12, '#fff4e8', 2, 4);   // big claws
+      cellFill(ctx, 6, k.snout, '#d88088', '#ffc0c8', 107);
+    },
+    legs: { pivot: [0.16, 0.22, 0], parts: [{ s: [0.2, 0.22, 0.22], c: 0, p: [0, -0.11, 0] }] },
+    arms: { pivot: [0.34, 0.6, 0.1], parts: [{ s: [0.16, 0.26, 0.18], c: 0, p: [0, -0.1, 0] }, { s: [0.26, 0.08, 0.3], c: 5, p: [0.02, -0.26, 0.06] }] },
+    torso: [{ s: [0.62, 0.6, 0.56], c: [0, 0, 0, 0, 1, 0], p: [0, 0.5, 0] }],
+    head: {
+      pivot: [0, 0.8, 0.04], parts: [
+        { s: [0.5, 0.42, 0.46], c: [0, 0, 0, 0, 2, 0], p: [0, 0.2, 0] },
+        { s: [0.16, 0.12, 0.16], c: 6, p: [0, 0.12, 0.3] },
+        { s: [0.56, 0.18, 0.52], c: 3, p: [0, 0.48, -0.02] },
+        { s: [0.16, 0.14, 0.08], c: 4, p: [0, 0.5, 0.27] },
+      ],
+    },
+  });
+}
 
 function tortoise(k) {
   return buildCritter({
@@ -455,6 +487,7 @@ export function makeVillager(look) {
   if (k.animal === 'tortoise') return tortoise(k);
   if (k.animal === 'parrot') return parrot(k);
   if (k.animal === 'goat') return goat(k);
+  if (k.animal === 'mole') return mole(k);
   throw new Error('unknown villager animal: ' + k.animal);
 }
 

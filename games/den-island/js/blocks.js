@@ -298,6 +298,22 @@ export function paintPictogram(name) {
   return c;
 }
 
+/* item icons (wave 2): the three picks, each head its own material; no words. Kept out of PICTOS and PAINTERS. */
+const PICK_HEADS = { twig: ['#b9844f', '#8e5a2c'], pebble: ['#b8bcc5', '#80848e'], shiny: ['#d8f4ff', '#6fb6d9'] };
+export function paintItem(id) {
+  const [c, ctx] = canvas(16, 16);
+  const pick = /^pick-(\w+)$/.exec(id);
+  if (pick && PICK_HEADS[pick[1]]) {
+    const [hi, lo] = PICK_HEADS[pick[1]];
+    for (let i = 0; i < 10; i++) px(ctx, 3 + i, 13 - i, '#7a4a22', 2, 1);                        // the handle
+    const head = ['...XXXXXXX..', '.XXX.....XXX', 'XX.........X'];
+    head.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') px(ctx, 2 + x, 2 + y, y === 0 ? hi : lo); }));
+    px(ctx, 8, 3, lo, 2, 2);
+    if (pick[1] === 'shiny') { px(ctx, 13, 1, '#ffffff'); px(ctx, 1, 6, '#ffffff'); }
+  }
+  return c;
+}
+
 export function toTexture(c, { mips = true } = {}) {
   const t = new THREE.CanvasTexture(c);
   t.magFilter = THREE.NearestFilter;

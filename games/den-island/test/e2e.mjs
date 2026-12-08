@@ -1155,7 +1155,7 @@ try {
     await den(page, () => __den.teleport(22.5, 65)); await wait(800);
     await page.locator('#talk button', { hasText: 'Shop' }).click(); await wait(300);
     const items = (await den(page, () => __den.shop.items)).map(i => i.id);
-    check('the shop lists 4 packs and the plan, and a coming-soon sign', items.length === 5 && items.includes('plan-tall') && await page.locator('#shopPanel .mk-soon').isVisible(), items.join(','));
+    check('the shop lists 4 packs, the plan and the Twig Pick, and a coming-soon sign', items.length === 6 && items.includes('plan-tall') && items.includes('pick-twig') && await page.locator('#shopPanel .mk-soon').isVisible(), items.join(','));
     await den(page, () => { __den.shopAct('buy', 'roof5'); __den.shopAct('piece', 50); __den.shopAct('piece', 20); __den.shopAct('pay'); }); await wait(300);
     check('70¢ for $1 is wrong: a hint, nothing charged', await den(page, () => __den.coins) === 600 && (await den(page, () => __den.hintVisible) || await page.locator('#toast').isVisible()));
     await den(page, () => { __den.shopAct('piece', 20); __den.shopAct('piece', 10); __den.shopAct('pay'); }); await wait(300);
@@ -1204,7 +1204,7 @@ try {
     await den(page, () => __den.teleport(51.5, 66.5)); await den(page, () => __den.setCam(Math.PI * 1.5, 0.5, 9)); await wait(900);
     await wait(2000); const rv = await den(page, () => __den.seen(58.2, 8.8, 67));
     await page.mouse.click(rv.x, rv.y); await wait(300);
-    check('tapping the boulder gives the pickaxe line', /too hard\. A pickaxe could break it/.test(await page.locator('#toast').innerText()), await page.locator('#toast').innerText());
+    check('tapping the boulder gives the pickaxe line', /too hard\. Mommy sells pickaxes now/.test(await page.locator('#toast').innerText()), await page.locator('#toast').innerText());
     await page.screenshot({ path: path.join(shots, 'hard-rock.png') });
     await den(page, () => __den.walkTo(64, 72)); await wait(8000);
     check('the mine stays out of reach', (await den(page, () => __den.player.x)) < 58);
@@ -1270,6 +1270,77 @@ try {
     console.log(`  (boulder ${a.calls}/${a.triangles}, room 1 ${b.calls}/${b.triangles}, room 3 ${c.calls}/${c.triangles})`);
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
+  }
+  // ---------- 29. wave 2: picks at Mommy's, the boulder breaks, ore sells to Flame (smoke) ----------
+  if (want(29)) {
+    const heardAll = async (page, secs, until) => { const out = new Set();
+      for (let t = 0; t < secs * 4; t++) { const x = await page.locator('#toast').isVisible() ? await page.locator('#toast').innerText() : ''; if (x) out.add(x); if (until && [...out].some(v => until.test(v))) break; await wait(250); }
+      return [...out]; };
+    const W = w2Save({ coins: 250, unlocks: BR2, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder'] } });
+    const { context, page, errors } = await open('Wave 2: Willis buys the Twig Pick and breaks the boulder', { storage: { denUser: 'willis', 'denIsland:willis': W } });
+    await den(page, () => __den.teleport(22.5, 65)); await wait(800);
+    await page.locator('#talk button', { hasText: 'Shop' }).click(); await wait(300);
+    const items = await den(page, () => __den.shop.items);
+    const tw = items.find(i => i.id === 'pick-twig');
+    check('the Twig Pick shows at $2; the Pebble Pick does not; the sign has 3 pictograms', tw && tw.price === '$2' && !items.some(i => i.id === 'pick-pebble') && await page.locator('#shopPanel .mk-soon-pic').count() === 3, JSON.stringify(items.map(i => i.id + ':' + i.price)));
+    check('the pick row has its picture', await page.locator('#shopPanel .mk-row[data-id="pick-twig"] .mk-icon img').count() === 1);
+    await page.locator('#shopPanel .mk-row[data-id="pick-twig"] .mk-go').click(); await wait(200);
+    await den(page, () => { __den.shopAct('piece', 100); __den.shopAct('piece', 50); });
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 }); await wait(500);
+    check('a reload mid-pay charges nothing and adds no tool', await den(page, () => __den.coins) === 250 && (await den(page, () => __den.save.inventory.tools)).length === 0);
+    await den(page, () => __den.teleport(22.5, 65)); await wait(800); await den(page, () => __den.talkAct('shop'));
+    await den(page, () => { __den.shopAct('buy', 'pick-twig'); __den.shopAct('piece', 100); __den.shopAct('piece', 50); __den.shopAct('piece', 50); __den.shopAct('pay'); });
+    const lines = await heardAll(page, 30, /try it on that big rock/);
+    check('$1 + 50¢ + 50¢ buys it: coins 50, tools [twig]', await den(page, () => __den.coins) === 50 && JSON.stringify(await den(page, () => __den.save.inventory.tools)) === '["twig"]');
+    check("Mommy's line, then Chowdie's", lines.some(v => v === 'Mommy: Here is your Twig Pick. Dig carefully!') && lines.some(v => v === "Chowdie: Our first pickaxe! Let's try it on that big rock!"), lines.join(' | '));
+    check('the pick badge shows', await page.locator('#pickBadge').isVisible() && await den(page, () => __den.pickTier) === 1);
+    await den(page, () => __den.shopAct('close'));
+    // the boulder: a real click from about 3 away breaks it
+    await den(page, () => __den.teleport(54.5, 66.8)); await den(page, () => __den.setCam(Math.PI * 1.5, 0.5, 9)); await wait(2500);
+    const rv = await den(page, () => __den.seen(58.2, 7.5, 67));
+    await page.mouse.click(rv.x, rv.y); await wait(600);
+    check('a real click from 3 away breaks the boulder', await den(page, () => __den.boulderOpen) && await den(page, () => __den.blockAt(58, 6, 66)) === 0);
+    const after = await heardAll(page, 20, /mine is open/);
+    check("Chowdie: 'Crunch! The mine is open!'", after.some(v => v === 'Chowdie: Crunch! The mine is open! New area unlocked!'), after.join(' | '));
+    await den(page, () => __den.walkTo(64.5, 72.5));
+    await page.waitForFunction(() => Math.hypot(__den.player.x - 64.5, __den.player.z - 72.5) < 0.8, null, { timeout: 60000 }).catch(() => {});
+    check('walkTo(MINE_INSIDE) arrives', await den(page, () => Math.hypot(__den.player.x - 64.5, __den.player.z - 72.5)) < 0.8, JSON.stringify(await den(page, () => __den.player)));
+    await page.screenshot({ path: path.join(shots, 'w2-mine-open.png') });
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 }); await wait(500);
+    check('after a reload the boulder stays gone', await den(page, () => __den.boulderOpen) && await den(page, () => __den.blockAt(58, 7, 67)) === 0);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    // no pick: the boulder gives Chowdie's line
+    const n = await open('Wave 2: no pick at the boulder', { storage: { denUser: 'willis', 'denIsland:willis': w2Save({ unlocks: BR2, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder'] } }) } });
+    await den(n.page, () => __den.teleport(54.5, 66.8)); await wait(800);
+    check('with no pick a tap says Mommy sells pickaxes', await den(n.page, () => __den.boulderTap()) === 'say' && /Mommy sells pickaxes now/.test(await n.page.locator('#toast').innerText()) && !(await den(n.page, () => __den.boulderOpen)));
+    await n.context.close();
+    // Megan: the change for the Twig Pick, then selling moon gems
+    const M = w2Save({ level: 'p3', hero: 'flamecharge', coins: 300, counts: { moongem: 2 }, unlocks: BR2, story: { opened: true, seen: ['bridgeArrival'] } });
+    const o = await open('Wave 2: Megan buys the Twig Pick and sells moon gems (phone)', { device: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, storage: { denUser: 'megan', 'denIsland:megan': M } });
+    await den(o.page, () => __den.teleport(22.5, 65)); await wait(800);
+    await den(o.page, () => { __den.talkAct('shop'); __den.shopAct('buy', 'pick-twig'); });
+    check('the prompt names a $5 note', /\$5 note/.test(await den(o.page, () => __den.shop.q.prompt)), await den(o.page, () => __den.shop.q.prompt));
+    const row = await o.page.locator('#shopPanel').boundingBox();
+    check('the shop panel fits the phone', row && row.y + row.height <= 844 && row.x >= 0 && row.x + row.width <= 390, JSON.stringify(row));
+    await den(o.page, () => { for (const k of '250') __den.shopAct('key', k); __den.shopAct('pay'); }); await wait(300);
+    const ht = await o.page.evaluate(() => [document.getElementById('hint'), document.getElementById('toast'), document.getElementById('shopPanel')].map(e => e && !e.hidden ? e.innerText : '').join(' '));
+    check('a wrong change hints without $2.60', await den(o.page, () => __den.coins) === 300 && !ht.includes('$2.60'), ht.slice(0, 160));
+    await den(o.page, () => { for (let k = 0; k < 4; k++) __den.shopAct('key', 'back'); for (const k of '260') __den.shopAct('key', k); __den.shopAct('pay'); }); await wait(300);
+    check('$2.60 change buys it', await den(o.page, () => __den.coins) === 60 && await den(o.page, () => __den.pickTier) === 1);
+    await den(o.page, () => __den.shopAct('close')); await wait(200);
+    const boxes = await o.page.evaluate(() => ['#pickBadge', '#coins', '#dock', '.back'].map(q => document.querySelector(q)).filter(e => e && !e.hidden && e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
+    check('phone: the pick badge, coins pill and hotbar do not overlap; the badge is 44 px', boxes.length === 4 && boxes.every((a, i) => boxes.every((b, j) => i === j || !overlap(a, b))) && boxes[0].width >= 44 && boxes[0].height >= 44, JSON.stringify(boxes));
+    await o.page.screenshot({ path: path.join(shots, 'w2-pick-phone.png') });
+    await den(o.page, () => __den.teleport(29.5, 65)); await wait(800);
+    await den(o.page, () => { __den.talkAct('sell'); });
+    await wait(300);
+    const line = await o.page.locator('#tradePanel .mk-row[data-type="moongem"] .mk-line').innerText().catch(() => '');
+    check('Flame buys moon gems: "2 moon gems × 80¢ = $1.60"', line === '2 moon gems × 80¢ = $1.60', line);
+    await den(o.page, () => __den.tradeAct('sell', 'moongem')); await wait(400);
+    check('selling them pays $1.60', await den(o.page, () => __den.coins) === 220);
+    check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
   }
 } catch (e) {
   failed++;

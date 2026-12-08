@@ -1,7 +1,7 @@
 // Den Island: the loop. Wires the world, the crew, the controls, the HUD, build mode, places and the save together.
 import * as THREE from '../vendor/three.module.min.js';
-import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, paintPictogram, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
-import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor, floorAt as worldFloorAt, chunkVisible } from './world.js';
+import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, paintPictogram, paintItem, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
+import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor, floorAt as worldFloorAt, chunkVisible, applyMine } from './world.js';
 import { CULL_FAR, FOG } from './layout.js';
 import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter, makeMommy, makeFlame, makeVillager } from './characters.js';
 import { createVillage, lineFor } from './village.js';
@@ -9,7 +9,7 @@ import { momentLine, startLines, snackDue, markSeen, heroLine } from './story.js
 import { moneyText } from './economy.js';
 import { makeTrade, makeShop } from './market.js';
 import { VILLAGERS, BOULDER } from './layout.js';
-import { inMine } from './mine.js';
+import { inMine, pickTier, breakBoulder, LINES, say as mineSay } from './mine.js';
 import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
@@ -108,6 +108,7 @@ for (const r of ['repair:mango', 'repair:toffee']) {   // the village houses are
   for (const c of siteCells(save, r)) if (!done.has(c.i)) world.set(c.x, c.y, c.z, 0);
 }
 for (const [x, y, z, type] of filledVoxels(save, SITES)) world.set(x, y, z, BLOCK_ID[type]);   // filled ghost cells
+applyMine(world, save);   // wave 2: the boulder once broken, and the dug mine cells
 const mats = makeBlockMaterials(textures);
 const chunks = [];
 const chunkGroup = new THREE.Group(); scene.add(chunkGroup);
@@ -318,6 +319,9 @@ function groundTop(x, z) { return world.top(Math.floor(x), Math.floor(z)); }
 // ---------- HUD, controls, build ----------
 const iconCache = {};
 const iconFor = type => iconCache[type] || (iconCache[type] = blockIcon(canvases[BLOCK_TEX[type]]).toDataURL());
+const itemIcon = id => (/^pick-/.test(id) ? iconCache[id] || (iconCache[id] = paintItem(id).toDataURL()) : null);
+const PICK_IDS = ['', 'twig', 'pebble', 'shiny'];
+const showPick = () => { const t = pickTier(save); hud.setPick(t, t ? itemIcon('pick-' + PICK_IDS[t]) : null); };
 const hud = makeHud({
   iconFor,
   names: BLOCK_NAMES, reduceMotion,
@@ -330,6 +334,7 @@ const state = {
     writeSave(storage, denUser, save);
     hud.setCounts(save.counts, opts.pop || null);
     hud.setCoins(save.coins, save.level);
+    showPick();
     syncSites();
     return save;
   },
@@ -781,9 +786,12 @@ const trade = makeTrade({
   hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 16) },
   getSave: () => save, commit: s => { const sold = s.coins > save.coins; state.commit(s); if (sold) moment('firstSale'); }, level: () => save.level, iconFor, needsOf: allNeeds,
 });
+/* after a pick is bought: Mommy's line for the first, then Chowdie's (story section 3), through the speech queue */
+const PICK_LINES = { 'pick-twig': [LINES.pickTwig, LINES.pickFirst], 'pick-pebble': [LINES.pickPebble], 'pick-shiny': [LINES.pickShiny] };
 const shop = makeShop({
   hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 24) },
-  getSave: () => save, commit: s => state.commit(s), level: () => save.level,
+  getSave: () => save, commit: s => state.commit(s), level: () => save.level, itemIcon,
+  onBought: id => { hud.hideHint(); (PICK_LINES[id] || []).forEach(l => say(mineSay(l))); },   // a right payment clears the last wrong one's hint
   showHint: h => { if (!hud.showHint(h.picture, { say: h.lines.join(' '), artDir: '../hawker-stall/art' })) hud.toast(h.lines.join(' '), 5); },
 });
 const panels = [trade, shop];
@@ -799,6 +807,15 @@ const village = createVillage({
   signTexture: toTexture(paintPictogram('pickaxe'), { mips: false }),
   onChest: () => { burst(new THREE.Vector3(player.x, player.y + 1.4, player.z), 40); hud.toast(`You found ${moneyText(CHEST_CENTS, save.level === 'p3' ? 'p3' : 'p1')} in the chest!`, 5); moment('chestOpened'); },
   onGate: () => moment('gateOpened'),
+  onBoulder: () => {   // a pick in reach: the boulder breaks and the mine opens
+    const next = breakBoulder(save);
+    if (!next) return;
+    state.commit(next);
+    const cols = applyMine(world, save), seen = new Set();
+    for (const [x, z] of cols) { const k = `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`; if (!seen.has(k)) { seen.add(k); rebuildAround(x, z); } }
+    burst(new THREE.Vector3(BOULDER.cells[0][0] + 0.5, 7.5, BOULDER.cells[0][2] + 1), 40);
+    say(mineSay(LINES.boulder));
+  },
   onClose: () => panels.forEach(p => p.close()),
 });
 const villageActions = {
@@ -827,7 +844,11 @@ function updateStory() {
   }
   if (snackDue(time * 1000, save.story.seen)) { state.commit(markSeen(save, 'snack')); say(heroLine('snack', save.hero).text); }
   if (!save.story.seen.includes('bridgeArrival') && !siteDone(save, 'bridge') && Math.hypot(player.x - 24.5, player.z - 42) < 4) moment('bridgeArrival');
-  if (!save.story.seen.includes('nearBoulder') && Math.hypot(player.x - BOULDER.sign.x, player.z - BOULDER.sign.z) < 4) moment('nearBoulder');
+  if (!save.story.seen.includes('nearBoulder') && Math.hypot(player.x - BOULDER.sign.x, player.z - BOULDER.sign.z) < 4) {
+    // wave 1's line said pickaxes were coming soon; now Mommy sells them, so say that (or nothing once a pick is owned)
+    state.commit(markSeen(save, 'nearBoulder'));
+    if (pickTier(save) < 1 && !save.unlocks.boulder) say(mineSay(LINES.boulderNoPick));
+  }
   if (speech.length && !hud.toastVisible) { const n = speech.shift(); hud.toast(n.text, n.secs); }
 }
 document.querySelector('.back').addEventListener('click', e => {   // the save is written on every change; say so on the way out
@@ -894,6 +915,7 @@ function frame() {
   requestAnimationFrame(frame);
 }
 hud.setCounts(save.counts);
+showPick();
 hud.setBuild(false);
 document.getElementById('loading').classList.add('gone');
 if (!save.level) hud.openLevel(null);  // a guest or a parent picks P1 or P3 first
@@ -967,5 +989,8 @@ window.__den = {
   tradeAct(name, arg) { return trade.act(name, arg); },
   get shop() { return shop.snapshot(); },
   shopAct(name, arg) { return shop.act(name, arg); },
+  get pickTier() { return pickTier(save); },
+  get boulderOpen() { return !!save.unlocks.boulder; },
+  boulderTap() { return village.boulderTap(); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };

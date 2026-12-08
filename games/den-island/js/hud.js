@@ -91,6 +91,15 @@ export function makeHud({ iconFor, names, reduceMotion }) {
 
   const coinsEl = $('coins'), talkEl = $('talk'), talkName = $('talkName'), talkSay = $('talkSay'), talkActs = $('talkActs');
   function setCoins(cents, level) { coinsEl.textContent = moneyText(cents, level); }
+  /* the best pick's picture under the coins pill (wave 2); hidden with no pick */
+  const pickEl = $('pickBadge');
+  function setPick(tier, url = null) {
+    if (!pickEl) return;
+    pickEl.hidden = !(tier > 0);
+    pickEl.dataset.tier = String(tier || 0);
+    const img = pickEl.querySelector('img');
+    if (img && url && img.getAttribute('src') !== url) img.src = url;
+  }
   function showTalk({ name, say, actions = [] }) {
     talkName.textContent = name; talkSay.textContent = say;
     talkActs.replaceChildren(...actions.map(a => {
@@ -174,6 +183,6 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     get toastVisible() { return !toastEl.hidden; },
     setChecklist(list) { rows = list.slice(); paintChecklist(); },
     get checklistOpen() { return checkOpen; },
-    setCoins, showTalk, hideTalk, get talkOpen() { return !talkEl.hidden; },
+    setCoins, setPick, showTalk, hideTalk, get talkOpen() { return !talkEl.hidden; },
   };
 }

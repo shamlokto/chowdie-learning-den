@@ -1,7 +1,8 @@
 /* Den Island money rules: pure (no DOM, no three.js). Coins are integer cents in the Save (state.js).
    Money is written the child's way: P1 through P1MoneyQ.say (65¢, $3, $1 and 65¢), P3 as $x.yz.
    Selling: the trader (Flame) buys only the blocks the places pay out. Buying: the village shop (Mommy). */
-import { addCoins, spendCoins, spend, award } from './state.js';
+import { addCoins, spendCoins, spend, award, addTool } from './state.js';
+import { nextPick, PICKS } from './mine.js';
 import { SAY } from './places/hawker.js';
 
 const P1Q = () => (typeof globalThis !== 'undefined' ? globalThis.P1MoneyQ : undefined);
@@ -18,14 +19,15 @@ const lv = level => (level === 'p3' ? 'p3' : 'p1');
 const WORDS = {
   brick: ['brick', 'bricks'], plank: ['plank', 'planks'], stone: ['stone block', 'stone blocks'], star: ['star block', 'star blocks'],
   glass: ['glass block', 'glass blocks'], roof: ['roof tile', 'roof tiles'], lantern: ['lantern', 'lanterns'], flower: ['flower bush', 'flower bushes'],
+  sunstone: ['sun-stone', 'sun-stones'], moongem: ['moon gem', 'moon gems'],
 };
 export const blockWords = (type, n) => { const w = WORDS[type] || [type + ' block', type + ' blocks']; return `${n} ${n === 1 ? w[0] : w[1]}`; };
 
 /* ---------- selling ---------- */
-export const SELLABLE = ['stone', 'plank', 'brick', 'star'];
+export const SELLABLE = ['stone', 'plank', 'brick', 'star', 'sunstone', 'moongem'];
 export const SELL_PRICE = {
-  p1: { stone: 10, plank: 10, brick: 10, star: 10 },
-  p3: { stone: 10, plank: 20, brick: 20, star: 50 },
+  p1: { stone: 10, plank: 10, brick: 10, star: 10, sunstone: 20, moongem: 50 },
+  p3: { stone: 10, plank: 20, brick: 20, star: 50, sunstone: 25, moongem: 80 },
 };
 const sellable = t => SELLABLE.includes(t);
 const eachOf = (level, type) => SELL_PRICE[lv(level)][type];
@@ -52,19 +54,34 @@ export function sell(save, level, type, n) {
 
 /* ---------- the shop ---------- */
 /* prices in cents. P1: 5¢ steps under $1 and whole dollars after. P3: never a whole dollar, so the change is a real sum. */
+/* stall: who sells it (Mommy's shop; wave 2 adds Fizz's potion stall). A pick gives a tool (one at a time, in tier order). */
 export const SHOP = [
-  { id: 'roof5', gives: { type: 'roof', n: 5 }, price: { p1: 100, p3: 125 } },
-  { id: 'glass2', gives: { type: 'glass', n: 2 }, price: { p1: 50, p3: 65 } },
-  { id: 'lantern1', gives: { type: 'lantern', n: 1 }, price: { p1: 40, p3: 45 } },
-  { id: 'flower3', gives: { type: 'flower', n: 3 }, price: { p1: 30, p3: 35 } },
-  { id: 'plan-tall', gives: { plan: 'tall' }, price: { p1: 300, p3: 350 }, needs: 'cottage' },
+  { id: 'roof5', gives: { type: 'roof', n: 5 }, price: { p1: 100, p3: 125 }, stall: 'mommy' },
+  { id: 'glass2', gives: { type: 'glass', n: 2 }, price: { p1: 50, p3: 65 }, stall: 'mommy' },
+  { id: 'lantern1', gives: { type: 'lantern', n: 1 }, price: { p1: 40, p3: 45 }, stall: 'mommy' },
+  { id: 'flower3', gives: { type: 'flower', n: 3 }, price: { p1: 30, p3: 35 }, stall: 'mommy' },
+  { id: 'plan-tall', gives: { plan: 'tall' }, price: { p1: 300, p3: 350 }, needs: 'cottage', stall: 'mommy' },
+  { id: 'pick-twig', tool: 'twig', gives: {}, price: { p1: 200, p3: 240 }, stall: 'mommy' },
+  { id: 'pick-pebble', tool: 'pebble', gives: {}, price: { p1: 400, p3: 435 }, stall: 'mommy' },
+  { id: 'pick-shiny', tool: 'shiny', gives: {}, price: { p1: 600, p3: 680 }, stall: 'mommy' },
 ];
-export const COMING_SOON = ['pickaxe', 'sword', 'staff', 'potion'];
+/* the pictograms on Mommy's coming-soon sign (the potion goes once Fizz's stall opens) */
+export const COMING_SOON = ['sword', 'staff', 'potion'];
 const itemOf = item => (typeof item === 'string' ? SHOP.find(i => i.id === item) : item) || null;
-export const itemLabel = item => (item.gives.plan ? 'Tall House plan' : blockWords(item.gives.type, item.gives.n));
-/* the plan hides until its cottage is done, and once it is owned */
+export const itemLabel = item => (item.tool ? PICKS.find(p => p.id === item.tool).name : item.gives.plan ? 'Tall House plan' : blockWords(item.gives.type, item.gives.n));
+/* the plan hides until its cottage is done */
 export const unlocked = (save, item) => !item.needs || save.house.done.includes(item.needs);
-export const shopItems = save => SHOP.filter(it => unlocked(save, it) && !(it.gives.plan && save.house.owned.includes(it.gives.plan)));
+/* 'hidden' (not for sale yet, or a pick already owned), 'have' (owned or carried), 'poor' (too few coins) or 'ok' */
+export function itemState(save, level, item) {
+  const it = itemOf(item);
+  if (!it) return 'hidden';
+  if (it.tool) { const n = nextPick(save); if (!n || n.id !== it.tool) return 'hidden'; }
+  else if (!unlocked(save, it)) return 'hidden';
+  if (it.gives.plan && save.house.owned.includes(it.gives.plan)) return 'have';
+  return save.coins >= it.price[lv(level)] ? 'ok' : 'poor';
+}
+/* what a stall shows (anything not hidden) */
+export const shopItems = (save, stall = 'mommy', level = save.level) => SHOP.filter(it => (it.stall || 'mommy') === stall && itemState(save, level, it) !== 'hidden');
 export const priceOf = (level, item) => itemOf(item).price[lv(level)];
 export const canAfford = (save, level, item) => { const it = itemOf(item); return !!it && save.coins >= it.price[lv(level)]; };
 
@@ -91,9 +108,10 @@ export function payHint(q, r) {
 /* Blocks: spend the coins, then award. The plan: spend, then own it and open its plot. Null for anything that cannot be bought now. */
 export function buy(save, level, itemId) {
   const it = itemOf(itemId);
-  if (!it || !unlocked(save, it) || (it.gives.plan && save.house.owned.includes(it.gives.plan))) return null;
+  if (!it || itemState(save, level, it) !== 'ok') return null;
   const s = spendCoins(save, it.price[lv(level)]);
   if (!s) return null;
+  if (it.tool) return addTool(s, it.tool);
   if (it.gives.plan) {
     s.house.owned.push(it.gives.plan); s.house.current = it.gives.plan; s.house.filled[it.gives.plan] = [];
     return s;

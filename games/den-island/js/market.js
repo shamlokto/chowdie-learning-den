@@ -8,7 +8,7 @@
      act(name, arg)  press a control by name (the e2e and the DOM buttons use the same path)     snapshot()  the state as plain data
    Money only moves when a sale or a right payment commits. Closing, cancelling, walking away or reloading mid-payment charges nothing. */
 import {
-  SELLABLE, moneyText, blockWords, spareOf, sellLine, sellSteps, sell, shopItems, itemLabel, priceOf, canAfford, payQuestion, payCheck, payHint, buy,
+  SELLABLE, moneyText, blockWords, spareOf, sellLine, sellSteps, sell, shopItems, itemLabel, priceOf, itemState, payQuestion, payCheck, payHint, buy, COMING_SOON,
 } from './economy.js';
 import { padNew, padPress, padEnter, padText, drawPiece } from './places/hawker.js';
 
@@ -88,7 +88,9 @@ export function makeTradeState({ getSave, commit, level, hud, needsOf, onChange 
 }
 
 /* ======================= the shop ======================= */
-export function makeShopState({ getSave, commit, level, hud, showHint, onChange }) {
+export const HAVE = 'You have this.';
+/* stall: 'mommy' (blocks, plans, picks) or 'fizz' (potions). onBought(item) runs after a purchase commits. */
+export function makeShopState({ getSave, commit, level, hud, showHint, onChange, stall = 'mommy', onBought }) {
   const changed = () => { if (onChange) onChange(); };
   let isOpen = false, view = 'list', itemId = null, q = null, pile = [], pad = null, hint = null, note = '', last = '', openLevel = null;
 
@@ -101,10 +103,10 @@ export function makeShopState({ getSave, commit, level, hud, showHint, onChange 
   }
   function items() {
     const save = getSave(), l = lvOf(level);
-    return shopItems(save).map(it => {
-      const price = priceOf(l, it), ok = canAfford(save, l, it);
-      return { id: it.id, label: itemLabel(it), price: moneyText(price, l), cents: price, disabled: !ok,
-        need: ok ? '' : `You need ${moneyText(price, l)}. You have ${moneyText(save.coins, l)}. Flame buys spare blocks.` };
+    return shopItems(save, stall, l).map(it => {
+      const price = priceOf(l, it), state = itemState(save, l, it), ok = state === 'ok';
+      return { id: it.id, label: itemLabel(it), price: moneyText(price, l), cents: price, disabled: !ok, state,
+        need: state === 'poor' ? `You need ${moneyText(price, l)}. You have ${moneyText(save.coins, l)}. Flame buys spare blocks.` : state === 'have' ? HAVE : '' };
     });
   }
   return {
@@ -136,7 +138,9 @@ export function makeShopState({ getSave, commit, level, hud, showHint, onChange 
         else {
           const out = buy(getSave(), lvOf(level), itemId), label = (items().find(i => i.id === itemId) || {}).label;
           if (out) {
+            const bought = itemId;
             commit(out); last = `You bought ${label}!`; call(hud, 'burst'); call(hud, 'toast', last);
+            if (onBought) try { onBought(bought); } catch (e) { /* a story line must never break a sale */ }
           } else call(hud, 'toast', 'You cannot buy that now.');
           reset();
         }
@@ -146,7 +150,7 @@ export function makeShopState({ getSave, commit, level, hud, showHint, onChange 
     snapshot() {
       const l = lvOf(level), save = getSave();
       return { open: isOpen, view, itemId, q, pile: pile.slice(), typed: typed(), counter: moneyText(sum(pile), 'p1'), hint, note, last,
-        coins: moneyText(save.coins, l), items: isOpen ? items() : [], soon: ['pickaxe', 'sword', 'staff', 'potion'] };
+        coins: moneyText(save.coins, l), items: isOpen ? items() : [], soon: stall === 'mommy' ? COMING_SOON.slice() : [], stall };
     },
   };
 }
@@ -239,31 +243,36 @@ export function makeTrade({ hud, getSave, commit, level, iconFor, needsOf, root 
 /* makeShop({ hud, getSave, commit, level, showHint, root? }) -> { open, close, act, snapshot, el }
    showHint({ lines, picture }): the game's hint dialog. Without it the hint is drawn inside the panel.
    act: 'open', 'buy' (item id), 'piece' (5..1000 or 'back'), 'key' ('0'..'9' or 'back'), 'pay', 'cancel', 'close', 'speed' (ignored). */
-export function makeShop({ hud, getSave, commit, level, showHint, root }) {
+export function makeShop({ hud, getSave, commit, level, showHint, root, stall = 'mommy', itemIcon, onBought }) {
   let st = null;
-  const p = panel('shopPanel', root, (a, arg) => st.act(a, arg));
+  const who = stall === 'fizz' ? 'Fizz' : 'Mommy';
+  const p = panel(stall === 'mommy' ? 'shopPanel' : stall + 'Panel', root, (a, arg) => st.act(a, arg));
   const render = () => {
     const s = st.snapshot(), l = lvOf(level);
     p.hidden = !s.open;
     if (!s.open) return;
     p.dataset.view = s.view;
-    p.replaceChildren(head(s.view === 'pay' ? 'Pay Mommy' : "Mommy's shop", s.view === 'pay' ? 'cancel' : 'close'));
+    p.replaceChildren(head(s.view === 'pay' ? `Pay ${who}` : stall === 'fizz' ? "Fizz's potions" : "Mommy's shop", s.view === 'pay' ? 'cancel' : 'close'));
     if (s.view === 'list') {
       p.appendChild(el('div', 'mk-purse', `You have ${s.coins}`));
       for (const it of s.items) {
         const row = el('div', 'mk-row mk-item' + (it.disabled ? ' off' : '')); row.dataset.id = it.id;
-        const pic = el('span', 'mk-icon'); const t = it.id === 'plan-tall' ? houseSvg() : null;
-        if (t) pic.appendChild(t); else pic.textContent = it.label.replace(/^\d+ /, '')[0].toUpperCase();
+        const pic = el('span', 'mk-icon'); const t = it.id === 'plan-tall' ? houseSvg() : null, url = !t && itemIcon ? itemIcon(it.id) : null;
+        if (t) pic.appendChild(t);
+        else if (url) { const i = new Image(); i.src = url; i.alt = ''; pic.appendChild(i); }
+        else pic.textContent = it.label.replace(/^\d+ /, '')[0].toUpperCase();
         row.appendChild(pic);
         const mid = el('div', 'mk-mid'); mid.appendChild(el('div', 'mk-have', it.label)); mid.appendChild(el('div', 'mk-price', it.price));
-        if (it.need) mid.appendChild(el('div', 'mk-warn', it.need));
+        if (it.need) mid.appendChild(el('div', it.state === 'have' ? 'mk-line' : 'mk-warn', it.need));
         row.appendChild(mid);
-        const b = btn('mk-go', 'Buy', 'buy', it.id); b.disabled = it.disabled; row.appendChild(b);
+        if (it.state !== 'have') { const b = btn('mk-go', 'Buy', 'buy', it.id); b.disabled = it.disabled; row.appendChild(b); }
         p.appendChild(row);
       }
-      const sign = el('div', 'mk-soon'); const pics = el('div', 'mk-soon-pics');
-      for (const k of s.soon) pics.appendChild(pictogram(k));
-      sign.appendChild(pics); sign.appendChild(el('div', 'mk-soon-t', 'Coming soon')); p.appendChild(sign);
+      if (s.soon.length) {
+        const sign = el('div', 'mk-soon'); const pics = el('div', 'mk-soon-pics');
+        for (const k of s.soon) pics.appendChild(pictogram(k));
+        sign.appendChild(pics); sign.appendChild(el('div', 'mk-soon-t', 'Coming soon')); p.appendChild(sign);
+      }
       p.appendChild(btn('mk-done', 'Done', 'close'));
       if (s.last) p.insertBefore(el('div', 'mk-result', s.last), p.children[1]);
     } else {
@@ -289,6 +298,6 @@ export function makeShop({ hud, getSave, commit, level, showHint, root }) {
       p.appendChild(bar);
     }
   };
-  st = makeShopState({ getSave, commit, level, hud, showHint, onChange: render });
+  st = makeShopState({ getSave, commit, level, hud, showHint, onChange: render, stall, onBought });
   return { open: () => st.open(), close: () => st.close(), act: (n, a) => st.act(n, a), snapshot: () => st.snapshot(), el: p };
 }
