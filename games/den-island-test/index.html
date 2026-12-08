@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>Den Island (test)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world" aria-label="Den Island: a blocky island to walk around"></canvas>
+
+<a class="back" href="../../index.html">&larr; Den</a>
+<div class="test-tag" aria-hidden="true">TEST <span id="fps"></span></div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<div id="hint" class="hint" hidden>
+  <p class="hint-sum" id="hintSum"></p>
+  <div class="frames" id="frames"></div>
+  <p class="hint-say" id="hintSay"></p>
+  <button type="button" class="hint-ok" id="hintOk">OK</button>
+</div>
+
+<div id="hotbar" class="hotbar" role="toolbar" aria-label="Your blocks"></div>
+
+<div id="stick" class="stick" aria-hidden="true"><div class="knob"></div></div>
+<p class="help" id="help"></p>
+
+<div id="loading" class="loading">Building the island&hellip;</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
