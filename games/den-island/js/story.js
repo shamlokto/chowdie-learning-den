@@ -66,12 +66,13 @@ export const MOMENTS = {
 
 const HERO_NAME = { wala: 'Wala', flamecharge: 'Flamecharge' };
 const HERO_TAG = { wala: 'W', flamecharge: 'M' };
-const KNOWN_IDS = new Set(LINES.map(l => l.id));
+// Seen keys: MOMENTS keys plus 'snack'.
+const KNOWN_KEYS = new Set([...Object.keys(MOMENTS), 'snack']);
 
 // Pick the variant for this hero, fill {hero} (and {n} from arg).
 // Returns { id, who, text, voice } or null for an unknown id.
 export function heroLine(id, hero, arg) {
-  const tag = HERO_TAG[hero];
+  const tag = HERO_TAG[hero] || 'W';
   const l = LINES.find(x => x.id === id && x.tag === tag) || LINES.find(x => x.id === id && x.tag === 'both');
   if (!l) return null;
   let text = l.text.replaceAll('{hero}', HERO_NAME[hero] || 'Wala');
@@ -96,7 +97,7 @@ export function snackDue(playMs, shown) {
   return !already && playMs >= SNACK_MS;
 }
 
-// save.story = { opened, seen: [ids] }
+// save.story = { opened, seen: [moment keys, 'snack'] }
 export function firstTime(save, key) {
   const s = save && save.story;
   if (key === 'opened') return !(s && s.opened);
@@ -111,14 +112,14 @@ export function markSeen(save, key) {
   return { ...save, story: { opened: key === 'opened' ? true : !!s.opened, seen } };
 }
 
-// Keep only known ids (LINES ids), de-duplicated.
+// Keep only known seen keys (MOMENTS keys and 'snack'), de-duplicated.
 export function salvageStory(x) {
   const out = { opened: false, seen: [] };
   if (!x || typeof x !== 'object') return out;
   out.opened = !!x.opened;
   if (Array.isArray(x.seen)) {
     for (const id of x.seen) {
-      if (typeof id === 'string' && KNOWN_IDS.has(id) && !out.seen.includes(id)) out.seen.push(id);
+      if (typeof id === 'string' && KNOWN_KEYS.has(id) && !out.seen.includes(id)) out.seen.push(id);
     }
   }
   return out;

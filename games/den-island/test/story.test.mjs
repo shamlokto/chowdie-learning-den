@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import {
   LINES, MOMENTS, STORY_DEFAULT, heroLine, openingLines, welcomeBack,
   snackDue, firstTime, markSeen, salvageStory, SNACK_MS,
 } from '../js/story.js';
 
-const DOC_PATH = 'docs/superpowers/specs/2026-12-08-den-island-story.md';
-const doc = execSync(`git show origin/main:${DOC_PATH}`, { encoding: 'utf8', maxBuffer: 1 << 24 });
+// Fixture is a snapshot of docs/superpowers/specs/2026-12-08-den-island-story.md
+// from origin/main. Refresh it whenever the story doc changes.
+const doc = readFileSync(new URL('./fixtures/den-island-story.md', import.meta.url), 'utf8');
 
 test('every LINES text appears verbatim in the story doc', () => {
   for (const l of LINES) {
@@ -50,6 +51,19 @@ test('live count argument', () => {
   assert.equal(heroLine('open1', 'wala').voice, true);
 });
 
+test('unknown or missing hero falls back to Wala', () => {
+  assert.equal(heroLine('open2', undefined).text, "Look, Wala is on the island, and I'm right behind you.");
+  assert.equal(heroLine('open3', 'bogus').text, heroLine('open3', 'wala').text);
+});
+
+test('round trip: markSeen -> salvage -> firstTime is false', () => {
+  for (const key of [...Object.keys(MOMENTS), 'snack']) {
+    const saved = markSeen({}, key);
+    const back = { story: salvageStory(saved.story) };
+    assert.equal(firstTime(back, key), false, key);
+  }
+});
+
 test('unknown id returns null', () => {
   assert.equal(heroLine('nope', 'wala'), null);
 });
@@ -81,12 +95,12 @@ test('opening gate via STORY_DEFAULT.opened flag helper', () => {
 });
 
 test('firstTime/markSeen for other keys; idempotent; tolerates missing story', () => {
-  assert.equal(firstTime({}, 'mommyNear'), true);
-  let s = markSeen({}, 'mommyNear');
-  s = markSeen(s, 'mommyNear');
-  assert.deepEqual(s.story.seen, ['mommyNear']);
-  assert.equal(firstTime(s, 'mommyNear'), false);
-  assert.equal(firstTime(s, 'flameNear'), true);
+  assert.equal(firstTime({}, 'nearMommy'), true);
+  let s = markSeen({}, 'nearMommy');
+  s = markSeen(s, 'nearMommy');
+  assert.deepEqual(s.story.seen, ['nearMommy']);
+  assert.equal(firstTime(s, 'nearMommy'), false);
+  assert.equal(firstTime(s, 'nearFlame'), true);
 });
 
 test('welcomeBack picks one of 3 by rand', () => {
@@ -105,8 +119,8 @@ test('snack fires once at 20 minutes', () => {
 });
 
 test('salvage drops unknown ids and bad shapes', () => {
-  const s = salvageStory({ opened: 1, seen: ['mommyNear', 'bogus', 7, 'mommyNear', 'snack'] });
-  assert.deepEqual(s, { opened: true, seen: ['mommyNear', 'snack'] });
+  const s = salvageStory({ opened: 1, seen: ['nearMommy', 'bogus', 'mommyNear', 7, 'nearMommy', 'snack'] });
+  assert.deepEqual(s, { opened: true, seen: ['nearMommy', 'snack'] });
   assert.deepEqual(salvageStory(null), STORY_DEFAULT);
   assert.deepEqual(salvageStory({ seen: 'x' }), STORY_DEFAULT);
   salvageStory(null).seen.push('x');
