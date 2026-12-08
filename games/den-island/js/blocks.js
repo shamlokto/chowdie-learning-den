@@ -189,6 +189,28 @@ const PAINTERS = {
       px(ctx, x, y, '#9eeef2', 4, 1); px(ctx, x + 4, y - 1, '#c8f8f8', 2, 1);
     }
   },
+  // ---- village textures (wave 1): the hard rock, the garden gate and the hedge ----
+  hardRock(ctx, r) {   // dark slate with pale ridges and a few copper glints: clearly harder than stone
+    speckle(ctx, r, '#5b5f73', [[0.16, '#4b4f62'], [0.12, '#6c7189'], [0.04, '#7d839c']]);
+    for (let k = 0; k < 3; k++) {
+      let x = (r() * 12 + 2) | 0, y = (r() * 4) | 0;
+      for (let i = 0; i < 9; i++) { px(ctx, x, y, '#2f3242'); px(ctx, x + 1, y, '#8a90a8'); y += 1; x += r() < 0.5 ? 1 : (r() < 0.5 ? -1 : 0); x = Math.max(0, Math.min(14, x)); if (y > 15) break; }
+    }
+    for (let i = 0; i < 4; i++) px(ctx, (r() * 15) | 0, (r() * 15) | 0, '#c98a4b');
+  },
+  gate(ctx, r) {   // upright wooden slats, two iron bands and a rope-tied crosspiece
+    for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) {
+      const slat = x % 4 === 3;
+      px(ctx, x, y, slat ? '#5a381c' : band(r, '#b98146', [[0.14, '#a06c38'], [0.1, '#cd9657']]));
+    }
+    for (const y0 of [2, 11]) { px(ctx, 0, y0, '#3f4350', 16, 2); px(ctx, 0, y0, '#6c7283', 16, 1); for (let x = 1; x < 16; x += 4) px(ctx, x, y0, '#c9ced9'); }
+    for (let i = 0; i < 12; i++) { px(ctx, 2 + i, 3 + (i * 8 / 12 | 0), '#8a5a2c'); }
+  },
+  hedge(ctx, r) {   // dense leaves with a few pink buds
+    speckle(ctx, r, '#2f8a3a', [[0.2, '#237030'], [0.16, '#3fa349'], [0.06, '#1d5e28'], [0.04, '#58bd5a']]);
+    for (let i = 0; i < 9; i++) { const x = (r() * 15) | 0, y = (r() * 15) | 0; px(ctx, x, y, '#1a5223'); px(ctx, x + 1, y + 1, '#6fd069'); }
+    for (let i = 0; i < 3; i++) { const x = (r() * 13 + 1) | 0, y = (r() * 13 + 1) | 0; px(ctx, x, y, '#ff8fb8'); px(ctx, x + 1, y, '#ffd0e0'); }
+  },
 };
 
 export const TEX_NAMES = Object.keys(PAINTERS);
@@ -201,6 +223,40 @@ export const BLOCK_NAMES = { brick: 'Brick', glass: 'Window', roof: 'Roof tile',
 export function paintTexture(name, seed = 1) {
   const [c, ctx] = canvas();
   PAINTERS[name](ctx, rng(seed + name.length * 97));
+  return c;
+}
+
+/* Pictogram signs (no words): a wooden frame round a cream board with a picture. Used for the hard-rock sign and the
+   coming-soon shop signs. Kept out of PAINTERS so they are not built as block textures. */
+const PICTOS = {
+  pickaxe(ctx) {
+    for (let i = 0; i < 9; i++) { px(ctx, 4 + i, 12 - i, '#8e5a2c', 2, 1); px(ctx, 4 + i, 11 - i, '#b9844f'); }   // the handle, rising to the right
+    const head = ['..XXXXXXXXX.', '.XX.......XX', 'XX.........X', 'X...........'];
+    head.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') px(ctx, 2 + x, 2 + y, y === 0 ? '#e8ecf4' : '#8f98ab'); }));
+    px(ctx, 7, 3, '#8f98ab', 3, 1);
+  },
+  sword(ctx) {
+    for (let i = 0; i < 9; i++) { px(ctx, 10 - i + 1, 2 + i, '#8f98ab', 2, 1); px(ctx, 10 - i + 1, 2 + i, '#e8ecf4'); }   // blade, top right to bottom left
+    px(ctx, 3, 9, '#d9a21e', 5, 1); px(ctx, 5, 8, '#d9a21e', 1, 3); px(ctx, 3, 9, '#f2c94a'); // guard
+    px(ctx, 2, 11, '#8e5a2c', 2, 2); px(ctx, 1, 13, '#d9a21e', 2, 1);                       // grip and pommel
+  },
+  staff(ctx) {
+    for (let y = 6; y < 14; y++) px(ctx, 7 + (y > 10 ? 1 : 0), y, '#8e5a2c', 2, 1);
+    px(ctx, 6, 3, '#7e63c9', 4, 4); px(ctx, 7, 2, '#7e63c9', 2, 6); px(ctx, 7, 3, '#e3d6ff', 2, 2);   // the star-gem
+    px(ctx, 4, 3, '#ffe15a'); px(ctx, 11, 5, '#ffe15a'); px(ctx, 11, 2, '#fffbe6'); px(ctx, 4, 6, '#fffbe6');   // sparkles
+  },
+  potion(ctx) {
+    px(ctx, 6, 2, '#8e5a2c', 4, 2); px(ctx, 7, 4, '#dff4fa', 2, 2);                // cork and neck
+    px(ctx, 5, 6, '#dff4fa', 6, 1); px(ctx, 4, 7, '#dff4fa', 8, 6); px(ctx, 5, 13, '#dff4fa', 6, 1);
+    px(ctx, 5, 8, '#47d17b', 6, 5); px(ctx, 6, 13, '#47d17b', 4, 1); px(ctx, 5, 8, '#8af0b0', 6, 1);   // green drink
+    px(ctx, 6, 10, '#d9ffe8'); px(ctx, 9, 11, '#d9ffe8'); px(ctx, 7, 7, '#c8f5dc');                     // bubbles
+  },
+};
+export const PICTO_NAMES = Object.keys(PICTOS);
+export function paintPictogram(name) {
+  const [c, ctx] = canvas(16, 16);
+  px(ctx, 0, 0, '#8e5a2c', 16, 16); px(ctx, 1, 1, '#fff4dc', 14, 14);
+  PICTOS[name](ctx);
   return c;
 }
 
