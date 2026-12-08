@@ -178,6 +178,286 @@ export function makeFlamecharge() {
   return { root, body, legs, arms, head, tail, blink: { mesh: skull, open, shut }, phase: 0, idleT: 2.1 };
 }
 
+/* ---------------------------------------------------------------------------------------------------------------
+   Village folk (wave 1): Mommy (elephant), Flame (eagle), and the villagers Pebble (tortoise), Mango (parrot) and
+   Toffee (goat). Same rig shape as the crew, so animateCritter moves them. Built for cheapness: each animal paints ONE
+   64x64 atlas (plus a blink twin), every box maps its faces into that atlas, and the static parts are merged into one
+   geometry. Cost per villager: 6 meshes = 6 draw calls (2 legs, torso, 2 arms, head), 2 materials, none cast a shadow.
+   Our own blocky designs; Mommy and Flame take their colours from img/crew/mommy.webp and flame.webp. No text anywhere.
+   --------------------------------------------------------------------------------------------------------------- */
+const ATLAS = 64;
+const cellOf = i => [(i % 4) * 16, ((i / 4) | 0) * 16];
+function cellFill(ctx, i, base, dark, light, seed) {
+  const [ox, oy] = cellOf(i), r = rng(seed);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = r(); px(ctx, ox + x, oy + y, v < 0.1 ? dark : v < 0.22 ? light : base); }
+}
+const cp = (ctx, i, x, y, col, w = 1, h = 1) => { const [ox, oy] = cellOf(i); px(ctx, ox + x, oy + y, col, w, h); };
+
+// a box whose faces sit in atlas cells: cells is one cell or [+x, -x, +y, -y, +z (front), -z (back)]
+function partGeo(s, cells, p = [0, 0, 0], rot = [0, 0, 0]) {
+  const g = new THREE.BoxGeometry(s[0], s[1], s[2]);
+  const uv = g.attributes.uv, cs = Array.isArray(cells) ? cells : [cells, cells, cells, cells, cells, cells];
+  for (let f = 0; f < 6; f++) {
+    const [ox, oy] = cellOf(cs[f]);
+    for (let k = 0; k < 4; k++) {
+      const i = f * 4 + k, u = uv.getX(i), v = uv.getY(i);
+      uv.setXY(i, (ox + 0.02 + u * 15.96) / ATLAS, 1 - (oy + 0.02 + (1 - v) * 15.96) / ATLAS);
+    }
+  }
+  g.rotateX(rot[0]); g.rotateY(rot[1]); g.rotateZ(rot[2]);
+  g.translate(p[0], p[1], p[2]);
+  return g;
+}
+function mergeGeos(list) {
+  const pos = [], nor = [], uvs = [], idx = [];
+  let base = 0;
+  for (const g of list) {
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uvs.push(...g.attributes.uv.array);
+    for (const i of g.index.array) idx.push(i + base);
+    base += g.attributes.position.count; g.dispose();
+  }
+  const m = new THREE.BufferGeometry();
+  m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  m.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  m.setIndex(idx);
+  return m;
+}
+const flatMesh = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = false; o.receiveShadow = false; return o; };
+// part = { s: size, c: cells, p: position, r: rotation }; mirror = flip x (and the z/y turn) for the left-hand twin
+function gather(parts, sx = 1) {
+  return mergeGeos(parts.map(q => partGeo(q.s, q.c, [q.p[0] * sx, q.p[1], q.p[2]], q.r ? [q.r[0], q.r[1] * sx, q.r[2] * sx] : undefined)));
+}
+
+/* spec: { paint(ctx, closed), legs: {pivot:[x,y,z], parts}, arms: {...}, torso: parts, head: {pivot:[x,y,z], parts}, scale, idleT }
+   legs and arms are given for the +x side and mirrored. */
+function buildCritter(spec) {
+  const atlas = closed => { const [c, ctx] = canvas(ATLAS, ATLAS); spec.paint(ctx, closed); return c; };
+  const open = new THREE.MeshLambertMaterial({ map: toTexture(atlas(false), { mips: false }) });
+  const shut = new THREE.MeshLambertMaterial({ map: toTexture(atlas(true), { mips: false }) });
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const limb = (def, list) => {
+    for (const sx of [-1, 1]) {
+      const pivot = new THREE.Group(); pivot.position.set(def.pivot[0] * sx, def.pivot[1], def.pivot[2]);
+      pivot.add(flatMesh(gather(def.parts, sx), open)); body.add(pivot); list.push(pivot);
+    }
+  };
+  const legs = [], arms = [];
+  limb(spec.legs, legs);
+  body.add(flatMesh(gather(spec.torso), open));
+  limb(spec.arms, arms);
+  const head = new THREE.Group(); head.position.set(...spec.head.pivot); body.add(head);
+  const skull = flatMesh(gather(spec.head.parts), open); head.add(skull);
+  root.scale.setScalar(spec.scale || 1.1);
+  return { root, body, legs, arms, head, tail: null, blink: { mesh: skull, open, shut }, phase: 0, idleT: spec.idleT || 0 };
+}
+
+const EYE = (ctx, i, x, y, closed, lash) => {
+  if (closed) { cp(ctx, i, x, y + 2, '#24140c', 3, 1); return; }
+  cp(ctx, i, x, y, '#1c120c', 3, 4); cp(ctx, i, x, y, '#ffffff'); cp(ctx, i, x + 1, y + 2, '#4a3a33');
+  if (lash) { cp(ctx, i, x - 1, y - 1, '#1c120c'); cp(ctx, i, x + 3, y - 1, '#1c120c'); }
+};
+
+/* Mommy (img/crew/mommy.webp): a lavender elephant with big pink-lined ears, a trunk, a red bow, a cream belly and a lace collar. */
+export function makeMommy() {
+  const L = '#a590d8', D = '#8f7acb', H = '#bba9e6', PINK = '#f29aa8', CREAM = '#f3d9b4';
+  return buildCritter({
+    scale: 1.1, idleT: 0.7,
+    paint(ctx, closed) {
+      cellFill(ctx, 0, L, D, H, 41);
+      cellFill(ctx, 1, L, D, H, 42);
+      for (let y = 2; y < 16; y++) for (let x = 3; x < 13; x++) if (!((y < 4 || y > 13) && (x < 5 || x > 10))) cp(ctx, 1, x, y, (x + y) % 7 === 0 ? '#ecc9a0' : CREAM);
+      cellFill(ctx, 2, L, D, H, 43);                                            // face
+      EYE(ctx, 2, 3, 4, closed, true); EYE(ctx, 2, 10, 4, closed, true);
+      cp(ctx, 2, 1, 9, PINK, 3, 2); cp(ctx, 2, 12, 9, PINK, 3, 2);
+      cellFill(ctx, 3, PINK, '#e98597', '#f7b3bd', 44); for (let i = 0; i < 16; i++) { cp(ctx, 3, i, 0, L); cp(ctx, 3, i, 15, L); cp(ctx, 3, 0, i, L); cp(ctx, 3, 15, i, L); }   // ear, pink inside
+      cellFill(ctx, 4, L, D, H, 45); for (let y = 2; y < 16; y += 4) cp(ctx, 4, 2, y, D, 12, 1);   // trunk ridges
+      cellFill(ctx, 5, '#d8282c', '#b01e22', '#f04a4a', 46); cp(ctx, 5, 5, 5, '#ffd23a', 6, 6); cp(ctx, 5, 7, 7, '#d8282c', 2, 2);   // bow with a gold clasp
+      cellFill(ctx, 6, L, D, H, 47); for (const x of [2, 7, 12]) cp(ctx, 6, x, 12, CREAM, 2, 3);   // toenails
+      cellFill(ctx, 7, '#fbf3e4', '#efe3cf', '#ffffff', 48); for (let x = 1; x < 16; x += 4) cp(ctx, 7, x, 8, '#8f7acb', 2, 2);   // lace collar
+      cellFill(ctx, 8, D, '#7d68b8', L, 49);
+      cellFill(ctx, 9, D, '#6f5aa8', L, 50);
+    },
+    legs: { pivot: [0.2, 0.28, 0], parts: [{ s: [0.3, 0.28, 0.32], c: [0, 0, 0, 0, 6, 0], p: [0, -0.14, 0] }] },
+    arms: { pivot: [0.42, 0.85, 0.02], parts: [{ s: [0.16, 0.4, 0.22], c: 0, p: [0, -0.17, 0] }] },
+    torso: [
+      { s: [0.72, 0.62, 0.56], c: [0, 0, 0, 0, 1, 8], p: [0, 0.6, 0] },
+      { s: [0.62, 0.1, 0.5], c: 7, p: [0, 0.94, 0] },
+      { s: [0.06, 0.06, 0.16], c: 0, p: [0, 0.42, -0.34] }, { s: [0.12, 0.12, 0.1], c: 9, p: [0, 0.38, -0.44] },
+    ],
+    head: {
+      pivot: [0, 0.96, 0], parts: [
+        { s: [0.8, 0.66, 0.64], c: [0, 0, 0, 0, 2, 0], p: [0, 0.33, 0] },
+        { s: [0.5, 0.52, 0.08], c: [8, 8, 8, 8, 3, 8], p: [0.6, 0.42, -0.06], r: [0, -0.28, 0] },
+        { s: [0.5, 0.52, 0.08], c: [8, 8, 8, 8, 3, 8], p: [-0.6, 0.42, -0.06], r: [0, 0.28, 0] },
+        { s: [0.2, 0.3, 0.18], c: 4, p: [0, 0.16, 0.4] }, { s: [0.2, 0.22, 0.2], c: 4, p: [0, -0.06, 0.43] }, { s: [0.2, 0.12, 0.18], c: 4, p: [0, -0.2, 0.52] },
+        { s: [0.12, 0.12, 0.12], c: 5, p: [0.26, 0.7, 0.1] },
+        { s: [0.16, 0.14, 0.08], c: 5, p: [0.38, 0.74, 0.1], r: [0, 0, 0.4] }, { s: [0.16, 0.14, 0.08], c: 5, p: [0.14, 0.66, 0.1], r: [0, 0, -0.4] },
+      ],
+    },
+  });
+}
+
+/* Flame (img/crew/flame.webp): a brown eagle with a white head, a hooked yellow beak, stern brows, pilot goggles on top,
+   a red scarf, a tan belly with two wavy marks and yellow talons. */
+export function makeFlame() {
+  const B = '#7c4a2a', BD = '#653b20', BL = '#92603a', WHITE = '#f6f1e6', TAN = '#bb8a5e', YEL = '#f1b82a', RED = '#d6322c';
+  return buildCritter({
+    scale: 1.12, idleT: 2.1,
+    paint(ctx, closed) {
+      cellFill(ctx, 0, B, BD, BL, 51);
+      cellFill(ctx, 1, B, BD, BL, 52);
+      for (let y = 2; y < 16; y++) for (let x = 3; x < 13; x++) if (!(y < 4 && (x < 5 || x > 10))) cp(ctx, 1, x, y, (x * y) % 11 === 0 ? '#aa7a52' : TAN);
+      for (const y0 of [5, 10]) for (let x = 4; x < 12; x++) cp(ctx, 1, x, y0 + ((x >> 1) % 2), '#6a3e22');                // the wavy marks
+      cellFill(ctx, 2, WHITE, '#e6dfd0', '#ffffff', 53);                                                                  // face
+      cp(ctx, 2, 2, 2, '#5a3319', 5, 1); cp(ctx, 2, 3, 3, '#5a3319', 3, 1); cp(ctx, 2, 9, 2, '#5a3319', 5, 1); cp(ctx, 2, 10, 3, '#5a3319', 3, 1);   // stern brows
+      if (closed) { cp(ctx, 2, 3, 6, '#3a2216', 3, 1); cp(ctx, 2, 10, 6, '#3a2216', 3, 1); }
+      else for (const x of [3, 10]) { cp(ctx, 2, x, 5, '#6a3e22', 3, 4); cp(ctx, 2, x + 1, 6, '#1c120c', 2, 2); cp(ctx, 2, x, 5, '#ffffff'); }
+      cellFill(ctx, 3, WHITE, '#e6dfd0', '#ffffff', 54);
+      cellFill(ctx, 4, YEL, '#d99a1a', '#ffd15a', 55); cp(ctx, 4, 0, 12, '#c9801a', 16, 4);
+      cellFill(ctx, 5, B, BD, BL, 56); for (let y = 9; y < 16; y++) for (let x = 0; x < 16; x += 4) cp(ctx, 5, x, y, '#5a3319', 1, 1 + (y % 2)); cp(ctx, 5, 0, 15, BD, 16, 1);
+      cellFill(ctx, 6, YEL, '#d99a1a', '#ffd15a', 57);
+      cellFill(ctx, 7, RED, '#b8231f', '#ee5a50', 58);
+      cellFill(ctx, 8, '#7fc8e8', '#5fa8d0', '#d8f2fc', 59); cp(ctx, 8, 0, 0, '#5a3a22', 16, 2); cp(ctx, 8, 0, 14, '#5a3a22', 16, 2); cp(ctx, 8, 0, 0, '#5a3a22', 2, 16); cp(ctx, 8, 14, 0, '#5a3a22', 2, 16); cp(ctx, 8, 3, 3, '#ffffff', 4, 2);   // glass lens
+      cellFill(ctx, 9, '#6a4a30', '#523620', '#80603f', 60);
+      cellFill(ctx, 10, BD, '#4f2d17', B, 61);
+    },
+    legs: { pivot: [0.14, 0.28, 0], parts: [{ s: [0.1, 0.28, 0.1], c: 6, p: [0, -0.14, 0] }, { s: [0.22, 0.06, 0.26], c: 6, p: [0, -0.26, 0.06] }] },
+    arms: { pivot: [0.4, 0.84, 0], parts: [{ s: [0.12, 0.5, 0.36], c: 5, p: [0.02, -0.22, 0], r: [0, 0, -0.08] }] },
+    torso: [
+      { s: [0.66, 0.62, 0.5], c: [0, 0, 0, 0, 1, 10], p: [0, 0.58, 0] },
+      { s: [0.58, 0.14, 0.52], c: 7, p: [0, 0.94, 0] },
+      { s: [0.14, 0.34, 0.06], c: 7, p: [0.16, 0.76, 0.28], r: [0, 0, 0.12] },
+      { s: [0.32, 0.1, 0.4], c: 10, p: [0, 0.34, -0.38], r: [-0.35, 0, 0] },
+    ],
+    head: {
+      pivot: [0, 0.96, 0], parts: [
+        { s: [0.7, 0.6, 0.6], c: [3, 3, 3, 3, 2, 3], p: [0, 0.3, 0] },
+        { s: [0.22, 0.2, 0.26], c: 4, p: [0, 0.2, 0.42] }, { s: [0.14, 0.14, 0.1], c: 4, p: [0, 0.08, 0.54] },
+        { s: [0.76, 0.07, 0.66], c: 9, p: [0, 0.56, 0] },
+        { s: [0.24, 0.22, 0.1], c: 8, p: [0.17, 0.66, 0.1] }, { s: [0.24, 0.22, 0.1], c: 8, p: [-0.17, 0.66, 0.1] },
+      ],
+    },
+  });
+}
+
+/* the three villagers: a look is data, makeVillager(look) builds the animal it names */
+export const VILLAGER_LOOKS = {
+  pebble: { id: 'pebble', animal: 'tortoise', skin: '#6aa955', skinD: '#558f43', shell: '#8b6a3c', shellD: '#6e5230', rim: '#c9a566', belly: '#e6d3a0' },
+  mango: { id: 'mango', animal: 'parrot', body: '#3fb04c', bodyD: '#2f9440', head: '#e8412e', beak: '#f6e7b4', wing: '#2e9aa8', wingTip: '#f2c230', tail: '#2d6fd0' },
+  toffee: { id: 'toffee', animal: 'goat', fur: '#efd9b0', furD: '#dcc294', patch: '#a9743f', horn: '#d8b878', hoof: '#4a3322', nose: '#f0a59a' },
+};
+
+function tortoise(k) {
+  return buildCritter({
+    scale: 1.3, idleT: 3.3,
+    paint(ctx, closed) {
+      cellFill(ctx, 0, k.skin, k.skinD, '#80c06a', 71);
+      cellFill(ctx, 1, k.skin, k.skinD, '#80c06a', 72);                             // face: sleepy, kind
+      if (closed) { cp(ctx, 1, 3, 6, '#24140c', 3, 1); cp(ctx, 1, 10, 6, '#24140c', 3, 1); }
+      else for (const x of [3, 10]) { cp(ctx, 1, x, 5, '#1c120c', 3, 3); cp(ctx, 1, x, 5, '#ffffff'); cp(ctx, 1, x, 4, k.skinD, 3, 1); }   // droopy lids
+      cp(ctx, 1, 5, 11, '#3d6a2c', 6, 1); cp(ctx, 1, 4, 10, '#3d6a2c'); cp(ctx, 1, 11, 10, '#3d6a2c');                                       // gentle smile
+      cellFill(ctx, 2, k.shell, k.shellD, '#a2814a', 73);                          // shell top: hexagon plates
+      for (let i = 0; i < 16; i++) { cp(ctx, 2, i, 0, k.shellD); cp(ctx, 2, i, 7, k.shellD); cp(ctx, 2, i, 15, k.shellD); cp(ctx, 2, 0, i, k.shellD); cp(ctx, 2, 7, i < 8 ? i : 0, k.shellD); cp(ctx, 2, 15, i, k.shellD); cp(ctx, 2, 3 + (i < 8 ? i : 0), i >= 8 ? i : 0, i >= 8 ? k.shellD : k.shell); }
+      cellFill(ctx, 3, k.shell, k.shellD, '#a2814a', 74); for (let x = 0; x < 16; x += 5) cp(ctx, 3, x, 0, k.shellD, 1, 16); cp(ctx, 3, 0, 15, k.shellD, 16, 1);
+      cellFill(ctx, 4, k.belly, '#d8c48a', '#f2e4b8', 75);
+      cellFill(ctx, 5, k.skin, k.skinD, '#80c06a', 76); for (const x of [2, 7, 12]) cp(ctx, 5, x, 12, '#f2e4b8', 2, 3);   // claws
+      cellFill(ctx, 6, k.skin, k.skinD, '#80c06a', 77);
+      cellFill(ctx, 7, k.rim, '#b08e4e', '#dcbb7e', 78);
+      cellFill(ctx, 9, '#9a9ea8', '#80848e', '#b8bcc5', 79);                          // a pebble, because he loves stone
+    },
+    legs: { pivot: [0.3, 0.22, -0.26], parts: [{ s: [0.22, 0.22, 0.22], c: [0, 0, 0, 0, 5, 0], p: [0, -0.11, 0] }] },
+    arms: { pivot: [0.3, 0.22, 0.26], parts: [{ s: [0.22, 0.22, 0.22], c: [0, 0, 0, 0, 5, 0], p: [0, -0.11, 0] }] },
+    torso: [
+      { s: [0.84, 0.16, 0.8], c: [7, 7, 7, 4, 7, 7], p: [0, 0.3, 0] },
+      { s: [0.78, 0.2, 0.74], c: [3, 3, 2, 3, 3, 3], p: [0, 0.48, 0] },
+      { s: [0.56, 0.16, 0.52], c: [3, 3, 2, 3, 3, 3], p: [0, 0.66, 0] },
+      { s: [0.28, 0.1, 0.26], c: 2, p: [0, 0.78, 0] },
+      { s: [0.12, 0.1, 0.12], c: 9, p: [0.18, 0.86, 0.12] },
+      { s: [0.1, 0.1, 0.16], c: 0, p: [0, 0.26, -0.46] },
+    ],
+    head: { pivot: [0, 0.3, 0.44], parts: [{ s: [0.2, 0.18, 0.2], c: 0, p: [0, 0.07, -0.1] }, { s: [0.36, 0.32, 0.36], c: [0, 0, 6, 0, 1, 0], p: [0, 0.14, 0.1] }] },
+  });
+}
+
+function parrot(k) {
+  return buildCritter({
+    scale: 1.1, idleT: 4.4,
+    paint(ctx, closed) {
+      cellFill(ctx, 0, k.body, k.bodyD, '#5ccb62', 81);
+      cellFill(ctx, 1, k.body, k.bodyD, '#5ccb62', 82); for (let y = 2; y < 16; y++) for (let x = 3; x < 13; x++) if (!(y < 4 && (x < 5 || x > 10))) cp(ctx, 1, x, y, (x + y) % 5 === 0 ? '#c8e66a' : '#e2f08a');   // yellow-green belly
+      cellFill(ctx, 2, k.head, '#c9301f', '#f46a4a', 83);                            // face: red, white eye patches
+      for (const x of [2, 9]) { cp(ctx, 2, x, 3, '#fff6e0', 5, 6); cp(ctx, 2, x, 3, k.head); cp(ctx, 2, x + 4, 3, k.head); cp(ctx, 2, x, 8, k.head); cp(ctx, 2, x + 4, 8, k.head); }
+      if (closed) { cp(ctx, 2, 4, 6, '#24140c', 3, 1); cp(ctx, 2, 11, 6, '#24140c', 3, 1); }
+      else for (const x of [4, 11]) { cp(ctx, 2, x, 4, '#1c120c', 2, 4); cp(ctx, 2, x, 4, '#ffffff'); }
+      cellFill(ctx, 3, k.head, '#c9301f', '#f46a4a', 84);
+      cellFill(ctx, 4, k.beak, '#e0cc90', '#fff6d0', 85); cp(ctx, 4, 0, 12, '#c8a860', 16, 4);
+      cellFill(ctx, 5, k.wing, '#1f7f8c', '#4cb8c4', 86); cp(ctx, 5, 0, 0, k.body, 16, 5); cp(ctx, 5, 0, 12, k.wingTip, 16, 4); cp(ctx, 5, 0, 15, '#d8a010', 16, 1);   // green shoulder, blue wing, yellow tip
+      cellFill(ctx, 6, '#e8923a', '#c97424', '#f6b060', 87);
+      cellFill(ctx, 7, k.tail, '#1f55a8', '#4a8be8', 88); cp(ctx, 7, 0, 0, '#d8282c', 16, 3); cp(ctx, 7, 0, 3, k.body, 16, 2);
+      cellFill(ctx, 8, '#f2c230', '#d8a010', '#ffd95a', 89);
+    },
+    legs: { pivot: [0.1, 0.28, 0], parts: [{ s: [0.07, 0.28, 0.07], c: 6, p: [0, -0.14, 0] }, { s: [0.18, 0.05, 0.22], c: 6, p: [0, -0.26, 0.06] }] },
+    arms: { pivot: [0.34, 0.84, 0], parts: [{ s: [0.1, 0.5, 0.3], c: 5, p: [0.02, -0.22, 0], r: [0, 0, -0.06] }] },
+    torso: [
+      { s: [0.54, 0.6, 0.46], c: [0, 0, 0, 0, 1, 0], p: [0, 0.58, 0] },
+      { s: [0.22, 0.1, 0.54], c: 7, p: [0, 0.42, -0.44], r: [0.55, 0, 0] }, { s: [0.12, 0.08, 0.4], c: 7, p: [0.12, 0.32, -0.56], r: [0.55, 0.12, 0] }, { s: [0.12, 0.08, 0.4], c: 7, p: [-0.12, 0.32, -0.56], r: [0.55, -0.12, 0] },
+    ],
+    head: {
+      pivot: [0, 0.88, 0], parts: [
+        { s: [0.62, 0.58, 0.56], c: [3, 3, 3, 3, 2, 3], p: [0, 0.29, 0] },
+        { s: [0.2, 0.22, 0.22], c: 4, p: [0, 0.2, 0.38] }, { s: [0.14, 0.12, 0.12], c: 4, p: [0, 0.06, 0.45] },
+        { s: [0.1, 0.2, 0.1], c: 8, p: [-0.1, 0.68, -0.04] }, { s: [0.1, 0.26, 0.1], c: 8, p: [0, 0.7, -0.04] }, { s: [0.1, 0.2, 0.1], c: 8, p: [0.1, 0.68, -0.04] },
+      ],
+    },
+  });
+}
+
+function goat(k) {
+  return buildCritter({
+    scale: 1.1, idleT: 5.5,
+    paint(ctx, closed) {
+      cellFill(ctx, 0, k.fur, k.furD, '#f8e8c8', 91);
+      cellFill(ctx, 1, k.fur, k.furD, '#f8e8c8', 92); for (let y = 2; y < 16; y++) for (let x = 3; x < 13; x++) if (!(y < 4 && (x < 5 || x > 10))) cp(ctx, 1, x, y, (x * 3 + y) % 7 === 0 ? '#f0dfb8' : '#f8eed4');
+      cellFill(ctx, 2, k.fur, k.furD, '#f8e8c8', 93);                                  // face
+      cp(ctx, 2, 0, 0, k.patch, 5, 4);                                                    // brown patch over one eye
+      if (closed) { cp(ctx, 2, 3, 6, '#24140c', 3, 1); cp(ctx, 2, 10, 6, '#24140c', 3, 1); }
+      else for (const x of [3, 10]) { cp(ctx, 2, x, 5, '#f4e2a0', 3, 3); cp(ctx, 2, x + 1, 5, '#1c120c', 1, 3); }                          // slit-pupil eyes
+      cp(ctx, 2, 1, 9, '#f2a59a', 3, 2); cp(ctx, 2, 12, 9, '#f2a59a', 3, 2);
+      cellFill(ctx, 3, k.patch, '#8a5c31', '#c18a52', 94);
+      cellFill(ctx, 4, k.horn, '#b8985a', '#ecd49a', 95); for (let y = 2; y < 16; y += 4) cp(ctx, 4, 0, y, '#a08040', 16, 1);   // ringed horn
+      cellFill(ctx, 5, k.hoof, '#33231a', '#5e4630', 96);
+      cellFill(ctx, 6, k.patch, '#8a5c31', '#c18a52', 97);
+      cellFill(ctx, 7, '#f8eed4', '#ece0bc', '#ffffff', 98);
+      cellFill(ctx, 8, '#f6e8c8', '#e8d6a8', '#fff6e0', 99); cp(ctx, 8, 4, 2, '#7a4a3a', 2, 2); cp(ctx, 8, 10, 2, '#7a4a3a', 2, 2); cp(ctx, 8, 5, 10, '#a0584a', 6, 1); cp(ctx, 8, 3, 8, k.nose, 10, 1);   // muzzle
+    },
+    legs: { pivot: [0.14, 0.3, 0], parts: [{ s: [0.18, 0.2, 0.2], c: 0, p: [0, -0.1, 0] }, { s: [0.2, 0.1, 0.22], c: 5, p: [0, -0.25, 0] }] },
+    arms: { pivot: [0.38, 0.8, 0.02], parts: [{ s: [0.14, 0.32, 0.18], c: 0, p: [0, -0.14, 0] }, { s: [0.16, 0.08, 0.2], c: 5, p: [0, -0.34, 0] }] },
+    torso: [
+      { s: [0.62, 0.56, 0.46], c: [3, 3, 3, 0, 1, 0], p: [0, 0.58, 0] },
+      { s: [0.1, 0.14, 0.08], c: 0, p: [0, 0.78, -0.27], r: [-0.4, 0, 0] },
+    ],
+    head: {
+      pivot: [0, 0.86, 0], parts: [
+        { s: [0.62, 0.56, 0.56], c: [0, 0, 3, 0, 2, 0], p: [0, 0.28, 0] },
+        { s: [0.3, 0.22, 0.14], c: [0, 0, 0, 0, 8, 0], p: [0, 0.14, 0.34] },
+        { s: [0.1, 0.18, 0.08], c: 7, p: [0, -0.02, 0.34] },
+        { s: [0.08, 0.3, 0.08], c: 4, p: [0.17, 0.7, -0.06], r: [-0.2, 0, -0.22] }, { s: [0.08, 0.3, 0.08], c: 4, p: [-0.17, 0.7, -0.06], r: [-0.2, 0, 0.22] },
+        { s: [0.24, 0.1, 0.2], c: 6, p: [0.42, 0.4, 0], r: [0, 0, -0.5] }, { s: [0.24, 0.1, 0.2], c: 6, p: [-0.42, 0.4, 0], r: [0, 0, 0.5] },
+      ],
+    },
+  });
+}
+
+export function makeVillager(look) {
+  const k = typeof look === 'string' ? VILLAGER_LOOKS[look] : look;
+  if (!k) throw new Error('unknown villager look');
+  if (k.animal === 'tortoise') return tortoise(k);
+  if (k.animal === 'parrot') return parrot(k);
+  if (k.animal === 'goat') return goat(k);
+  throw new Error('unknown villager animal: ' + k.animal);
+}
+
 // arms/legs swing with speed, idle bob when still; blink every few seconds
 export function animateCritter(c, dt, speed01, reduceMotion, time) {
   c.phase += dt * (5 + 6 * speed01) * (speed01 > 0.05 ? 1 : 0);
@@ -192,7 +472,9 @@ export function animateCritter(c, dt, speed01, reduceMotion, time) {
   if (c.tail) c.tail.rotation.y = Math.sin(time * (2 + 6 * speed01)) * (0.25 + 0.2 * speed01) * bobAmp;
   const blinkT = (time + c.idleT * 2) % 3.6;
   const want = blinkT < 0.13 ? c.blink.shut : c.blink.open;
-  if (c.blink.mesh.material[4] !== want) c.blink.mesh.material[4] = want;
+  const bm = c.blink.mesh;
+  if (Array.isArray(bm.material)) { if (bm.material[4] !== want) bm.material[4] = want; }   // the crew: face on material slot 4
+  else if (bm.material !== want) bm.material = want;                                          // villagers: one atlas material per head
 }
 
 export function makeRobot() {

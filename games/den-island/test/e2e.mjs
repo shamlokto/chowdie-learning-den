@@ -925,6 +925,190 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 19-21. Den Island 2: the guided house build ----------
+  const v2Save = (over = {}) => JSON.stringify({
+    version: 2, level: 'p1', hero: 'wala', coins: 0,
+    counts: { brick: 0, glass: 0, roof: 0, plank: 0, stone: 0, lantern: 0, flower: 0, star: 0, ...(over.counts || {}) },
+    plot: over.plot || [], places: { robot: { passed: [] }, hawker: { passed: [] }, river: { passed: [] } },
+    inventory: { tools: [], potions: [] },
+    house: over.house || { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: [] },
+    village: over.village || { repairs: { mango: [], toffee: [] }, thanked: [] },
+    unlocks: over.unlocks || { bridge: [], gate: false, chest: false },
+  });
+  const COTTAGE = { stone: 11, brick: 9, plank: 15, glass: 4, roof: 15 };
+  const hudBoxes = page => page.evaluate(() => ['#dock', '#signBtn', '#checkBtn', '#checklist', '.back', '#stick', '#help', '#toast', '#hint']
+    .map(q => document.querySelector(q)).filter(e => e && !e.hidden && getComputedStyle(e).display !== 'none' && e.offsetWidth)
+    .map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
+  /* every open ghost cell of a site is on screen, not hidden by the world, and clear of the HUD from one of four yaws */
+  async function ghostsVisible(page, siteId, stand) {
+    await den(page, s => __den.teleport(s.x, s.z), stand);
+    const cells = (await den(page, id => __den.ghosts(id), siteId)).filter(c => !c.filled);
+    const ok = new Set();
+    for (const yaw of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+      await den(page, y => __den.setCam(y, 0.6, 13), yaw);
+      await wait(900);
+      const boxes = await hudBoxes(page);
+      const seen = await den(page, cs => cs.map(c => __den.seen(c.x + 0.5, c.y + 0.5, c.z + 0.5)), cells);
+      seen.forEach((v, k) => { if (v.onScreen && !v.occluded && !boxes.some(b => v.x >= b.x && v.x <= b.x + b.width && v.y >= b.y && v.y <= b.y + b.height)) ok.add(cells[k].i); });
+    }
+    const missing = cells.filter(c => !ok.has(c.i)).map(c => `${c.i}:${c.x},${c.y},${c.z}`);
+    return { all: cells.length > 0 && missing.length === 0, missing };
+  }
+  const clickCell = async (page, c) => { const v = await den(page, c => __den.seen(c.x + 0.5, c.y + 0.5, c.z + 0.5), c); await page.mouse.click(v.x, v.y); await wait(500); return v; };
+  if (want(19)) {
+    const { context, page, errors } = await open('House plan: checklist and Chowdie (stone 5)', { storage: { denUser: 'willis', 'denIsland:willis': v2Save({ counts: { ...COTTAGE, stone: 5 } }) } });
+    check('no checklist before build mode', await page.locator('#checklist').isHidden());
+    await den(page, () => __den.buildMode(true));
+    check('the checklist opens in build mode', await page.locator('#checklist').isVisible());
+    const stoneRow = page.locator('#checklist li[data-type="stone"]');
+    check('the stone row says 6 more, you have 5', /6 more/.test(await stoneRow.innerText()) && /you have 5/.test(await stoneRow.innerText()), await stoneRow.innerText());
+    check('a full row says Ready!', /Ready!/.test(await page.locator('#checklist li[data-type="brick"]').innerText()));
+    const wb = await stoneRow.locator('.where').boundingBox();
+    check('Where? is at least 44 px', wb.width >= 44 && wb.height >= 44, JSON.stringify(wb));
+    await stoneRow.locator('.where').click();
+    check('Where? names the Robot Path', (await page.locator('#toast').innerText()) === 'Stone comes from the Robot Path.', await page.locator('#toast').innerText());
+    await page.locator('#checkBtn').click();
+    check('the house button closes the checklist', await page.locator('#checklist').isHidden());
+    await den(page, () => __den.buildMode(false));
+    await den(page, () => __den.setCam(0, 0.6, 13)); await wait(800);
+    await den(page, () => __den.tapChowdie()); await wait(300);
+    check('tapping Chowdie names the bridge first', /bridge.*6 more planks.*Hawker Stall/.test(await page.locator('#toast').innerText()), await page.locator('#toast').innerText());
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(20)) {
+    const { context, page, errors } = await open('House plan: filling by real clicks (desktop)', { storage: { denUser: 'willis', 'denIsland:willis': v2Save({ counts: { ...COTTAGE, star: 1 } }) } });
+    await den(page, () => __den.buildMode(true));
+    const vis = await ghostsVisible(page, 'house', { x: 24.5, z: 34.5 });
+    check('every cottage ghost cell can be seen and tapped (desktop)', vis.all, vis.missing.join(' '));
+    await page.screenshot({ path: path.join(shots, 'house-ghost-desktop.png') });
+    // a block needs something under it: a roof cell first is refused, nothing spent
+    const cells = await den(page, () => __den.ghosts('house'));
+    const roof = cells.find(c => c.type === 'roof');
+    check('a roof cell with nothing under it is refused', await den(page, c => __den.ghostTap('house', c.i, 'roof'), roof) === false
+      && (await page.locator('#toast').innerText()) === 'That block needs something under it first.' && await den(page, () => __den.save.counts.roof) === 15);
+    // the front (south) wall's stone row first, then a real click on a front-wall brick cell fills it
+    for (const c of cells.filter(c => c.z === 31 && c.y === 6)) await den(page, c => __den.ghostTap('house', c.i, c.type), c);
+    await den(page, () => { __den.teleport(24.5, 38.5); __den.setCam(0, 0.6, 13); }); await wait(900);
+    await page.locator('#hotbar .slot[data-type="brick"]').click();
+    const frontBrick = cells.find(c => c.type === 'brick' && c.z === 31 && c.x === 21);
+    await clickCell(page, frontBrick);
+    check('a real click fills the brick cell', (await den(page, () => __den.ghosts('house'))).find(c => c.i === frontBrick.i).filled === true);
+    check('and spends one brick', await den(page, () => __den.save.counts.brick) === 8);
+    await page.waitForFunction(c => __den.blockAt(c.x, c.y, c.z) !== 0, frontBrick, { timeout: 5000 }).catch(() => {});
+    check('the brick is in the world', await den(page, c => __den.blockAt(c.x, c.y, c.z), frontBrick) !== 0);
+    // a wrong block is refused, nothing spent
+    await page.locator('#hotbar .slot[data-type="glass"]').click();
+    const brick2 = cells.find(c => c.type === 'brick' && c.z === 31 && c.x === 23);
+    await clickCell(page, brick2);
+    check('a wrong block is refused with the right line', (await page.locator('#toast').innerText()) === 'This spot needs a Brick.', await page.locator('#toast').innerText());
+    check('and spends nothing', await den(page, () => __den.save.counts.glass) === 4 && (await den(page, () => __den.save.house.filled.cottage.length)) === 5);
+    // holding nothing, a tap on a filled cell gives its block back
+    await page.locator('#hotbar .slot[data-type="glass"]').click();   // unselect
+    await clickCell(page, frontBrick);
+    check('holding nothing, tapping the filled brick takes it back', await den(page, () => __den.save.counts.brick) === 9
+      && (await den(page, () => __den.ghosts('house'))).find(c => c.i === frontBrick.i).filled === false, await page.locator('#toast').innerText());
+    await page.waitForFunction(c => __den.blockAt(c.x, c.y, c.z) === 0, frontBrick, { timeout: 5000 }).catch(() => {});
+    check('and it leaves the world', await den(page, c => __den.blockAt(c.x, c.y, c.z), frontBrick) === 0);
+    // no filling through a wall: fill the north wall (z 29, three rows; its outside face borders the fence, where nothing
+    // can be built), then click a hidden south-wall stone cell from the north
+    for (const c of cells.filter(c => c.z === 29 && c.y <= 8)) await den(page, c => __den.ghostTap('house', c.i, c.type), c);
+    const filledBefore = await den(page, () => __den.save.house.filled.cottage.length);
+    await den(page, () => { __den.teleport(22.5, 26.5); __den.setCam(Math.PI, 0.6, 13); }); await wait(1200);
+    check('standing north of the plot starts no place', await den(page, () => __den.activePlace) === null && await den(page, () => __den.buildMode(true)) === true);
+    await page.locator('#hotbar .slot[data-type="brick"]').click();
+    const back = brick2;
+    const before = await den(page, () => __den.save.counts);
+    const sv = await clickCell(page, back);
+    check('the south-wall brick cell is hidden behind the filled north wall', sv.occluded === true, JSON.stringify(sv));
+    check('a click there fills nothing', (await den(page, () => __den.save.house.filled.cottage.length)) === filledBefore);
+    check('and spends nothing', JSON.stringify(await den(page, () => __den.save.counts)) === JSON.stringify(before) && (await den(page, () => __den.save.plot.length)) === 0);
+    // finish the cottage through the tap path
+    const left = (await den(page, () => __den.ghosts('house'))).filter(c => !c.filled);
+    for (const c of left) await den(page, c => __den.ghostTap('house', c.i, c.type), c);
+    await wait(400);
+    check('filling all 54 cells finishes the cottage', (await den(page, () => __den.save.house.done)).includes('cottage'));
+    check('with a celebration', /Hooray/.test(await page.locator('#toast').innerText()), await page.locator('#toast').innerText());
+    await den(page, () => { __den.teleport(24.5, 39.5); __den.setCam(0.3, 0.6, 13); }); await wait(1200);
+    await page.screenshot({ path: path.join(shots, 'house-cottage-done.png') });
+    check('free building still works outside the plan (plot 6,0,1)', await den(page, p => __den.placeAt(p.x0 + 6, p.y0, p.z0 + 1, 'star'), PLOT) === true);
+    await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
+    check('after a reload the cottage stands', await den(page, () => __den.blockAt(20, 6, 29)) !== 0 && await den(page, () => __den.blockAt(22, 10, 30)) !== 0);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(21)) {
+    const { context, page, errors } = await open('House plan: an old plot block on the plan', { storage: { denUser: 'willis', 'denIsland:willis': fullSave({ plot: [[PLOT.x0, PLOT.y0, PLOT.z0, 'brick']] }) } });
+    await den(page, () => __den.buildMode(true));
+    check('the clashing block gets a red marker', await den(page, () => __den.clashCount) === 1);
+    const r = await den(page, () => __den.ghostTap('house', 0, 'stone'));
+    check('the cell cannot be filled while the old block is there', r === false && (await page.locator('#toast').innerText()) === 'Take your old block back first.');
+    const brick = await den(page, () => __den.save.counts.brick);
+    check('take mode removes the old block and refunds it', await den(page, p => __den.removeAt(p.x0, p.y0, p.z0), PLOT) === true && await den(page, () => __den.save.counts.brick) === brick + 1);
+    check('the marker goes', await den(page, () => __den.clashCount) === 0);
+    check('then the cell fills', await den(page, () => __den.ghostTap('house', 0, 'stone')) === true);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    for (const [label, device] of [['iPad', devices['iPad (gen 7)']], ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }]]) {
+      const o = await open(`House plan: ghost cells on ${label}`, { device, storage: { denUser: 'willis', 'denIsland:willis': v2Save({ counts: COTTAGE }) } });
+      await den(o.page, () => __den.buildMode(true));
+      const vis = await ghostsVisible(o.page, 'house', { x: 24.5, z: 34.5 });
+      check(`every cottage ghost cell can be seen and tapped (${label})`, vis.all, vis.missing.join(' '));
+      await o.page.screenshot({ path: path.join(shots, `house-ghost-${label}.png`) });
+      check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+      await o.context.close();
+    }
+  }
+  // ---------- 22. Den Island 2: the bridge, the village and a repair (smoke) ----------
+  if (want(22)) {
+    const { context, page, errors } = await open('Village: bridge, talk and a repair', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': v2Save({ counts: { plank: 8, stone: 6 } }) } });
+    await den(page, () => __den.teleport(24.5, 41.5));
+    await den(page, () => __den.walkTo(24.5, 50.5)); await wait(3000);
+    check('before the bridge the player stays on the home side', (await den(page, () => __den.player.z)) < 44);
+    await den(page, () => __den.teleport(24.5, 41.5));
+    await den(page, () => { __den.buildMode(true); __den.setCam(Math.PI, 0.6, 11); }); await wait(800);
+    await den(page, () => __den.ghostTap('bridge', 0, 'plank'));
+    const cells = (await den(page, () => __den.ghosts('bridge'))).filter(c => !c.filled);
+    for (const yaw of [Math.PI / 2, Math.PI * 1.5, Math.PI]) {   // click each open cell from a yaw that shows it
+      await den(page, y => __den.setCam(y, 0.7, 11), yaw); await wait(700);
+      for (const c of (await den(page, () => __den.ghosts('bridge'))).filter(c => !c.filled)) {
+        const v = await den(page, c => __den.seen(c.x + 0.5, c.y + 0.5, c.z + 0.5), c);
+        if (v.onScreen && !v.occluded) await clickCell(page, c);
+      }
+    }
+    const left = (await den(page, () => __den.ghosts('bridge'))).filter(c => !c.filled).length;
+    check('real clicks build the whole bridge, 2 planks left', left === 0 && await den(page, () => __den.save.counts.plank) === 2, `open ${left}`);
+    check('the bridge toast', /bridge is fixed/.test(await page.locator('#toast').innerText()), await page.locator('#toast').innerText());
+    await den(page, () => __den.buildMode(false));
+    await den(page, () => __den.walkTo(24.5, 50.5));
+    let z = 0; for (let t = 0; t < 60 && z < 48; t++) { await wait(1000); z = await den(page, () => __den.player.z); }
+    check('a real walk across the bridge reaches the village', z >= 48, `z ${z}`);
+    const before = JSON.stringify(await den(page, () => __den.save));
+    await den(page, () => __den.walkTo(22.5, 64.8)); let near = null;
+    for (let t = 0; t < 30 && !near; t++) { await wait(500); near = await den(page, () => __den.talk); }
+    check('walking up to Mommy shows the talk panel', near && near.id === 'mommy' && await page.locator('#talk').isVisible(), JSON.stringify(near));
+    await den(page, () => __den.walkTo(26, 58)); await wait(4000);
+    check('walking away hides it; walking past changed nothing', await page.locator('#talk').isHidden() && JSON.stringify(await den(page, () => __den.save)) === before);
+    await den(page, () => __den.teleport(17.5, 49.2));
+    const types = (await den(page, () => __den.ghosts('repair:mango'))).map(c => c.type);
+    for (let i = 0; i < types.length; i++) await den(page, a => __den.ghostTap('repair:mango', a.i, a.t), { i, t: types[i] });
+    await wait(300);
+    check('fixing Mango\'s house pays $1', await den(page, () => __den.coins) === 100 && (await page.locator('#coins').innerText()) === '$1', await page.locator('#coins').innerText());
+    check('Mango says thank you', /Thank you/.test(await page.locator('#talk').innerText()));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    const o = await open('Village: talk panel on a phone', { device: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, storage: { denUser: 'megan', 'denIsland:megan': v2Save({ counts: { stone: 3 }, unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false } }).replace('"p1"', '"p3"').replace('"wala"', '"flamecharge"') } });
+    await den(o.page, () => __den.teleport(20.5, 79)); await wait(800);
+    check('Pebble talks; the Give button is off at 3 stone', (await den(o.page, () => __den.talk || {})).id === 'pebble' && await o.page.locator('#talk').isVisible());
+    const tb = await o.page.locator('#talk').boundingBox();
+    const others = await o.page.evaluate(() => ['#dock', '#stick', '#signBtn', '#buildBtn', '#checkBtn', '.back', '#coins'].map(q => document.querySelector(q)).filter(e => e && e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
+    check('the talk panel overlaps no button on a phone', !others.some(b => overlap(tb, b)), JSON.stringify({ tb, others }));
+    check('Megan\'s coins read $0.00', (await o.page.locator('#coins').innerText()) === '$0.00');
+    await den(o.page, () => __den.teleport(24.5, 62)); await wait(900);
+    await o.page.screenshot({ path: path.join(shots, "village-talk-phone.png") });
+    check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

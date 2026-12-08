@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light">
 <title>Den Island</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="market.css">
 </head>
 <body>
 <canvas id="world" aria-label="Den Island: a blocky island to walk around"></canvas>
@@ -15,6 +16,19 @@
   <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="4" width="3" height="26" rx="1" fill="#8e5a2c"/><path d="M17 7h9l4 3.5-4 3.5h-9z" fill="#22b8b0" stroke="#147a74" stroke-width="1.2"/><path d="M15 15H6l-4 3.5 4 3.5h9z" fill="#ff6b5e" stroke="#c94a40" stroke-width="1.2"/><rect x="13" y="2" width="6" height="4" rx="1.5" fill="#ffcf3a"/></svg>
 </button>
 <div class="fps-tag" hidden aria-hidden="true"><span id="fps"></span></div>
+<button type="button" id="checkBtn" class="sign-btn check-btn" aria-label="House checklist" aria-pressed="false" aria-controls="checklist">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 4l12 11" fill="#d0613f" stroke="#7d2f1f" stroke-width="2" stroke-linejoin="round"/><rect x="7" y="14" width="18" height="14" fill="#f6d9a4" stroke="#8e5a2c" stroke-width="1.6"/><rect x="14" y="19" width="5" height="9" fill="#8e5a2c"/><rect x="9" y="17" width="4" height="4" fill="#9fdcef"/><rect x="20" y="17" width="4" height="4" fill="#9fdcef"/></svg>
+</button>
+<div id="checklist" class="checklist" role="region" aria-label="What your house still needs" hidden>
+  <ul id="checkRows"></ul>
+</div>
+
+<div id="coins" class="coins" role="status" aria-label="Your money">0¢</div>
+<div id="talk" class="talk" role="dialog" aria-live="polite" aria-labelledby="talkName" hidden>
+  <p class="talk-name" id="talkName"></p>
+  <p class="talk-say" id="talkSay"></p>
+  <div class="talk-acts" id="talkActs"></div>
+</div>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 

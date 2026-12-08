@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TALK_R, talkTarget, lineFor } from '../js/village.js';
+import { VILLAGERS, REPAIRS } from '../js/layout.js';
+import { emptySave, award } from '../js/state.js';
+import { finishRepair, fillCell, REPAIR_CENTS } from '../js/sites.js';
+import { moneyText } from '../js/economy.js';
+
+const spots = VILLAGERS.map(v => ({ id: v.id, x: v.x, z: v.z }));
+const withStone = (n, save = emptySave('p1', 'wala')) => award(save, 'stone', n);
+
+test('talkTarget: nearest villager inside 2.5, none outside', () => {
+  assert.equal(TALK_R, 2.5);
+  const m = spots.find(s => s.id === 'mommy');
+  assert.equal(talkTarget(m.x + 1, m.z, spots), 'mommy');
+  assert.equal(talkTarget(m.x + 2.6, m.z, spots), null);
+  assert.equal(talkTarget(10, 10, spots), null);
+  const two = [{ id: 'a', x: 0, z: 0 }, { id: 'b', x: 2, z: 0 }];
+  assert.equal(talkTarget(1.2, 0, two), 'b');
+  assert.equal(talkTarget(0.8, 0, two), 'a');
+});
+
+test('a 60 fps walk through the village at 4.3 u/s past every villager, ghost and the gate changes nothing in the save', () => {
+  const save = withStone(12);
+  const before = JSON.stringify(save);
+  const path = [[24.5, 47], ...spots.map(s => [s.x + 0.6, s.z + 0.4]), [18.5, 80.5], [24.5, 47]];
+  const seen = new Set();
+  for (let k = 0; k + 1 < path.length; k++) {
+    const [ax, az] = path[k], [bx, bz] = path[k + 1], d = Math.hypot(bx - ax, bz - az), steps = Math.ceil(d / (4.3 / 60));
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps, id = talkTarget(ax + (bx - ax) * t, az + (bz - az) * t, spots);
+      if (id) { seen.add(id); lineFor(id, save, 'p1'); }
+    }
+  }
+  assert.equal(JSON.stringify(save), before);
+  assert.deepEqual([...seen].sort(), spots.map(s => s.id).sort());
+});
+
+test('lineFor: pebble needs 10 stone (button disabled at 9, enabled at 10); mango thanks after the repair', () => {
+  const at9 = lineFor('pebble', withStone(9), 'p1');
+  assert.match(at9.say, /Bring me 10 stone and I will open the garden gate\. You have 9\./);
+  assert.deepEqual(at9.actions, [{ id: 'give', label: 'Give 10 stone', enabled: false }]);
+  assert.equal(lineFor('pebble', withStone(10), 'p1').actions[0].enabled, true);
+  const open = withStone(0); open.unlocks.gate = true;
+  assert.equal(lineFor('pebble', open, 'p1').say, 'The garden is open. Go and look!');
+  assert.deepEqual(lineFor('pebble', open, 'p1').actions, []);
+  assert.equal(lineFor('mommy', open, 'p1').actions[0].id, 'shop');
+  assert.equal(lineFor('flame', open, 'p1').actions[0].id, 'sell');
+  let s = withStone(5); s = award(s, 'plank', 1);
+  assert.equal(lineFor('mango', s, 'p1').say, 'My house has holes! Can you fill them?');
+  REPAIRS.mango.forEach(([, , , type], i) => { s = fillCell(s, 'repair:mango', i, type); });
+  s = finishRepair(s, 'mango').save;
+  assert.equal(lineFor('mango', s, 'p1').say, 'Thank you for fixing my house!');
+  assert.equal(lineFor('toffee', s, 'p1').say, 'My house has holes! Can you fill them?');
+});
+
+test('finishRepair pays $1 once', () => {
+  let s = award(withStone(3), 'plank', 1);
+  REPAIRS.mango.forEach(([, , , type], i) => { s = fillCell(s, 'repair:mango', i, type); });
+  const a = finishRepair(s, 'mango');
+  assert.equal(REPAIR_CENTS, 100);
+  assert.equal(a.firstTime, true); assert.equal(a.save.coins, s.coins + 100);
+  const b = finishRepair(a.save, 'mango');
+  assert.equal(b.firstTime, false); assert.equal(b.save.coins, a.save.coins);
+});
+
+test('moneyText at both levels', () => {
+  assert.equal(moneyText(0, 'p1'), '0¢'); assert.equal(moneyText(65, 'p1'), '65¢'); assert.equal(moneyText(300, 'p1'), '$3'); assert.equal(moneyText(165, 'p1'), '$1 and 65¢');
+  assert.equal(moneyText(0, 'p3'), '$0.00'); assert.equal(moneyText(65, 'p3'), '$0.65'); assert.equal(moneyText(300, 'p3'), '$3.00');
+});
+
+test('every villager line: one "=" at most, greater/smaller and more/fewer words only', () => {
+  const a = withStone(9), b = withStone(10); b.unlocks.gate = true; b.village.thanked = ['mango', 'toffee'];
+  for (const save of [a, b]) for (const lv of ['p1', 'p3']) for (const s of spots) {
+    const l = lineFor(s.id, save, lv);
+    const text = [l.name, l.say, ...l.actions.map(x => x.label)].join(' ');
+    assert.ok((text.match(/=/g) || []).length <= 1, text);
+    assert.doesNotMatch(text, /\b(bigger|larger|less|lesser|littler)\b/i, text);
+    for (const x of l.actions) assert.ok(x.label && typeof x.enabled === 'boolean');
+  }
+});

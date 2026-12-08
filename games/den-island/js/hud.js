@@ -1,6 +1,7 @@
 // Den Island HUD: the paged hotbar, build buttons, toasts, the picture-hint panel and the signpost (level) dialog.
 // DOM only: no three.js, no game rules. main.js wires the callbacks.
 import { BLOCK_TYPES } from './state.js';
+import { moneyText } from './economy.js';
 
 const PAGE = 5;
 const $ = id => document.getElementById(id);
@@ -50,6 +51,30 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   prev.addEventListener('click', () => { page = Math.max(0, page - 1); render(); });
   next.addEventListener('click', () => { page += 1; render(); });
 
+  /* the house checklist: rows [{type, need, have, where}], need = blocks still to place; opens on its own in build mode */
+  const checkBtn = $('checkBtn'), checklist = $('checklist'), checkRows = $('checkRows');
+  let checkOpen = false, rows = [];
+  function paintChecklist() {
+    checklist.hidden = !checkOpen;
+    checkBtn.classList.toggle('on', checkOpen); checkBtn.setAttribute('aria-pressed', String(checkOpen));
+    checkRows.innerHTML = '';
+    if (!rows.length) { const li = document.createElement('li'); li.className = 'done'; li.textContent = 'All done!'; checkRows.appendChild(li); return; }
+    for (const r of rows) {
+      const li = document.createElement('li'); li.dataset.type = r.type;
+      const img = document.createElement('img'); img.alt = ''; img.src = iconCache[r.type] || (iconCache[r.type] = iconFor(r.type));
+      const txt = document.createElement('span'); txt.className = 'more';
+      const left = Math.max(0, r.need - r.have);
+      txt.textContent = left ? `${left} more` : 'Ready!';
+      txt.classList.toggle('ok', !left);
+      const have = document.createElement('span'); have.className = 'have'; have.textContent = `you have ${r.have}`; txt.appendChild(have);
+      const w = document.createElement('button'); w.type = 'button'; w.className = 'where'; w.textContent = 'Where?';
+      w.setAttribute('aria-label', `Where do I get ${names[r.type]}?`);
+      w.addEventListener('click', () => toast(r.where, 4));
+      li.append(img, txt, w); checkRows.appendChild(li);
+    }
+  }
+  checkBtn.addEventListener('click', () => { checkOpen = !checkOpen; paintChecklist(); });
+
   function paintBuild() {
     buildBtn.classList.toggle('on', build);
     buildBtn.setAttribute('aria-pressed', String(build));
@@ -58,9 +83,25 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     takeBtn.classList.toggle('on', take);
     takeBtn.setAttribute('aria-pressed', String(take));
     document.body.classList.toggle('building', build);
+    if (build !== wasBuild) { wasBuild = build; checkOpen = build; paintChecklist(); }
   }
+  let wasBuild = false;
   buildBtn.addEventListener('click', () => emit('build', !build));
   takeBtn.addEventListener('click', () => emit('take', !take));
+
+  const coinsEl = $('coins'), talkEl = $('talk'), talkName = $('talkName'), talkSay = $('talkSay'), talkActs = $('talkActs');
+  function setCoins(cents, level) { coinsEl.textContent = moneyText(cents, level); }
+  function showTalk({ name, say, actions = [] }) {
+    talkName.textContent = name; talkSay.textContent = say;
+    talkActs.replaceChildren(...actions.map(a => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = a.label; b.disabled = !a.enabled; b.dataset.act = a.id;
+      b.addEventListener('click', () => emit('talkAction', a.id));
+      return b;
+    }));
+    talkEl.hidden = false;
+  }
+  function hideTalk() { talkEl.hidden = true; talkActs.replaceChildren(); }
 
   function toast(msg, secs = 3) {
     toastEl.textContent = msg; toastEl.hidden = false;
@@ -130,5 +171,8 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     get hintVisible() { return !hintEl.hidden; },
     get levelOpen() { return !dialog.hidden; },
     openHero, get heroOpen() { return !heroDialog.hidden; },
+    setChecklist(list) { rows = list.slice(); paintChecklist(); },
+    get checklistOpen() { return checkOpen; },
+    setCoins, showTalk, hideTalk, get talkOpen() { return !talkEl.hidden; },
   };
 }
