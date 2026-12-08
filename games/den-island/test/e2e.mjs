@@ -1211,6 +1211,25 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 26. Den Island 2: story lines (smoke) ----------
+  if (want(26)) {
+    const heard = async (page, secs, until) => {   // every toast text seen over `secs` seconds (stops early once `until` matches)
+      const out = new Set();
+      for (let t = 0; t < secs * 4; t++) { const x = await page.locator('#toast').isVisible() ? await page.locator('#toast').innerText() : ''; if (x) out.add(x); if (until && [...out].some(v => until.test(v))) break; await wait(250); }
+      return [...out];
+    };
+    const { context, page, errors } = await open('Story: the opening once, then welcome back', { storage: { denUser: 'willis', 'denIsland:willis': v2Save({}) } });
+    const first = await heard(page, 90, /bridge is broken/);   // the player starts by the broken bridge: its line follows the opening
+    check('the opening plays in order with Wala named', first.some(v => /^Ooh, it's loading!/.test(v)) && first.some(v => /Wala is on the island/.test(v)) && first.some(v => /First quest: fix the bridge/.test(v)), first.join(' | '));
+    check('the save remembers the opening', (await den(page, () => __den.story)).opened === true);
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 });
+    const again = await heard(page, 6);
+    check('after a reload: no opening, a welcome back', !again.some(v => /Ooh, it's loading/.test(v)) && again.some(v => /Game loaded!|you're back|Controller ready/.test(v)), again.join(' | '));
+    check('a moment line follows: the broken bridge, once', first.some(v => /^Oh no, the bridge is broken! We need planks\.$/.test(v)) && (await den(page, () => __den.story)).seen.includes('bridgeArrival'), first.join(' | '));
+    check('it does not come back after a reload', !again.some(v => /bridge is broken/.test(v)));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

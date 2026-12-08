@@ -1,5 +1,7 @@
 /* Den Island game state: pure (no DOM, no three.js). Saves, level, block counts, the building plot, stage results.
    Every function returns new objects and never mutates its input. */
+import { STORY_DEFAULT, salvageStory } from './story.js';
+
 export const SAVE_VERSION = 2;
 /* Version 2 (Den Island 2) adds hero, coins (integer cents), inventory, house, village and unlocks, and stores plot cells
    relative to (PLOT.x0, PLOT.y0, PLOT.z0) so the plot can move. A version 1 save is migrated with nothing lost. */
@@ -35,6 +37,7 @@ export function emptySave(level, hero = null) {
     house: { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: [] },
     village: { repairs: { mango: [], toffee: [] }, thanked: [] },
     unlocks: { bridge: [], gate: false, chest: false },
+    story: { opened: STORY_DEFAULT.opened, seen: STORY_DEFAULT.seen.slice() },
   };
 }
 
@@ -50,6 +53,7 @@ const clone = s => ({
     filled: Object.fromEntries(Object.entries(s.house.filled).map(([k, v]) => [k, v.slice()])) },
   village: { repairs: Object.fromEntries(REPAIR_IDS.map(r => [r, s.village.repairs[r].slice()])), thanked: s.village.thanked.slice() },
   unlocks: { bridge: s.unlocks.bridge.slice(), gate: s.unlocks.gate, chest: s.unlocks.chest },
+  story: salvageStory(s.story),
 });
 
 /* v1 -> v2: plot cells inside PLOT move to plot-relative coordinates (cells outside are dropped, as salvage always did);
@@ -104,6 +108,7 @@ function salvage(s, denUser) {
     out.unlocks.gate = s.unlocks.gate === true;
     out.unlocks.chest = s.unlocks.chest === true;
   }
+  out.story = salvageStory(s.story);
   return out;
 }
 

@@ -152,6 +152,7 @@ export function createVillage(ctx) {
       const next = openGate(getSave());
       if (!next) return false;
       commit(next); clearGate(); hop('pebble');
+      if (ctx.onGate) ctx.onGate();
       hud.toast('The gate is open! Go and look in the garden.', 4);
       shown = '';
       return true;

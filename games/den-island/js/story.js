@@ -124,3 +124,17 @@ export function salvageStory(x) {
   }
   return out;
 }
+
+/* ---------- wiring helpers (the game calls these) ---------- */
+// The first line of a moment, once per save: { line, save } with the key marked seen, or null.
+export function momentLine(save, key, arg) {
+  if (!MOMENTS[key] || !firstTime(save, key)) return null;
+  const line = heroLine(MOMENTS[key][0], save.hero, arg);
+  return line ? { line, save: markSeen(save, key) } : null;
+}
+
+// What Chowdie says when the game starts: the 4-line opening once per save, then a welcome back.
+export function startLines(save, rand = Math.random) {
+  if (firstTime(save, 'opened')) return { kind: 'opening', lines: openingLines(save.hero), save: markSeen(save, 'opened') };
+  return { kind: 'welcome', lines: [welcomeBack(rand, save.hero)], save };
+}
