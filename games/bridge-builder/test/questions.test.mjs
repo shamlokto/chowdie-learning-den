@@ -48,7 +48,6 @@ test('the story team\'s worked examples are right under our checks', () => {
 const shape = s => s.replace(/paper clips|blocks|pencils/g, 'UNIT').replace(/\d+/g, '#').replace(/ten-planks?/g, 'ten-plank').replace(/one-planks?/g, 'one-plank');
 const shapes = {};
 for (const rv of content.rivers) for (const t of rv.types) for (const e of t.examples) (shapes[t.type] = shapes[t.type] || new Set()).add(shape(e.prompt));
-shapes.measure_cm = new Set([shape('How long is the gap? Use the ruler.')]);  // HQ: no readings in the words (story team updating their wording)
 
 function rework(q) {
   const p = q.params;

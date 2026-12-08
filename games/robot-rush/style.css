@@ -1,4 +1,4 @@
-/* Baddie's Robot Rush: the lane and the robots (drawn in code until the art team's robots arrive). */
+/* Baddie's Robot Rush: the lane and the robots. The art team's pictures are used once they load (.art); until then the robots and lane are drawn here. */
 .baddie{width:86px;height:86px;flex:none}
 .baddie svg{width:100%;height:100%}
 .lane{position:relative;height:200px;margin-top:12px;border-radius:18px;border:2.5px solid var(--ink);overflow:hidden;
@@ -25,3 +25,23 @@
 .work{margin-top:12px}
 @media (max-width:520px){.talk{grid-template-columns:1fr}.lane{height:180px}.robot{--s:.9}}
 @media (prefers-reduced-motion: reduce){.robot.zapped{animation:none;opacity:0}}
+/* the pictures: lane background, robots with the sum on their chest panel, the sleeping robot in its bubble */
+.banner{aspect-ratio:1280/440;margin:-4px 0 12px;border-radius:16px;border:2.5px solid var(--ink);background:#D8ECF7 center 70%/cover no-repeat}
+.lane.art{height:220px;background:url(art/path.webp) center 78%/cover no-repeat,#B9C7A3}
+.lane.art .den{display:none}
+.robot .pic,.robot .shield{display:none}
+.robot.art{width:auto}
+.robot.art .antenna,.robot.art .head{display:none}
+.robot.art .pic{display:block;height:168px;width:auto;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.robot.art.boss .pic{height:184px}
+.robot.art .body{position:absolute;inset:0;width:auto;min-height:0;padding:0;background:none;border:0;display:block}
+.robot.art .panel{position:absolute;left:calc(var(--px) + var(--pw) / 2);top:calc(var(--py) + var(--ph) / 2);transform:translate(-50%,-50%);
+ font-size:19px;padding:3px 7px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.robot.art.boss .panel{font-size:24px}
+.robot.art.slow .pic{filter:drop-shadow(0 0 7px #5DB8F5) saturate(.75)}
+.robot.art.zapped{animation:nap 1.3s ease-in forwards}
+.robot.art.zapped .panel{display:none}
+.robot.art.zapped .shield[src]{display:block;position:absolute;left:50%;bottom:-6px;height:115%;transform:translateX(-50%);opacity:.75;pointer-events:none}
+@keyframes nap{0%,70%{opacity:1}100%{opacity:0}}
+@media (max-width:520px){.lane.art{height:196px}.robot.art .pic{height:146px}.robot.art.boss .pic{height:160px}.robot.art .panel{font-size:17px}.robot.art.boss .panel{font-size:20px}}
+@media (prefers-reduced-motion: reduce){.robot.art.zapped{animation:none;opacity:1}}

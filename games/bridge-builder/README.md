@@ -7,7 +7,7 @@ A maths game for the Den (design: `docs/superpowers/specs/2026-12-08-den-maths-g
 | `questions.js` | software | Pure generators, checks and hints for the 5 rivers (rules table at the top, ported from the story team's `content.json`). |
 | `content.json`, `CONTENT.md`, `tools/` | story | Wala's and Chowdie's lines, hint lines, and the rules with worked examples. |
 | `content.js` | generated | `node games/shared/tools/content-js.mjs games/bridge-builder BRIDGE_CONTENT` after `content.json` changes. |
-| `ART.md`, `art/` | artwork | `river-1`…`river-5`, `plank`, `wala-walk`, `wala-wobble`, `wala-cheer`, `splash` (.webp). Each is used as soon as its file exists; until then the river is drawn in code and Wala is the Den's crew picture. |
+| `ART.md`, `art/` | artwork | `river-1`…`river-5`, `plank`, `splash` (.webp). Each is used as soon as its file loads; until then the river and planks are drawn in code. Wala is the Den's crew picture (`img/crew/wala.webp`), posed in code: a walking bob, a wobble on a wrong plank and a cheer hop with a sparkle (held still when the device asks for reduced motion). |
 | `game.js`, `index.html`, `style.css` | software | The game screens. |
 
 **Rivers** (6 gaps each): 1 number bonds to 10 · 2 number bonds to 20 · 3 add three planks, fill a gap with three planks, equal planks · 4 measuring: two warm-up gaps in paper clips, blocks or pencils, then four with a cm ruler (MOE 2021 P1) · 5 tens and ones to 100.
