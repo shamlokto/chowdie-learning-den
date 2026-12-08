@@ -293,7 +293,7 @@ const R1=T1.map(([ord,side,p])=>{const arr=ord.map(i=>CC[i]),idx=side==='left'?p
   return {draw:()=>arr.map((c,k)=>counter(80+k*96,170,c.h,30,k*.1)).join('')+T(75,250,'left end','lab mid mut')+T(565,250,'right end','lab mid mut'),
    say:`Which colour is the <b>${ORD[p-1]}</b> counter from the <b>${side}</b>?`,opts:[nb[0],ans,nb[1]],ans,ok:`The ${ORD[p-1]} counter from the ${side} is ${ans}.`,hint:`Start at the ${side} end. Count one counter at a time: first, second, third, and so on.`}});
 const ORDER2=[['apple','fish','star'],['star','apple','fish'],['fish','star','apple'],['apple','star','fish']],ASK=['left','right','right','left'];
-const R2=ORDER2.map((o,j)=>{const ans=ASK[j]==='left'?o[0]:o[2];return {draw:()=>o.map((k,n)=>thing(k,130+n*190,170,n*.2)).join('')+T(60,300,'left','lab mid mut')+T(580,300,'right','lab mid mut'),say:`Which one is on the <b>${ASK[j]}</b>?`,opts:['apple','fish','star'],ans,ok:`The ${ans} is on the ${ASK[j]}.`,hint:`Look at the picture from where you sit. ${ASK[j]==='left'?'Left is the side of your left hand.':'Right is the side of your right hand.'}`}});
+const R2=ORDER2.map((o,j)=>{const ans=ASK[j]==='left'?o[0]:o[2];return {draw:()=>o.map((k,n)=>thing(k,130+n*190,170,n*.2)).join('')+T(60,300,'left','lab mid mut')+T(580,300,'right','lab mid mut'),say:`Which one is at the <b>${ASK[j]}</b> end?`,opts:['apple','fish','star'],ans,ok:`The ${ans} is at the ${ASK[j]} end.`,hint:`Look at the picture from where you sit. ${ASK[j]==='left'?'Left is the side of your left hand.':'Right is the side of your right hand.'}`}});
 const NUMS=['1','2','3','4','5','6','7','8','9','10'];
 const R3=[
  {labels:NUMS,hl:6,say:'Which number comes just <b>after</b> 7?',opts:['6','8','9'],ans:'8',ok:'After 7 comes 8.',hint:'After means the next number when we count: 6, 7, and then ...'},
@@ -302,7 +302,7 @@ const R3=[
  {labels:NUMS,hl:9,say:'Which number comes just <b>before</b> 10?',opts:['8','9','11'],ans:'9',ok:'Before 10 comes 9.',hint:'Before means the one that comes earlier when we count: 8, 9, then 10.'}
 ].map(q=>({...q,draw:()=>cardsRow(q.labels,q.hl)+T(320,260,q.labels===NUMS?'numbers in order':'places in order, from the left','lab mid mut')}));
 const S=[
-/*maths-around-us*/{part:'learn',title:'Maths around us',say:'Wala, Chowdie and a little fish ran a race. Wala came <b>first</b>. Chowdie came <b>second</b>. The little fish came <b>third</b>. These are <b>ordinal numbers</b>: <b>1st, 2nd, 3rd</b>. They tell us the order.',
+/*maths-around-us*/{part:'learn',title:'Maths around us',say:'Wala, Chowdie and a little fish had a race. Wala came <b>first</b>. Chowdie came <b>second</b>. The little fish came <b>third</b>. These are <b>ordinal numbers</b>: <b>1st, 2nd, 3rd</b>. They tell us the order.',
  draw:()=>`<rect x="260" y="170" width="120" height="150" fill="${C.sun}" stroke="${C.ink}" stroke-width="3"/><rect x="140" y="220" width="120" height="100" fill="${C.sky}" stroke="${C.ink}" stroke-width="3"/><rect x="380" y="250" width="120" height="70" fill="${C.leaf}" stroke="${C.ink}" stroke-width="3"/>`+
   G(`<image href="../img/crew/wala.webp" x="262" y="50" width="116" height="124" preserveAspectRatio="xMidYMid meet"/>`,'a-pop',.3)+G(otter(200,222,.62,{still:true}),'a-pop',.6)+fish(440,232,.9,1.1,C.accent)+
   G([[320,205,'#FFC83D'],[200,250,'#C9D2D8'],[440,275,'#C98B4B']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="13" fill="${c}" stroke="${C.ink}" stroke-width="3"/>`).join(''),'a-pop',1.2)+
@@ -324,7 +324,7 @@ const S=[
  draw:()=>G(T(320,50,'from the right','h mid acc'),'a-fade',.1)+fishRow(5,320,190,110,ORD.slice(0,5).reverse(),2,.3)+G(T(320,340,'4th from the right · 2nd from the left','h mid'),'a-fade',1.6)},
 
 {part:'learn',title:'Before and after',say:'Look at the cards from the left. <b>Before</b> means the one that comes just earlier. <b>After</b> means the one that comes just next. Before 5 is <b>4</b>. After 5 is <b>6</b>. Before 5th is 4th. After 5th is 6th.',
- draw:()=>cardsRow(NUMS,4,320,170)+G(T(262,110,'before','lab mid acc')+arrow(262,118,262,134,C.accent)+T(378,110,'after','lab mid acc')+arrow(378,118,378,134,C.accent),'a-fade',.9)+G(T(320,265,'before 5 is 4','h mid')+T(320,315,'after 5 is 6','h mid'),'a-fade',1.4)},
+ draw:()=>cardsRow(NUMS,4,320,170)+G(T(233,110,'before','lab mid acc')+arrow(233,118,233,134,C.accent)+T(349,110,'after','lab mid acc')+arrow(349,118,349,134,C.accent),'a-fade',.9)+G(T(320,265,'before 5 is 4','h mid')+T(320,315,'after 5 is 6','h mid'),'a-fade',1.4)},
 
 {part:'learn',title:'How many or which one?',say:'<b>5</b> tells us <b>how many</b>. <b>5th</b> tells us <b>which one</b>. Five counters are a group. The 5th counter from the left is one counter in the row.',
  draw:()=>grid(C.sky,5,150,110,3,56,.2)+G(T(150,230,'how many?','lab mid mut')+T(150,282,'5','big mid acc'),'a-fade',.8)+Array.from({length:8},(_,k)=>counter(300+k*40,130,k===4?C.sun:C.sky,15,.3+k*.1)).join('')+G(arrow(460,60,460,100,C.accent)+T(440,230,'which one?','lab mid mut')+T(440,282,'5th from the left','h mid acc'),'a-fade',1.2)},
@@ -345,9 +345,9 @@ const S=[
  draw:()=>Array.from({length:3},(_,k)=>counter(230+k*90,160,k===2?C.sun:C.sky,30,k*.1)).join('')+G(T(320,280,'1st · 2nd · third','h mid acc'),'a-fade',.7),
  quiz:{options:['3th','3rd','3nd'],answer:'3rd',why:'We write third as <b>3rd</b>, just like 1st and 2nd.',hint:'Look at 1st and 2nd. Which two letters go after 3 for third?'}},
 
-{part:'check',title:'Star check 4',say:'Which one is on the <b>right</b>?',
+{part:'check',title:'Star check 4',say:'Which one is at the <b>right</b> end?',
  draw:()=>['fish','star','apple'].map((k,n)=>thing(k,130+n*190,160,n*.2)).join(''),
- quiz:{options:['apple','fish','star'],answer:'apple',why:'The <b>apple</b> is on the right. Your right hand is on that side.',hint:'Right is the side of your right hand. Look at the far right end of the row.'}},
+ quiz:{options:['apple','fish','star'],answer:'apple',why:'The <b>apple</b> is at the right end. Your right hand is on that side.',hint:'Right is the side of your right hand. Look at the far right end of the row.'}},
 
 {part:'check',title:'Star check 5',say:'Which place is just <b>before</b> 10th?',
  draw:()=>cardsRow(ORD,9,320,170)+T(320,280,'places in order, from the left','lab mid mut'),

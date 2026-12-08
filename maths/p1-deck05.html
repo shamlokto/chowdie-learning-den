@@ -313,7 +313,7 @@ const R1=[
  {k:'circle',opts:['triangle','circle','square'],ans:'circle',ok:'It is a circle: round, with no corners and no straight sides.',hint:'This shape is round. Does it have any corners?'},
  {k:'half',opts:['half circle','quarter circle','circle'],ans:'half circle',ok:'It is a half circle: half of a circle, with one straight edge and one curved edge.',hint:'Two of these make a whole circle. It has one straight edge and one curved edge.'},
  {k:'square',opts:['circle','square','triangle'],ans:'square',ok:'It is a square: 4 corners and 4 sides of the same length.',hint:'Count the corners. All the sides are the same length.'},
- {k:'quarter',opts:['half circle','quarter circle','circle'],ans:'quarter circle',ok:'It is a quarter circle: a quarter of a circle, with a corner and a curved edge.',hint:'Four of these make a whole circle. It has a corner and a curved edge.'}
+ {k:'quarter',opts:['half circle','quarter circle','circle'],ans:'quarter circle',ok:'It is a quarter circle: a quarter of a circle, with a corner, two straight edges and one curved edge.',hint:'Four of these make a whole circle. It has a corner, two straight edges and one curved edge.'}
 ].map(q=>({...q,say:'What is the name of this shape?',draw:()=>shp(q.k,320,170,q.k==='quarter'?110:q.k==='half'?150:q.k==='rectangle'?120:130,C.sun)}));
 const R2=[[TRAIN,'circle','circles'],[CASTLE,'triangle','triangles'],[BUS,'square','squares']].map(([L,k,pl],j)=>{const n=cnt(L,k);return {draw:()=>fig(L,0,0),say:`Look at the figure. How many <b>${pl}</b> can you see?`,opts:[String(n-1),String(n),String(n+1)],ans:String(n),ok:`There are ${n} ${pl}.`,hint:`Touch each ${k} with your finger and count them one by one.`}});
 const GRIDP=[['X..X','.XX.','.XX.','X..X'],['XXXX','X..X','X..X','XXXX'],['..X.','.XXX','XXXX','.XX.']];
@@ -324,7 +324,7 @@ const S=[
 /*shapes-around-us*/{part:'learn',title:'Shapes around us',say:'Wala drew a house. The sun is a <b>circle</b>. The roof is a <b>triangle</b>. The wall and the windows are <b>squares</b>. The door is a <b>rectangle</b>. Shapes are all around us!',
  draw:()=>`<line x1="60" y1="320" x2="580" y2="320" stroke="${C.leaf}" stroke-width="6" stroke-linecap="round"/>`+fig(HOUSE,.1,.3)+G(T(320,372,'circle · triangle · square · rectangle','lab mid acc'),'a-fade',2)},
 
-{part:'learn',title:'Circle',say:'A <b>circle</b> is round. It has no corners and no straight sides. A ball, a coin and a plate can be circles.',
+{part:'learn',title:'Circle',say:'A <b>circle</b> is round. It has no corners and no straight sides. A coin, a plate and a clock face are circles.',
  draw:()=>shp('circle',170,160,190,C.sun,.1)+shp('circle',420,110,70,C.sky,.6)+shp('circle',520,110,70,C.berry,.8)+shp('circle',470,230,70,C.leaf,1)+G(T(170,300,'round','h mid acc')+T(470,320,'no corners','lab mid')+T(470,350,'no straight sides','lab mid'),'a-fade',1.2)},
 
 {part:'learn',title:'Triangle',say:'A <b>triangle</b> has <b>3</b> straight sides and <b>3</b> corners. Count the sides: <b>1, 2, 3</b>. Count the corners: <b>1, 2, 3</b>.',

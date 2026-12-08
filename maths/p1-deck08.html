@@ -286,10 +286,10 @@ const mix=(a,b)=>Array.from({length:10},(_,k)=>k<a?C.sky:k<a+b?C.sun:null);
 const eq=(x,y,t,d=0)=>G(T(x,y,t,'h mid'),'a-fade',d);
 const opts3=n=>[String(n-1),String(n),String(n+1)];
 const R1=[7,6,9,4].map(n=>({draw:()=>T(320,70,`${n} and ? make 10`,'big mid acc')+frame(195,100,cl(n,C.sky),50,false,0)+T(320,270,`${n} counters in the frame`,'lab mid mut'),say:`The ten-frame has <b>${n}</b> counters. How many more make <b>10</b>?`,opts:opts3(10-n),ans:String(10-n),ok:`${n} and ${10-n} make 10.`,hint:'Count the empty spaces in the ten-frame. That is how many more you need.'}));
-const MIX=[['8 + 5',13,'Make ten: 8 and 2 make 10, then 10 and 3 make 13.','add',8,5],['10 − 7',3,'Think: 7 and 3 make 10. So 10 take away 7 leaves 3.','sub',10,7],['9 + 6',15,'Make ten: 9 and 1 make 10, then 10 and 5 make 15.','add',9,6],['13 − 5',8,'Take away 3 to reach 10, then take away 2 more. That leaves 8.','sub',13,5],['7 + 5',12,'Make ten: 7 and 3 make 10, then 10 and 2 make 12.','add',7,5]];
-const R2=MIX.map(([e,n,ok,kind,x,y])=>({draw:()=>T(320,60,e,'big mid acc')+(kind==='add'?frame(60,100,cl(x,C.sky),50)+frame(340,100,cl(y,C.sun),50):takeRow(x,y,320,190,x>10?38:46)),say:`What is <b>${e}</b>?`,opts:opts3(n),ans:String(n),ok,hint:kind==='add'?'Make ten first: fill the first ten-frame, then add what is left.':'Count back, or use make ten: go down to 10 first, then take away the rest.'}));
+const MIX=[['8 + 5',13,'Make ten: 8 and 2 make 10, then 10 and 3 make 13.','add',8,5],['10 − 7',3,'Think: 7 and 3 make 10. So 10 take away 7 leaves 3.','sub',10,7],['9 + 6',15,'Make ten: 9 and 1 make 10, then 10 and 5 make 15.','add',9,6],['13 − 5',8,'Split 13 into 10 and 3. 10 − 5 = 5, then 5 + 3 = 8.','sub',13,5],['15 − 7',8,'Take away 5 to reach 10, then take away 2 more. That leaves 8.','sub',15,7],['7 + 5',12,'Make ten: 7 and 3 make 10, then 10 and 2 make 12.','add',7,5]];
+const R2=MIX.map(([e,n,ok,kind,x,y])=>({draw:()=>T(320,60,e,'big mid acc')+(kind==='add'?frame(60,100,cl(x,C.sky),50)+frame(340,100,cl(y,C.sun),50):takeRow(x,y,320,190,x>14?34:x>10?38:46)),say:`What is <b>${e}</b>?`,opts:opts3(n),ans:String(n),ok,hint:kind==='add'?'Make ten first: fill the first ten-frame, then add what is left.':'Split the teen number into 10 and ones, or go down to 10 first and then take away the rest.'}));
 const TRI=[[3,7,5],[6,4,8],[2,9,8],[5,5,7]];
-const R3=TRI.map(([a,b,c])=>{const n=a+b+c,cols=[C.sky,C.sun,C.berry];return {draw:()=>[a,b,c].map((v,k)=>box(60+k*190,80,110,90,['#E3F2FB','#FFF4D6','#FFE3EA'][k],14)+T(115+k*190,145,v,'big mid')).join('')+T(188,135,'+','h mid')+T(378,135,'+','h mid'),say:`What is <b>${a} + ${b} + ${c}</b>?`,opts:opts3(n),ans:String(n),ok:`${a} and ${b} and ${c} make ${n}.`,hint:'Look for two numbers that make 10. Add them first, then add the last number.'}});
+const R3=TRI.map(([a,b,c])=>{const n=a+b+c,cols=[C.sky,C.sun,C.berry];return {draw:()=>[a,b,c].map((v,k)=>box(60+k*190,80,110,90,['#E3F2FB','#FFF4D6','#FFE3EA'][k],14)+T(115+k*190,145,v,'big mid')).join('')+T(210,135,'+','h mid')+T(400,135,'+','h mid'),say:`What is <b>${a} + ${b} + ${c}</b>?`,opts:opts3(n),ans:String(n),ok:`${a} and ${b} and ${c} make ${n}.`,hint:'Look for two numbers that make 10. Add them first, then add the last number.'}});
 const S=[
 /*maths-around-us*/{part:'learn',title:'Maths around us',say:'Zack has <b>8</b> stickers. Mei gives him <b>5</b> more. How many stickers does Zack have now? We can count on, or we can <b>make ten</b>. Let us see how.',
  draw:()=>frame(40,70,cl(8,C.sky),54,false,.1)+frame(340,70,cl(5,C.sun),54,false,1)+G(T(175,260,'8 stickers','h mid')+T(475,260,'5 more','h mid')+T(320,335,'8 + 5 = ?','big mid acc'),'a-fade',2)},
@@ -303,14 +303,14 @@ const S=[
 {part:'learn',title:'Split the number',say:'Add <b>7 + 4</b>. Split <b>4</b> into <b>3</b> and <b>1</b>, because <b>7</b> and <b>3</b> make <b>10</b>. <b>7 + 3 = 10</b>. Then <b>10 + 1 = 11</b>. So <b>7 + 4 = 11</b>.',
  draw:()=>bond(150,40,4,3,1,.2,26)+nline(40,300,560,6,12,{hops:[[7,10],[10,11]],d:.8})+eq(470,70,'7 + 3 = 10',1.6)+eq(470,125,'10 + 1 = 11',2.2)},
 
-{part:'learn',title:'Subtract from ten',say:'To subtract from ten, think of a number bond. <b>10 − 4</b>: <b>4</b> and what make <b>10</b>? <b>6</b>! So <b>10 − 4 = 6</b>.',
- draw:()=>takeRow(10,4,320,110,50)+eq(320,215,'10 − 4 = 6',1.4)+G(T(320,275,'4 and 6 make 10','lab mid')+T(320,320,'so 10 take away 4 leaves 6','lab mid mut'),'a-fade',1.8)},
+{part:'learn',title:'Subtract from ten',say:'To take away from a teen number, split it. <b>13 − 5</b>: split <b>13</b> into <b>10</b> and <b>3</b>. First <b>10 − 5 = 5</b>. Then add the <b>3</b> back: <b>5 + 3 = 8</b>. So <b>13 − 5 = 8</b>.',
+ draw:()=>bond(150,40,13,10,3,.2,26)+eq(440,70,'10 − 5 = 5',1.4)+eq(440,125,'5 + 3 = 8',2)+G(T(320,300,'split 13 into 10 and 3','lab mid')+T(320,345,'13 − 5 = 8','h mid acc'),'a-fade',2.6)},
 
-{part:'learn',title:'Subtract through ten',say:'Take away <b>13 − 5</b>. First take away <b>3</b> to land on <b>10</b>. <b>13 − 3 = 10</b>. We still need to take away <b>2</b> more. <b>10 − 2 = 8</b>. So <b>13 − 5 = 8</b>.',
- draw:()=>nline(40,260,560,6,14,{hops:[[13,10],[10,8]],hl:[8],d:.4})+eq(200,70,'13 − 3 = 10',1.4)+eq(440,70,'10 − 2 = 8',2)+G(T(320,160,'3 and 2 make the 5 we take away','lab mid mut'),'a-fade',2.4)},
+{part:'learn',title:'Subtract through ten',say:'Take away <b>14 − 6</b>. First take away <b>4</b> to land on <b>10</b>. <b>14 − 4 = 10</b>. We still need to take away <b>2</b> more. <b>10 − 2 = 8</b>. So <b>14 − 6 = 8</b>.',
+ draw:()=>nline(40,260,560,6,14,{hops:[[14,10],[10,8]],hl:[8],d:.4})+eq(200,70,'14 − 4 = 10',1.4)+eq(440,70,'10 − 2 = 8',2)+G(T(320,160,'4 and 2 make the 6 we take away','lab mid mut'),'a-fade',2.4)},
 
 {part:'learn',title:'Add three numbers',say:'Add <b>4 + 6 + 3</b>. Look for two numbers that make <b>10</b>. <b>4</b> and <b>6</b> make <b>10</b>. Then <b>10 + 3 = 13</b>. We can add numbers in any order.',
- draw:()=>grid(C.sky,4,130,90,2,40,.1)+grid(C.sun,6,320,90,3,40,.2)+grid(C.berry,3,510,90,3,40,.3)+`<path d="M95 190 v14 h255 v-14" fill="none" stroke="${C.accent}" stroke-width="4" stroke-linecap="round"/>`+eq(220,250,'4 + 6 = 10',1.2)+eq(220,305,'10 + 3 = 13',1.8)+G(T(500,280,'4 + 6 + 3 = 13','lab mid acc'),'a-fade',2.4)},
+ draw:()=>grid(C.sky,4,130,90,2,40,.1)+grid(C.sun,6,320,90,3,40,.2)+grid(C.berry,3,510,90,3,40,.3)+`<path d="M95 190 v14 h285 v-14" fill="none" stroke="${C.accent}" stroke-width="4" stroke-linecap="round"/>`+eq(220,250,'4 + 6 = 10',1.2)+eq(220,305,'10 + 3 = 13',1.8)+G(T(500,280,'4 + 6 + 3 = 13','lab mid acc'),'a-fade',2.4)},
 
 {part:'learn',title:'Adding and taking away are partners',say:'<b>8</b>, <b>5</b> and <b>13</b> are a family. <b>8 + 5 = 13</b> and <b>5 + 8 = 13</b>. Then <b>13 − 5 = 8</b> and <b>13 − 8 = 5</b>. If you know one fact, you know them all.',
  draw:()=>bond(170,60,13,8,5,.2)+['8 + 5 = 13','5 + 8 = 13','13 − 5 = 8','13 − 8 = 5'].map((t,k)=>G(box(360,50+k*70,230,56,k<2?'#FFF4D6':'#E3F2FB',12)+T(475,90+k*70,t,'h mid'),'a-pop',.5+k*.5)).join('')},
@@ -319,25 +319,25 @@ const S=[
 {part:'try',title:'Add and subtract',say:'',plan:planOf(R2),draw:()=>`<g class="play"></g>`,mount:a=>mcTry(a,R2)},
 {part:'try',title:'Add three numbers',say:'',plan:planOf(R3),draw:()=>`<g class="play"></g>`,mount:a=>mcTry(a,R3)},
 
-{part:'check',title:'Star check 1',say:'What is <b>8 + 5</b>?',
- draw:()=>frame(40,70,mix(8,2),54,false,.1)+frame(340,70,cl(3,C.sun),54,false,.6)+T(320,300,'8 + 5 = ?','big mid acc'),
- quiz:{options:['12','13','14'],answer:'13',why:'8 and 2 make 10, then 10 and 3 make <b>13</b>.',hint:'Make ten first: 8 and 2 make 10. Then add the 3 that is left.'}},
+{part:'check',title:'Star check 1',say:'What is <b>7 + 6</b>?',
+ draw:()=>frame(40,70,cl(7,C.sky),54,false,.1)+frame(340,70,cl(6,C.sun),54,false,.6)+T(320,300,'7 + 6 = ?','big mid acc'),
+ quiz:{options:['12','13','14'],answer:'13',why:'7 and 3 make 10, then 10 and 3 make <b>13</b>.',hint:'Make ten first: 7 needs 3 more. Take 3 from the 6, then add what is left.'}},
 
-{part:'check',title:'Star check 2',say:'The ten-frame has <b>6</b> counters. How many more make <b>10</b>?',
- draw:()=>frame(195,70,cl(6,C.sky),50,false,.1)+T(320,250,'6 and ? make 10','h mid acc'),
- quiz:{options:['3','4','5'],answer:'4',why:'6 and <b>4</b> make 10. There are 4 empty spaces.',hint:'Count the empty spaces in the ten-frame.'}},
+{part:'check',title:'Star check 2',say:'The ten-frame has <b>3</b> counters. How many more make <b>10</b>?',
+ draw:()=>frame(195,70,cl(3,C.sky),50,false,.1)+T(320,250,'3 and ? make 10','h mid acc'),
+ quiz:{options:['6','7','8'],answer:'7',why:'3 and <b>7</b> make 10. There are 7 empty spaces.',hint:'Count the empty spaces in the ten-frame.'}},
 
-{part:'check',title:'Star check 3',say:'What is <b>10 − 7</b>?',
- draw:()=>takeRow(10,7,320,130,50)+T(320,250,'10 − 7 = ?','big mid acc'),
- quiz:{options:['2','3','4'],answer:'3',why:'7 and 3 make 10, so 10 − 7 = <b>3</b>.',hint:'Think: 7 and what make 10? Or count the counters that are not crossed out.'}},
+{part:'check',title:'Star check 3',say:'What is <b>10 − 6</b>?',
+ draw:()=>takeRow(10,6,320,130,50)+T(320,250,'10 − 6 = ?','big mid acc'),
+ quiz:{options:['3','4','5'],answer:'4',why:'6 and 4 make 10, so 10 − 6 = <b>4</b>.',hint:'Think: 6 and what make 10? Or count the counters that are not crossed out.'}},
 
-{part:'check',title:'Star check 4',say:'What is <b>13 − 5</b>?',
- draw:()=>nline(40,200,560,6,14,{hops:[[13,10],[10,8]],d:.2})+T(320,330,'13 − 5 = ?','big mid acc'),
- quiz:{options:['7','8','9'],answer:'8',why:'13 − 3 = 10, then 10 − 2 = <b>8</b>.',hint:'Take away 3 to land on 10. Then take away the 2 that are left to take away.'}},
+{part:'check',title:'Star check 4',say:'What is <b>16 − 9</b>?',
+ draw:()=>takeRow(16,9,320,130,32)+T(320,250,'16 − 9 = ?','big mid acc'),
+ quiz:{options:['6','7','8'],answer:'7',why:'Split 16 into 10 and 6. 10 − 9 = 1, then 1 + 6 = <b>7</b>.',hint:'Split 16 into 10 and 6. Take 9 away from the 10 first, then add the 6 back.'}},
 
-{part:'check',title:'Star check 5',say:'What is <b>5 + 7 + 5</b>?',
- draw:()=>grid(C.sky,5,120,100,3,40,.1)+grid(C.sun,7,320,100,4,40,.2)+grid(C.berry,5,520,100,3,40,.3)+T(320,300,'5 + 7 + 5 = ?','big mid acc'),
- quiz:{options:['16','17','18'],answer:'17',why:'5 and 5 make 10, then 10 + 7 = <b>17</b>.',hint:'Find two numbers that make 10 first: 5 and 5. Then add 7.'}},
+{part:'check',title:'Star check 5',say:'What is <b>7 + 4 + 3</b>?',
+ draw:()=>grid(C.sky,7,120,90,4,40,.1)+grid(C.sun,4,320,90,2,40,.2)+grid(C.berry,3,520,90,3,40,.3)+T(320,300,'7 + 4 + 3 = ?','big mid acc'),
+ quiz:{options:['13','14','15'],answer:'14',why:'7 and 3 make 10, then 10 + 4 = <b>14</b>.',hint:'Find two numbers that make 10 first: 7 and 3. Then add 4.'}},
 
 {part:'check',title:'You did it!',say:'Fantastic! You can make ten, add and subtract within 20, and add three numbers. Wala and I are cheering for you!',
  draw:()=>finish('Within 20 star!'),

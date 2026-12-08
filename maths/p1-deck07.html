@@ -286,7 +286,7 @@ const col=(n,c)=>Array.from({length:10},(_,k)=>k<n?c:null);
 const twoFrames=(n,x,y,cell=46,d=0,c2=C.sun)=>frame(x,y,col(Math.min(n,10),C.sky),cell,false,d)+(n>10?frame(x+cell*5+cell*.6,y,col(n-10,c2),cell,false,d+1):'');
 const teenRow=(n,y,d)=>{let s='';for(let k=0;k<n;k++)s+=`<circle cx="${180+k*16}" cy="${y}" r="6.5" fill="${k<10?C.sky:C.sun}" stroke="${C.ink}" stroke-width="2"/>`;return G(T(80,y+9,n,'h mid acc')+s+T(560,y+7,W20[n],'lab mid'),'a-fade',d)};
 const cardBox=(x,y,t,fill='#fff',w=110,h=90)=>box(x,y,w,h,fill,14)+T(x+w/2,y+h/2+14,t,'big mid');
-const R2=[[12,17,'greater'],[14,9,'smaller'],[19,16,'greater'],[11,8,'smaller']].map(([a,b,w])=>{const ans=String(w==='greater'?Math.max(a,b):Math.min(a,b));return {draw:()=>twoFrames(a,24,80,26,0)+twoFrames(b,340,80,26,0)+T(150,215,a,'big mid')+T(466,215,b,'big mid'),say:`Which number is <b>${w}</b>, ${a} or ${b}?`,opts:[String(a),String(b)],ans,ok:`${ans} is ${w} than ${w==='greater'?Math.min(a,b):Math.max(a,b)}.`,hint:'Look at the tens first. If the tens are the same, look at the ones. Which number has more counters?'}});
+const R2=[[12,17,'greater'],[14,9,'smaller'],[19,16,'greater'],[11,8,'smaller']].map(([a,b,w])=>{const ans=String(w==='greater'?Math.max(a,b):Math.min(a,b));return {draw:()=>twoFrames(a,24,80,26,0)+twoFrames(b,340,80,26,0)+T(150,215,a,'big mid')+T(466,215,b,'big mid'),say:`Which number is <b>${w}</b>, ${a} or ${b}?`,opts:[String(a),String(b)],ans,ok:`${ans} is ${w} than ${w==='greater'?Math.min(a,b):Math.max(a,b)}.`,hint:'Look at the tens first. If the tens are the same, look at the ones. '+(w==='greater'?'Which number has more counters?':'Which number has fewer counters?')}});
 const ORD3=[[[14,9,17],'smallest to greatest',['9, 14, 17','14, 9, 17','17, 14, 9'],'9, 14, 17','9 is the smallest, then 14, then 17 is the greatest.'],
  [[12,19,15],'greatest',['12','19','15'],'19','19 is the greatest. It is greater than 12 and 15.'],
  [[17,11,14],'smallest',['17','11','14'],'11','11 is the smallest. It is smaller than 14 and 17.'],
@@ -335,7 +335,7 @@ const S=[
  quiz:{options:['6','16','60'],answer:'16',why:'One full ten-frame is 10, and 6 more make <b>16</b>.',hint:'The first frame is full: 10. Count the counters in the next frame and add them.'}},
 
 {part:'check',title:'Star check 2',say:'How many tens and ones are in <b>18</b>?',
- draw:()=>G(box(170,80,140,90,'#FFF4D6',10)+box(310,80,140,90,'#E3F2FB',10)+T(240,70,'tens','lab mid mut')+T(380,70,'ones','lab mid mut')+T(240,142,'1','big mid')+T(380,142,'8','big mid'),'a-pop',.1),
+ draw:()=>twoFrames(18,70,100,52,.1,C.berry),
  quiz:{options:['1 ten and 8 ones','8 tens and 1 one','1 ten and 1 one'],answer:'1 ten and 8 ones',why:'18 has <b>1 ten</b> and <b>8 ones</b>.',hint:'Look at the digit on the left for tens and the digit on the right for ones.'}},
 
 {part:'check',title:'Star check 3',say:'Which number is <b>greater</b> than 15?',
@@ -343,11 +343,11 @@ const S=[
  quiz:{options:['12','18','9'],answer:'18',why:'<b>18</b> is to the right of 15 on the number line, so it is greater than 15.',hint:'Greater numbers are to the right of 15 on the number line.'}},
 
 {part:'check',title:'Star check 4',say:'Which row shows the numbers in order from <b>smallest</b> to <b>greatest</b>?',
- draw:()=>[8,20,13].map((n,k)=>cardBox(100+k*160,110,n,k%2?'#E3F2FB':'#FFF4D6')).join(''),
- quiz:{options:['8, 13, 20','20, 13, 8','13, 8, 20'],answer:'8, 13, 20',why:'8 is the smallest, then 13, then 20 is the greatest.',hint:'Find the smallest number first. It goes at the start of the row.'}},
+ draw:()=>[19,7,12].map((n,k)=>cardBox(100+k*160,110,n,k%2?'#E3F2FB':'#FFF4D6')).join(''),
+ quiz:{options:['7, 12, 19','19, 12, 7','12, 7, 19'],answer:'7, 12, 19',why:'7 is the smallest, then 12, then 19 is the greatest.',hint:'Find the smallest number first. It goes at the start of the row.'}},
 
 {part:'check',title:'Star check 5',say:'What is <b>one more</b> than 19?',
- draw:()=>nline(40,170,560,10,20,{hl:[19],hops:[[19,20]],d:.1}),
+ draw:()=>nline(40,170,560,10,20,{hl:[19],d:.1}),
  quiz:{options:['18','20','21'],answer:'20',why:'One more than 19 is <b>20</b>.',hint:'Count on one step to the right of 19.'}},
 
 {part:'check',title:'You did it!',say:'Fantastic! You can count to 20, use tens and ones, and compare and order numbers. Wala and I are cheering for you!',
