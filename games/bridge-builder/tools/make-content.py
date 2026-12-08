@@ -95,8 +95,8 @@ def ex(t, kw, n=5):
         if k in seen and tries < 500: continue
         seen.add(k); CHECK[t](e); out.append(e)
     return out
-def qt(t, rule, inp, hint, kw={}, label=None, level="P1"):
-    return {"type": t, "label": label or t, "level": level, "rule": rule, "answer_input": inp, "hint": hint, "examples": ex(t, kw), "_kw": kw}
+def qt(t, rule, inp, hint, kw={}, label=None, level="P1", enabled=True):
+    return {"type": t, "label": label or t, "level": level, "enabled": enabled, "rule": rule, "answer_input": inp, "hint": hint, "examples": ex(t, kw), "_kw": kw}
 
 RIVERS = [
  {"river": 1, "title": "Little stream", "gaps": 6, "mix": "all 6 gaps",
@@ -107,9 +107,9 @@ RIVERS = [
   "types": [qt("add_three", "Three planks a, b, c = 1–9 already laid, total 6–20. Answer a + b + c.", "number pad; check == a + b + c", "add3_wrong", {}, "add three numbers"),
             qt("equal_planks", "g = 2–5 planks, each k = 2–5 units long (equal groups, total ≤ 25). Answer g × k, shown as repeated addition k + k + … (g times).", "number pad; check == g × k", "equal_wrong", {}, "equal planks"),
             qt("fill_three", "Gap n = 8–20. The tray has 6 planks (1–9) including three that add to n. Any three planks adding to n are right.", "drag three planks; check sum == n", "add3_wrong", {}, "fill with three planks")]},
- {"river": 4, "title": "Measuring river", "gaps": 6, "mix": "gaps 1–4 non-standard units; gaps 5–6 cm with a ruler (optional P2 preview: may be switched off)",
+ {"river": 4, "title": "Measuring river", "gaps": 6, "mix": "all 6 gaps non-standard units (the game stays strictly P1); the cm type below is switched off",
   "types": [qt("measure_units", "The gap is n = 3–15 units long, shown with paper clips, blocks or pencils laid end to end. Answer n.", "number pad; check == n", "measure_wrong", {}, "measure in units"),
-            qt("measure_cm", "A ruler under the gap; the gap runs from s to s + n cm, s = 0 (60%) or 1–5, n = 2–15. Answer n. Note: measuring in cm is in the P2 syllabus, so treat this as an optional stretch for Willis.", "number pad; check == end − start", "measure_wrong", {}, "measure in cm (P2 preview)", level="P2 preview")]},
+            qt("measure_cm", "A ruler under the gap; the gap runs from s to s + n cm, s = 0 (60%) or 1–5, n = 2–15. Answer n. Note: measuring in cm is in the P2 syllabus, so treat this as an optional stretch for Willis.", "number pad; check == end − start", "measure_wrong", {}, "measure in cm (P2 preview)", level="P2 preview", enabled=False)]},
  {"river": 5, "title": "Big river", "gaps": 6, "mix": "gaps 1–3 read tens and ones, 4–6 fill with tens and ones",
   "types": [qt("tens_ones_read", "t ten-planks (1–9) and o one-planks (0–9). Answer 10t + o.", "number pad; check == 10 × tens + ones", "tens_ones_wrong", {}, "tens and ones"),
             qt("tens_ones_fill", "Gap n = 20–100. Planks of 10 and 1. Any number of tens and ones adding to n is right (the hint shows the fewest planks).", "drag planks; check total == n", "tens_ones_wrong", {}, "fill with tens and ones")]},
