@@ -494,27 +494,27 @@ const mcS=(title,Q)=>({part:'try',title,say:'',draw:()=>`<g class="play"></g>`,p
 
 /* 40 sight words in five groups */
 const WG=[
- {t:'Words about people',w:['I','my','me','we','you','he','she','they'],L:[['I','see','my','mum.'],['He','and','she','see','me.'],['We','see','you.'],['They','see','you.']],
+ {t:'Words about people',w:['I','my','me','we','you','he','she','they'],L:[['I','see','my','mum.'],['He','can','see','me.'],['She','can','see','me.'],['We','see','you.'],['They','see','you.']],
   say:'Sight words are words we read at a glance. Here are eight words about people: <b>I, my, me, we, you, he, she, they</b>. Read the sentences with me. I see my mum!'},
- {t:'Words that tell us about things',w:['is','am','are','was','have','can','not'],L:[['I','am','six.'],['You','are','six.'],['Mei','is','six.'],['Zack','was','not','here.'],['I','have','a','cat.'],['Arjun','can','run.']],
+ {t:'Being, having and can',w:['is','am','are','was','have','can','not'],L:[['I','am','six.'],['You','are','six.'],['Mei','is','six.'],['Zack','was','not','here.'],['I','have','a','cat.'],['Arjun','can','run.']],
   say:'Here are seven more words: <b>is, am, are, was, have, can, not</b>. We say <b>I am</b>, <b>you are</b> and <b>Mei is</b>. Read each sentence aloud.'},
  {t:'Little joining words',w:['a','the','to','and','in','on','at','up'],L:[['The','cat','is','on','the','mat.'],['Mei','and','Zack','go','to','school.'],['A','bird','is','in','the','tree.'],['Look','up','at','the','bird.']],
   say:'These eight little words join other words together: <b>a, the, to, and, in, on, at, up</b>. They are in almost every sentence we read!'},
  {t:'Doing words',w:['see','go','look','like','come','play','run','said'],L:[['I','see','a','dog.'],['Look','at','me!'],['Come','and','play.'],['I','like','to','run.'],['Hana','said,','“We','go.”']],
   say:'Here are eight words for things we do: <b>see, go, look, like, come, play, run, said</b>. Look at me! Come and play!'},
- {t:'Pointing and describing words',w:['it','this','that','here','big','little','one','for','with'],L:[['This','is','a','big','dog.'],['That','is','a','little','cat.'],['It','is','here','for','you.'],['Play','with','one','ball.']],
+ {t:'Pointing and describing words',w:['it','this','that','here','big','little','one','for','with'],L:[['This','is','a','big','dog.'],['That','is','a','little','cat.'],['It','is','here','for','you.'],['I','play','with','one','ball.']],
   say:'The last nine: <b>it, this, that, here, big, little, one, for, with</b>. That makes <b>forty</b> sight words altogether. You can do it!'}];
 const wgSlide=(g)=>({part:'learn',title:g.t,say:g.say,
  draw:()=>{const n=g.w.length,per=n>8?5:4,rows=Math.ceil(n/per),cw=per===5?112:140,gap=10,x0=(640-(per*cw+(per-1)*gap))/2;
   const cardsS=g.w.map((w,k)=>G(box(x0+(k%per)*(cw+gap),10+Math.floor(k/per)*54,cw,44,k%2?'#fff':'#FFF4D6',12)+T(x0+(k%per)*(cw+gap)+cw/2,42+Math.floor(k/per)*54,w,'h mid'),'a-pop',.1+k*.1)).join('');
-  let y=10+rows*54+44,s='';const lh=g.L.length>4?38:44;g.L.forEach((ws,k)=>{const r=sentence(70,y+k*lh,ws,{size:19,maxW:560,hi:Object.fromEntries(ws.map((w,j)=>[j,g.w.includes(w.replace(/[.,!?“”]/g,''))?C.sun:'#fff']).filter(([j,c])=>c!=='#fff'))});s+=G(r.svg,'a-fade',1+k*.5)});
+  let y=10+rows*54+44,s='';const lh=g.L.length>4?38:44;g.L.forEach((ws,k)=>{const r=sentence(70,y+k*lh,ws,{size:19,maxW:560,hi:Object.fromEntries(ws.map((w,j)=>[j,g.w.map(x=>x.toLowerCase()).includes(w.replace(/[.,!?“”]/g,'').toLowerCase())?C.sun:'#fff']).filter(([j,c])=>c!=='#fff'))});s+=G(r.svg,'a-fade',1+k*.5)});
   return cardsS+s}});
 const S=[
 {part:'learn',title:'Words I know at a glance',say:'Hi, I\'m <b>Wala</b>! Zack is hungry. He reads a sign: <b>I see a big cake</b>. He reads it fast because he knows these words by sight. Today we learn <b>forty</b> sight words, so we can read fast too!',
  draw:()=>scene(im('eng/zack-hungry',190,180,150,290)+G(box(300,90,270,160,'#fff',18)+sentence(318,150,['I','see','a'],{size:24,maxW:240}).svg+sentence(318,212,['big','cake.'],{size:24,maxW:240}).svg,'a-pop',.8),'Zack reads a sign')},
 wgSlide(WG[0]),wgSlide(WG[1]),wgSlide(WG[2]),wgSlide(WG[3]),wgSlide(WG[4]),
 
-{part:'learn',title:'Tricky sight words',say:'Some sight words are tricky because we cannot sound them out. <b>said</b> does not say sed-ee. <b>the</b>, <b>was</b>, <b>they</b>, <b>one</b> and <b>have</b> are tricky too. Look at the word, say it, then cover it and say it again!',
+{part:'learn',title:'Tricky sight words',say:'Some sight words are tricky because we cannot sound them out. <b>said</b> looks as if it should say <b>say-d</b>, but we say <b>sed</b>. <b>the</b>, <b>was</b>, <b>they</b>, <b>one</b> and <b>have</b> are tricky too. Look at the word, say it, then cover it and say it again!',
  draw:()=>['said','the','was','they','one','have'].map((w,k)=>{const x=40+(k%3)*200,y=40+Math.floor(k/3)*130;return G(box(x,y,180,100,k%2?'#fff':'#FFF4D6',18)+T(x+90,y+64,w,'mid','style="font-size:40px;font-weight:800"'),'a-pop',.1+k*.25)}).join('')+G(T(320,330,'Look · Say · Cover · Say again','h mid acc'),'a-fade',1.8)},
 
 {part:'learn',title:'Read a little story',say:'Let us read a little story with our sight words. <b>Hana said, “Look at me!”</b> <b>She can run.</b> <b>Mei and Zack play with her.</b> <b>They like it.</b> Read it aloud, and point to each word.',

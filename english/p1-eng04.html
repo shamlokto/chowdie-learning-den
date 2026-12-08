@@ -518,8 +518,8 @@ mcS('Fix the sentence',(()=>{const R=[['Mei has a cat.','mei has a cat.','Mei ha
   return R.map(([r,w1,w2])=>({draw:()=>T(320,150,'Which one is written right?','h mid')+T(320,230,'Check the first letter and the end.','lab mid mut'),say:'Which sentence is written <b>right</b>? Look at the first letter and the end.',opts:[r,w1,w2],ans:r,ok:`<b>${r}</b> has a capital letter and a full stop.`,hint:'A sentence begins with a capital letter and ends with a full stop.'}));})()),
 
 {part:'try',title:'Put the words in order',say:'',draw:()=>`<g class="play"></g>`,
- plan:[[['can'],['Mei','can','see','a','dog','.']],[['.'],['Zack','has','a','red','hat','.']],[['school'],['We','go','to','school','.']],[['play'],['Hana','and','Arjun','play','.']],[['big'],['I','like','my','big','cat','.']]],
- mount:a=>{const W=[['Mei','can','see','a','dog','.'],['Zack','has','a','red','hat','.'],['We','go','to','school','.'],['Hana','and','Arjun','play','.'],['I','like','my','big','cat','.']];
+ plan:[[['can'],['Mei','can','see','a','dog','.']],[['.'],['Zack','has','a','red','hat','.']],[['school'],['We','go','to','school','.']],[['book'],['Arjun','reads','a','book','.']],[['big'],['I','like','my','big','cat','.']]],
+ mount:a=>{const W=[['Mei','can','see','a','dog','.'],['Zack','has','a','red','hat','.'],['We','go','to','school','.'],['Arjun','reads','a','book','.'],['I','like','my','big','cat','.']];
   build(a,W.map(ws=>({draw:()=>box(30,70,580,100,'#FFF4D6',18),by:136,size:34,cls:'h mid',join:g=>g.join(' ').replace(' .','.'),pieces:ws,
    say:'Tap the words in the right order to make a sentence. Begin with the capital letter, and end with the full stop.',step:g=>'<b>Good.</b> What word comes next?',
    ok:`<b>${ws.join(' ').replace(' .','.')}</b> It begins with a capital letter and ends with a full stop.`,hint:'Start with the word that has a capital letter. Then say who, and what they do. Finish with the full stop.'})))}},
@@ -529,7 +529,7 @@ mcS('Is it a sentence?',(()=>{const R=[['Mei likes cake.',true],['on the mat',fa
 
 {part:'check',title:'Star check 1',say:'Which sentence is written <b>right</b>?',
  draw:()=>im('eng/zack-sleep',320,180,200,170),
- quiz:{options:['Zack has a ball.','zack has a ball.','Zack has a ball'],answer:'Zack has a ball.',why:'It begins with a capital letter and ends with a full stop.',hint:'Check the first letter and the end of the sentence.'}},
+ quiz:{options:['Zack can sleep.','zack can sleep.','Zack can sleep'],answer:'Zack can sleep.',why:'It begins with a capital letter and ends with a full stop.',hint:'Check the first letter and the end of the sentence.'}},
 
 {part:'check',title:'Star check 2',say:'What goes at the <b>end</b> of a sentence?',
  draw:()=>G(sentence(120,160,['Hana','runs'],{size:34,maxW:400}).svg+T(332,168,'?','mid acc','style="font-size:56px;font-weight:800"'),'a-pop',.1),

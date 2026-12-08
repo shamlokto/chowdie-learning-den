@@ -491,36 +491,36 @@ const S=[
 {part:'learn',title:'Pinyin around us 拼音',say:'你好！Hi, I\'m <b>Wala</b>! Mei says <b>妈妈</b> to her mum. <i class="py">Māma.</i> Chinese characters have a sound code called <b>汉语拼音</b>, or <b>pinyin</b>. Pinyin uses the letters you already know. It helps us say every character correctly. Tap a word to hear it!',
  draw:()=>scene(im('cn/family',160,180,190,250)+G(box(300,60,270,110,'#fff',18)+zhw(435,120,'妈妈','māma','mum',44),'a-pop',.8)+G(box(300,190,270,110,'#fff',18)+zhw(435,250,'你好','nǐ hǎo','hello',44),'a-pop',1.2),'Pinyin tells us how to say the characters')},
 
-{part:'learn',title:'The parts of a syllable',say:'Every pinyin syllable, or <b>音节</b>, has parts. The first sound is the <b>声母</b>. The rest of the sound is the <b>韵母</b>. And the <b>声调</b> is the tone mark on the vowel. A 声母 plus a 韵母 plus a tone makes a syllable. Together they say <b>妈</b>, mum.',
+{part:'learn',title:'The parts of a syllable',say:'A pinyin syllable, or <b>音节</b>, is made of parts. Most syllables start with a first sound, the <b>声母</b>. The rest of the sound is the <b>韵母</b>. And the <b>声调</b> is the tone mark on the vowel. A 声母 plus a 韵母 plus a tone makes a syllable. Together they say <b>妈</b>, mum.',
  draw:()=>[['声母','m','starting sound',C.sky],['韵母','a','rest of the sound',C.leaf],['声调','¯','tone mark',C.accent]].map(([n,l,d,c],k)=>G(box(24+k*212,30,176,190,'#fff',18)+T(112+k*212,70,n,'zh mid','style="font-size:30px"')+T(112+k*212,150,l,'py mid',`style="font-size:84px;font-weight:800;fill:${c}"`)+T(112+k*212,196,d,'sm mid mut'),'a-pop',.2+k*.5)).join('')
   +G(T(140,254,'+','h mid','style="font-size:40px"')+T(352,254,'+','h mid','style="font-size:40px"'),'a-fade',1.3)+G(arrow(320,262,320,296)+zhw(320,344,'妈','mā','mum',46),'a-pop',1.8)},
 
 {part:'learn',title:'Starting sounds 1 声母',say:'Let us learn the 声母. There are <b>23</b> of them. Here are the first eight. <b>爸</b>, <b>皮</b>, <b>马</b>, <b>飞</b>, <b>大</b>, <b>兔</b>, <b>牛</b>, <b>六</b>. Tap each word, and listen to its first sound.',
  draw:()=>pgrid([['b','爸','bà','dad'],['p','皮','pí','skin'],['m','马','mǎ','horse'],['f','飞','fēi','fly'],['d','大','dà','big'],['t','兔','tù','rabbit'],['n','牛','niú','cow'],['l','六','liù','six']])+G(T(320,386,'b p m f · d t n l','py mid','style="font-size:24px;fill:#1F3A4A"'),'a-fade',1.4)},
 
-{part:'learn',title:'Starting sounds 2',say:'Eight more 声母. <b>哥</b>, <b>看</b>, <b>河</b>, <b>鸡</b>, <b>七</b>, <b>西</b>, <b>衣</b>, <b>五</b>. The last two, <i class="py">y</i> and <i class="py">w</i>, are 声母 too. Tap each word to hear its first sound.',
+{part:'learn',title:'Starting sounds 2',say:'Eight more 声母. <b>哥</b>, <b>看</b>, <b>河</b>, <b>鸡</b>, <b>七</b>, <b>西</b>, <b>衣</b>, <b>五</b>. The last two, <b>衣</b> and <b>五</b> <i class="py">(y and w)</i>, are 声母 too. Tap each word to hear its first sound.',
  draw:()=>pgrid([['g','哥','gē','big brother'],['k','看','kàn','look'],['h','河','hé','river'],['j','鸡','jī','chicken'],['q','七','qī','seven'],['x','西','xī','west'],['y','衣','yī','clothes'],['w','五','wǔ','five']])+G(T(320,386,'g k h · j q x · y w','py mid','style="font-size:24px;fill:#1F3A4A"'),'a-fade',1.4)},
 
-{part:'learn',title:'Starting sounds 3',say:'Seven more! <b>猪</b>, <b>吃</b>, <b>书</b>, <b>日</b>, <b>紫</b>, <b>草</b>, <b>四</b>. For <i class="py">zh ch sh r</i>, curl your tongue back. For <i class="py">z c s</i>, keep your tongue flat. That makes <b>23</b> 声母 in all: eight, eight and seven.',
+{part:'learn',title:'Starting sounds 3',say:'Seven more! <b>猪</b>, <b>吃</b>, <b>书</b>, <b>日</b>, <b>紫</b>, <b>草</b>, <b>四</b>. For the first sounds of <b>猪</b>, <b>吃</b>, <b>书</b> and <b>日</b> <i class="py">(zh ch sh r)</i>, curl your tongue back. For <b>紫</b>, <b>草</b> and <b>四</b> <i class="py">(z c s)</i>, keep your tongue flat. That makes <b>23</b> 声母 in all: eight, eight and seven.',
  draw:()=>pgrid([['zh','猪','zhū','pig'],['ch','吃','chī','eat'],['sh','书','shū','book'],['r','日','rì','sun, day'],['z','紫','zǐ','purple'],['c','草','cǎo','grass'],['s','四','sì','four']],{h:130})+G(box(364,288,260,100,C.sun,16)+T(494,332,'23 声母','zh mid','style="font-size:32px"')+T(494,368,'8 + 8 + 7','lab mid'),'a-pop',1.4)},
 
-{part:'learn',title:'Six single vowels 单韵母',say:'Now the 韵母. These six are the <b>单韵母</b>, the single vowels: <i class="py">a, o, e, i, u, ü</i>. Listen to <b>啊</b>, <b>哦</b>, <b>鹅</b>, <b>衣</b>, <b>乌</b> and <b>鱼</b>. For <i class="py">ü</i>, make your lips round like <i class="py">u</i>, but say <i class="py">i</i>.',
+{part:'learn',title:'Six single vowels 单韵母',say:'Now the 韵母. These six are the <b>单韵母</b>, the single vowels <i class="py">(a, o, e, i, u, ü)</i>. Listen to <b>啊</b>, <b>哦</b>, <b>鹅</b>, <b>衣</b>, <b>乌</b> and <b>鱼</b>. For the vowel in <b>鱼</b> <i class="py">(ü)</i>, make your lips round like the vowel in <b>乌</b>, but say the vowel in <b>衣</b>.',
  draw:()=>pgrid([['a','啊','ā','ah'],['o','哦','ò','oh'],['e','鹅','é','goose'],['i','衣','yī','clothes'],['u','乌','wū','black'],['ü','鱼','yú','fish']],{per:3,w:196,h:150,gap:12,col:'#FFF4D6',fill:C.accent,bs:46})},
 
-{part:'learn',title:'Four tones 声调',say:'The tone changes the meaning! The <b>first tone</b> is high and flat: <b>妈</b>. The <b>second tone</b> goes up: <b>麻</b>, as in 芝麻, sesame. The <b>third tone</b> dips down and up: <b>马</b>. The <b>fourth tone</b> falls fast: <b>骂</b>, to scold. Tap each word.',
- draw:()=>[[1,'妈','mā','mum'],[2,'麻','má','sesame'],[3,'马','mǎ','horse'],[4,'骂','mà','scold']].map(([t,zh,py,en],k)=>G(box(14+k*156,20,148,330,'#fff',18)+toneLine(36+k*156,50,t,TC[k],104,56)+T(88+k*156,150,['1st tone','2nd tone','3rd tone','4th tone'][k],'sm mid')+zhw(88+k*156,224,zh,py,en,52),'a-pop',.1+k*.35)).join('')+G(T(320,386,'high and flat · up · down and up · down','sm mid mut'),'a-fade',1.6)},
+{part:'learn',title:'Four tones 声调',say:'The tone changes the meaning! The <b>first tone</b> is high and flat: <b>妈</b>. The <b>second tone</b> goes up: <b>麻</b>, as in 麻辣, tingly and numb. The <b>third tone</b> dips down and up: <b>马</b>. The <b>fourth tone</b> falls fast: <b>骂</b>, to scold. Tap each word.',
+ draw:()=>[[1,'妈','mā','mum'],[2,'麻','má','tingly'],[3,'马','mǎ','horse'],[4,'骂','mà','scold']].map(([t,zh,py,en],k)=>G(box(14+k*156,20,148,330,'#fff',18)+toneLine(36+k*156,50,t,TC[k],104,56)+T(88+k*156,150,['1st tone','2nd tone','3rd tone','4th tone'][k],'sm mid')+zhw(88+k*156,224,zh,py,en,52),'a-pop',.1+k*.35)).join('')+G(T(320,386,'high and flat · up · down and up · down','sm mid mut'),'a-fade',1.6)},
 
 {part:'learn',title:'The light tone 轻声',say:'Some syllables have no tone mark. We say them short and light. This is the <b>轻声</b>. In <b>妈妈</b>, the first syllable has the first tone, and the second is light. <b>爸爸</b>, <b>哥哥</b> and <b>弟弟</b> are the same.',
  draw:()=>[['妈妈','mā ma','mum'],['爸爸','bà ba','dad'],['哥哥','gē ge','big brother'],['弟弟','dì di','little brother']].map(([zh,py,en],k)=>G(box(24+(k%2)*300,30+Math.floor(k/2)*160,280,140,'#fff',18)+zhw(164+(k%2)*300,92+Math.floor(k/2)*160,zh,py,en,48),'a-pop',.1+k*.4)).join('')+G(T(320,372,'no mark = short and light','lab mid acc'),'a-fade',1.8)},
 
 mcS('Find the starting sound',(()=>{const R=[['爸','à','dad',['b','d','p'],'b'],['牛','iú','cow',['n','l','m'],'n'],['书','ū','book',['sh','s','x'],'sh'],['吃','ī','eat',['ch','c','q'],'ch'],['七','ī','seven',['q','x','j'],'q'],['猪','ū','pig',['zh','z','j'],'zh']];
-  return R.map(([zh,fin,en,o,ans])=>({draw:()=>zbig(zh,320,140,100)+T(320,178,en,'lab mid mut')+box(235,215,170,90,'#FFF4D6',14)+T(320,282,'＿'+fin,'py mid','style="font-size:56px;font-weight:800"'),say:`Tap <b>${zh}</b> to hear it. Which 声母 starts this word?`,opts:o.map(x=>`<span class="pyf">${x}</span>`),ans:`<span class="pyf">${ans}</span>`,ok:`You found the first sound of <b>${zh}</b>: <i class="py">${ans}</i>.`,hint:`Listen to <b>${zh}</b> again. What sound does it start with?`}));})()),
+  return R.map(([zh,fin,en,o,ans])=>({draw:()=>zbig(zh,320,140,100)+T(320,178,en,'lab mid mut')+box(235,215,170,90,'#FFF4D6',14)+T(320,282,'＿'+fin,'py mid','style="font-size:56px;font-weight:800"'),say:`Tap <b>${zh}</b> to hear it. Which 声母 starts this word?`,opts:o.map(x=>`<span class="pyf">${x}</span>`),ans:`<span class="pyf">${ans}</span>`,ok:`You found the first sound of <b>${zh}</b> <i class="py">(${ans})</i>. Well done!`,hint:`Listen to <b>${zh}</b> again. What sound does it start with?`}));})()),
 
 mcS('Which tone?',(()=>{const R=[['妈','mum',['mā','má','mǎ','mà'],'mā'],['马','horse',['mā','má','mǎ','mà'],'mǎ'],['兔','rabbit',['tū','tú','tǔ','tù'],'tù'],['牛','cow',['niū','niú','niǔ','niù'],'niú'],['六','six',['liū','liú','liǔ','liù'],'liù']];
-  return R.map(([zh,en,o,ans])=>({draw:()=>zbig(zh,320,160,110)+T(320,215,en,'lab mid mut'),say:`Tap <b>${zh}</b> (${en}) to hear its tone. Which pinyin is right?`,opts:o.map(x=>`<span class="pyf">${x}</span>`),ans:`<span class="pyf">${ans}</span>`,ok:`You found it! <b>${zh}</b> is <i class="py">${ans}</i>.`,hint:`Listen to <b>${zh}</b>. Is it flat, rising, dipping or falling?`}));})()),
+  return R.map(([zh,en,o,ans])=>({draw:()=>zbig(zh,320,160,110)+T(320,215,en,'lab mid mut'),say:`Tap <b>${zh}</b> (${en}) to hear its tone. Which pinyin is right?`,opts:o.map(x=>`<span class="pyf">${x}</span>`),ans:`<span class="pyf">${ans}</span>`,ok:`You found the tone of <b>${zh}</b> <i class="py">(${ans})</i>. Well done!`,hint:`Listen to <b>${zh}</b>. Is it flat, rising, dipping or falling?`}));})()),
 
 mcS('声母 or 韵母?',(()=>{const R=[['b','声母'],['a','韵母'],['sh','声母'],['ü','韵母'],['y','声母'],['e','韵母']];
-  return R.map(([l,c])=>({draw:()=>T(320,200,l,'py mid',`style="font-size:150px;font-weight:800;fill:${C.accent}"`),say:`Is this letter a 声母 or a 韵母?`,opts:['声母','韵母'],ans:c,ok:c==='声母'?`Yes! <i class="py">${l}</i> is a 声母. It starts a syllable.`:`Yes! <i class="py">${l}</i> is a 韵母, one of the six single vowels.`,hint:`The 声母 are the starting sounds. The 韵母 are the vowels: a, o, e, i, u, ü.`}));})()),
+  return R.map(([l,c])=>({draw:()=>T(320,200,l,'py mid',`style="font-size:150px;font-weight:800;fill:${C.accent}"`),say:`Is this letter a 声母 or a 韵母?`,opts:['声母','韵母'],ans:c,ok:c==='声母'?`Yes! The letter on the screen is a 声母. It starts a syllable.`:`Yes! The letter on the screen is a 韵母, one of the six single vowels.`,hint:`The 声母 are the starting sounds. The 韵母 here are the six single vowels <i class="py">(a, o, e, i, u, ü)</i>.`}));})()),
 
 {part:'check',title:'Star check 1',say:'How many <b>声母</b> are there?',
  draw:()=>T(320,200,'声母','zh mid','style="font-size:90px"')+T(320,300,'b p m f … ?','py mid','style="font-size:30px;fill:#58707D"'),
@@ -528,19 +528,19 @@ mcS('声母 or 韵母?',(()=>{const R=[['b','声母'],['a','韵母'],['sh','声�
 
 {part:'check',title:'Star check 2',say:'Which one is a <b>单韵母</b>, a single vowel?',
  draw:()=>T(320,200,'韵母','zh mid','style="font-size:90px"'),
- quiz:{options:['<span class="pyf">b</span>','<span class="pyf">a</span>','<span class="pyf">zh</span>'],answer:'<span class="pyf">a</span>',why:'<i class="py">a</i> is one of the six single vowels: a, o, e, i, u, ü.',hint:'The six single vowels are a, o, e, i, u and ü.'}},
+ quiz:{options:['<span class="pyf">b</span>','<span class="pyf">a</span>','<span class="pyf">zh</span>'],answer:'<span class="pyf">a</span>',why:'The letter on the screen is one of the six single vowels <i class="py">(a, o, e, i, u, ü)</i>.',hint:'The six single vowels are the 韵母 we learned <i class="py">(a, o, e, i, u, ü)</i>.'}},
 
 {part:'check',title:'Star check 3',say:'Which tone is <b>马</b>, the horse? Tap the word to listen.',
  draw:()=>zbig('马',320,170,120)+T(320,225,'horse','lab mid mut'),
- quiz:{options:['first tone','third tone','fourth tone'],answer:'third tone',why:'马 <i class="py">mǎ</i> has the third tone: it dips down and up.',hint:'Look at the mark: ˇ goes down and up.'}},
+ quiz:{options:['first tone','third tone','fourth tone'],answer:'third tone',why:'马 <i class="py">mǎ</i> has the third tone: it dips down and up.',hint:'Tap 马 again and listen. The voice dips down and then goes up.'}},
 
 {part:'check',title:'Star check 4',say:'Which one is <b>not</b> a 声母?',
  draw:()=>T(320,200,'声母','zh mid','style="font-size:90px"'),
- quiz:{options:['<span class="pyf">zh</span>','<span class="pyf">ü</span>','<span class="pyf">sh</span>'],answer:'<span class="pyf">ü</span>',why:'<i class="py">ü</i> is a single vowel, a 韵母. <i class="py">zh</i> and <i class="py">sh</i> are 声母.',hint:'One of them is a vowel.'}},
+ quiz:{options:['<span class="pyf">zh</span>','<span class="pyf">ü</span>','<span class="pyf">sh</span>'],answer:'<span class="pyf">ü</span>',why:'The vowel in <b>鱼</b> <i class="py">(ü)</i> is a 韵母. The first sounds of <b>猪</b> and <b>书</b> <i class="py">(zh, sh)</i> are 声母.',hint:'One of them is a vowel.'}},
 
-{part:'check',title:'Star check 5',say:'Which word starts with the 声母 <i class="py">ch</i>?',
- draw:()=>[['吃','chī','eat'],['猪','zhū','pig'],['书','shū','book']].map(([zh,py,en],k)=>G(box(40+k*195,100,170,170,'#fff',16)+zhw(125+k*195,190,zh,py,en,64),'a-pop',.1+k*.2)).join(''),
- quiz:{options:['吃','猪','书'],answer:'吃',why:'<b>吃</b> <i class="py">chī</i> starts with <i class="py">ch</i>.',hint:'Tap each word to hear the first sound.'}},
+{part:'check',title:'Star check 5',say:'Tap each word and listen. Which one starts with the 声母 shown on the screen?',
+ draw:()=>T(320,60,'ch','py mid','style="font-size:56px;font-weight:800;fill:#FF7A45"')+[['吃','chī','eat'],['猪','zhū','pig'],['书','shū','book']].map(([zh,py,en],k)=>G(box(40+k*195,100,170,170,'#fff',16)+zhw(125+k*195,190,zh,py,en,64),'a-pop',.1+k*.2)).join(''),
+ quiz:{options:['吃','猪','书'],answer:'吃',why:'<b>吃</b> <i class="py">(chī)</i> starts with the sound shown.',hint:'Tap each word to hear the first sound.'}},
 
 {part:'check',title:'You did it!',say:'太棒了！You know the <b>23</b> 声母, the six <b>单韵母</b> and the <b>four tones</b>. 谢谢你们！Next time we learn more 韵母 and spell whole syllables. 再见！',
  draw:()=>finishZ('拼音小明星！')+zhw(500,330,'太棒了','tài bàng le','great!',34),mount:a=>a.later(()=>a.confetti(),400)}

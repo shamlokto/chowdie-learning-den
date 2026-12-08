@@ -497,7 +497,7 @@ const S=[
 {part:'learn',title:'Sounds around us',say:'Hi, I\'m <b>Wala</b>! Arjun is reading a book. Every word he reads is made of little sounds. Letters have sounds, and sounds make words. Today we learn the sounds of letters, and we join them to read words!',
  draw:()=>scene(im('eng/arjun-read',200,180,180,260)+im('obj/book',420,150,130)+G(T(420,250,'a book','h mid acc'),'a-fade',.8),'Arjun reads a book')},
 
-{part:'learn',title:'Vowels and consonants',say:'There are <b>26</b> letters in the alphabet. Five of them are <b>vowels</b>: <b>a, e, i, o, u</b>. They are yellow. The other <b>21</b> letters are <b>consonants</b>. Every word needs at least one vowel.',
+{part:'learn',title:'Vowels and consonants',say:'There are <b>26</b> letters in the alphabet. Five of them are <b>vowels</b>: <b>a, e, i, o, u</b>. They are yellow. The other <b>21</b> letters are <b>consonants</b>. Almost every word needs a vowel sound.',
  draw:()=>vowelRow()+G(T(320,238,'5 vowels: a e i o u','h mid acc')+T(320,276,'21 consonants: all the other letters','lab mid'),'a-fade',1.6)+G(box(200,300,240,56,C.sun,28)+T(320,338,'vowels are yellow','lab mid'),'a-pop',2)},
 
 {part:'learn',title:'Sounds you can stretch',say:'Some consonant sounds can be stretched out. Say <b>mmm</b> for monkey. Say <b>sss</b> for sun. <b>fff</b> for fish. <b>nnn</b> for nut. <b>lll</b> for lion. <b>rrr</b> for rabbit. Say each sound with me!',
@@ -506,14 +506,14 @@ const S=[
 {part:'learn',title:'Short pop sounds',say:'Other consonant sounds are short pops. We cannot stretch them. <b>buh</b> for ball. <b>duh</b> for dog. <b>guh</b> for girl. <b>puh</b> for pencil. <b>tuh</b> for turtle. <b>kuh</b> for kite and for cat. The letters <b>k</b> and <b>c</b> can make the same sound!',
  draw:()=>cards([{big:'b',sub:'buh',word:'ball',pic:PIC.ball},{big:'d',sub:'duh',word:'dog',pic:PIC.dog},{big:'g',sub:'guh',word:'girl',pic:PIC.girl},{big:'p',sub:'puh',word:'pencil',pic:PIC.pencil},{big:'t',sub:'tuh',word:'turtle',pic:PIC.turtle},{big:'k',sub:'kuh',word:'kite',pic:PIC.kite},{big:'c',sub:'kuh',word:'cat',pic:PIC.cat}],{per:4,x0:20,y0:16,w:140,h:170,gap:14,bigSize:44})},
 
-{part:'learn',title:'More consonant sounds',say:'Here are the last consonants. <b>hhh</b> for hat. <b>juh</b> for jug. <b>wuh</b> for watermelon. <b>yuh</b> for yak. <b>vvv</b> for violin. <b>zzz</b> for zip. At the end of a word, <b>x</b> says <b>ks</b>, like in box. And <b>q</b> always has a <b>u</b> after it: <b>kwuh</b>, like in quack.',
- draw:()=>cards([{big:'h',sub:'hhh',word:'hat',pic:PIC.hat,size:34},{big:'j',sub:'juh',word:'jug',pic:PIC.jug,size:34},{big:'w',sub:'wuh',word:'watermelon',pic:PIC.watermelon,size:34},{big:'y',sub:'yuh',word:'yak',size:34},{big:'v',sub:'vvv',word:'violin',pic:PIC.violin,size:34},{big:'z',sub:'zzz',word:'zip',size:34},{big:'x',sub:'ks',word:'box',pic:PIC.box,size:34},{big:'qu',sub:'kwuh',word:'quack',pic:PIC.duck,size:34}],{per:4,x0:20,y0:12,w:140,h:170,gap:12,bigSize:34})},
+{part:'learn',title:'More consonant sounds',say:'Here are the last consonants. <b>hhh</b> for hat. <b>juh</b> for jug. <b>wuh</b> for watermelon. <b>yuh</b> for yellow. <b>vvv</b> for violin. <b>zzz</b> for zip. At the end of a word, <b>x</b> says <b>ks</b>, like in box. And <b>q</b> always has a <b>u</b> after it: <b>kwuh</b>, like in quack.',
+ draw:()=>cards([{big:'h',sub:'hhh',word:'hat',pic:PIC.hat,size:34},{big:'j',sub:'juh',word:'jug',pic:PIC.jug,size:34},{big:'w',sub:'wuh',word:'watermelon',pic:PIC.watermelon,size:34},{big:'y',sub:'yuh',word:'yellow',size:34},{big:'v',sub:'vvv',word:'violin',pic:PIC.violin,size:34},{big:'z',sub:'zzz',word:'zip',size:34},{big:'x',sub:'ks',word:'box',pic:PIC.box,size:34},{big:'qu',sub:'kwuh',word:'quack',pic:PIC.duck,size:34}],{per:4,x0:20,y0:12,w:140,h:170,gap:12,bigSize:34})},
 
-{part:'learn',title:'Short vowel sounds',say:'Each vowel has a short sound. <b>a</b> says <b>aah</b>, like apple. <b>e</b> says <b>eh</b>, like egg. <b>i</b> says <b>ih</b>, like insect. <b>o</b> says <b>aw</b>, like orange. <b>u</b> says <b>uh</b>, like umbrella. Tap each card in your mind and say the sound.',
- draw:()=>cards([{big:'a',sub:'aah',word:'apple',pic:PIC.apple,col:'#FFF4D6'},{big:'e',sub:'eh',word:'egg',pic:PIC.egg,col:'#FFF4D6'},{big:'i',sub:'ih',word:'insect',pic:PIC.insect,col:'#FFF4D6'},{big:'o',sub:'aw',word:'orange',pic:PIC.orange,col:'#FFF4D6'},{big:'u',sub:'uh',word:'umbrella',pic:PIC.umbrella,col:'#FFF4D6'}],{per:5,x0:12,y0:60,w:116,h:210,gap:6,bigSize:52})},
+{part:'learn',title:'Short vowel sounds',say:'Each vowel has a short sound. <b>a</b> says its short sound, the one at the start of <b>apple</b>. <b>e</b> says <b>eh</b>, like egg. <b>i</b> says <b>ih</b>, like insect. <b>o</b> says its short sound, the one at the start of <b>orange</b>. <b>u</b> says <b>uh</b>, like umbrella. Say each sound aloud.',
+ draw:()=>cards([{big:'a',sub:'short a',word:'apple',pic:PIC.apple,col:'#FFF4D6'},{big:'e',sub:'eh',word:'egg',pic:PIC.egg,col:'#FFF4D6'},{big:'i',sub:'ih',word:'insect',pic:PIC.insect,col:'#FFF4D6'},{big:'o',sub:'short o',word:'orange',pic:PIC.orange,col:'#FFF4D6'},{big:'u',sub:'uh',word:'umbrella',pic:PIC.umbrella,col:'#FFF4D6'}],{per:5,x0:12,y0:60,w:116,h:210,gap:6,bigSize:52})},
 
-{part:'learn',title:'Blend c-v-c words',say:'A <b>c-v-c</b> word has a consonant, a vowel, and a consonant. To read <b>cat</b>, say each sound: <b>kuh</b>, <b>aah</b>, <b>tuh</b>. Now slide the sounds together: <b>cat</b>! Mei blends the sounds, and she reads the word.',
- draw:()=>['c','a','t'].map((c,k)=>G(box(110+k*150,50,110,120,k===1?C.sun:C.sky,18)+T(165+k*150,135,c,'mid wht','style="font-size:78px;font-weight:800;'+(k===1?'fill:#1F3A4A':'')+'"')+T(165+k*150,200,['kuh','aah','tuh'][k],'lab mid acc'),'a-pop',.2+k*.5)).join('')+G(arrow(150,225,320,260)+arrow(470,225,320,260)+T(320,310,'cat','mid','style="font-size:64px;font-weight:800"')+PIC.cat(500,300,.9),'a-fade',1.9)},
+{part:'learn',title:'Blend c-v-c words',say:'A <b>c-v-c</b> word has a consonant, a vowel, and a consonant. To read <b>cat</b>, say each sound: <b>kuh</b>, then the short <b>a</b> from apple, then <b>tuh</b>. Now slide the sounds together: <b>cat</b>! Mei blends the sounds, and she reads the word.',
+ draw:()=>['c','a','t'].map((c,k)=>G(box(110+k*150,50,110,120,k===1?C.sun:C.sky,18)+T(165+k*150,135,c,'mid wht','style="font-size:78px;font-weight:800;'+(k===1?'fill:#1F3A4A':'')+'"')+T(165+k*150,200,['kuh','short a','tuh'][k],'lab mid acc'),'a-pop',.2+k*.5)).join('')+G(arrow(150,225,320,260)+arrow(470,225,320,260)+T(320,310,'cat','mid','style="font-size:64px;font-weight:800"')+PIC.cat(500,300,.9),'a-fade',1.9)},
 
 {part:'learn',title:'Change the middle sound',say:'Change the vowel and you make a new word! <b>pan</b>, <b>pen</b>, <b>pin</b>, <b>pun</b>. The first sound and the last sound stay the same. Only the middle sound changes. Read each word with me.',
  draw:()=>['pan','pen','pin','pun'].map((w,k)=>{const x=40+(k%2)*290,y=40+Math.floor(k/2)*150;return G(box(x,y,260,120,'#fff',18)+T(x+60,y+80,w[0],'mid','style="font-size:62px;font-weight:800;fill:#58707D"')+box(x+90,y+24,66,76,C.sun,12)+T(x+123,y+80,w[1],'mid','style="font-size:62px;font-weight:800"')+T(x+200,y+80,w[2],'mid','style="font-size:62px;font-weight:800;fill:#58707D"'),'a-pop',.2+k*.4)}).join('')+G(T(320,372,'p _ n: pan · pen · pin · pun','lab mid acc'),'a-fade',2)},
@@ -521,12 +521,12 @@ const S=[
 mcS('First sounds',(()=>{const R=[['sun','s',['s','n','m'],'sss'],['dog','d',['d','b','g'],'duh'],['fish','f',['f','t','v'],'fff'],['hen','h',['h','n','m'],'hhh'],['bus','b',['b','d','p'],'buh'],['kite','k',['k','t','h'],'kuh']];
   return R.map(([w,l,o,s])=>({draw:()=>PIC[w](320,175,1.7),say:`Look at the picture. It is a <b>${w}</b>. Which letter makes the <b>first sound</b>?`,opts:o,ans:l,ok:`<b>${w}</b> starts with <b>${s}</b>, so it starts with the letter <b>${l}</b>.`,hint:`Say <b>${w}</b> slowly. What sound comes first?`}));})()),
 
-mcS('Middle sounds',(()=>{const R=[['cat','a',['a','o','u']],['hen','e',['e','i','a']],['pig','i',['i','e','o']],['dog','o',['o','a','u']],['cup','u',['u','a','i']]],snd={a:'aah',e:'eh',i:'ih',o:'aw',u:'uh'};
+mcS('Middle sounds',(()=>{const R=[['cat','a',['a','o','u']],['hen','e',['e','i','a']],['pig','i',['i','e','o']],['dog','o',['o','a','u']],['cup','u',['u','a','i']]],snd={a:'the short a',e:'eh',i:'ih',o:'the short o',u:'uh'};
   return R.map(([w,v,o])=>({draw:()=>PIC[w](320,175,1.7),say:`Say <b>${w}</b> slowly. Which <b>vowel</b> is in the middle?`,opts:o,ans:v,ok:`The middle sound of <b>${w}</b> is <b>${snd[v]}</b>. The vowel is <b>${v}</b>.`,hint:`Say the three sounds in <b>${w}</b>. Which one is the vowel?`}));})()),
 
 {part:'try',title:'Blend and read',say:'',draw:()=>`<g class="play"></g>`,
  plan:[[['t'],['c','a','t']],[['n'],['s','u','n']],[['n'],['h','e','n']],[['g'],['p','i','g']],[['g'],['d','o','g']]],
- mount:a=>{const W=[['cat','c','a','t','o'],['sun','s','u','n','e'],['hen','h','e','n','a'],['pig','p','i','g','u'],['dog','d','o','g','i']],snd={c:'kuh',a:'aah',t:'tuh',s:'sss',u:'uh',n:'nnn',h:'hhh',e:'eh',p:'puh',i:'ih',g:'guh',d:'duh',o:'aw'};
+ mount:a=>{const W=[['cat','c','a','t','o'],['sun','s','u','n','e'],['hen','h','e','n','a'],['pig','p','i','g','u'],['dog','d','o','g','i']],snd={c:'kuh',a:'the short a',t:'tuh',s:'sss',u:'uh',n:'nnn',h:'hhh',e:'eh',p:'puh',i:'ih',g:'guh',d:'duh',o:'the short o'};
   build(a,W.map(([w,x,y,z,d])=>({draw:()=>PIC[w](320,130,1.3)+box(210,200,220,70,'#FFF4D6',16),by:252,size:46,join:g=>g.join(''),cls:'h mid',pieces:[x,y,z],extra:[d],
    say:`Tap the letters in order to read the word. Say each sound as you tap.`,step:g=>`<b>${snd[g[g.length-1]]}</b>. What sound comes next?`,
    ok:`<b>${snd[x]}, ${snd[y]}, ${snd[z]}</b>: the word is <b>${w}</b>.`,hint:`Start at the beginning of the word. What is the first sound of <b>${w}</b>?`})))}},
@@ -541,11 +541,11 @@ mcS('Middle sounds',(()=>{const R=[['cat','a',['a','o','u']],['hen','e',['e','i'
 
 {part:'check',title:'Star check 3',say:'Which word has the short <b>a</b> sound in the middle?',
  draw:()=>['hat','hot','hut'].map((w,k)=>G(box(70+k*190,120,160,90,'#fff',18)+T(150+k*190,182,w,'h mid'),'a-pop',.1+k*.2)).join(''),
- quiz:{options:['hat','hot','hut'],answer:'hat',why:'<b>hat</b> has the short <b>a</b>: huh, aah, tuh. <b>hot</b> has aw and <b>hut</b> has uh.',hint:'Say each word slowly. Listen to the sound in the middle.'}},
+ quiz:{options:['hat','hot','hut'],answer:'hat',why:'<b>hat</b> has the short <b>a</b>: hhh, short a, tuh. <b>hot</b> has the short <b>o</b> and <b>hut</b> has uh.',hint:'Say each word slowly. Listen to the sound in the middle.'}},
 
-{part:'check',title:'Star check 4',say:'Blend the sounds: <b>duh, aw, guh</b>. Which word is it?',
+{part:'check',title:'Star check 4',say:'Blend the sounds: <b>duh</b>, the short <b>o</b>, <b>guh</b>. Which word is it?',
  draw:()=>['d','o','g'].map((c,k)=>G(box(150+k*130,110,100,110,k===1?C.sun:C.sky,16)+T(200+k*130,190,c,'mid wht','style="font-size:70px;font-weight:800;'+(k===1?'fill:#1F3A4A':'')+'"'),'a-pop',.1+k*.3)).join(''),
- quiz:{options:['dog','dig','dug'],answer:'dog',why:'Duh, aw, guh slides together: <b>dog</b>.',hint:'The middle sound is aw. Which word has the vowel o?'}},
+ quiz:{options:['dog','dig','dug'],answer:'dog',why:'Duh, the short o, guh slides together: <b>dog</b>.',hint:'The middle sound is the short o. Which word has the vowel o?'}},
 
 {part:'check',title:'Star check 5',say:'Which word ends with the sound <b>tuh</b>?',
  draw:()=>['cat','cap','can'].map((w,k)=>G(box(70+k*190,120,160,90,'#fff',18)+T(150+k*190,182,w,'h mid'),'a-pop',.1+k*.2)).join(''),
