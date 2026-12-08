@@ -7,6 +7,7 @@ import { PLOT, loadSave, writeSave, setLevel, award } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
 import { makeBuild } from './build.js';
+import { createRobotPath } from './places/robot-path.js';
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -598,7 +599,9 @@ function updateCompanion(dt) {
   compS.y += (target - compS.y) * Math.min(1, dt * 10);
 }
 
+let robotHeld = false;   // the Robot Path takes the track over while it is active, so two robots never share it
 function updateRobot(dt, time) {
+  if (robotHeld) { robotBlob.position.set(robot.root.position.x, groundTop(robot.root.position.x, robot.root.position.z) + 0.02, robot.root.position.z); return; }
   const L = info.loop; const segs = [];
   let total = 0;
   for (let i = 0; i < 4; i++) { const a = L[i], b = L[(i + 1) % 4]; const len = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push([a, b, len]); total += len; }
@@ -651,7 +654,11 @@ const ctx = {
   bankStars: (place, stage) => (window.DenGame ? window.DenGame.bankStars(STAR_PATH, `${place}-stage-${stage}`, `Den Island · ${place} stage ${stage}`) : null),
   registerPlace(place) { if (place && !places.includes(place)) places.push(place); return place; },
   burst,
+  clearWalk: () => controls.clearWalk(),
+  makeRobot,
+  ambientRobot: { rig: robot, hold(on) { robotHeld = !!on; } },
 };
+ctx.registerPlace(createRobotPath(ctx));
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
@@ -726,6 +733,11 @@ window.__den = {
   get level() { return save.level; },
   get activePlace() { return active ? active.id : null; },
   registerPlace(place) { return ctx.registerPlace(place); },
+  // the active place's state and a way to act on it (the Robot Path: answer a gate, speed up the robot). Test use only.
+  get place() { return active && active.snapshot ? active.snapshot() : null; },
+  placeAct(name, arg) { return active && active.act ? active.act(name, arg) : null; },
+  get ambientRobotHeld() { return robotHeld; },
+  get ambientRobotVisible() { return robot.root.visible; },
   teleport(x, z) { player.x = x; player.z = z; player.y = floorAt(x, z, 30) ?? player.y; controls.clearWalk(); },
   get companion() { return companionName; },
   get companionPos() { return { x: compS.x, y: compS.y, z: compS.z }; },
