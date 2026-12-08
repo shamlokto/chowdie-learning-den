@@ -3,7 +3,7 @@
 // Usage: node tools/den-check.js [--planned] [--self-test] [deck paths...]
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const { chromium } = require(fs.existsSync('/opt/node-tools/node_modules/playwright') ? '/opt/node-tools/node_modules/playwright' : 'playwright');
 
 const ROOT = path.resolve(__dirname, '..');
 const WIDTHS = [1280, 375];
@@ -28,15 +28,19 @@ const unq = (s) => s.slice(1, -1).replace(/\\(.)/g, (_, c) => (c === 'n' ? '\n' 
 
 function checkQuiz(html) {
   const out = [];
+  let parsed = 0;
   let m;
   QUIZ_RE.lastIndex = 0;
   while ((m = QUIZ_RE.exec(html))) {
     const opts = (m[1].match(new RegExp(Q, 'g')) || []).map(unq);
     const ans = unq(m[2]);
+    parsed++;
     if (!opts.includes(ans)) out.push(`answer '${ans}' not in options [${opts.join('|')}]`);
     const dup = opts.filter((o, i) => opts.indexOf(o) !== i);
     if (dup.length) out.push(`duplicate options '${[...new Set(dup)].join("','")}' in [${opts.join('|')}]`);
   }
+  if (parsed === 0 && html.includes('options:[')) out.push('contains options:[ but no quiz literal could be parsed');
+  out.parsed = parsed;
   return out;
 }
 
@@ -96,7 +100,9 @@ async function checkDeck(browser, deck, hub, opts = {}) {
   const html = fs.readFileSync(file, 'utf8');
   const page = deck.kind === 'page';
   if (!page) {
-    for (const d of checkQuiz(html)) fail('quiz', d);
+    const qz = checkQuiz(html);
+    if (opts.verbose) console.log(`INFO ${deck.path} quiz literals parsed: ${qz.parsed}`);
+    for (const d of qz) fail('quiz', d);
     const sl = checkStarsLast(html);
     if (sl) fail('stars-last', sl);
   }
@@ -118,7 +124,7 @@ async function checkDeck(browser, deck, hub, opts = {}) {
   return failures;
 }
 
-async function run(decks, { planned = false, skip = [] } = {}) {
+async function run(decks, { planned = false, skip = [], verbose = false } = {}) {
   const hub = hubCards();
   const browser = await chromium.launch();
   const all = [];
@@ -126,7 +132,7 @@ async function run(decks, { planned = false, skip = [] } = {}) {
   for (const d of decks) {
     if (d.status === 'planned' && !planned && !decks.explicit) continue;
     count++;
-    const f = await checkDeck(browser, d, hub, { skip });
+    const f = await checkDeck(browser, d, hub, { skip, verbose });
     f.forEach((l) => console.log(l));
     all.push(...f);
   }
@@ -140,12 +146,12 @@ async function selfTest() {
   const m = /answer:\s*'([^']*)'/.exec(src);
   if (!m) throw new Error('self-test: no quiz answer found in maths/p2-deck01.html');
   const good = '_selftest-good.html', bad = '_selftest-bad.html';
-  fs.writeFileSync(path.join(ROOT, 'maths', good), src);
-  fs.writeFileSync(path.join(ROOT, 'maths', bad), src.replace(m[0], "answer:'__not_an_option__'"));
   const lines = [];
   const orig = console.log;
   let ok = true;
   try {
+    fs.writeFileSync(path.join(ROOT, 'maths', good), src);
+    fs.writeFileSync(path.join(ROOT, 'maths', bad), src.replace(m[0], "answer:'__not_an_option__'"));
     const run1 = async (name) => {
       lines.length = 0;
       console.log = (s) => lines.push(String(s));
@@ -179,5 +185,5 @@ async function selfTest() {
   } else if (!planned) {
     decks = decks.filter((d) => d.status === 'live');
   }
-  process.exit((await run(decks, { planned })) ? 1 : 0);
+  process.exit((await run(decks, { planned, verbose: args.includes('--verbose') })) ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
