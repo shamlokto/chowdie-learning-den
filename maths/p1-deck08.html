@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P1 Adding and Subtracting within 20</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: a chunky picture-book "stage" card with Chowdie's speech bubble below, big round controls for small fingers.
+   Deliberately one bright light world (a children's picture book), so colours are set explicitly for every host theme. */
+:root{
+  color-scheme:light;
+  --bg:#D9F0EA; --paper:#FFFDF6; --paper2:#F3F8F1; --ink:#1F3A4A; --muted:#58707D; --line:#B7D8CF;
+  --accent:#FF7A45; --accent-ink:#B9471A; --sun:#FFC83D; --sky:#5BB8E8; --leaf:#4FAE63; --berry:#E5577A; --grape:#8E6BD8;
+  --good:#3EA45A; --bad:#E0574F;
+  --display:"Baloo 2","Trebuchet MS","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",Verdana,system-ui,sans-serif;
+}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--body);font-size:17px;line-height:1.5;
+  background-image:radial-gradient(circle at 12px 12px, rgba(31,58,74,.07) 2px, transparent 2.5px);background-size:26px 26px}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:18px 36px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow{margin:0;font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,44px);line-height:1.05;text-wrap:balance}
+.starpill{display:flex;align-items:center;gap:6px;font-family:var(--display);font-weight:800;font-size:20px;background:var(--paper);
+  border:3px solid var(--ink);border-radius:999px;padding:2px 14px 0 8px;box-shadow:0 4px 0 var(--ink)}
+.starpill svg{width:26px;height:26px;margin-top:-2px}
+.starpill.bump{animation:bump .5s ease}
+@keyframes bump{40%{transform:scale(1.25) rotate(-6deg)}}
+.parts{display:flex;gap:8px;flex-wrap:wrap}
+.parts button{font-family:var(--display);font-weight:700;font-size:16px;padding:6px 16px 4px;border-radius:999px;border:3px solid var(--ink);
+  background:var(--paper);color:var(--ink);cursor:pointer}
+.parts button[aria-current="true"]{background:var(--ink);color:var(--paper)}
+.stage{background:var(--paper);border:3px solid var(--ink);border-radius:26px;box-shadow:0 7px 0 var(--ink);padding:14px 14px 12px;
+  display:flex;flex-direction:column;gap:10px;position:relative}
+.scene-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tag{font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#fff;
+  padding:3px 11px 1px;border-radius:8px;background:var(--sky)}
+.tag.try{background:var(--leaf)} .tag.check{background:var(--accent)}
+h2{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(22px,4.4vw,30px);line-height:1.1;text-wrap:balance}
+#stage{display:block;width:100%;height:auto;border-radius:16px;background:linear-gradient(rgba(243,248,241,.55),rgba(243,248,241,.55)),url(../img/maths-classroom.webp) center/cover,var(--paper2);font-family:var(--display);user-select:none;-webkit-user-select:none}
+.ui{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ui:empty{display:none}
+.ui button{font-family:var(--display);font-weight:800;font-size:22px;min-width:64px;padding:8px 18px 4px;border-radius:16px;border:3px solid var(--ink);
+  background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:transform .08s}
+.ui button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.ui button.ok{background:var(--good);color:#fff}
+.ui button.no{background:var(--bad);color:#fff;animation:shake .4s}
+.ui button.go{background:var(--sun)}
+.ui button:disabled{cursor:default}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.talk{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:start}
+.talk svg{width:58px;height:58px}
+.bubble{position:relative;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 14px;min-width:0;font-size:18px}
+.bubble::before{content:"";position:absolute;left:-13px;top:16px;border:10px solid transparent;border-right-color:var(--ink)}
+.bubble::after{content:"";position:absolute;left:-8px;top:18px;border:8px solid transparent;border-right-color:#fff}
+.bubble b{color:var(--accent-ink)}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.controls button{font-family:var(--display);font-weight:800;font-size:18px;padding:9px 18px 5px;border-radius:999px;border:3px solid var(--ink);
+  background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.controls button.primary{background:var(--accent);color:#fff}
+.controls button:disabled{opacity:.35;cursor:default;box-shadow:none}
+.controls button[aria-pressed="true"]{background:var(--sun)}
+.dots{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap;min-width:0}
+.dots button{width:13px;height:13px;padding:0;border-radius:50%;border:2px solid var(--ink);background:var(--paper);cursor:pointer;box-shadow:none}
+.dots button.try{border-radius:3px} .dots button.check{transform:rotate(45deg);border-radius:2px}
+.dots button[aria-current="true"]{background:var(--accent)}
+.dots button.done{background:var(--sun)}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.foot{font-size:14px;color:var(--muted);margin:0}
+@media (max-width:520px){ .controls .rd span{display:none} .bubble{font-size:16px} }
+
+/* SVG classes */
+#stage text{font-family:var(--display);font-weight:700;fill:var(--ink)}
+#stage .mid{text-anchor:middle} #stage .end{text-anchor:end}
+#stage .big{font-size:44px;font-weight:800} #stage .h{font-size:28px;font-weight:800} #stage .lab{font-size:20px} #stage .sm{font-size:15px}
+#stage .mut{fill:var(--muted)} #stage .acc{fill:var(--accent-ink)} #stage .wht{fill:#fff}
+#stage .tap{cursor:pointer}
+#stage .tap:hover{filter:brightness(1.05)}
+.a-pop{animation:pop .55s cubic-bezier(.2,.8,.3,1.4) both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:center}
+.a-fade{animation:fade .5s ease-out both;animation-delay:var(--d,0s)}
+.a-drop{animation:drop .65s cubic-bezier(.3,.7,.3,1.2) both;animation-delay:var(--d,0s)}
+.a-grow{animation:grow .8s ease-out both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:left center}
+.a-rise{animation:rise .8s ease-out both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:bottom center}
+.a-bob{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box}
+.a-wig{animation:wig 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.spin{transition:transform 1.1s cubic-bezier(.4,.1,.2,1)}
+.tilt{transition:transform .7s cubic-bezier(.3,.6,.3,1.3)}
+.lvl{transition:all .7s ease}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+@keyframes drop{from{opacity:0;transform:translateY(-50px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes rise{from{transform:scaleY(0)}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes wig{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.conf{animation:conf 1.4s ease-in forwards;transform-box:fill-box;transform-origin:center}
+@keyframes conf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion: reduce){ .a-pop,.a-fade,.a-drop,.a-grow,.a-rise,.a-bob,.a-wig,.conf{animation:none} .spin,.tilt,.lvl{transition:none} }
+/* den-polish:start (shared look, generated by tools/den-polish.py) */
+html{background:#EAF5EF}
+body{background:transparent;background-image:none}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#EAF5EF url(../img/paper-wash.webp) center/cover no-repeat}
+.eyebrow{display:inline-block;background:var(--paper);border:2px solid var(--accent-ink);border-radius:999px;padding:2px 12px 0}
+.stage{box-shadow:0 7px 0 var(--ink),0 26px 40px -18px rgba(31,58,74,.4)}
+.bubble{box-shadow:0 3px 0 rgba(31,58,74,.14)}
+.parts button:not([aria-current="true"]):hover{background:#fff;transform:translateY(-1px)}
+.foot{background:rgba(255,253,246,.8);border-radius:12px;padding:6px 12px;align-self:flex-start}
+@media (max-width:520px){
+ .wrap{padding-top:52px}
+ .controls{gap:8px}
+ .controls .dots{order:-1;flex:1 1 100%;padding:2px 0 4px}
+ .controls>button{font-size:17px;padding:8px 14px 4px}
+ .controls #next{margin-left:auto;padding-inline:20px}
+ .talk{grid-template-columns:44px 1fr;gap:8px} .talk svg{width:44px;height:44px}
+}
+/* den-polish:end */
+</style></head><body>
+<script src="../audio/p1-deck08.js"></script>
+<a href="../index.html" style="position:fixed;top:10px;right:12px;z-index:50;font:700 13px/1 system-ui,sans-serif;color:#1F3A4A;background:#fff;border:2px solid #1F3A4A;border-radius:999px;padding:7px 12px;text-decoration:none;box-shadow:0 2px 0 #1F3A4A">&#8592; Hub</a>
+
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Primary 1 Maths · Deck 8</p>
+      <h1>Adding and Subtracting within 20</h1>
+    </div>
+    <div class="starpill" id="starpill" title="Stars earned"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1.3-9 8 2.7 12L20 29l-10.7 6.3L12 23.3l-9-8L15 14z" fill="#FFC83D" stroke="#1F3A4A" stroke-width="3" stroke-linejoin="round"/></svg><span id="starcount">0</span></div>
+  </header>
+  <nav class="parts" aria-label="Parts">
+    <button type="button" data-part="learn">Learn</button>
+    <button type="button" data-part="try">Try it!</button>
+    <button type="button" data-part="check">Star check</button>
+  </nav>
+  <section class="stage" aria-live="polite">
+    <div class="scene-head"><span class="tag" id="tag"></span><h2 id="title"></h2></div>
+    <svg id="stage" viewBox="0 0 640 400" role="img"></svg>
+    <div class="ui" id="ui"></div>
+    <div class="talk"><svg viewBox="0 0 100 100" aria-hidden="true" id="face"></svg><div class="bubble" id="say"></div></div>
+  </section>
+  <div class="controls">
+    <button id="prev" type="button">Back</button>
+    <div class="dots" id="dots" role="group" aria-label="Slides"></div>
+    <button id="read" type="button" class="rd" aria-pressed="false" title="Read the words aloud">🔊 <span>Read to me</span></button>
+    <button id="replay" type="button">Replay</button>
+    <button id="next" type="button" class="primary">Next</button>
+  </div>
+  <p class="foot">Primary 1 Mathematics, following the MOE 2021 syllabus. Use the arrow keys or the big buttons to move around.</p>
+</div>
+
+<script>
+/* ---------- drawing helpers ---------- */
+const C={ink:'#1F3A4A',paper:'#FFFDF6',accent:'#FF7A45',sun:'#FFC83D',sky:'#5BB8E8',leaf:'#4FAE63',berry:'#E5577A',grape:'#8E6BD8',muted:'#58707D',line:'#B7D8CF',good:'#3EA45A',bad:'#E0574F'};
+const T=(x,y,s,cls='lab',ex='')=>`<text x="${x}" y="${y}" class="${cls}" ${ex}>${s}</text>`;
+const G=(inner,cls='',d=0,ex='')=>`<g class="${cls}" style="--d:${d}s" ${ex}>${inner}</g>`;
+function otter(x,y,s=1,o={}){ // origin = feet centre; about 110 tall at s=1
+  const wave=o.wave?`<path d="M30 -58 q16 -14 12 -32" stroke="${C.ink}" stroke-width="3" fill="#9A6A45" stroke-linecap="round"/><ellipse cx="42" cy="-92" rx="8" ry="9" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>`:`<ellipse cx="26" cy="-48" rx="8" ry="12" fill="#9A6A45" stroke="${C.ink}" stroke-width="3" transform="rotate(-25 26 -48)"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.still?'':'a-bob'}">
+  <path d="M-30 -10 q-40 6 -44 -24 q14 14 40 4z" fill="#82552F" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="0" cy="-36" rx="34" ry="38" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>
+  <ellipse cx="0" cy="-30" rx="21" ry="27" fill="#F2DDBE"/>
+  <ellipse cx="-16" cy="-2" rx="12" ry="7" fill="#82552F" stroke="${C.ink}" stroke-width="3"/><ellipse cx="16" cy="-2" rx="12" ry="7" fill="#82552F" stroke="${C.ink}" stroke-width="3"/>
+  <ellipse cx="-26" cy="-48" rx="8" ry="12" fill="#9A6A45" stroke="${C.ink}" stroke-width="3" transform="rotate(25 -26 -48)"/>${wave}
+  <circle cx="-27" cy="-100" r="9" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/><circle cx="27" cy="-100" r="9" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>
+  <circle cx="0" cy="-86" r="32" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>
+  <ellipse cx="0" cy="-74" rx="22" ry="15" fill="#F2DDBE"/>
+  <circle cx="-13" cy="-92" r="5.5" fill="${C.ink}"/><circle cx="13" cy="-92" r="5.5" fill="${C.ink}"/>
+  <circle cx="-11" cy="-94" r="2" fill="#fff"/><circle cx="15" cy="-94" r="2" fill="#fff"/>
+  <ellipse cx="-22" cy="-78" rx="6" ry="3.5" fill="#F4A3A8"/><ellipse cx="22" cy="-78" rx="6" ry="3.5" fill="#F4A3A8"/>
+  <path d="M-6 -81 q6 -5 12 0 q-6 7 -12 0z" fill="${C.ink}"/>
+  <path d="M-6 -71 q6 6 12 0" stroke="${C.ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M-12 -78 l-18 -3 M-12 -75 l-18 2 M12 -78 l18 -3 M12 -75 l18 2" stroke="${C.ink}" stroke-width="1.5" stroke-linecap="round"/>
+  </g></g>`;
+}
+function bubble(x,y,w,h,txt,cls='lab'){ // speech bubble pointing down-left
+  return `<g><path d="M${x} ${y} h${w} a14 14 0 0 1 14 14 v${h-28} a14 14 0 0 1 -14 14 h${-w+40} l-22 18 l4 -18 h-${18} a14 14 0 0 1 -14 -14 v${-(h-28)} a14 14 0 0 1 14 -14z" fill="#fff" stroke="${C.ink}" stroke-width="3"/>${T(x+w/2+7,y+h/2+7,txt,cls+' mid')}</g>`;
+}
+function star(x,y,r=16,fill=C.sun){const p=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.45:r;p.push((x+rr*Math.cos(a)).toFixed(1)+','+(y+rr*Math.sin(a)).toFixed(1))}
+  return `<polygon points="${p.join(' ')}" fill="${fill}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/>`}
+const box=(x,y,w,h,fill='#fff',r=12,ex='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${C.ink}" stroke-width="3" ${ex}/>`;
+const arrow=(x1,y1,x2,y2,col=C.ink)=>{const a=Math.atan2(y2-y1,x2-x1),h=12;return `<path d="M${x1} ${y1} L${x2} ${y2} M${x2-h*Math.cos(a-.5)} ${y2-h*Math.sin(a-.5)} L${x2} ${y2} L${x2-h*Math.cos(a+.5)} ${y2-h*Math.sin(a+.5)}" stroke="${col}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`};
+
+/* ---------- engine ---------- */
+const PARTS={learn:'Learn',try:'Try it!',check:'Star check'};
+let i=0, earned=new Set(), reading=false, timers=[];
+const $=id=>document.getElementById(id);
+const svg=$('stage'), ui=$('ui'), sayEl=$('say');
+$('face').innerHTML=otter(50,112,.86,{still:true});
+const VODD=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|kathy|fred|deranged|hysterical|princess|eddy|\bflo\b|grandma|grandpa|\breed\b|rocko|sandy|shelley|eloquence/i;
+const VQ=v=>{const s=v.name+' '+v.voiceURI;return /premium/i.test(s)?3:/enhanced|neural|natural/i.test(s)?2:0};
+var VTOK=0, VANDROID=/Android/i.test(navigator.userAgent);
+function vSay(make){const t=++VTOK; speechSynthesis.cancel(); const go=()=>{if(t===VTOK) make().forEach(u=>speechSynthesis.speak(u))};
+  if(!VANDROID) return go(); if(speechSynthesis.getVoices().length) return setTimeout(go,80);
+  let d=false; const f=()=>{if(!d){d=true;go()}}; speechSynthesis.addEventListener('voiceschanged',f,{once:true}); setTimeout(f,1000);}
+function denVoice(){let best=null,b=-1; speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&!VODD.test(v.name+' '+v.voiceURI)).forEach(v=>{const s=VQ(v)+(/(SG|GB|AU)/i.test(v.lang)?1:0); if(s>b){b=s;best=v}}); return best;}
+function speak(t){ if(!reading) return; try{ vSay(()=>{ const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,'').replace(/ℓ/g,' litres').replace(/\bkg\b/g,'kilograms').replace(/\bmin\b/g,'minutes')); u.rate=.92; u.pitch=1.0; const v=denVoice(); if(v) u.voice=v; return [u];}); }catch(e){} }
+function say(t){ sayEl.innerHTML=t; speak(t); }
+/* den-audio:start (pre-made character voices, generated by tools/den-voices.js) */
+var DEN_A=null, DEN_T=0, DEN_CJK=/([⺀-鿿　-〿＀-￯]+)/;
+function denKey(who,s){let h=2166136261;const k=who+'|'+s;for(let n=0;n<k.length;n++){h^=k.charCodeAt(n);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+/* a mixed line becomes English and Chinese parts (one clip each), as the device voices split it */
+function denParts(s){const parts=s.split(DEN_CJK).map(p=>p.trim()).filter(p=>/[\p{L}\p{N}]/u.test(p));
+  for(let k=parts.length-2;k>0;k--) if(/^[\s\dA-Z%.:,-]+$/.test(parts[k])&&DEN_CJK.test(parts[k-1])&&DEN_CJK.test(parts[k+1])) parts.splice(k-1,3,parts[k-1]+parts[k]+parts[k+1]);
+  return parts;}
+function denStop(){DEN_T++;if(DEN_A)try{DEN_A.pause()}catch(e){}}
+function denSay(s,who,device){
+  s=s.replace(/\s+/g,' ').trim(); denStop(); const parts=denParts(s); if(!parts.length) return;
+  if(window.__denCap) parts.forEach(p=>window.__denCap.push({who,s:p}));
+  const clips=window.DEN_AUDIO, ks=parts.map(p=>denKey(who,p));
+  if(!clips||!ks.every(k=>clips.has(k))) return device();
+  try{VTOK++;speechSynthesis.cancel();denStop()}catch(e){}
+  if(!DEN_A) DEN_A=new Audio();
+  const tok=DEN_T; let n=0;
+  const next=()=>{if(tok!==DEN_T||n>=ks.length) return; DEN_A.src=window.DEN_AUDIO_DIR+ks[n++]+'.mp3'; const p=DEN_A.play(); if(p&&p.catch) p.catch(()=>{if(n===1&&tok===DEN_T) device()})};
+  DEN_A.onended=next; next();
+}
+const speakDevice=speak;
+speak=function(t){ if(!reading) return; denSay(t.replace(/<[^>]+>/g,' ').replace(/ℓ/g,' litres').replace(/\bkg\b/g,'kilograms').replace(/\bmin\b/g,'minutes'),'otter',()=>speakDevice(t)); };
+/* den-audio:end */
+function later(fn,ms=60){ timers.push(setTimeout(fn,ms)); }
+function confetti(){ const cols=[C.sun,C.accent,C.sky,C.leaf,C.berry,C.grape]; let s='';
+  for(let k=0;k<34;k++){const x=320+(Math.random()-.5)*80,y=170, dx=(Math.random()-.5)*640, dy=(Math.random()*.9-.55)*420;
+    s+=`<rect class="conf" x="${x}" y="${y}" width="10" height="14" rx="2" fill="${cols[k%6]}" style="--dx:${dx}px;--dy:${dy}px;--r:${Math.random()*720}deg"/>`}
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.innerHTML=s+`<g class="a-pop">${star(320,120,46)}</g>`; svg.appendChild(g); later(()=>g.remove(),1600); }
+function win(msg){ if(!earned.has(i)){earned.add(i); $('starcount').textContent=earned.size; const p=$('starpill'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump');} confetti(); if(msg) say(msg); drawDots(); }
+const api={svg,ui,say,win,later,confetti,q:s=>svg.querySelector(s),qa:s=>svg.querySelectorAll(s),
+  btn(label,fn,cls=''){const b=document.createElement('button');b.type='button';b.innerHTML=label;if(cls)b.className=cls;if(DENROLE[label])b.dataset.den=DENROLE[label];b.onclick=()=>fn(b);ui.appendChild(b);return b;}};
+function mountQuiz(sc){ const qz=sc.quiz; let done=false;
+  [...qz.options].sort(()=>Math.random()-.5).forEach(o=>api.btn(o,b=>{ if(done) return;
+    if(o===qz.answer){done=true;b.classList.add('ok');[...ui.children].forEach(x=>x.disabled=true);win('<b>Yes!</b> '+qz.why); if(qz.after) qz.after(api);}
+    else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');say('<b>Not quite.</b> '+qz.hint);} })); }
+function render(){
+  timers.forEach(clearTimeout); timers=[]; try{VTOK++;speechSynthesis.cancel()}catch(e){}
+  const sc=S[i]; $('tag').textContent=PARTS[sc.part]; $('tag').className='tag '+sc.part; $('title').textContent=sc.title;
+  svg.innerHTML=sc.draw?sc.draw(api):''; ui.innerHTML=''; say(sc.say);
+  if(sc.quiz) mountQuiz(sc); if(sc.mount) sc.mount(api);
+  document.querySelectorAll('.parts button').forEach(b=>b.setAttribute('aria-current', b.dataset.part===sc.part));
+  $('prev').disabled=i===0; $('next').disabled=i===S.length-1; drawDots();
+}
+function drawDots(){ const d=$('dots'); d.innerHTML=''; S.forEach((s,k)=>{const b=document.createElement('button');b.type='button';b.className=s.part+(earned.has(k)?' done':'');
+  b.setAttribute('aria-label',`Slide ${k+1}: ${s.title}`); if(k===i) b.setAttribute('aria-current','true'); b.onclick=()=>{i=k;render()}; d.appendChild(b)}); }
+function go(k){ if(k<0||k>=S.length) return; i=k; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+$('prev').onclick=()=>go(i-1); $('next').onclick=()=>go(i+1); $('replay').onclick=render;
+$('read').onclick=e=>{reading=!reading; e.currentTarget.setAttribute('aria-pressed',reading); if(reading) speak(sayEl.innerHTML); else try{speechSynthesis.cancel();denStop()}catch(x){}};
+document.querySelectorAll('.parts button').forEach(b=>b.onclick=()=>go(S.findIndex(s=>s.part===b.dataset.part)));
+document.addEventListener('keydown',e=>{ if(e.target.closest&&e.target.closest('button')&&e.key===' ') return; if(e.key==='ArrowRight') go(i+1); if(e.key==='ArrowLeft') go(i-1); });
+
+/* ---------- deck ---------- */
+/* shared helpers for the P1 number decks: counters, ten-frames, number bonds, number lines */
+const W10=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+const counter=(x,y,col=C.sun,r=16,d=0,ex='')=>G(`<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="${C.ink}" stroke-width="2.5" ${ex}/>`,'a-pop',d);
+function apple(x,y,d=0,s=1){return G(`<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="0" r="19" fill="#E5574F" stroke="${C.ink}" stroke-width="2.5"/><path d="M0 -18 q2 -9 7 -11" stroke="${C.ink}" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="9" cy="-24" rx="8" ry="4" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2" transform="rotate(-25 9 -24)"/></g>`,'a-pop',d)}
+function fish(x,y,d=0,s=1,col=C.accent){return G(`<g transform="translate(${x} ${y}) scale(${s})"><path d="M14 0 L32 -13 L32 13z" fill="${col}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="0" cy="0" rx="20" ry="13" fill="${col}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="-9" cy="-3" r="3" fill="${C.ink}"/></g>`,'a-pop',d)}
+function starT(x,y,d=0,r=19){return G(star(x,y,r),'a-pop',d)}
+function thing(kind,x,y,d=0){return kind==='apple'?apple(x,y,d):kind==='fish'?fish(x,y,d):kind==='star'?starT(x,y,d):counter(x,y,kind==='dot'?C.sun:kind,16,d)}
+/* n things in rows of `per`, centred on cx; first row starts at y0 */
+function grid(kind,n,cx,y0,per=5,gap=54,d0=0,step=.15){let s='';for(let k=0;k<n;k++){const r=Math.floor(k/per),c=k%per,inRow=Math.min(per,n-r*per);const x=cx+(c-(inRow-1)/2)*gap;s+=thing(kind,x,y0+r*gap*.9,d0+k*step)}return s}
+/* ten-frame: cols = array of up to 10 colours (null = empty cell); nums writes 1-10 in the counters */
+function frame(x,y,cols,cell=46,nums=false,d=0){let s='';for(let k=0;k<10;k++){const cx=x+(k%5)*cell,cy=y+Math.floor(k/5)*cell;
+  s+=`<rect x="${cx}" y="${cy}" width="${cell}" height="${cell}" fill="#fff" stroke="${C.ink}" stroke-width="3"/>`;
+  if(cols[k]){s+=counter(cx+cell/2,cy+cell/2,cols[k],cell*.36,d+k*.1)+(nums?T(cx+cell/2,cy+cell/2+7,k+1,'sm mid'):'')}}return s}
+/* number bond: whole on top, two parts below. a, b, whole may be a number or '?' */
+function bond(cx,cy,whole,a,b,d=0,r=30){const c=v=>v==='?'?'#FFF4D6':null;const node=(x,y,v,col)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${v==='?'?'#FFF4D6':col}" stroke="${C.ink}" stroke-width="3"/>`+T(x,y+10,v,'h mid',v==='?'?'style="fill:#B9471A"':'');
+  const ax=cx-r*2.1,bx=cx+r*2.1,py=cy+r*3;
+  return G(`<line x1="${cx}" y1="${cy+r}" x2="${ax}" y2="${py-r}" stroke="${C.ink}" stroke-width="3"/><line x1="${cx}" y1="${cy+r}" x2="${bx}" y2="${py-r}" stroke="${C.ink}" stroke-width="3"/>`+node(cx,cy,whole,C.sun)+node(ax,py,a,C.sky)+node(bx,py,b,C.berry),'a-pop',d)}
+/* number line from..to with optional highlights and hops (arcs a->b labelled +n or -n) */
+function nline(x,y,w,from,to,o={}){const st=w/(to-from),px=n=>x+(n-from)*st;let s=`<line x1="${x-10}" y1="${y}" x2="${x+w+10}" y2="${y}" stroke="${C.ink}" stroke-width="4" stroke-linecap="round"/>`;
+  for(let n=from;n<=to;n++){const hl=(o.hl||[]).includes(n);s+=`<line x1="${px(n)}" y1="${y-9}" x2="${px(n)}" y2="${y+9}" stroke="${C.ink}" stroke-width="3"/>`;
+    if(hl)s+=`<circle cx="${px(n)}" cy="${y+36}" r="19" fill="${C.sun}" stroke="${C.ink}" stroke-width="2.5"/>`;s+=T(px(n),y+43,n,'lab mid')}
+  (o.hops||[]).forEach(([a,b],k)=>{const x1=px(a),x2=px(b),mx=(x1+x2)/2;s+=G(`<path d="M${x1} ${y-12} Q${mx} ${y-58} ${x2} ${y-12}" fill="none" stroke="${C.accent}" stroke-width="4" stroke-linecap="round"/><polygon points="${x2},${y-10} ${x2-8},${y-24} ${x2+5},${y-23}" fill="${C.accent}"/>`+T(mx,y-62,(b>a?'+':'−')+Math.abs(b-a),'sm mid acc'),'a-fade',(o.d||0)+k*.4)});return s}
+function bowl(x,y,d=0){return G(`<path d="M${x-62} ${y} h124 q0 52 -62 52 q-62 0 -62 -52z" fill="#fff" stroke="${C.ink}" stroke-width="3"/>`,'a-pop',d)}
+/* a try-it made of multiple-choice rounds: Q=[{draw,say,opts,ans,ok,hint}] */
+function mcTry(a,Q){let r=0,busy=false;
+  const show=()=>{busy=false;const q=Q[r];a.q('.play').innerHTML=T(320,28,`${r+1} of ${Q.length}`,'sm mid mut')+q.draw();a.ui.innerHTML='';a.say(q.say);
+    [...q.opts].sort(()=>Math.random()-.5).forEach(o=>a.btn(o,b=>{if(busy)return;if(o===q.ans){busy=true;b.classList.add('ok');r++;if(r<Q.length){a.confetti();a.say('<b>Yes!</b> '+q.ok);a.later(show,2300)}else a.win('<b>Well done!</b> '+q.ok)}else{b.classList.add('no');a.say(q.hint)}},'go'))};
+  show();}
+const finish=(txt)=>`<image href="../img/crew/wala.webp" x="395" y="80" width="190" height="225" preserveAspectRatio="xMidYMid meet"/>`+otter(150,385,1.5,{wave:true})+G(star(100,70,34)+star(560,60,28),'a-pop',.3)+T(320,50,txt,'h mid acc')
+
+const DENROLE={'More blue':'step','Fewer blue':'back','+1':'step','−1':'step','Take one away':'step','Put one back':'back','Start again':'reset','Check':'check'};
+/* Deck 8: Adding and Subtracting within 20 */
+const takeRow=(n,gone,cx,y,gap=44,col=C.sky)=>{const x0=cx-(n-1)*gap/2;let s='';for(let k=0;k<n;k++){const x=x0+k*gap,out=k>=n-gone;
+  s+=counter(x,y,out?'#fff':col,16,.1+k*.1,out?'stroke-dasharray="5 4" opacity=".7"':'')+(out?G(`<path d="M${x-12} ${y-12} L${x+12} ${y+12} M${x+12} ${y-12} L${x-12} ${y+12}" stroke="${C.bad}" stroke-width="4" stroke-linecap="round"/>`,'a-fade',.8+k*.1):'')}return s};
+const planOf=R=>R.map(q=>[[q.opts.find(o=>o!==q.ans)],[q.ans]]);
+const cl=(n,c)=>Array.from({length:10},(_,k)=>k<n?c:null);
+const mix=(a,b)=>Array.from({length:10},(_,k)=>k<a?C.sky:k<a+b?C.sun:null);
+const eq=(x,y,t,d=0)=>G(T(x,y,t,'h mid'),'a-fade',d);
+const opts3=n=>[String(n-1),String(n),String(n+1)];
+const R1=[7,6,9,4].map(n=>({draw:()=>T(320,70,`${n} and ? make 10`,'big mid acc')+frame(195,100,cl(n,C.sky),50,false,0)+T(320,270,`${n} counters in the frame`,'lab mid mut'),say:`The ten-frame has <b>${n}</b> counters. How many more make <b>10</b>?`,opts:opts3(10-n),ans:String(10-n),ok:`${n} and ${10-n} make 10.`,hint:'Count the empty spaces in the ten-frame. That is how many more you need.'}));
+const MIX=[['8 + 5',13,'Make ten: 8 and 2 make 10, then 10 and 3 make 13.','add',8,5],['10 − 7',3,'Think: 7 and 3 make 10. So 10 take away 7 leaves 3.','sub',10,7],['9 + 6',15,'Make ten: 9 and 1 make 10, then 10 and 5 make 15.','add',9,6],['13 − 5',8,'Take away 3 to reach 10, then take away 2 more. That leaves 8.','sub',13,5],['7 + 5',12,'Make ten: 7 and 3 make 10, then 10 and 2 make 12.','add',7,5]];
+const R2=MIX.map(([e,n,ok,kind,x,y])=>({draw:()=>T(320,60,e,'big mid acc')+(kind==='add'?frame(60,100,cl(x,C.sky),50)+frame(340,100,cl(y,C.sun),50):takeRow(x,y,320,190,x>10?38:46)),say:`What is <b>${e}</b>?`,opts:opts3(n),ans:String(n),ok,hint:kind==='add'?'Make ten first: fill the first ten-frame, then add what is left.':'Count back, or use make ten: go down to 10 first, then take away the rest.'}));
+const TRI=[[3,7,5],[6,4,8],[2,9,8],[5,5,7]];
+const R3=TRI.map(([a,b,c])=>{const n=a+b+c,cols=[C.sky,C.sun,C.berry];return {draw:()=>[a,b,c].map((v,k)=>box(60+k*190,80,110,90,['#E3F2FB','#FFF4D6','#FFE3EA'][k],14)+T(115+k*190,145,v,'big mid')).join('')+T(188,135,'+','h mid')+T(378,135,'+','h mid'),say:`What is <b>${a} + ${b} + ${c}</b>?`,opts:opts3(n),ans:String(n),ok:`${a} and ${b} and ${c} make ${n}.`,hint:'Look for two numbers that make 10. Add them first, then add the last number.'}});
+const S=[
+/*maths-around-us*/{part:'learn',title:'Maths around us',say:'Zack has <b>8</b> stickers. Mei gives him <b>5</b> more. How many stickers does Zack have now? We can count on, or we can <b>make ten</b>. Let us see how.',
+ draw:()=>frame(40,70,cl(8,C.sky),54,false,.1)+frame(340,70,cl(5,C.sun),54,false,1)+G(T(175,260,'8 stickers','h mid')+T(475,260,'5 more','h mid')+T(320,335,'8 + 5 = ?','big mid acc'),'a-fade',2)},
+
+{part:'learn',title:'Make ten',say:'To add <b>8 + 5</b>, make ten. <b>8</b> needs <b>2</b> more to make <b>10</b>. Take <b>2</b> from the <b>5</b>. <b>8 + 2 = 10</b>. Now there are <b>3</b> left. <b>10 + 3 = 13</b>.',
+ draw:()=>frame(40,70,mix(8,2),54,false,.1)+frame(340,70,cl(3,C.sun),54,false,1)+eq(175,250,'8 + 2 = 10',1.6)+eq(475,250,'10 + 3 = 13',2.2)+G(T(320,335,'8 + 5 = 13','big mid acc'),'a-fade',2.8)},
+
+{part:'learn',title:'Make ten again',say:'Add <b>9 + 6</b>. <b>9</b> needs <b>1</b> more to make <b>10</b>. Take <b>1</b> from the <b>6</b>. <b>9 + 1 = 10</b>. Now there are <b>5</b> left. <b>10 + 5 = 15</b>.',
+ draw:()=>frame(40,70,mix(9,1),54,false,.1)+frame(340,70,cl(5,C.sun),54,false,1)+eq(175,250,'9 + 1 = 10',1.6)+eq(475,250,'10 + 5 = 15',2.2)+G(T(320,335,'9 + 6 = 15','big mid acc'),'a-fade',2.8)},
+
+{part:'learn',title:'Split the number',say:'Add <b>7 + 4</b>. Split <b>4</b> into <b>3</b> and <b>1</b>, because <b>7</b> and <b>3</b> make <b>10</b>. <b>7 + 3 = 10</b>. Then <b>10 + 1 = 11</b>. So <b>7 + 4 = 11</b>.',
+ draw:()=>bond(150,40,4,3,1,.2,26)+nline(40,300,560,6,12,{hops:[[7,10],[10,11]],d:.8})+eq(470,70,'7 + 3 = 10',1.6)+eq(470,125,'10 + 1 = 11',2.2)},
+
+{part:'learn',title:'Subtract from ten',say:'To subtract from ten, think of a number bond. <b>10 − 4</b>: <b>4</b> and what make <b>10</b>? <b>6</b>! So <b>10 − 4 = 6</b>.',
+ draw:()=>takeRow(10,4,320,110,50)+eq(320,215,'10 − 4 = 6',1.4)+G(T(320,275,'4 and 6 make 10','lab mid')+T(320,320,'so 10 take away 4 leaves 6','lab mid mut'),'a-fade',1.8)},
+
+{part:'learn',title:'Subtract through ten',say:'Take away <b>13 − 5</b>. First take away <b>3</b> to land on <b>10</b>. <b>13 − 3 = 10</b>. We still need to take away <b>2</b> more. <b>10 − 2 = 8</b>. So <b>13 − 5 = 8</b>.',
+ draw:()=>nline(40,260,560,6,14,{hops:[[13,10],[10,8]],hl:[8],d:.4})+eq(200,70,'13 − 3 = 10',1.4)+eq(440,70,'10 − 2 = 8',2)+G(T(320,160,'3 and 2 make the 5 we take away','lab mid mut'),'a-fade',2.4)},
+
+{part:'learn',title:'Add three numbers',say:'Add <b>4 + 6 + 3</b>. Look for two numbers that make <b>10</b>. <b>4</b> and <b>6</b> make <b>10</b>. Then <b>10 + 3 = 13</b>. We can add numbers in any order.',
+ draw:()=>grid(C.sky,4,130,90,2,40,.1)+grid(C.sun,6,320,90,3,40,.2)+grid(C.berry,3,510,90,3,40,.3)+`<path d="M95 190 v14 h255 v-14" fill="none" stroke="${C.accent}" stroke-width="4" stroke-linecap="round"/>`+eq(220,250,'4 + 6 = 10',1.2)+eq(220,305,'10 + 3 = 13',1.8)+G(T(500,280,'4 + 6 + 3 = 13','lab mid acc'),'a-fade',2.4)},
+
+{part:'learn',title:'Adding and taking away are partners',say:'<b>8</b>, <b>5</b> and <b>13</b> are a family. <b>8 + 5 = 13</b> and <b>5 + 8 = 13</b>. Then <b>13 − 5 = 8</b> and <b>13 − 8 = 5</b>. If you know one fact, you know them all.',
+ draw:()=>bond(170,60,13,8,5,.2)+['8 + 5 = 13','5 + 8 = 13','13 − 5 = 8','13 − 8 = 5'].map((t,k)=>G(box(360,50+k*70,230,56,k<2?'#FFF4D6':'#E3F2FB',12)+T(475,90+k*70,t,'h mid'),'a-pop',.5+k*.5)).join('')},
+
+{part:'try',title:'Make ten',say:'',plan:planOf(R1),draw:()=>`<g class="play"></g>`,mount:a=>mcTry(a,R1)},
+{part:'try',title:'Add and subtract',say:'',plan:planOf(R2),draw:()=>`<g class="play"></g>`,mount:a=>mcTry(a,R2)},
+{part:'try',title:'Add three numbers',say:'',plan:planOf(R3),draw:()=>`<g class="play"></g>`,mount:a=>mcTry(a,R3)},
+
+{part:'check',title:'Star check 1',say:'What is <b>8 + 5</b>?',
+ draw:()=>frame(40,70,mix(8,2),54,false,.1)+frame(340,70,cl(3,C.sun),54,false,.6)+T(320,300,'8 + 5 = ?','big mid acc'),
+ quiz:{options:['12','13','14'],answer:'13',why:'8 and 2 make 10, then 10 and 3 make <b>13</b>.',hint:'Make ten first: 8 and 2 make 10. Then add the 3 that is left.'}},
+
+{part:'check',title:'Star check 2',say:'The ten-frame has <b>6</b> counters. How many more make <b>10</b>?',
+ draw:()=>frame(195,70,cl(6,C.sky),50,false,.1)+T(320,250,'6 and ? make 10','h mid acc'),
+ quiz:{options:['3','4','5'],answer:'4',why:'6 and <b>4</b> make 10. There are 4 empty spaces.',hint:'Count the empty spaces in the ten-frame.'}},
+
+{part:'check',title:'Star check 3',say:'What is <b>10 − 7</b>?',
+ draw:()=>takeRow(10,7,320,130,50)+T(320,250,'10 − 7 = ?','big mid acc'),
+ quiz:{options:['2','3','4'],answer:'3',why:'7 and 3 make 10, so 10 − 7 = <b>3</b>.',hint:'Think: 7 and what make 10? Or count the counters that are not crossed out.'}},
+
+{part:'check',title:'Star check 4',say:'What is <b>13 − 5</b>?',
+ draw:()=>nline(40,200,560,6,14,{hops:[[13,10],[10,8]],d:.2})+T(320,330,'13 − 5 = ?','big mid acc'),
+ quiz:{options:['7','8','9'],answer:'8',why:'13 − 3 = 10, then 10 − 2 = <b>8</b>.',hint:'Take away 3 to land on 10. Then take away the 2 that are left to take away.'}},
+
+{part:'check',title:'Star check 5',say:'What is <b>5 + 7 + 5</b>?',
+ draw:()=>grid(C.sky,5,120,100,3,40,.1)+grid(C.sun,7,320,100,4,40,.2)+grid(C.berry,5,520,100,3,40,.3)+T(320,300,'5 + 7 + 5 = ?','big mid acc'),
+ quiz:{options:['16','17','18'],answer:'17',why:'5 and 5 make 10, then 10 + 7 = <b>17</b>.',hint:'Find two numbers that make 10 first: 5 and 5. Then add 7.'}},
+
+{part:'check',title:'You did it!',say:'Fantastic! You can make ten, add and subtract within 20, and add three numbers. Wala and I are cheering for you!',
+ draw:()=>finish('Within 20 star!'),
+ mount:a=>a.later(()=>a.confetti(),400)}
+];
+
+
+render();
+</script>
+
+<script id="den-fireworks">
+/* Fireworks: a big show when a deck's final slide celebrates (deck done, Baddie Daddy beaten), a smaller one when
+   the last slide of a stage celebrates (e.g. Baddie beaten) or the last quiz star of a stage is earned. Generated by tools/den-polish.py. */
+(()=>{ if(typeof api!=='object'||typeof S==='undefined'||typeof render!=='function') return;
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const quiet=/\/bible\/[^/]*$/.test(location.pathname);  // Bible stories: a soft glow, no fireworks or confetti finale
+  function glow(){ if(calm||document.hidden) return; const g=document.createElement('div'); g.setAttribute('aria-hidden','true');
+    g.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(circle at 50% 40%,rgba(255,236,170,.55),rgba(255,236,170,0) 65%);opacity:0;transition:opacity 1.2s ease';
+    document.body.appendChild(g); requestAnimationFrame(()=>{g.style.opacity='1'}); setTimeout(()=>{g.style.opacity='0';setTimeout(()=>g.remove(),1300)},2200); }
+  const cols=['#FFB800','#FF6A2B','#2E9BE0','#2FA84F','#E83E6C','#8A55E0','#FF3B3B'];
+  let cv=null, parts=[], rockets=[], until=0, start=0, raf=0, shown=-1;
+  function show(big){ if(calm||document.hidden) return; if(quiet){ if(big) glow(); return; }
+    if(!cv){cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
+      cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40';document.body.appendChild(cv);}
+    const dpr=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
+    const n=big?14:6, span=big?3200:1500, now=performance.now(); if(!raf) start=now;
+    for(let k=0;k<n;k++) rockets.push({t:now+k*span/n+Math.random()*180,x:innerWidth*(.1+.8*Math.random()),y:innerHeight+10,
+      ty:innerHeight*(.1+.35*Math.random()),c:cols[(Math.random()*7)|0],live:false});
+    until=Math.max(until,now+span+2400); if(!raf) raf=requestAnimationFrame(tick); }
+  function burst(r){ const m=80+(Math.random()*30|0), c2=cols[(Math.random()*7)|0], ring=Math.random()<.35, sc=Math.min(innerWidth,900)/900+.4;
+    for(let k=0;k<m;k++){const a=k/m*Math.PI*2+Math.random()*.08, v=(ring?5.2:2+Math.random()*4.4)*sc;
+      parts.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,c:k%3?r.c:c2,s:2.6+Math.random()*2,tw:Math.random()<.3});} }
+  function tick(now){ const g=cv.getContext('2d'); g.clearRect(0,0,innerWidth,innerHeight);
+    const fade=Math.min(1,(now-start)/400,Math.max(0,(until-now)/900)); g.fillStyle=`rgba(24,34,72,${.22*fade})`; g.fillRect(0,0,innerWidth,innerHeight);
+    for(const r of rockets){ if(now<r.t) continue; if(!r.live){r.live=true;r.vy=-(innerHeight-r.ty)/42;}
+      r.y+=r.vy; r.vy*=.985; g.fillStyle=r.c; g.beginPath(); g.arc(r.x,r.y,4,0,7); g.fill();
+      g.fillStyle='rgba(255,184,0,.6)'; g.fillRect(r.x-1.5,r.y+5,3,16);
+      if(r.y<=r.ty||r.vy>-1){burst(r);r.done=true;} }
+    rockets=rockets.filter(r=>!r.done);
+    for(const p of parts){ p.x+=p.vx; p.y+=p.vy; p.vx*=.975; p.vy=p.vy*.975+.045; p.life-=.0085;
+      g.globalAlpha=Math.max(p.life,0)*(p.tw&&Math.random()<.4?.35:1); g.fillStyle=p.c; g.beginPath(); g.arc(p.x,p.y,p.s,0,7); g.fill();
+      g.strokeStyle=p.c; g.lineWidth=2; g.beginPath(); g.moveTo(p.x,p.y); g.lineTo(p.x-p.vx*4,p.y-p.vy*4); g.stroke(); }
+    g.globalAlpha=1; parts=parts.filter(p=>p.life>0);
+    if(now<until||parts.length||rockets.length) raf=requestAnimationFrame(tick); else {raf=0; cv.remove(); cv=null;} }
+  const last=()=>i===S.length-1;
+  const stageDone=k=>{ const sc=S[k]; if(!sc||!sc.quiz) return false;
+    const qs=S.map((s,j)=>j).filter(j=>S[j].part===sc.part&&S[j].quiz); return qs.length>1&&qs.every(j=>earned.has(j)); };
+  const conf0=confetti, win0=win, render0=render;
+  const partEnd=()=>!last()&&S[i+1]&&S[i+1].part!==S[i].part;
+  confetti=function(){ if(!(quiet&&last())) conf0.apply(this,arguments); if((last()||partEnd())&&shown!==i){shown=i;show(last());} };
+  win=function(){ const had=earned.has(i); win0.apply(this,arguments); if(!had&&earned.has(i)&&!last()&&stageDone(i)) show(false); };
+  render=function(){ shown=-1; return render0.apply(this,arguments); };
+  api.confetti=confetti; api.win=win;
+  addEventListener('resize',()=>{ if(cv){const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.getContext('2d').setTransform(d,0,0,d,0,0);} });
+})();
+</script>
+<script id="den-transitions">
+/* Slide transitions: the picture and the answer buttons glide in from the side the child is moving towards
+   (forward from the right, back from the left). Nothing moves with reduced motion. Generated by tools/den-polish.py. */
+(()=>{ if(typeof render!=='function'||typeof S==='undefined'||typeof i==='undefined') return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const st=document.createElement('style'); st.textContent=`@keyframes denInR{from{opacity:0;transform:translateX(22px)}}
+@keyframes denInL{from{opacity:0;transform:translateX(-22px)}}
+.den-in-r{animation:denInR .26s ease-out}.den-in-l{animation:denInL .26s ease-out}`; document.head.appendChild(st);
+  let last=i; const render0=render;
+  render=function(){ const out=render0.apply(this,arguments);
+    if(i!==last){ const cls=i>last?'den-in-r':'den-in-l';
+      for(const id of ['stage','ui']){ const el=document.getElementById(id); if(!el) continue;
+        el.classList.remove('den-in-r','den-in-l'); void el.getBoundingClientRect(); el.classList.add(cls);
+        el.addEventListener('animationend',()=>el.classList.remove(cls),{once:true}); } }
+    last=i; return out; };
+})();
+</script>
+<script id="den-buddy" src="../buddy.js" defer></script>
+<script src="../stars.js" defer></script>
+</body></html>
