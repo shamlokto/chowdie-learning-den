@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
 import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor } from './world.js';
 import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter } from './characters.js';
-import { PLOT, loadSave, writeSave, setLevel, award, starLabel } from './state.js';
+import { PLOT, loadSave, writeSave, setLevel, award, starLabel, plotCells } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
 import { makeBuild } from './build.js';
@@ -92,7 +92,7 @@ scene.add(sun, sun.target);
 const { canvases, textures } = makeTextures();
 const world = new World();
 const info = generate(world);
-for (const [x, y, z, type] of save.plot) world.set(x, y, z, BLOCK_ID[type]);  // the child's saved house
+for (const [x, y, z, type] of plotCells(save)) world.set(x, y, z, BLOCK_ID[type]);  // the child's saved house (stored plot-relative)
 const mats = makeBlockMaterials(textures);
 const chunks = [];
 const chunkGroup = new THREE.Group(); scene.add(chunkGroup);
