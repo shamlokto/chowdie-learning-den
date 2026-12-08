@@ -171,6 +171,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     get hintVisible() { return !hintEl.hidden; },
     get levelOpen() { return !dialog.hidden; },
     openHero, get heroOpen() { return !heroDialog.hidden; },
+    get toastVisible() { return !toastEl.hidden; },
     setChecklist(list) { rows = list.slice(); paintChecklist(); },
     get checklistOpen() { return checkOpen; },
     setCoins, showTalk, hideTalk, get talkOpen() { return !talkEl.hidden; },

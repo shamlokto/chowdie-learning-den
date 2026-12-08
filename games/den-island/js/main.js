@@ -1,19 +1,20 @@
 // Den Island: the loop. Wires the world, the crew, the controls, the HUD, build mode, places and the save together.
 import * as THREE from '../vendor/three.module.min.js';
-import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
+import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, paintPictogram, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
 import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor, floorAt as worldFloorAt, chunkVisible } from './world.js';
 import { CULL_FAR, FOG } from './layout.js';
 import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter, makeMommy, makeFlame, makeVillager } from './characters.js';
 import { createVillage, lineFor } from './village.js';
+import { momentLine, startLines, snackDue, markSeen, heroLine } from './story.js';
 import { moneyText } from './economy.js';
 import { makeTrade, makeShop } from './market.js';
-import { VILLAGERS } from './layout.js';
+import { VILLAGERS, BOULDER } from './layout.js';
 import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
 import { makeBuild, filledVoxels } from './build.js';
 import { makeGhosts } from './ghost.js';
-import { siteDone, finishHouse, finishRepair, filledOf, allNeeds, checklist, chowdieLine, WHERE, BLUEPRINTS, siteCells } from './sites.js';
+import { siteDone, finishHouse, finishRepair, filledOf, allNeeds, CHEST_CENTS, checklist, chowdieLine, WHERE, BLUEPRINTS, siteCells } from './sites.js';
 import { createRobotPath } from './places/robot-path.js';
 import { createHawker } from './places/hawker.js';
 import { createRiver } from './places/river.js';
@@ -366,19 +367,21 @@ const build = makeBuild({
       const id = next.house.current;
       const r = finishHouse(next);
       state.commit(r.save);
-      if (r.firstTime) { burst(new THREE.Vector3(PLOT.x0 + 3, PLOT.y0 + 5, PLOT.z0 + 2), 40); hud.toast(`Hooray! You finished the ${BLUEPRINTS[id].name}!`, 5); }
+      if (r.firstTime) { burst(new THREE.Vector3(PLOT.x0 + 3, PLOT.y0 + 5, PLOT.z0 + 2), 40); hud.toast(`Hooray! You finished the ${BLUEPRINTS[id].name}!`, 5); if (id === 'cottage') moment('cottageDone'); }
     }
     if (siteId === 'bridge' && siteDone(next, 'bridge')) {
       const c = siteCellsOf('bridge')[i];
       burst(new THREE.Vector3(c.x + 0.5, c.y + 1.2, c.z + 0.5), 40);
       hud.toast('The bridge is fixed! The village is across.', 5);
-    }
+      moment('bridgeDone');
+    } else if (siteId === 'bridge') moment('plankPlaced');
     if (siteId.startsWith('repair:') && siteDone(next, siteId)) {
       const r = finishRepair(next, siteId);
       if (r.firstTime) {
         state.commit(r.save);
         village.hop(siteId.slice(7));
         hud.toast(`Thank you! Here is ${moneyText(100, save.level === 'p3' ? 'p3' : 'p1')}.`, 5);
+        moment('repairDone');
       }
     }
   },
@@ -390,6 +393,7 @@ function setBuild(on, take = false) {
   if (now && !was) {
     controls.clearWalk();
     if (!toldBuild) { toldBuild = true; hud.toast(hud.selected ? 'Tap your plot to build.' : 'Pick a block, then tap your plot.', 3); }
+    if (!siteDone(save, 'house')) moment('ghostLook');
   }
   return now;
 }
@@ -439,7 +443,11 @@ function tapAt(cx, cy) {
   /* a ghost cell (house plan, bridge) in build mode: fill it, never through a wall */
   if (build.on && !build.take) {
     const g = ghosts.hit(ray, hud.selected, near ? near.distance : Infinity);
-    if (g) { build.fill(g.siteId, g.i); return; }
+    if (g) {
+      const want = siteCellsOf(g.siteId)[g.i].type, held = hud.selected;
+      if (!build.fill(g.siteId, g.i) && held && held !== want) moment('wrongGhostBlock');
+      return;
+    }
   }
   /* a place may list pickables: a tap on one walks to it, and the place does the rest when the child stops there */
   if (active && Array.isArray(active.pickables) && active.pickables.length) {
@@ -767,10 +775,10 @@ const ctx = {
   stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; m.userData.hiddenByPlace = !v; }); } },
 };
 /* the village: villagers talk when the child stands near; only a tap on a button acts. Buttons whose panel is not built yet are left off. */
-const WIRED = new Set(['sell', 'shop']);
+const WIRED = new Set(['sell', 'shop', 'give']);
 const trade = makeTrade({
   hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 16) },
-  getSave: () => save, commit: s => state.commit(s), level: () => save.level, iconFor, needsOf: allNeeds,
+  getSave: () => save, commit: s => { const sold = s.coins > save.coins; state.commit(s); if (sold) moment('firstSale'); }, level: () => save.level, iconFor, needsOf: allNeeds,
 });
 const shop = makeShop({
   hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 24) },
@@ -786,14 +794,47 @@ const village = createVillage({
   hud: { ...hud, showTalk: l => hud.showTalk({ ...l, actions: l.actions.filter(a => WIRED.has(a.id)) }), hideTalk: () => hud.hideTalk(), toast: (m, s) => hud.toast(m, s) },
   onAction(id, action) { if (villageActions[action]) villageActions[action](id); },
   panelOpen: () => panels.some(p => p.snapshot().open),
+  world, rebuildAround, walkTo: (x, z) => controls.walkTo(x, z), commit: s => state.commit(s),
+  signTexture: toTexture(paintPictogram('pickaxe'), { mips: false }),
+  onChest: () => { burst(new THREE.Vector3(player.x, player.y + 1.4, player.z), 40); hud.toast(`You found ${moneyText(CHEST_CENTS, save.level === 'p3' ? 'p3' : 'p1')} in the chest!`, 5); moment('chestOpened'); },
+  onGate: () => moment('gateOpened'),
   onClose: () => panels.forEach(p => p.close()),
 });
-const villageActions = { sell: () => trade.open(), shop: () => shop.open() };
+const villageActions = {
+  sell: () => trade.open(),
+  shop: () => { shop.open(); const it = shop.snapshot().items; if (it.length && it.every(i => i.disabled)) moment('buyTooFew'); },
+};
 hud.on('talkAction', id => village.act(id));
 hud.setCoins(save.coins, save.level);
 ctx.registerPlace(createRobotPath(ctx));
 ctx.registerPlace(createHawker(ctx));
 ctx.registerPlace(createRiver(ctx));
+
+// ---------- story: Chowdie's lines, through the toast, one after another (never a live value voiced: the game has no voice) ----------
+const speech = [];
+const say = (text, secs = 4.5) => { if (text) speech.push({ text, secs }); };
+function moment(key, arg) { const r = momentLine(save, key, arg); if (r) { state.commit(r.save); say(r.line.text); } }
+let storyStarted = false;
+function updateStory() {
+  if (hud.levelOpen || hud.heroOpen || !save.level || !save.hero) return;
+  if (!storyStarted) {
+    storyStarted = true;
+    const r = startLines(save);
+    if (r.save !== save) state.commit(r.save);
+    r.lines.forEach(l => say(l.text));
+    if (r.kind === 'welcome') say(chowdieLine(save), 5);
+  }
+  if (snackDue(time * 1000, save.story.seen)) { state.commit(markSeen(save, 'snack')); say(heroLine('snack', save.hero).text); }
+  if (!save.story.seen.includes('bridgeArrival') && !siteDone(save, 'bridge') && Math.hypot(player.x - 24.5, player.z - 42) < 4) moment('bridgeArrival');
+  if (!save.story.seen.includes('nearBoulder') && Math.hypot(player.x - BOULDER.sign.x, player.z - BOULDER.sign.z) < 4) moment('nearBoulder');
+  if (speech.length && !hud.toastVisible) { const n = speech.shift(); hud.toast(n.text, n.secs); }
+}
+document.querySelector('.back').addEventListener('click', e => {   // the save is written on every change; say so on the way out
+  const href = e.currentTarget.href; e.preventDefault();
+  writeSave(storage, denUser, save);
+  hud.toast(heroLine('saved', save.hero).text, 2);
+  setTimeout(() => { location.href = href; }, 900);
+});
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
@@ -808,6 +849,7 @@ function frame() {
   updatePlaces(dt, time);
   build.update(dt);
   village.update(dt, time);
+  updateStory();
   heroRig.root.position.set(player.x, player.y, player.z); heroRig.root.rotation.y = player.face;
   chowdie.root.position.set(compS.x, compS.y, compS.z); chowdie.root.rotation.y = compS.face;
   animateCritter(heroRig, dt, player.speed01, reduceMotion, time);
@@ -910,6 +952,10 @@ window.__den = {
   get villagers() { return village.snapshot().villagers.map(({ id, x, y, z }) => ({ id, x, y, z })); },
   get village() { return village.snapshot(); },
   villageAct(name, arg) { return village.act(name, arg); },
+  get chestOpen() { return village.chestOpen; },
+  get story() { return JSON.parse(JSON.stringify(save.story)); },
+  get speech() { return speech.map(s => s.text); },
+  get gateOpen() { return village.gateOpen; },
   get trade() { return trade.snapshot(); },
   tradeAct(name, arg) { return trade.act(name, arg); },
   get shop() { return shop.snapshot(); },

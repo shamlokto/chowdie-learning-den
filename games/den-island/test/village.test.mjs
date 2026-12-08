@@ -79,3 +79,30 @@ test('every villager line: one "=" at most, greater/smaller and more/fewer words
     for (const x of l.actions) assert.ok(x.label && typeof x.enabled === 'boolean');
   }
 });
+
+import { openGate, openChest } from '../js/sites.js';
+import { dwellStep } from '../js/places/hawker.js';
+import { CHEST } from '../js/layout.js';
+
+test('openGate needs 10 stone, spends it, and opens once', () => {
+  assert.equal(openGate(award(emptySave('p1'), 'stone', 9)), null);
+  const g = openGate(award(emptySave('p1'), 'stone', 10)); assert.equal(g.counts.stone, 0); assert.equal(g.unlocks.gate, true);
+  assert.equal(openGate(award(g, 'stone', 10)), null);
+});
+test('the chest pays $2 once', () => {
+  const a = openChest(emptySave('p1')); assert.equal(a.firstTime, true); assert.equal(a.save.coins, 200); assert.equal(a.save.unlocks.chest, true);
+  const b = openChest(a.save); assert.equal(b.firstTime, false); assert.equal(b.save.coins, 200);
+});
+test('chest dwell at 60 fps: walking past at 4.3 u/s from four sides never opens it; stopping 0.3 s does', () => {
+  const cand = [{ key: 'chest', x: CHEST.x, z: CHEST.z }], dt = 1 / 60, v = 4.3;
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const st = { key: null, t: 0 };
+    for (let k = -180; k <= 180; k++) {
+      const s = k * v * dt;
+      assert.equal(dwellStep(st, dt, CHEST.x - dx * 6 + dx * (s + 6), CHEST.z - dz * 6 + dz * (s + 6), v, cand).fire, null);
+    }
+  }
+  const st = { key: null, t: 0 }; let fired = null;
+  for (let k = 0; k < 19 && !fired; k++) fired = dwellStep(st, dt, CHEST.x, CHEST.z, 0, cand).fire;
+  assert.equal(fired, 'chest');
+});
