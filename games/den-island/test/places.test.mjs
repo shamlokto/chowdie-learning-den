@@ -296,3 +296,142 @@ test('stage 1 name blocks all look the same, so colour cannot give the answer', 
   for (const d of P1MoneyQ.DENOMS) faces.add(JSON.stringify(faceFor('name' + d)));
   assert.equal(faces.size, 1);
 });
+
+/* ---------- the River ---------- */
+import * as RV from '../js/places/river.js';
+const BridgeQ = require('../../bridge-builder/questions.js');
+const P3LengthQ = require('../js/gen/p3-length.js');
+globalThis.BridgeQ = BridgeQ; globalThis.P3LengthQ = P3LengthQ;
+
+const riverQuestions = () => {
+  const out = [];
+  for (let r = 1; r <= 5; r++) for (let s = 1; s <= 4; s++) out.push(...RV.p1Round(r, core.rngFrom(r * 100 + s)));
+  for (let st = 1; st <= 3; st++) for (let s = 1; s <= 8; s++) out.push(...P3LengthQ.round(st, core.rngFrom(st * 50 + s)));
+  return out;
+};
+test('river p1Round: length is cm only, no "units", six questions, no repeats back to back', () => {
+  for (let r = 1; r <= 5; r++) for (let s = 1; s <= 40; s++) {
+    const qs = RV.p1Round(r, core.rngFrom(s * 7 + r));
+    assert.equal(qs.length, 6);
+    qs.forEach((q, i) => {
+      assert.notEqual(q.kind, 'measure_units'); assert.ok(!/units/.test(q.prompt), q.prompt); assert.equal(q.p1, true);
+      if (i) assert.notEqual(RV.p1Round && (q.prompt + JSON.stringify(q.params)), qs[i - 1].prompt + JSON.stringify(qs[i - 1].params));
+    });
+  }
+});
+test('river layout: slots never overlap, sit on the flat bank, the bell is on the stub, both sides', () => {
+  for (const q of riverQuestions()) for (const side of [-1, 1]) {
+    const slots = RV.layoutFor(q, side);
+    assert.equal(slots.filter(s => s.kind === 'bell').length, 1);
+    assert.equal(new Set(slots.map(s => s.key)).size, slots.length);
+    for (const s of slots) {
+      assert.ok(Math.abs(s.x - RV.GAP.x) <= 4.4, `${s.key} x ${s.x}`);
+      const d = Math.abs(s.z - RV.GAP.z);
+      assert.ok(d >= 1.3 && d <= 5.6, `${s.key} d ${d}`);
+      assert.equal(Math.sign(s.z - RV.GAP.z), side);
+    }
+    for (let i = 0; i < slots.length; i++) for (let j = i + 1; j < slots.length; j++) assert.ok(Math.hypot(slots[i].x - slots[j].x, slots[i].z - slots[j].z) >= 0.95, `${slots[i].key}/${slots[j].key}`);
+  }
+});
+test('river layout: every tray question gets a plank per pile entry; number pads have 0-9 and back', () => {
+  for (const q of riverQuestions()) {
+    const keys = RV.layoutFor(q, -1).map(s => s.key);
+    if (RV.isTray(q)) for (let i = 0; i < q.params.tray.length; i++) assert.ok(keys.includes('p' + i));
+    else if (q.input === 'tens') assert.deepEqual(keys.slice().sort(), ['back', 'bell', 'o', 't']);
+    else for (const k of '0123456789'.split('').concat('back')) assert.ok(keys.includes(k), k);
+  }
+});
+
+const stopFrames = (st, cands, pos, v, n, onFire) => { for (let k = 0; k < n; k++) { const r = dwellStep(st, 1 / FPS, pos.x, pos.z, v, cands.filter(c => c.armed)); if (r.fire !== null) onFire(r.fire); } };
+function riverWalk(slots, from, to, { startOn = null, hold = 0.6, tapStop = true } = {}) {
+  for (const sl of slots) sl.armed = sl.key !== startOn;
+  const st = { key: null, t: 0 }, fires = [];
+  let x = from.x, z = from.z;
+  const frame = v => {
+    for (const sl of slots) if (!sl.armed && Math.hypot(x - sl.x, z - sl.z) > 1.2) sl.armed = true;   // as river.js: step away to re-arm
+    const r = dwellStep(st, 1 / FPS, x, z, v, RV.candidatesFor(slots.filter(sl => sl.armed)));
+    if (r.fire !== null) { fires.push(r.fire); slots.find(sl => sl.key === r.fire).armed = false; }
+  };
+  for (let n = 0; n < 60 * 30; n++) {
+    const dx = to.x - x, dz = to.z - z, d = Math.hypot(dx, dz);
+    if (d < (tapStop ? 0.12 : 0.02)) break;
+    const sp = tapStop ? SIM_SPEED * Math.min(1, d * 2.5) : SIM_SPEED, step = Math.min(sp / FPS, d);
+    x += dx / d * step; z += dz / d * step; frame(sp);
+  }
+  for (let n = 0; n < hold * FPS; n++) frame(0);
+  return fires;
+}
+const SAMPLE = () => [
+  P3LengthQ.round(1, core.rngFrom(3))[0], P3LengthQ.round(3, core.rngFrom(4))[5],
+  RV.p1Round(1, core.rngFrom(5)).find(q => RV.isTray(q)), RV.p1Round(5, core.rngFrom(6)).find(q => q.input === 'tens'),
+  RV.p1Round(4, core.rngFrom(7)).find(q => q.input === 'number'),
+];
+test('river drop rule: a walk between any two slots drops only where it stops', () => {
+  let walks = 0;
+  for (const q of SAMPLE()) for (const side of [-1, 1]) {
+    const slots = RV.layoutFor(q, side);
+    for (const a of slots) for (const b of slots) {
+      if (a === b) continue; walks++;
+      assert.deepEqual(riverWalk(slots, a, b, { startOn: a.key }), [b.key], `${q.kind} ${a.key} to ${b.key} side ${side}`);
+    }
+  }
+  assert.ok(walks > 200);
+});
+test('river drop rule: walks from all four sides drop only the destination; walking through the pile drops nothing', () => {
+  for (const q of SAMPLE()) for (const side of [-1, 1]) {
+    const slots = RV.layoutFor(q, side), cz = RV.GAP.z + side * 3.2;
+    const froms = [[0, -7], [0, 7], [8, 0], [-8, 0]].map(([dx, dz]) => ({ x: RV.GAP.x + dx, z: cz + dz }));
+    for (const f of froms) for (const b of slots) assert.deepEqual(riverWalk(slots, f, b), [b.key], `${q.kind} from ${f.x},${f.z} to ${b.key}`);
+    const bare = p => slots.every(s => Math.hypot(s.x - p.x, s.z - p.z) > TOUCH_R + 0.9);
+    let n = 0;
+    for (const f of froms) for (const t of froms) { if (f === t || !bare(t)) continue; n++; assert.deepEqual(riverWalk(slots, f, t), [], 'through'); }
+    assert.ok(n > 0);
+  }
+});
+
+test('river hints: one "=" a line, never the answer, never a wrong answer pointed to, every kind and stage', () => {
+  let n = 0;
+  for (const q of riverQuestions()) {
+    const r = RV.wrongResponse(q), h = RV.hintFor(q, r), right = RV.answerText(q), text = [...h.lines, ...(h.picture.steps || [])];
+    n++;
+    assert.ok(h.lines.length >= 1 && h.picture && h.key);
+    for (const line of text) {
+      assert.ok((String(line).match(/=/g) || []).length <= 1, line);
+      assert.ok(!/\bnot\b.*\bright\b|\bthe answer is\b|\bright answer\b/i.test(line), line);
+    }
+    if (q.answer !== undefined) {
+      const eq = text.filter(l => /=/.test(l) && !/\?/.test(l) && !/1 m = 100 cm/.test(l));
+      for (const l of eq) { const res = l.split('=')[1].trim(); assert.notEqual(res, String(q.answer), `${q.kind}: ${l}`); }
+    }
+    const rightText = String(right).trim();
+    if (rightText.length > 1) for (const line of h.lines) assert.ok(!line.includes(rightText), `${q.kind} leaks "${rightText}" in "${line}"`);
+  }
+  assert.ok(n > 250);
+});
+test('river hints: a P1 hint never shows the picture of the right answer', () => {
+  for (const q of riverQuestions().filter(q => q.p1)) {
+    const h = RV.p1Hint(q, RV.wrongResponse(q));
+    if (h.picture.type === 'tensones' && q.kind === 'tens_ones_read') assert.deepEqual([h.picture.tens, h.picture.ones], [q.params.tens, q.params.ones]);   // read: the picture of the pile that was already on the board
+    if (q.kind === 'tens_ones_fill') { const w = RV.wrongResponse(q); assert.deepEqual([h.picture.tens, h.picture.ones], [w.tens, w.ones]); }
+  }
+});
+
+test('river planks all look the same, so colour and size cannot give the answer', () => {
+  assert.deepEqual(RV.plankFace(), RV.plankFace());
+  assert.equal(new Set(riverQuestions().filter(RV.isTray).flatMap(q => q.params.tray.map((_, i) => JSON.stringify(RV.plankFace(q, i))))).size, 1);
+  for (const q of riverQuestions().filter(RV.isTray)) for (let i = 0; i < q.params.tray.length; i++) assert.ok(RV.plankLines(q, 'p' + i).length <= 2);
+});
+test('river: the gap matches the world generator, and right and wrong responses behave', () => {
+  const W = RV.GAP;
+  assert.deepEqual([W.cellX, W.cellZ, W.y], [[32, 34], [15, 16], 5]);
+  for (const q of riverQuestions()) {
+    assert.equal(RV.responseOk(q, RV.rightResponse(q)), true, q.kind);
+    assert.equal(RV.responseOk(q, RV.wrongResponse(q)), false, q.kind);
+    const keys = RV.keysFor(q, RV.rightResponse(q)); assert.equal(keys[keys.length - 1], 'bell');
+  }
+});
+test('river: crossing needs the far bank, in line with the bridge', () => {
+  assert.equal(RV.crossed(-1, 33.5, 18.5), true); assert.equal(RV.crossed(-1, 33.5, 12), false); assert.equal(RV.crossed(-1, 38, 18.5), false);
+  assert.equal(RV.crossed(1, 33.5, 13.5), true); assert.equal(RV.crossed(1, 33.5, 20), false);
+  assert.equal(RV.playerSide(12), -1); assert.equal(RV.playerSide(20), 1);
+});

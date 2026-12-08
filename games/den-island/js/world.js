@@ -123,11 +123,12 @@ export function generate(world) {
       const i = at(x, z);
       if (z >= zc - 1 && z <= zc + 2) { hm[i] = SEA - 1; riverCells.push([x, z]); }
       else {
-        const target = Math.abs(x - bridgeX) <= 3 ? 6 : Math.min(hm[i], 7);
-        hm[i] = Math.max(SEA + 1, Math.abs(x - bridgeX) <= 3 ? target : Math.min(hm[i], z < zc ? 7 : 6));
+        const flat = Math.abs(x - bridgeX) <= 6;   // a level bank each side of the bridge: the River's planks sit here
+        hm[i] = flat ? 6 : Math.max(SEA + 1, Math.min(hm[i], z < zc ? 7 : 6));
       }
     }
     reserve(x, zc - 4, x, zc + 5);
+    if (Math.abs(x - bridgeX) <= 8) reserve(x, zc - 9, x, zc + 10);   // no trees where the River's planks lie
   }
   for (let z = 9; z < 20; z++) for (let x = 14; x < 22; x++) {
     const e = Math.hypot((x + 0.5 - 18.5) / 3.2, (z + 0.5 - riverZ(18) - 0.5) / 2.6);
@@ -175,7 +176,6 @@ export function generate(world) {
     world.set(x, 5, zc + 2, B.PLANKS);
   }
   for (const x of [bridgeX - 1, bridgeX + 1]) for (const z of [zc - 1, zc + 2]) { world.set(x, 3, z, B.LOG); world.set(x, 4, z, B.LOG); world.set(x, 6, z, B.LOG); }
-  world.set(bridgeX + 3, 6, zc - 3, B.PLANKS); world.set(bridgeX + 3, 7, zc - 3, B.PLANKS); world.set(bridgeX + 4, 6, zc - 3, B.PLANKS);
 
   // trees
   const r = rng(2024);
@@ -196,6 +196,7 @@ export function generate(world) {
     const y = world.top(x, z);
     if (world.get(x, y - 1, z) !== B.GRASS) continue;
     if (x >= plot.x0 - 1 && x <= plot.x1 + 1 && z >= plot.z0 - 1 && z <= plot.z1 + 1) continue;  // keep the plot clean
+    if (Math.abs(x - bridgeX) <= 7 && Math.abs(z - zc) <= 8) continue;                           // keep the river banks clear for the River
     const v = hash(x, z, 99);
     if (v < 0.2) decor.push([x, y, z, 0]);
     else if (v < 0.25) decor.push([x, y, z, 1]);

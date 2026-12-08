@@ -147,10 +147,18 @@ test('markPassed rejects bad stages; setLevel rejects bad levels', () => {
 test('shownStage: P3 stages are stored as the shown stage + 4, for every place; the stored number alone decides', () => {
   for (const place of S.PLACES) {
     for (let n = 1; n <= 5; n++) {
-      assert.equal(S.shownStage(4 + n), n, `${place} p3 stage ${n}`);
-      assert.equal(S.shownStage(n <= 4 ? n : 4), n <= 4 ? n : 4);
+      if (place === 'river') continue;
+      assert.equal(S.shownStage(4 + n, place), n, `${place} p3 stage ${n}`);
+      
     }
-    assert.equal(S.starLabel(place, 7), `Den Island · ${place} stage 3`);   // even if the level was switched mid-stage
+    if (place !== 'river') assert.equal(S.starLabel(place, 7), `Den Island · ${place} stage 3`);   // even if the level was switched mid-stage
     assert.equal(S.starLabel(place, 2), `Den Island · ${place} stage 2`);
   }
+});
+
+test('shownStage: the river has five P1 stages, so its P3 stages are stored 6-8', () => {
+  for (let n = 1; n <= 5; n++) assert.equal(S.shownStage(n, 'river'), n);
+  for (let n = 1; n <= 3; n++) assert.equal(S.shownStage(5 + n, 'river'), n);
+  assert.equal(S.starLabel('river', 6), 'Den Island · river stage 1');
+  assert.equal(S.starLabel('river', 5), 'Den Island · river stage 5');
 });

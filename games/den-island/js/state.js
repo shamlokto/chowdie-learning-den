@@ -111,8 +111,9 @@ export function stageResult(placeId, outcomes, fns) {
 }
 
 /* The stage number a child sees. P1 stages are stored as 1-4 and P3 as shown + 4 (5 and up), so the stored number alone says which. */
-export const shownStage = stage => (stage > 4 ? stage - 4 : stage);
-export const starLabel = (placeId, stage) => `Den Island · ${placeId} stage ${shownStage(stage)}`;
+export const P3_BASE = { robot: 4, hawker: 4, river: 5 };   // the river has five P1 stages, so its P3 stages are stored 6-8
+export const shownStage = (stage, placeId) => { const base = P3_BASE[placeId] || 4; return stage > base ? stage - base : stage; };
+export const starLabel = (placeId, stage) => `Den Island · ${placeId} stage ${shownStage(stage, placeId)}`;
 
 export function markPassed(save, placeId, stage) {
   if (!PLACES.includes(placeId) || !isInt(stage) || stage < 1) return { save: clone(save), firstTime: false };

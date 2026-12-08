@@ -354,3 +354,159 @@ test('P1Money: a short pile gets a "+ ? =" line only in one unit; mixed units ju
   assert.ok(cents.lines.join(' ').includes('50¢ + ? = 95¢.'));
   assert.ok(!M.hint({ ...q, price: 300 }, [100, 50]).lines.join(' ').includes('+'));
 });
+
+/* ---------------- P3Length (the River, Megan) ---------------- */
+const L3 = require('../js/gen/p3-length.js');
+const p3Round = (stage, seed, n = 30) => { const rng = core.rngFrom(seed), out = []; for (let i = 0; i < n; i++) out.push(...L3.round(stage, rng)); return out; };
+const subsets = q => { const t = q.params.tray, out = []; if (q.need === 1) t.forEach((_, i) => out.push([i])); else for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) out.push([i, j]); return out; };
+
+test('P3Length: three stages, each titled for P3; six gaps a river; 5 points cross it', () => {
+  assert.equal(L3.STAGES.length, 3);
+  L3.STAGES.forEach((s, i) => { assert.equal(s.stage, i + 1); assert.equal(s.level, 'P3'); assert.ok(s.title); });
+  assert.equal(L3.GAPS, 6); assert.equal(L3.PASS, 5);
+  for (let st = 1; st <= 3; st++) assert.equal(L3.round(st, core.rngFrom(st)).length, 6);
+});
+
+test('P3Length: 500 questions per stage, each with one keyed answer; check() takes it and nothing else', () => {
+  for (let st = 1; st <= 3; st++) {
+    const qs = p3Round(st, 3100 + st, 90);
+    assert.ok(qs.length >= 500);
+    for (const q of qs.slice(0, 500)) {
+      const w = L3.working(q);
+      assert.equal(w.length, 1, q.prompt);
+      assert.equal(L3.check(q, w[0]), true, q.prompt);
+      assert.equal(L3.check(q, w[0].slice().reverse()), true);               // the order of the picks does not matter
+      for (const s of subsets(q)) if (s.join() !== w[0].join()) assert.equal(L3.check(q, s), false, `${q.prompt} ${s}`);
+      assert.equal(L3.check(q, []), false); assert.equal(L3.check(q, null), false); assert.equal(L3.check(q, [0, 0]), false);
+      assert.equal(L3.check(q, [-1]), false); assert.equal(L3.check(q, [99]), false); assert.equal(L3.check(q, ['0']), false);
+      assert.equal(L3.check(q, w[0].concat(w[0][0])), false);                  // a repeated plank is not a second plank
+      assert.equal(new Set(q.params.tray).size, q.params.tray.length, 'no two planks the same length');
+    }
+  }
+});
+
+test('P3Length: a pile is 6 planks (8 for a pair), all in range and all written the same way', () => {
+  for (let st = 1; st <= 3; st++) for (const q of p3Round(st, 3200 + st, 40)) {
+    assert.equal(q.params.tray.length, q.need === 2 ? 8 : 6);
+    for (const v of q.params.tray) {
+      assert.ok(Number.isInteger(v) && v >= 1 && v <= 999, `${v}`);
+      if (q.form === 'compound') assert.ok(v % 100 !== 0, `${v} would be "m 0 cm"`);
+    }
+    assert.ok(q.need === 1 || q.need === 2);
+    assert.equal(q.form, st === 2 && /^Change \d+ cm/.test(q.prompt) === false ? 'cm' : q.form);
+  }
+});
+
+test('P3Length: every compound length reads "2 m 35 cm" with the cm part 1 to 99; no decimals, no rounding', () => {
+  let compound = 0;
+  for (let st = 1; st <= 3; st++) for (const q of p3Round(st, 3300 + st, 40)) {
+    const text = [q.prompt, ...q.params.tray.map(v => L3.label(v, q.form)), L3.answerText(q)].join(' | ');
+    assert.ok(!/\d\.\d|≈|round|about|nearly|decimal/i.test(text), text);
+    for (const m of text.matchAll(/(\d+) m (\d+) cm/g)) { compound++; assert.ok(+m[2] >= 1 && +m[2] <= 99, m[0]); assert.ok(+m[1] >= 1 && +m[1] <= 9, m[0]); }
+    assert.ok(!/ m 0 cm|\b0 m\b/.test(text), text);
+    for (const line of [q.prompt]) assert.ok((line.match(/=/g) || []).length <= 1, line);
+  }
+  assert.ok(compound > 1000);
+  assert.equal(L3.label(235), '2 m 35 cm'); assert.equal(L3.label(35), '35 cm'); assert.equal(L3.label(205), '2 m 5 cm'); assert.equal(L3.label(235, 'cm'), '235 cm');
+});
+
+test('P3Length stage 1: a ruler of whole metres and a cm strip in 5 cm steps; the pile reads in m and cm', () => {
+  for (const q of p3Round(1, 3400, 40)) {
+    assert.equal(q.kind, 'read'); assert.equal(q.form, 'compound'); assert.equal(q.need, 1);
+    assert.ok(q.params.metres >= 1 && q.params.metres <= 4 && q.params.cm >= 5 && q.params.cm <= 95 && q.params.cm % 5 === 0);
+    assert.equal(q.params.gap, q.params.metres * 100 + q.params.cm);
+    assert.ok(!/\d/.test(q.prompt), 'reading the ruler is the skill: no reading in the words');
+  }
+});
+
+test('P3Length stage 2 keeps compound units: m and cm into cm, and cm into m and cm, three each', () => {
+  for (const q of p3Round(2, 3500, 10).concat()) {
+    if (q.kind === 'to_cm') { assert.equal(q.form, 'cm'); assert.ok(/^Change \d+ m \d+ cm into cm\./.test(q.prompt), q.prompt); assert.ok(q.params.tray.includes(q.params.metres * 100 + q.params.cm)); }
+    else { assert.equal(q.kind, 'to_m'); assert.equal(q.form, 'compound'); assert.ok(/^Change \d+ cm into m and cm\./.test(q.prompt), q.prompt); }
+  }
+  const r = L3.round(2, core.rngFrom(9));
+  assert.deepEqual(r.map(q => q.kind), ['to_cm', 'to_m', 'to_cm', 'to_m', 'to_cm', 'to_m']);
+});
+
+test('P3Length stage 3: join, take away, fill; sums with and without regrouping; a pair is 1 of 8', () => {
+  for (let i = 0; i < 40; i++) {
+    const r = L3.round(3, core.rngFrom(3600 + i));
+    assert.deepEqual(r.map(q => q.kind), ['join', 'rest', 'fill', 'join', 'rest', 'fill']);
+    assert.deepEqual(r.map(q => q.need), [1, 1, 2, 1, 1, 2]);
+    const [j1, r1, , j2, r2] = r;
+    const [x, y] = j1.params.laid, [x2, y2] = j2.params.laid;
+    assert.ok(x % 100 + y % 100 < 100 && x2 % 100 + y2 % 100 >= 100, 'regroup flags');
+    assert.ok(r1.params.total % 100 >= r1.params.laid[0] % 100 && r2.params.total % 100 < r2.params.laid[0] % 100, 'borrow flags');
+    for (const j of [j1, j2]) assert.equal(j.params.gap, j.params.laid[0] + j.params.laid[1]);
+    for (const q of [r1, r2]) { assert.equal(q.params.gap, q.params.total - q.params.laid[0]); assert.ok(q.params.tray.every(v => v < q.params.total), 'no plank is as long as the whole gap'); }
+  }
+});
+
+test('P3Length: a different question each time, never the same twice in a row', () => {
+  for (let st = 1; st <= 3; st++) { const qs = p3Round(st, 3700 + st, 40); for (let i = 1; i < qs.length; i++) if (i % 6) assert.notEqual(qs[i].prompt + qs[i].params.gap, qs[i - 1].prompt + qs[i - 1].params.gap); }
+});
+
+/* a child who picks planks at random for every gap; retry: a second random pick after the hint */
+function p3Random(stage, rng, retry) {
+  const out = [], draw = q => { const n = q.params.tray.length, a = Math.floor(rng() * n); if (q.need === 1) return [a]; let b; do { b = Math.floor(rng() * n); } while (b === a); return [a, b]; };
+  for (const q of L3.round(stage, rng)) out.push(L3.check(q, draw(q)) ? 'first' : retry && L3.check(q, draw(q)) ? 'second' : 'missed');
+  return core.score(out).points >= L3.PASS;
+}
+test('P3Length: random planks never pass a stage (200 seeded rounds, and under 1% of 10000)', () => {
+  for (let st = 1; st <= 3; st++) {
+    const rng = core.rngFrom(3800 + st);
+    for (let i = 0; i < 200; i++) assert.equal(p3Random(st, rng, false), false);
+    let p = 0, pr = 0; for (let i = 0; i < 10000; i++) { if (p3Random(st, rng, false)) p++; if (p3Random(st, rng, true)) pr++; }
+    assert.ok(p / 10000 < 0.01, `stage ${st}: ${p}`); assert.ok(pr / 10000 < 0.05, `stage ${st} with a second try: ${pr}`);
+  }
+});
+
+const wrongPicks = q => subsets(q).filter(s => !L3.check(q, s));
+test('P3Length hints: a picture drawHint knows, one = per line, a line for every wrong pick', () => {
+  for (let st = 1; st <= 3; st++) for (const q of p3Round(st, 3900 + st, 10)) for (const s of wrongPicks(q).slice(0, 12)) {
+    const h = L3.hint(q, s);
+    assert.ok(h.key && /_wrong$/.test(h.key));
+    assert.equal(h.picture.type, 'steps');
+    assert.ok(h.picture.steps.length >= 2);
+    assert.ok(h.lines.length >= 1 && h.lines.every(l => typeof l === 'string' && l.length));
+    for (const line of [...h.lines, ...h.picture.steps]) assert.ok((line.match(/=/g) || []).length <= 1, line);
+  }
+});
+
+test('P3Length hints never show the answer, never an equation that works it out, and never a wrong plank', () => {
+  for (let st = 1; st <= 3; st++) for (const q of p3Round(st, 4000 + st, 10)) for (const s of wrongPicks(q).slice(0, 12)) {
+    const h = L3.hint(q, s), lines = [...h.lines, ...h.picture.steps], text = lines.join(' | ');
+    const right = q.answer, texts = new Set();
+    for (const v of right) { texts.add(L3.label(v, q.form)); texts.add(L3.label(v, 'cm')); texts.add(String(v)); }
+    for (const t of texts) assert.ok(!text.includes(t), `${t} in "${text}"`);
+    for (const line of lines) {
+      if (!line.includes('=')) continue;
+      const [lhs, rhs] = line.split('=').map(x => x.trim());
+      assert.ok(!/\d/.test(rhs) || /^\d+ (m|cm)$/.test(rhs), line);
+      if (q.kind !== 'to_m') assert.ok(!texts.has(rhs), line);
+    }
+    for (const g of [q.params.gap]) assert.ok(!text.includes(String(g)));
+    assert.ok(!/bigger|larger|less than|more than/i.test(text), text);
+  }
+});
+
+test('P3Length hints name no length at all, except the conversion fact 1 m = 100 cm', () => {
+  for (let st = 1; st <= 3; st++) for (const q of p3Round(st, 4100 + st, 10)) for (const s of wrongPicks(q).slice(0, 6)) {
+    const h = L3.hint(q, s), text = [...h.lines, ...h.picture.steps].join(' ').replace(/\b100 cm\b|\b1 m\b|from 0/g, '');
+    assert.ok(!/\d/.test(text), `${text}`);
+  }
+});
+
+test('P3Length fill hint: it only says whether the two planks the child picked are longer or shorter, and that is true', () => {
+  for (const q of p3Round(3, 4200, 30).filter(x => x.kind === 'fill')) for (const s of wrongPicks(q)) {
+    const total = s.reduce((a, i) => a + q.params.tray[i], 0), h = L3.hint(q, s), text = h.lines.join(' ');
+    assert.ok(total > q.params.gap ? /longer than the gap/.test(text) : /shorter than the gap/.test(text), `${total} vs ${q.params.gap}: ${text}`);
+    assert.ok(total > q.params.gap ? !/shorter/.test(text) : !/longer/.test(text), text);
+  }
+});
+
+test('P3Length: answerText names the right plank(s) in the pile\'s own form', () => {
+  const q = L3.round(2, core.rngFrom(1))[0], q2 = L3.round(3, core.rngFrom(2))[2];
+  assert.equal(L3.answerText(q), L3.label(q.params.gap, 'cm'));
+  assert.ok(/ and /.test(L3.answerText(q2)));
+});
