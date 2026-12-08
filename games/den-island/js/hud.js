@@ -38,7 +38,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
         img.src = iconCache[type] || (iconCache[type] = iconFor(type));
         img.alt = ''; b.appendChild(img);
         const n = document.createElement('span'); n.className = 'n'; n.textContent = counts[type]; b.appendChild(n);
-        b.addEventListener('click', () => { selected = selected === type ? null : type; render(); emit('select', selected); });
+        b.addEventListener('click', () => { selected = selected === type ? null : type; if (selected) clearTool(); render(); emit('select', selected); });
       } else {
         b.setAttribute('aria-label', 'Empty slot'); b.disabled = true;
       }
@@ -212,10 +212,32 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     bouncesLeft = left;
   }
   function boing() { if (!bouncesEl) return; bouncesEl.classList.remove('boing'); void bouncesEl.offsetWidth; bouncesEl.classList.add('boing'); }
+  /* the tool belt: [{id, name, icon}]; one tool at a time; a tool and a block are never both selected */
+  const beltEl = $('belt');
+  let tools = [], tool = null;
+  function paintBelt() {
+    if (!beltEl) return;
+    beltEl.hidden = tools.length === 0;
+    beltEl.replaceChildren(...tools.map(t => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.tool = t.id;
+      b.setAttribute('aria-label', t.name); b.setAttribute('aria-pressed', String(t.id === tool));
+      if (t.icon) { const i = new Image(); i.src = t.icon; i.alt = ''; b.appendChild(i); }
+      b.addEventListener('click', () => selectTool(tool === t.id ? null : t.id));
+      return b;
+    }));
+  }
+  function clearTool() { if (tool) { tool = null; paintBelt(); emit('tool', null); } }
+  function selectTool(id) {
+    tool = id && tools.some(t => t.id === id) ? id : null;
+    if (tool && selected) { selected = null; render(); emit('select', null); }
+    paintBelt(); emit('tool', tool);
+    return tool;
+  }
+  function setTools(list, sel = tool) { tools = list.slice(); tool = sel && tools.some(t => t.id === sel) ? sel : null; paintBelt(); }
   function fade(on) { if (fadeEl) fadeEl.classList.toggle('on', !!on); }
 
   return {
-    setBounces, boing, fade, get bounces() { return bouncesLeft; }, get bouncesShown() { return !!bouncesEl && !bouncesEl.hidden; },
+    setBounces, boing, fade, setTools, selectTool, get tool() { return tool; }, get bounces() { return bouncesLeft; }, get bouncesShown() { return !!bouncesEl && !bouncesEl.hidden; },
     on(name, fn) { (subs[name] || (subs[name] = [])).push(fn); return () => { subs[name] = subs[name].filter(f => f !== fn); }; },
     setCounts(c, popType = null) {
       counts = { ...c };
@@ -224,7 +246,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     },
     get selected() { return selected; },
     select(type) { selected = type; render(); },
-    selectSlot(i) { const t = owned()[page * PAGE + i]; if (t) { selected = selected === t ? null : t; render(); emit('select', selected); } },
+    selectSlot(i) { const t = owned()[page * PAGE + i]; if (t) { selected = selected === t ? null : t; if (selected) clearTool(); render(); emit('select', selected); } },
     setBuild(on, takeOn = false) { build = on; take = on && takeOn; paintBuild(); },
     setBuildEnabled(on) { buildEnabled = on; paintBuild(); },
     toast, hideToast() { toastEl.hidden = true; toastTimer = 0; }, shake, showHint, hideHint, tick, openLevel, closeLevel,

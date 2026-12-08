@@ -5,6 +5,8 @@ import { addCoins, spendCoins, spend, award, addTool, addPotion } from './state.
 import { POTIONS } from './potions.js';
 import { nextPick, PICKS } from './mine.js';
 import { SAY } from './places/hawker.js';
+import { robotStage } from './quest.js';
+import { TOOL_NAMES } from './fight.js';
 
 const P1Q = () => (typeof globalThis !== 'undefined' ? globalThis.P1MoneyQ : undefined);
 const sayP1 = c => (c < 100 ? `${c}¢` : c % 100 === 0 ? `$${c / 100}` : `$${Math.floor(c / 100)} and ${c % 100}¢`);   // same words as P1MoneyQ.say
@@ -68,18 +70,31 @@ export const SHOP = [
   { id: 'potion-zoom', potion: 'zoom', gives: {}, price: { p1: 30, p3: 35 }, stall: 'fizz' },
   { id: 'potion-bouncy', potion: 'bouncy', gives: {}, price: { p1: 40, p3: 45 }, stall: 'fizz' },
   { id: 'potion-glow', potion: 'glow', gives: {}, price: { p1: 50, p3: 55 }, stall: 'fizz' },
+  /* wave 3: swords (Mommy) and staffs (Immortal Dash), on sale once the robot quest has started; one of each, any order */
+  { id: 'sword-foam', gear: 'sword-foam', gives: {}, price: { p1: 100, p3: 95 }, stall: 'mommy' },
+  { id: 'sword-bamboo', gear: 'sword-bamboo', gives: {}, price: { p1: 200, p3: 190 }, stall: 'mommy' },
+  { id: 'sword-star', gear: 'sword-star', gives: {}, price: { p1: 300, p3: 285 }, stall: 'mommy' },
+  { id: 'staff-ice', gear: 'staff-ice', gives: {}, price: { p1: 200, p3: 185 }, stall: 'dash' },
+  { id: 'staff-fire', gear: 'staff-fire', gives: {}, price: { p1: 200, p3: 185 }, stall: 'dash' },
+  { id: 'staff-earth', gear: 'staff-earth', gives: {}, price: { p1: 200, p3: 185 }, stall: 'dash' },
 ];
+export const TOOL_SHOP = SHOP.filter(i => i.gear && i.stall === 'mommy');
+export const STAFF_SHOP = SHOP.filter(i => i.gear && i.stall === 'dash');
+const questOn = save => !['locked', 'waiting'].includes(robotStage(save));
 /* the pictograms on Mommy's coming-soon sign */
 export const COMING_SOON = ['sword', 'staff'];
+/* the sign empties once swords and staffs are on sale */
+export const comingSoon = save => (save && questOn(save) ? [] : COMING_SOON.slice());
 const itemOf = item => (typeof item === 'string' ? SHOP.find(i => i.id === item) : item) || null;
-export const itemLabel = item => (item.potion ? POTIONS[item.potion].name : item.tool ? PICKS.find(p => p.id === item.tool).name : item.gives.plan ? 'Tall House plan' : blockWords(item.gives.type, item.gives.n));
+export const itemLabel = item => (item.gear ? TOOL_NAMES[item.gear] : item.potion ? POTIONS[item.potion].name : item.tool ? PICKS.find(p => p.id === item.tool).name : item.gives.plan ? 'Tall House plan' : blockWords(item.gives.type, item.gives.n));
 /* the plan hides until its cottage is done */
 export const unlocked = (save, item) => !item.needs || save.house.done.includes(item.needs);
 /* 'hidden' (not for sale yet, or a pick already owned), 'have' (owned or carried), 'poor' (too few coins) or 'ok' */
 export function itemState(save, level, item) {
   const it = itemOf(item);
   if (!it) return 'hidden';
-  if (it.tool) { const n = nextPick(save); if (!n || n.id !== it.tool) return 'hidden'; }
+  if (it.gear) { if (!questOn(save)) return 'hidden'; if (save.inventory.tools.includes(it.gear)) return 'have'; }
+  else if (it.tool) { const n = nextPick(save); if (!n || n.id !== it.tool) return 'hidden'; }
   else if (!unlocked(save, it)) return 'hidden';
   if (it.gives.plan && save.house.owned.includes(it.gives.plan)) return 'have';
   if (it.potion && save.inventory.potions.includes(it.potion)) return 'have';   // one of each potion at a time
@@ -116,6 +131,7 @@ export function buy(save, level, itemId) {
   if (!it || itemState(save, level, it) !== 'ok') return null;
   const s = spendCoins(save, it.price[lv(level)]);
   if (!s) return null;
+  if (it.gear) return addTool(s, it.gear);
   if (it.tool) return addTool(s, it.tool);
   if (it.potion) return addPotion(s, it.potion);
   if (it.gives.plan) {

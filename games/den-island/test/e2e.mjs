@@ -1589,6 +1589,64 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 35. wave 3: swords, staffs and Immortal Dash (smoke) ----------
+  if (want(35)) {
+    const sign = await open('Wave 3: before the quest the sign still shows sword and staff (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': w3Save({ coins: 300, robotQuest: { started: false } }) } });
+    await den(sign.page, () => __den.teleport(22.5, 65)); await wait(800); await den(sign.page, () => __den.talkAct('shop')); await wait(300);
+    check('the coming-soon sign has 2 pictograms; no sword for sale; no Dash yet', await sign.page.locator('#shopPanel .mk-soon-pic').count() === 2 && !(await den(sign.page, () => __den.shop.items)).some(i => /sword/.test(i.id)) && !(await den(sign.page, () => __den.village.villagers.find(v => v.id === 'dash').visible)));
+    await sign.context.close();
+    const { context, page, errors } = await open('Wave 3: Willis buys the Fire Staff from Immortal Dash (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': w3Save({ coins: 300 }) } });
+    await den(page, () => __den.teleport(21.5, 60.2)); await wait(1200);
+    check('Immortal Dash talks: his line and a Staffs button', (await den(page, () => __den.talk))?.id === 'dash' && await page.locator('#talk button', { hasText: 'Staffs' }).isVisible(), JSON.stringify(await den(page, () => __den.talk)));
+    await page.locator('#talk button', { hasText: 'Staffs' }).click(); await wait(300);
+    check('three staffs at $2', JSON.stringify((await den(page, () => __den.dash.items)).map(i => i.id + ':' + i.price)) === '["staff-ice:$2","staff-fire:$2","staff-earth:$2"]');
+    await den(page, () => { __den.dashAct('buy', 'staff-fire'); __den.dashAct('piece', 100); });
+    await den(page, () => __den.teleport(30.5, 70.5)); await wait(800);
+    check('walking away mid-payment charges nothing', await den(page, () => __den.coins) === 300 && !(await den(page, () => __den.dash.open)));
+    await den(page, () => __den.teleport(21.5, 60.2)); await wait(1000); await den(page, () => __den.talkAct('staffs'));
+    await den(page, () => { __den.dashAct('buy', 'staff-fire'); __den.dashAct('piece', 100); __den.dashAct('piece', 100); __den.dashAct('pay'); }); await wait(500);
+    const t = await den(page, () => __den.tools), sv = await den(page, () => __den.save);
+    check('paid 200¢ in pieces: the belt shows the Fire Staff; staff.dash:fire said once', sv.coins === 100 && t.owned.includes('staff-fire') && t.belt.join() === 'staff-fire' && sv.robotQuest.said.includes('staff.dash:fire'), JSON.stringify([t, sv.robotQuest.said]));
+    await den(page, () => __den.dashAct('close'));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    // Megan (P3) pays for the Foam Sword with a $2 note
+    const m = await open('Wave 3: Megan buys the Foam Sword (P3) and bonks robots (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'megan', 'denIsland:megan': w3Save({ coins: 300, level: 'p3' }) } });
+    await den(m.page, () => __den.teleport(22.5, 65)); await wait(800); await den(m.page, () => __den.talkAct('shop')); await wait(300);
+    check('Mommy: no coming-soon sign now; the Foam Sword at $0.95', await m.page.locator('#shopPanel .mk-soon').count() === 0 && (await den(m.page, () => __den.shop.items)).find(i => i.id === 'sword-foam')?.price === '$0.95');
+    await den(m.page, () => { __den.shopAct('buy', 'sword-foam'); for (const k of '105') __den.shopAct('key', k); __den.shopAct('pay'); }); await wait(500);
+    check('change of $1.05: the Foam Sword is hers', (await den(m.page, () => __den.save)).inventory.tools.includes('sword-foam') && await den(m.page, () => __den.coins) === 205);
+    await den(m.page, () => __den.shopAct('close'));
+    await den(m.page, () => __den.teleport(60.5, 49.5)); await wait(800);
+    await den(m.page, () => __den.selectTool('sword-foam'));
+    const near = async id => { await den(m.page, id => { const p = __den.player; __den.robotSet(id, { x: p.x + 1.2, z: p.z, stunned: 99 }); }, id); await wait(150); };
+    await near('clunk-1');
+    check('the sword bounces off a Clunkbot', (await den(m.page, () => __den.bonk('clunk-1'))) === 'bounced' && (await den(m.page, () => __den.save)).robotQuest.said.includes('sword.bounce'));
+    await den(m.page, () => __den.robotSet('clunk-1', { x: 68, z: 52 }));
+    await near('wobble-1');
+    const r3 = []; for (let k = 0; k < 3; k++) r3.push(await den(m.page, () => __den.bonk('wobble-1')));
+    await wait(1600);
+    const ms = await den(m.page, () => __den.save), wb = await den(m.page, () => __den.robots.find(r => r.id === 'wobble-1'));
+    check('three Foam bonks reboot a Wobblebot: green, saved, 2 gifts', r3.join() === 'hit,hit,rebooted' && !wb.haywire && ms.robots.rebooted.includes('wobble-1') && ms.bestiary.fixed.includes('wobblebot') && (await den(m.page, () => __den.gifts)).length === 2, JSON.stringify([r3, wb, ms.robots, ms.bestiary]));
+    await m.page.screenshot({ path: path.join(shots, 'w3-reboot.png') });
+    check('no console errors', m.errors.length === 0, m.errors.join(' | '));
+    await m.context.close();
+    // the belt, hotbar, stick and bounce pips on a phone and an iPad
+    for (const [label, device] of SIZES.slice(1)) {
+      const o = await open(`Wave 3: the tool belt (${label})`, { device, url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': w3Save({ counts: { stone: 3 }, inventory: { tools: ['twig', 'sword-star', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] } }) } });
+      await den(o.page, () => __den.teleport(60.5, 49.5)); await wait(800);
+      await den(o.page, () => { const p = __den.player; __den.robotSet('spark-1', { x: p.x + 0.4, z: p.z, lastHit: -Infinity, stunned: 0 }); }); await wait(600);
+      await den(o.page, () => __den.robotSet('spark-1', { x: 68, z: 52 }));
+      const bx = await o.page.evaluate(() => ['#belt', '#dock', '#stick', '#bounces'].map(q => document.querySelector(q)).filter(e => e && !e.hidden && e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return { q: e.id, x: r.x, y: r.y, width: r.width, height: r.height }; }));
+      const vw = o.page.viewportSize();
+      const small = await o.page.evaluate(() => [...document.querySelectorAll('#belt button')].filter(b => b.getBoundingClientRect().width < 44 || b.getBoundingClientRect().height < 44).length);
+      const want = label === 'phone' ? 4 : 3;
+      check(`${label}: belt (4 tools), hotbar, stick and pips do not overlap and stay on screen; tools 44 px`, bx.length >= want && (await den(o.page, () => __den.tools)).belt.length === 4 && bx.every((a, i) => bx.every((b, j) => i === j || !overlap(a, b))) && bx.every(b => b.x >= 0 && b.y >= 0 && b.x + b.width <= vw.width && b.y + b.height <= vw.height) && small === 0, JSON.stringify(bx));
+      await o.page.screenshot({ path: path.join(shots, `w3-belt-${label}.png`) });
+      check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+      await o.context.close();
+    }
+  }
   // (wave 3 sections continue here)
 } catch (e) {
   failed++;

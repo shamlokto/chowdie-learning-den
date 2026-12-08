@@ -8,7 +8,7 @@
      act(name, arg)  press a control by name (the e2e and the DOM buttons use the same path)     snapshot()  the state as plain data
    Money only moves when a sale or a right payment commits. Closing, cancelling, walking away or reloading mid-payment charges nothing. */
 import {
-  SELLABLE, moneyText, blockWords, spareOf, sellLine, sellSteps, sell, shopItems, itemLabel, priceOf, itemState, payQuestion, payCheck, payHint, buy, COMING_SOON,
+  SELLABLE, moneyText, blockWords, spareOf, sellLine, sellSteps, sell, shopItems, itemLabel, priceOf, itemState, payQuestion, payCheck, payHint, buy, comingSoon,
 } from './economy.js';
 import { padNew, padPress, padEnter, padText, drawPiece } from './places/hawker.js';
 
@@ -150,7 +150,7 @@ export function makeShopState({ getSave, commit, level, hud, showHint, onChange,
     snapshot() {
       const l = lvOf(level), save = getSave();
       return { open: isOpen, view, itemId, q, pile: pile.slice(), typed: typed(), counter: moneyText(sum(pile), 'p1'), hint, note, last,
-        coins: moneyText(save.coins, l), items: isOpen ? items() : [], soon: stall === 'mommy' ? COMING_SOON.slice() : [], stall };
+        coins: moneyText(save.coins, l), items: isOpen ? items() : [], soon: stall === 'mommy' ? comingSoon(save) : [], stall };
     },
   };
 }
@@ -245,14 +245,15 @@ export function makeTrade({ hud, getSave, commit, level, iconFor, needsOf, root 
    act: 'open', 'buy' (item id), 'piece' (5..1000 or 'back'), 'key' ('0'..'9' or 'back'), 'pay', 'cancel', 'close', 'speed' (ignored). */
 export function makeShop({ hud, getSave, commit, level, showHint, root, stall = 'mommy', itemIcon, onBought }) {
   let st = null;
-  const who = stall === 'fizz' ? 'Fizz' : 'Mommy';
+  const who = stall === 'fizz' ? 'Fizz' : stall === 'dash' ? 'Immortal Dash' : 'Mommy';
+  const title = stall === 'fizz' ? "Fizz's potions" : stall === 'dash' ? 'Magic staffs' : "Mommy's shop";
   const p = panel(stall === 'mommy' ? 'shopPanel' : stall + 'Panel', root, (a, arg) => st.act(a, arg));
   const render = () => {
     const s = st.snapshot(), l = lvOf(level);
     p.hidden = !s.open;
     if (!s.open) return;
     p.dataset.view = s.view;
-    p.replaceChildren(head(s.view === 'pay' ? `Pay ${who}` : stall === 'fizz' ? "Fizz's potions" : "Mommy's shop", s.view === 'pay' ? 'cancel' : 'close'));
+    p.replaceChildren(head(s.view === 'pay' ? `Pay ${who}` : title, s.view === 'pay' ? 'cancel' : 'close'));
     if (s.view === 'list') {
       p.appendChild(el('div', 'mk-purse', `You have ${s.coins}`));
       for (const it of s.items) {

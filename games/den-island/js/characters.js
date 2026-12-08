@@ -604,3 +604,38 @@ export function makeCustomer(look = CUSTOMER_LOOKS[0]) {
   root.scale.setScalar(1.12);
   return { root, body, legs, arms, head, tail: null, blink: { mesh: skull, open, shut }, phase: 0, idleT: Math.random() * 6 };
 }
+
+/* Immortal Dash (stories/dash-adv.html owl()): a round brown owl with a cream belly and face, big yellow eyes behind round
+   glasses, ear tufts, an orange beak and orange feet. Wave 3: he sells the spell staffs. */
+export function makeDash() {
+  const BR = '#9C6B3F', DK = '#80542E', CR = '#F1DDB8', YL = '#FFC83D', BK = '#E8A23C', RIM = '#5B3A1E';
+  return buildCritter({
+    scale: 1.1, idleT: 3.1,
+    paint(ctx, closed) {
+      cellFill(ctx, 0, BR, DK, '#ad7c4f', 131);
+      cellFill(ctx, 1, BR, DK, '#ad7c4f', 132);                                          // belly: cream with little chevrons
+      for (let y = 2; y < 16; y++) for (let x = 3; x < 13; x++) cp(ctx, 1, x, y, CR);
+      for (const [x, y] of [[4, 4], [9, 4], [6, 8], [11, 8], [4, 12], [9, 12]]) { cp(ctx, 1, x, y, DK); cp(ctx, 1, x + 1, y + 1, DK); cp(ctx, 1, x + 2, y, DK); }
+      cellFill(ctx, 2, BR, DK, '#ad7c4f', 133);                                          // face: a cream mask, yellow eyes, round glasses
+      cp(ctx, 2, 1, 2, CR, 14, 12);
+      for (const x of [2, 9]) {
+        cp(ctx, 2, x, 3, RIM, 5, 1); cp(ctx, 2, x, 9, RIM, 5, 1); cp(ctx, 2, x, 3, RIM, 1, 7); cp(ctx, 2, x + 4, 3, RIM, 1, 7);
+        if (closed) cp(ctx, 2, x + 1, 6, '#24140c', 3, 1);
+        else { cp(ctx, 2, x + 1, 4, YL, 3, 5); cp(ctx, 2, x + 2, 5, '#1c120c', 2, 3); cp(ctx, 2, x + 2, 5, '#ffffff'); }
+      }
+      cp(ctx, 2, 7, 5, RIM, 2, 1);                                                       // the bridge of the glasses
+      cellFill(ctx, 3, DK, '#6b4424', BR, 134);
+      cellFill(ctx, 4, BK, '#c98a2a', '#ffd07a', 135);
+    },
+    legs: { pivot: [0.14, 0.22, 0], parts: [{ s: [0.08, 0.22, 0.08], c: 4, p: [0, -0.11, 0] }, { s: [0.2, 0.05, 0.24], c: 4, p: [0, -0.2, 0.06] }] },
+    arms: { pivot: [0.4, 0.86, 0], parts: [{ s: [0.12, 0.52, 0.34], c: 3, p: [0.02, -0.24, -0.02], r: [0, 0, -0.08] }] },
+    torso: [{ s: [0.72, 0.68, 0.58], c: [0, 0, 0, 0, 1, 0], p: [0, 0.56, 0] }],
+    head: {
+      pivot: [0, 0.9, 0], parts: [
+        { s: [0.78, 0.6, 0.6], c: [0, 0, 0, 0, 2, 0], p: [0, 0.3, 0] },
+        { s: [0.14, 0.14, 0.12], c: 4, p: [0, 0.2, 0.34] },                                  // beak
+        { s: [0.14, 0.24, 0.1], c: 3, p: [-0.3, 0.68, 0], r: [0, 0, 0.35] }, { s: [0.14, 0.24, 0.1], c: 3, p: [0.3, 0.68, 0], r: [0, 0, -0.35] },   // ear tufts
+      ],
+    },
+  });
+}
