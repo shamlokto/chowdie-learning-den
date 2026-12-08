@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P3 Science 1: Living and Non-Living Things</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: a chunky picture-book "stage" card with Chowdie's speech bubble below, big round controls for small fingers.
+   Deliberately one bright light world (a children's picture book), so colours are set explicitly for every host theme. */
+:root{
+  color-scheme:light;
+  --bg:#D9F0EA; --paper:#FFFDF6; --paper2:#F3F8F1; --ink:#1F3A4A; --muted:#58707D; --line:#B7D8CF;
+  --accent:#FF7A45; --accent-ink:#B9471A; --sun:#FFC83D; --sky:#5BB8E8; --leaf:#4FAE63; --berry:#E5577A; --grape:#8E6BD8;
+  --good:#3EA45A; --bad:#E0574F;
+  --display:"Baloo 2","Trebuchet MS","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",Verdana,system-ui,sans-serif;
+}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--body);font-size:17px;line-height:1.5;
+  background-image:radial-gradient(circle at 12px 12px, rgba(31,58,74,.07) 2px, transparent 2.5px);background-size:26px 26px}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:18px 36px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow{margin:0;font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,44px);line-height:1.05;text-wrap:balance}
+.starpill{display:flex;align-items:center;gap:6px;font-family:var(--display);font-weight:800;font-size:20px;background:var(--paper);
+  border:3px solid var(--ink);border-radius:999px;padding:2px 14px 0 8px;box-shadow:0 4px 0 var(--ink)}
+.starpill svg{width:26px;height:26px;margin-top:-2px}
+.starpill.bump{animation:bump .5s ease}
+@keyframes bump{40%{transform:scale(1.25) rotate(-6deg)}}
+.parts{display:flex;gap:8px;flex-wrap:wrap}
+.parts button{font-family:var(--display);font-weight:700;font-size:16px;padding:6px 16px 4px;border-radius:999px;border:3px solid var(--ink);
+  background:var(--paper);color:var(--ink);cursor:pointer}
+.parts button[aria-current="true"]{background:var(--ink);color:var(--paper)}
+.stage{background:var(--paper);border:3px solid var(--ink);border-radius:26px;box-shadow:0 7px 0 var(--ink);padding:14px 14px 12px;
+  display:flex;flex-direction:column;gap:10px;position:relative}
+.scene-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tag{font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#fff;
+  padding:3px 11px 1px;border-radius:8px;background:var(--sky)}
+.tag.try{background:var(--leaf)} .tag.check{background:var(--accent)}
+h2{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(22px,4.4vw,30px);line-height:1.1;text-wrap:balance}
+#stage{display:block;width:100%;height:auto;border-radius:16px;background:linear-gradient(rgba(243,248,241,.55),rgba(243,248,241,.55)),url(../img/sci-lab.webp) center/cover,var(--paper2);font-family:var(--display);user-select:none;-webkit-user-select:none}
+.ui{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ui:empty{display:none}
+.ui button{font-family:var(--display);font-weight:800;font-size:22px;min-width:64px;padding:8px 18px 4px;border-radius:16px;border:3px solid var(--ink);
+  background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:transform .08s}
+.ui button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.ui button.ok{background:var(--good);color:#fff}
+.ui button.no{background:var(--bad);color:#fff;animation:shake .4s}
+.ui button.go{background:var(--sun)}
+.ui button:disabled{cursor:default}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.talk{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:start}
+.talk svg{width:58px;height:58px}
+.bubble{position:relative;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 14px;min-width:0;font-size:18px}
+.bubble::before{content:"";position:absolute;left:-13px;top:16px;border:10px solid transparent;border-right-color:var(--ink)}
+.bubble::after{content:"";position:absolute;left:-8px;top:18px;border:8px solid transparent;border-right-color:#fff}
+.bubble b{color:var(--accent-ink)}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.controls button{font-family:var(--display);font-weight:800;font-size:18px;padding:9px 18px 5px;border-radius:999px;border:3px solid var(--ink);
+  background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.controls button.primary{background:var(--accent);color:#fff}
+.controls button:disabled{opacity:.35;cursor:default;box-shadow:none}
+.controls button[aria-pressed="true"]{background:var(--sun)}
+.dots{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap;min-width:0}
+.dots button{width:13px;height:13px;padding:0;border-radius:50%;border:2px solid var(--ink);background:var(--paper);cursor:pointer;box-shadow:none}
+.dots button.try{border-radius:3px} .dots button.check{transform:rotate(45deg);border-radius:2px}
+.dots button[aria-current="true"]{background:var(--accent)}
+.dots button.done{background:var(--sun)}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.foot{font-size:14px;color:var(--muted);margin:0}
+@media (max-width:520px){ .controls .rd span{display:none} .bubble{font-size:16px} }
+
+/* SVG classes */
+#stage text{font-family:var(--display);font-weight:700;fill:var(--ink)}
+#stage .mid{text-anchor:middle} #stage .end{text-anchor:end}
+#stage .big{font-size:44px;font-weight:800} #stage .h{font-size:28px;font-weight:800} #stage .lab{font-size:20px} #stage .sm{font-size:15px}
+#stage .mut{fill:var(--muted)} #stage .acc{fill:var(--accent-ink)} #stage .wht{fill:#fff}
+#stage .tap{cursor:pointer}
+#stage .tap:hover{filter:brightness(1.05)}
+.a-pop{animation:pop .55s cubic-bezier(.2,.8,.3,1.4) both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:center}
+.a-fade{animation:fade .5s ease-out both;animation-delay:var(--d,0s)}
+.a-drop{animation:drop .65s cubic-bezier(.3,.7,.3,1.2) both;animation-delay:var(--d,0s)}
+.a-grow{animation:grow .8s ease-out both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:left center}
+.a-rise{animation:rise .8s ease-out both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:bottom center}
+.a-bob{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box}
+.a-wig{animation:wig 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.spin{transition:transform 1.1s cubic-bezier(.4,.1,.2,1)}
+.tilt{transition:transform .7s cubic-bezier(.3,.6,.3,1.3)}
+.lvl{transition:all .7s ease}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+@keyframes drop{from{opacity:0;transform:translateY(-50px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes rise{from{transform:scaleY(0)}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes wig{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.conf{animation:conf 1.4s ease-in forwards;transform-box:fill-box;transform-origin:center}
+@keyframes conf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion: reduce){ .a-pop,.a-fade,.a-drop,.a-grow,.a-rise,.a-bob,.a-wig,.conf{animation:none} .spin,.tilt,.lvl{transition:none} }
+/* den-polish:start (shared look, generated by tools/den-polish.py) */
+html{background:#EAF5EF}
+body{background:transparent;background-image:none}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#EAF5EF url(../img/paper-wash.webp) center/cover no-repeat}
+.eyebrow{display:inline-block;background:var(--paper);border:2px solid var(--accent-ink);border-radius:999px;padding:2px 12px 0}
+.stage{box-shadow:0 7px 0 var(--ink),0 26px 40px -18px rgba(31,58,74,.4)}
+.bubble{box-shadow:0 3px 0 rgba(31,58,74,.14)}
+.parts button:not([aria-current="true"]):hover{background:#fff;transform:translateY(-1px)}
+.foot{background:rgba(255,253,246,.8);border-radius:12px;padding:6px 12px;align-self:flex-start}
+@media (max-width:520px){
+ .wrap{padding-top:52px}
+ .controls{gap:8px}
+ .controls .dots{order:-1;flex:1 1 100%;padding:2px 0 4px}
+ .controls>button{font-size:17px;padding:8px 14px 4px}
+ .controls #next{margin-left:auto;padding-inline:20px}
+ .talk{grid-template-columns:44px 1fr;gap:8px} .talk svg{width:44px;height:44px}
+}
+/* den-polish:end */
+</style></head><body>
+<script src="../audio/p3-sci01.js"></script>
+<a href="../index.html" style="position:fixed;top:10px;right:12px;z-index:50;font:700 13px/1 system-ui,sans-serif;color:#1F3A4A;background:#fff;border:2px solid #1F3A4A;border-radius:999px;padding:7px 12px;text-decoration:none;box-shadow:0 2px 0 #1F3A4A">&#8592; Hub</a>
+
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Primary 3 Science · Deck 1</p>
+      <h1>Living and non-living things</h1>
+    </div>
+    <div class="starpill" id="starpill" title="Stars earned"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1.3-9 8 2.7 12L20 29l-10.7 6.3L12 23.3l-9-8L15 14z" fill="#FFC83D" stroke="#1F3A4A" stroke-width="3" stroke-linejoin="round"/></svg><span id="starcount">0</span></div>
+  </header>
+  <nav class="parts" aria-label="Parts">
+    <button type="button" data-part="learn">Learn</button>
+    <button type="button" data-part="try">Try it!</button>
+    <button type="button" data-part="check">Star check</button>
+  </nav>
+  <section class="stage" aria-live="polite">
+    <div class="scene-head"><span class="tag" id="tag"></span><h2 id="title"></h2></div>
+    <svg id="stage" viewBox="0 0 640 400" role="img"></svg>
+    <div class="ui" id="ui"></div>
+    <div class="talk"><svg viewBox="0 0 100 100" aria-hidden="true" id="face"></svg><div class="bubble" id="say"></div></div>
+  </section>
+  <div class="controls">
+    <button id="prev" type="button">Back</button>
+    <div class="dots" id="dots" role="group" aria-label="Slides"></div>
+    <button id="read" type="button" class="rd" aria-pressed="false" title="Read the words aloud">🔊 <span>Read to me</span></button>
+    <button id="replay" type="button">Replay</button>
+    <button id="next" type="button" class="primary">Next</button>
+  </div>
+  <p class="foot">Primary 3 Science, following the MOE 2023 Science Syllabus, Diversity of living and non-living things. Flamecharge hosts. Use the arrow keys or the big buttons to move around.</p>
+</div>
+
+<script>
+/* ---------- drawing helpers ---------- */
+const C={ink:'#1F3A4A',paper:'#FFFDF6',accent:'#FF7A45',sun:'#FFC83D',sky:'#5BB8E8',leaf:'#4FAE63',berry:'#E5577A',grape:'#8E6BD8',muted:'#58707D',line:'#B7D8CF',good:'#3EA45A',bad:'#E0574F'};
+const T=(x,y,s,cls='lab',ex='')=>`<text x="${x}" y="${y}" class="${cls}" ${ex}>${s}</text>`;
+const G=(inner,cls='',d=0,ex='')=>`<g class="${cls}" style="--d:${d}s" ${ex}>${inner}</g>`;
+function otter(x,y,s=1,o={}){ // origin = feet centre; about 110 tall at s=1
+  const wave=o.wave?`<path d="M30 -58 q16 -14 12 -32" stroke="${C.ink}" stroke-width="3" fill="#9A6A45" stroke-linecap="round"/><ellipse cx="42" cy="-92" rx="8" ry="9" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>`:`<ellipse cx="26" cy="-48" rx="8" ry="12" fill="#9A6A45" stroke="${C.ink}" stroke-width="3" transform="rotate(-25 26 -48)"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.still?'':'a-bob'}">
+  <path d="M-30 -10 q-40 6 -44 -24 q14 14 40 4z" fill="#82552F" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="0" cy="-36" rx="34" ry="38" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>
+  <ellipse cx="0" cy="-30" rx="21" ry="27" fill="#F2DDBE"/>
+  <ellipse cx="-16" cy="-2" rx="12" ry="7" fill="#82552F" stroke="${C.ink}" stroke-width="3"/><ellipse cx="16" cy="-2" rx="12" ry="7" fill="#82552F" stroke="${C.ink}" stroke-width="3"/>
+  <ellipse cx="-26" cy="-48" rx="8" ry="12" fill="#9A6A45" stroke="${C.ink}" stroke-width="3" transform="rotate(25 -26 -48)"/>${wave}
+  <circle cx="-27" cy="-100" r="9" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/><circle cx="27" cy="-100" r="9" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>
+  <circle cx="0" cy="-86" r="32" fill="#9A6A45" stroke="${C.ink}" stroke-width="3"/>
+  <ellipse cx="0" cy="-74" rx="22" ry="15" fill="#F2DDBE"/>
+  <circle cx="-13" cy="-92" r="5.5" fill="${C.ink}"/><circle cx="13" cy="-92" r="5.5" fill="${C.ink}"/>
+  <circle cx="-11" cy="-94" r="2" fill="#fff"/><circle cx="15" cy="-94" r="2" fill="#fff"/>
+  <ellipse cx="-22" cy="-78" rx="6" ry="3.5" fill="#F4A3A8"/><ellipse cx="22" cy="-78" rx="6" ry="3.5" fill="#F4A3A8"/>
+  <path d="M-6 -81 q6 -5 12 0 q-6 7 -12 0z" fill="${C.ink}"/>
+  <path d="M-6 -71 q6 6 12 0" stroke="${C.ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M-12 -78 l-18 -3 M-12 -75 l-18 2 M12 -78 l18 -3 M12 -75 l18 2" stroke="${C.ink}" stroke-width="1.5" stroke-linecap="round"/>
+  </g></g>`;
+}
+function bubble(x,y,w,h,txt,cls='lab'){ // speech bubble pointing down-left
+  return `<g><path d="M${x} ${y} h${w} a14 14 0 0 1 14 14 v${h-28} a14 14 0 0 1 -14 14 h${-w+40} l-22 18 l4 -18 h-${18} a14 14 0 0 1 -14 -14 v${-(h-28)} a14 14 0 0 1 14 -14z" fill="#fff" stroke="${C.ink}" stroke-width="3"/>${T(x+w/2+7,y+h/2+7,txt,cls+' mid')}</g>`;
+}
+function star(x,y,r=16,fill=C.sun){const p=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.45:r;p.push((x+rr*Math.cos(a)).toFixed(1)+','+(y+rr*Math.sin(a)).toFixed(1))}
+  return `<polygon points="${p.join(' ')}" fill="${fill}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/>`}
+const box=(x,y,w,h,fill='#fff',r=12,ex='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${C.ink}" stroke-width="3" ${ex}/>`;
+const arrow=(x1,y1,x2,y2,col=C.ink)=>{const a=Math.atan2(y2-y1,x2-x1),h=12;return `<path d="M${x1} ${y1} L${x2} ${y2} M${x2-h*Math.cos(a-.5)} ${y2-h*Math.sin(a-.5)} L${x2} ${y2} L${x2-h*Math.cos(a+.5)} ${y2-h*Math.sin(a+.5)}" stroke="${col}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`};
+
+/* ---------- engine ---------- */
+const PARTS={learn:'Learn',try:'Try it!',check:'Star check'};
+let i=0, earned=new Set(), reading=false, timers=[];
+const $=id=>document.getElementById(id);
+const svg=$('stage'), ui=$('ui'), sayEl=$('say');
+$('face').innerHTML=flame(50,132,.68,{still:true});
+const VODD=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|kathy|fred|deranged|hysterical|princess|eddy|\bflo\b|grandma|grandpa|\breed\b|rocko|sandy|shelley|eloquence/i;
+const VQ=v=>{const s=v.name+' '+v.voiceURI;return /premium/i.test(s)?3:/enhanced|neural|natural/i.test(s)?2:0};
+var VTOK=0, VANDROID=/Android/i.test(navigator.userAgent);
+function vSay(make){const t=++VTOK; speechSynthesis.cancel(); const go=()=>{if(t===VTOK) make().forEach(u=>speechSynthesis.speak(u))};
+  if(!VANDROID) return go(); if(speechSynthesis.getVoices().length) return setTimeout(go,80);
+  let d=false; const f=()=>{if(!d){d=true;go()}}; speechSynthesis.addEventListener('voiceschanged',f,{once:true}); setTimeout(f,1000);}
+function denVoice(){let best=null,b=-1; speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&!VODD.test(v.name+' '+v.voiceURI)).forEach(v=>{const s=VQ(v)+(/(SG|GB|AU)/i.test(v.lang)?1:0); if(s>b){b=s;best=v}}); return best;}
+function speakDev(t){ try{ vSay(()=>{ const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,'').replace(/ℓ/g,' litres').replace(/\bkg\b/g,'kilograms').replace(/\bmin\b/g,'minutes')); u.rate=.92; u.pitch=1.0; const v=denVoice(); if(v) u.voice=v; return [u];}); }catch(e){} }
+function say(t){ sayEl.innerHTML=t; speak(t); }
+let WHO='flame';
+let speakNow=function(t,who=WHO){ speakDev(t); };
+/* den-audio:start (pre-made character voices, generated by tools/den-voices.js) */
+var DEN_A=null, DEN_T=0, DEN_CJK=/([⺀-鿿　-〿＀-￯]+)/;
+function denKey(who,s){let h=2166136261;const k=who+'|'+s;for(let n=0;n<k.length;n++){h^=k.charCodeAt(n);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+/* a mixed line becomes English and Chinese parts (one clip each), as the device voices split it */
+function denParts(s){const parts=s.split(DEN_CJK).map(p=>p.trim()).filter(p=>/[\p{L}\p{N}]/u.test(p));
+  for(let k=parts.length-2;k>0;k--) if(/^[\s\dA-Z%.:,-]+$/.test(parts[k])&&DEN_CJK.test(parts[k-1])&&DEN_CJK.test(parts[k+1])) parts.splice(k-1,3,parts[k-1]+parts[k]+parts[k+1]);
+  return parts;}
+function denStop(){DEN_T++;if(DEN_A)try{DEN_A.pause()}catch(e){}}
+function denSay(s,who,device){
+  s=s.replace(/\s+/g,' ').trim(); denStop(); const parts=denParts(s); if(!parts.length) return;
+  if(window.__denCap) parts.forEach(p=>window.__denCap.push({who,s:p}));
+  const clips=window.DEN_AUDIO, ks=parts.map(p=>denKey(who,p));
+  if(!clips||!ks.every(k=>clips.has(k))) return device();
+  try{VTOK++;speechSynthesis.cancel();denStop()}catch(e){}
+  if(!DEN_A) DEN_A=new Audio();
+  const tok=DEN_T; let n=0;
+  const next=()=>{if(tok!==DEN_T||n>=ks.length) return; DEN_A.src=window.DEN_AUDIO_DIR+ks[n++]+'.mp3'; const p=DEN_A.play(); if(p&&p.catch) p.catch(()=>{if(n===1&&tok===DEN_T) device()})};
+  DEN_A.onended=next; next();
+}
+const speakDevice=speakNow;
+speakNow=function(t,who=WHO){denSay(t.replace(/<i class="py">.*?<\/i>/g,' ').replace(/<[^>]+>/g,' ').replace(/ℓ/g,' litres'),who,()=>speakDevice(t,who))};
+/* den-audio:end */
+speak=function(t){ if(reading) speakNow(t); };
+function later(fn,ms=60){ timers.push(setTimeout(fn,ms)); }
+function confetti(){ const cols=[C.sun,C.accent,C.sky,C.leaf,C.berry,C.grape]; let s='';
+  for(let k=0;k<34;k++){const x=320+(Math.random()-.5)*80,y=170, dx=(Math.random()-.5)*640, dy=(Math.random()*.9-.55)*420;
+    s+=`<rect class="conf" x="${x}" y="${y}" width="10" height="14" rx="2" fill="${cols[k%6]}" style="--dx:${dx}px;--dy:${dy}px;--r:${Math.random()*720}deg"/>`}
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.innerHTML=s+`<g class="a-pop">${star(320,120,46)}</g>`; svg.appendChild(g); later(()=>g.remove(),1600); }
+function win(msg){ if(!earned.has(i)){earned.add(i); $('starcount').textContent=earned.size; const p=$('starpill'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump');} confetti(); if(msg) say(msg); drawDots(); }
+const api={svg,ui,say,win,later,confetti,q:s=>svg.querySelector(s),qa:s=>svg.querySelectorAll(s),
+  btn(label,fn,cls=''){const b=document.createElement('button');b.type='button';b.innerHTML=label;if(cls)b.className=cls;b.onclick=()=>fn(b);ui.appendChild(b);return b;}};
+function mountQuiz(sc){ const qz=sc.quiz; let done=false;
+  [...qz.options].sort(()=>Math.random()-.5).forEach(o=>api.btn(o,b=>{ if(done) return;
+    if(o===qz.answer){done=true;b.classList.add('ok');[...ui.children].forEach(x=>x.disabled=true);win('<b>Yes!</b> '+qz.why); if(qz.after) qz.after(api);}
+    else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');say('<b>Not quite.</b> '+qz.hint);} })); }
+function render(){
+  timers.forEach(clearTimeout); timers=[]; try{VTOK++;speechSynthesis.cancel()}catch(e){}
+  const sc=S[i]; $('tag').textContent=PARTS[sc.part]; $('tag').className='tag '+sc.part; $('title').textContent=sc.title;
+  svg.innerHTML=sc.draw?sc.draw(api):''; ui.innerHTML=''; say(sc.say);
+  if(sc.quiz) mountQuiz(sc); if(sc.mount) sc.mount(api);
+  document.querySelectorAll('.parts button').forEach(b=>b.setAttribute('aria-current', b.dataset.part===sc.part));
+  $('prev').disabled=i===0; $('next').disabled=i===S.length-1; drawDots();
+}
+function drawDots(){ const d=$('dots'); d.innerHTML=''; S.forEach((s,k)=>{const b=document.createElement('button');b.type='button';b.className=s.part+(earned.has(k)?' done':'');
+  b.setAttribute('aria-label',`Slide ${k+1}: ${s.title}`); if(k===i) b.setAttribute('aria-current','true'); b.onclick=()=>{i=k;render()}; d.appendChild(b)}); }
+function go(k){ if(k<0||k>=S.length) return; i=k; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+$('prev').onclick=()=>go(i-1); $('next').onclick=()=>go(i+1); $('replay').onclick=render;
+$('read').onclick=e=>{reading=!reading; e.currentTarget.setAttribute('aria-pressed',reading); if(reading) speak(sayEl.innerHTML); else try{speechSynthesis.cancel();denStop()}catch(x){}};
+document.querySelectorAll('.parts button').forEach(b=>b.onclick=()=>go(S.findIndex(s=>s.part===b.dataset.part)));
+document.addEventListener('keydown',e=>{ if(e.target.closest&&e.target.closest('button')&&e.key===' ') return; if(e.key==='ArrowRight') go(i+1); if(e.key==='ArrowLeft') go(i-1); });
+
+/* ---------- deck ---------- */
+/* shared English helpers: word tokens, sentences, speech bubbles */
+const CW=11.5; // approx px per char at 20px Baloo
+function measure(w,size=20){return w.length*CW*size/20+size*.9}
+/* lay out words as tokens; returns {svg, boxes} ; opts: size, maxW, tap(index)->bool, hi:{idx:color}, fill */
+function sentence(x,y,words,{size=20,maxW=600,tap=null,hi={},pad=8,lineH=null,cls='',fillDefault='#fff'}={}){
+  const lh=lineH||size*2.2;let cx=x,cy=y,svg='';const boxes=[];
+  words.forEach((w,i)=>{const bw=measure(w,size);if(cx+bw>x+maxW){cx=x;cy+=lh}
+    const isTap=tap&&tap(i,w),fill=hi[i]||fillDefault,stroke=hi[i]?C.ink:'#C9D3CE';
+    svg+=`<g class="${isTap?'tap tok':'tok'} ${cls}" data-i="${i}"><rect x="${cx}" y="${cy-size*1.1}" width="${bw}" height="${size*1.7}" rx="${size*.4}" fill="${fill}" stroke="${stroke}" stroke-width="2"/><text x="${cx+bw/2}" y="${cy+size*.18}" class="mid" style="font-size:${size}px;font-weight:700">${w}</text></g>`;
+    boxes.push({x:cx,y:cy,w:bw});cx+=bw+pad});
+  return {svg,boxes,endY:cy}}
+/* plain wrapped sentence text (no boxes) */
+function prose(x,y,str,max=50,cls='lab',lh=28,ex=''){const w=str.split(' '),L=[];let c='';w.forEach(t=>{if((c+' '+t).trim().length>max){L.push(c);c=t}else c=(c+' '+t).trim()});L.push(c);return L.map((l,k)=>T(x,y+k*lh,l,cls,ex)).join('')}
+const speech=(x,y,w,h,txt,size=18,max=30)=>`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="#fff" stroke="${C.ink}" stroke-width="3"/><path d="M${x+40} ${y+h} l-8 20 l26 -20z" fill="#fff" stroke="${C.ink}" stroke-width="3"/><rect x="${x+34}" y="${y+h-3}" width="26" height="6" fill="#fff"/>${prose(x+18,y+34,txt,max,'lab',size*1.35,`style="font-size:${size}px"`)}</g>`;
+const tagPill=(x,y,txt,col=C.sky,w=null)=>{const ww=w||measure(txt,15)+10;return `<rect x="${x}" y="${y}" width="${ww}" height="28" rx="14" fill="${col}"/>`+T(x+ww/2,y+19,txt,'sm mid','style="fill:#fff;font-weight:800"')};
+const blank=(x,y,w=70)=>`<line x1="${x}" y1="${y+6}" x2="${x+w}" y2="${y+6}" stroke="${C.accent}" stroke-width="3"/>`;
+/* small scene props */
+const catI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="10" rx="22" ry="16" fill="#F0A868" stroke="${C.ink}" stroke-width="2.5"/><circle cx="-14" cy="-10" r="14" fill="#F0A868" stroke="${C.ink}" stroke-width="2.5"/><path d="M-24 -18 l-2 -12 l10 6z M-4 -18 l2 -12 l-10 6z" fill="#F0A868" stroke="${C.ink}" stroke-width="2"/><circle cx="-18" cy="-11" r="2" fill="${C.ink}"/><circle cx="-10" cy="-11" r="2" fill="${C.ink}"/><path d="M-16 -6 q2 3 4 0" stroke="${C.ink}" stroke-width="1.5" fill="none"/><path d="M20 6 q14 -10 10 -22" stroke="${C.ink}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M20 6 q14 -10 10 -22" stroke="#F0A868" stroke-width="2.5" fill="none"/></g>`;
+const dogI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="2" cy="10" rx="24" ry="16" fill="#C9A27A" stroke="${C.ink}" stroke-width="2.5"/><circle cx="-16" cy="-8" r="15" fill="#C9A27A" stroke="${C.ink}" stroke-width="2.5"/><ellipse cx="-28" cy="-6" rx="6" ry="12" fill="#8A5A2B" stroke="${C.ink}" stroke-width="2"/><circle cx="-14" cy="-10" r="2" fill="${C.ink}"/><circle cx="-7" cy="-3" r="3" fill="${C.ink}"/><path d="M26 6 q10 -14 4 -22" stroke="${C.ink}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M26 6 q10 -14 4 -22" stroke="#C9A27A" stroke-width="2.5" fill="none"/></g>`;
+const ballI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="14" fill="${C.bad}" stroke="${C.ink}" stroke-width="2.5"/><path d="M-14 0 q14 -10 28 0 M0 -14 q-10 14 0 28" stroke="#fff" stroke-width="2.5" fill="none"/></g>`;
+const boxI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-26" y="-18" width="52" height="40" rx="4" fill="#D9A066" stroke="${C.ink}" stroke-width="2.5"/><path d="M-26 -18 h52 M0 -18 v40" stroke="${C.ink}" stroke-width="2" opacity=".5"/></g>`;
+const girlI=(x,y,col=C.berry)=>`<g transform="translate(${x} ${y})"><circle cy="-30" r="14" fill="#F2D2B0" stroke="${C.ink}" stroke-width="2.5"/><path d="M-16 -32 q16 -22 32 0 v10 q-4 -6 -8 -4 q-8 -14 -16 -2 q-6 -4 -8 2z" fill="#5B3A1E"/><path d="M-16 -14 q16 -8 32 0 l6 30 h-44z" fill="${col}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="-5" cy="-31" r="1.8" fill="${C.ink}"/><circle cx="5" cy="-31" r="1.8" fill="${C.ink}"/><path d="M-4 -24 q4 3 8 0" stroke="${C.ink}" stroke-width="1.5" fill="none"/></g>`;
+const boyI=(x,y,col=C.sky)=>`<g transform="translate(${x} ${y})"><circle cy="-30" r="14" fill="#F2D2B0" stroke="${C.ink}" stroke-width="2.5"/><path d="M-14 -36 q14 -16 28 0" fill="#2B2B3A"/><path d="M-16 -14 q16 -8 32 0 v30 h-32z" fill="${col}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="-5" cy="-31" r="1.8" fill="${C.ink}"/><circle cx="5" cy="-31" r="1.8" fill="${C.ink}"/><path d="M-4 -24 q4 3 8 0" stroke="${C.ink}" stroke-width="1.5" fill="none"/></g>`;
+const treeI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-6" y="0" width="12" height="30" fill="#8A5A2B" stroke="${C.ink}" stroke-width="2"/><circle cy="-14" r="26" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2.5"/></g>`;
+const sunI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="18" fill="${C.sun}" stroke="${C.ink}" stroke-width="2.5"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="0" y1="-24" x2="0" y2="-30" stroke="${C.ink}" stroke-width="3" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}</g>`;
+/* quiz helper: multiple-choice over a sentence with blank */
+function fillQ(before,after,opts,answer,why,hint,extra=''){return {draw:()=>prose(40,120,before+' ______ '+after,44,'h',38)+extra,quiz:{options:opts,answer,why,hint}}}
+/* shared life-science helpers */
+const wr=(x,y,str,max=40,cls='sm',lh=19,ex='')=>prose(x,y,str,max,cls,lh,ex);
+const card=(x,y,w,h,title,body,{fill='#fff',d=0,icon=''}={})=>G(box(x,y,w,h,fill,16)+icon+T(x+w/2,y+(icon?96:34),title,'lab mid')+wr(x+w/2,y+(icon?120:58),body,Math.floor((w-24)/7.4),'sm mid',18),'a-pop',d);
+const nLines=(str,max)=>{let n=1,c='';str.split(' ').forEach(t=>{if((c+' '+t).trim().length>max){n++;c=t}else c=(c+' '+t).trim()});return n};
+const noteH=(w,txt)=>42+nLines(txt,Math.floor((w-28)/7.2))*17; // box grows with its wrapped text
+const funfact=(x,y,w,txt)=>G(box(x,y,w,noteH(w,txt),C.sun,16)+T(x+14,y+26,'Fun fact!','sm','style="font-weight:800"')+wr(x+14,y+48,txt,Math.floor((w-28)/7.2),'sm',17),'a-pop',1.4);
+const tryhome=(x,y,w,txt)=>G(box(x,y,w,noteH(w,txt),'#E6F6EA',16)+T(x+14,y+26,'Try at home','sm acc','style="font-weight:800"')+wr(x+14,y+48,txt,Math.floor((w-28)/7.2),'sm',17),'a-pop',1.6);
+/* icons */
+const leafI=(x,y,s=1,col=C.leaf)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -30 C26 -22 26 14 0 30 C-26 14 -26 -22 0 -30z" fill="${col}" stroke="${C.ink}" stroke-width="2.5" transform="rotate(30)"/><path d="M0 -24 v50 M0 -6 l10 -8 M0 6 l-10 -8" stroke="${C.ink}" stroke-width="1.5" fill="none" transform="rotate(30)"/></g>`;
+const flowerI=(x,y,s=1,col=C.berry)=>`<g transform="translate(${x} ${y}) scale(${s})"><line x1="0" y1="10" x2="0" y2="60" stroke="${C.leaf}" stroke-width="5"/><path d="M0 40 q18 -6 22 8 q-14 6 -22 -8z" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2"/>${[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-16" rx="9" ry="14" fill="${col}" stroke="${C.ink}" stroke-width="2" transform="rotate(${a})"/>`).join('')}<circle r="8" fill="${C.sun}" stroke="${C.ink}" stroke-width="2"/></g>`;
+const seedI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="10" ry="14" fill="#8A5A2B" stroke="${C.ink}" stroke-width="2.5" transform="rotate(-20)"/></g>`;
+const rockI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-28 14 q-6 -24 12 -30 q14 -12 30 -4 q18 10 10 30 q-26 10 -52 4z" fill="#9AA3AB" stroke="${C.ink}" stroke-width="2.5"/></g>`;
+const bugI=(x,y,s=1,col)=>`<image href="../img/sci/an-beetle.webp" x="${x-24*s}" y="${y-24*s}" width="${48*s}" height="${48*s}"/>`;
+const fishI2=(x,y,s=1,col=C.sky)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-24 0 q20 -22 44 0 q-24 22 -44 0z" fill="${col}" stroke="${C.ink}" stroke-width="2.5"/><path d="M18 0 l14 -12 v24z" fill="${col}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="-12" cy="-3" r="3" fill="${C.ink}"/><path d="M-4 -12 q6 -8 12 -2" fill="none" stroke="${C.ink}" stroke-width="2"/></g>`;
+const birdI=(x,y,s=1,col=C.sky)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="20" ry="14" fill="${col}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="18" cy="-10" r="10" fill="${col}" stroke="${C.ink}" stroke-width="2.5"/><path d="M27 -10 l10 3 l-10 3z" fill="${C.sun}" stroke="${C.ink}" stroke-width="2"/><circle cx="20" cy="-12" r="2" fill="${C.ink}"/><path d="M-6 -4 q-10 -14 6 -16 q6 8 -6 16z" fill="${C.ink}" opacity=".3"/><path d="M-18 10 l-6 10 M-12 12 l-2 12" stroke="${C.sun}" stroke-width="3"/></g>`;
+const frogI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="6" rx="24" ry="16" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="-12" cy="-10" r="8" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="12" cy="-10" r="8" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="-12" cy="-10" r="3" fill="${C.ink}"/><circle cx="12" cy="-10" r="3" fill="${C.ink}"/><path d="M-8 8 q8 6 16 0" stroke="${C.ink}" stroke-width="2" fill="none"/><path d="M-24 14 l-10 10 M24 14 l10 10" stroke="${C.ink}" stroke-width="3" stroke-linecap="round"/></g>`;
+const butterflyI=(x,y,s=1,col=C.accent)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 q-30 -30 -30 -6 q0 20 30 6z M0 0 q30 -30 30 -6 q0 20 -30 6z M0 0 q-24 24 -22 8 q4 -10 22 -8z M0 0 q24 24 22 8 q-4 -10 -22 -8z" fill="${col}" stroke="${C.ink}" stroke-width="2"/><ellipse rx="4" ry="16" fill="${C.ink}"/><path d="M-3 -14 l-5 -8 M3 -14 l5 -8" stroke="${C.ink}" stroke-width="2"/></g>`;
+const heartI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 22 q-30 -20 -30 -38 q0 -14 14 -14 q10 0 16 10 q6 -10 16 -10 q14 0 14 14 q0 18 -30 38z" fill="${C.bad}" stroke="${C.ink}" stroke-width="2.5"/></g>`;
+const germI=(x,y,s=1,col=C.leaf)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="20" fill="${col}" stroke="${C.ink}" stroke-width="2.5"/>${[0,60,120,180,240,300].map(a=>`<line x1="0" y1="-20" x2="0" y2="-28" stroke="${C.ink}" stroke-width="3" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}<circle cx="-6" cy="-4" r="3" fill="${C.ink}"/><circle cx="6" cy="-4" r="3" fill="${C.ink}"/><path d="M-6 6 q6 5 12 0" stroke="${C.ink}" stroke-width="2" fill="none"/></g>`;
+const virusI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="16" fill="${C.grape}" stroke="${C.ink}" stroke-width="2.5"/>${[0,45,90,135,180,225,270,315].map(a=>`<g transform="rotate(${a})"><line x1="0" y1="-16" x2="0" y2="-24" stroke="${C.ink}" stroke-width="2.5"/><circle cy="-26" r="3.5" fill="${C.grape}" stroke="${C.ink}" stroke-width="2"/></g>`).join('')}</g>`;
+const mushroomI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-8" y="0" width="16" height="22" rx="4" fill="#F2E6D0" stroke="${C.ink}" stroke-width="2.5"/><path d="M-26 4 q0 -30 26 -30 q26 0 26 30z" fill="${C.bad}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="-10" cy="-10" r="4" fill="#fff"/><circle cx="8" cy="-14" r="3" fill="#fff"/></g>`;
+const sunI2=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="20" fill="${C.sun}" stroke="${C.ink}" stroke-width="2.5"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="0" y1="-26" x2="0" y2="-34" stroke="${C.ink}" stroke-width="3" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}</g>`;
+const dropI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -24 q18 24 18 36 a18 18 0 0 1 -36 0 q0 -12 18 -36z" fill="${C.sky}" stroke="${C.ink}" stroke-width="2.5"/></g>`;
+const magnify=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="24" fill="#DDF1FA" stroke="${C.ink}" stroke-width="4"/><path d="M18 18 l20 20" stroke="${C.ink}" stroke-width="8" stroke-linecap="round"/></g>`;
+const kidI=(x,y,col=C.sky)=>`<image href="../img/sci/${col===C.berry?'kid-girl':'kid-boy'}.webp" x="${x-14}" y="${y-46}" width="28" height="64" preserveAspectRatio="xMidYMid meet"/>`;
+/* Life Science 8: Think Like a Scientist */
+const potI=(x,y,h=30,col=C.leaf,label='')=>`<g transform="translate(${x} ${y})"><path d="M-22 0 h44 l-5 34 h-34z" fill="#C97B4B" stroke="${C.ink}" stroke-width="2.5"/><rect x="-26" y="-8" width="52" height="10" rx="3" fill="#A95F35" stroke="${C.ink}" stroke-width="2"/><line x1="0" y1="-8" x2="0" y2="${-8-h}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>${h>12?`<ellipse cx="-9" cy="${-8-h*.6}" rx="8" ry="4" fill="${col}" transform="rotate(-30 -9 ${-8-h*.6})"/><ellipse cx="9" cy="${-8-h*.8}" rx="8" ry="4" fill="${col}" transform="rotate(30 9 ${-8-h*.8})"/>`:''}${label?T(0,54,label,'sm mid'):''}</g>`;
+const rulerI=(x,y,h=120)=>`<g transform="translate(${x} ${y})"><rect x="-10" y="${-h}" width="20" height="${h}" fill="${C.sun}" stroke="${C.ink}" stroke-width="2.5"/>${Array.from({length:Math.floor(h/10)},(_,i)=>`<line x1="-10" y1="${-i*10}" x2="${i%5?-4:2}" y2="${-i*10}" stroke="${C.ink}" stroke-width="1.5"/>`).join('')}</g>`;
+const noteI=(x,y,lines=[])=>`<g transform="translate(${x} ${y})"><rect x="-60" y="-70" width="120" height="140" rx="8" fill="#fff" stroke="${C.ink}" stroke-width="2.5"/><rect x="-60" y="-70" width="120" height="18" rx="8" fill="${C.sky}"/>${lines.map((l,i)=>T(-48,-36+i*22,l,'sm')).join('')}</g>`;
+const bulbI=(x,y,s=1,on=true)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="22" cy="-10" fill="${on?C.sun:'#E9EEF1'}" stroke="${C.ink}" stroke-width="2.5"/><rect x="-10" y="10" width="20" height="14" rx="3" fill="#9AA3AB" stroke="${C.ink}" stroke-width="2"/>${on?`<path d="M-34 -30 l-8 -8 M34 -30 l8 -8 M0 -44 v-10" stroke="${C.sun}" stroke-width="4" stroke-linecap="round"/>`:''}</g>`;
+const bars=(x,y,data,w=60,maxH=150,gap=30,col=C.sky)=>{const mx=Math.max(...data.map(d=>d[1]));return data.map(([n,v],k)=>G(`<rect x="${x+k*(w+gap)}" y="${y-v/mx*maxH}" width="${w}" height="${v/mx*maxH}" rx="6" fill="${Array.isArray(col)?col[k]:col}" stroke="${C.ink}" stroke-width="2.5"/>`+T(x+k*(w+gap)+w/2,y-v/mx*maxH-10,String(v),'sm mid','style="font-weight:800"')+T(x+k*(w+gap)+w/2,y+22,n,'sm mid'),'a-grow',.3+k*.25)).join('')+`<line x1="${x-14}" y1="${y}" x2="${x+data.length*(w+gap)}" y2="${y}" stroke="${C.ink}" stroke-width="3"/>`};
+function flame(x,y,s=1,o={}){
+  const ink=C.ink,red='#E8552B',org='#FF8A3D',yel='#FFC83D',belly='#FFE7A8',dk='#C2410C',bk='#FFB020';
+  const wingR=o.wave?`<path d="M24 -60 q20 -34 50 -58 l-4 12 l12 -6 l-6 12 l13 -3 l-8 11 l12 1 l-11 9 l9 5 q-22 10 -42 34z" fill="${org}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/><path d="M34 -66 q12 -18 28 -30" stroke="${dk}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+   :o.pencil?`<path d="M24 -62 q30 0 36 28 l-9 -3 l2 10 l-9 -5 l-1 9 l-8 -7 q-4 4 -12 -2z" fill="${org}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/><g transform="translate(58 -34) rotate(-35)"><rect x="-6" y="-34" width="12" height="40" fill="${C.sky}" stroke="${ink}" stroke-width="2.5"/><path d="M-6 6 l6 12 l6 -12z" fill="#F2D2B0" stroke="${ink}" stroke-width="2"/><rect x="-6" y="-40" width="12" height="7" fill="${C.berry}" stroke="${ink}" stroke-width="2"/></g>`
+   :`<path d="M24 -62 q28 6 34 40 l-9 -5 l0 11 l-8 -7 l-3 10 l-6 -9 q-4 2 -8 -4z" fill="${org}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
+  const wingL=`<path d="M-24 -62 q-28 6 -34 40 l9 -5 l0 11 l8 -7 l3 10 l6 -9 q4 2 8 -4z" fill="${org}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.still?'':'a-bob'}">
+  <g class="${o.still?'':'flick'}"><path d="M-14 -12 q-46 12 -64 -10 q22 4 30 -10 q-26 -6 -32 -30 q22 18 36 10 q-12 -14 -8 -34 q14 28 34 38z" fill="${red}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M-20 -16 q-30 6 -44 -8 q18 2 26 -10 q-14 -8 -16 -22 q14 14 30 14z" fill="${yel}"/></g>
+  <path d="M0 -76 q34 2 32 38 q-2 36 -32 38 q-30 -2 -32 -38 q-2 -36 32 -38z" fill="${org}" stroke="${ink}" stroke-width="3"/>
+  <path d="M0 -66 q20 2 20 30 q-2 26 -20 28 q-18 -2 -20 -28 q0 -28 20 -30z" fill="${belly}"/>
+  <path d="M-10 -46 l5 5 l5 -5 l5 5 l5 -5 M-10 -30 l5 5 l5 -5 l5 5 l5 -5" stroke="${yel}" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-14 -2 v7 M14 -2 v7" stroke="#D9A21B" stroke-width="5" stroke-linecap="round"/>
+  <path d="M-25 12 q2 -8 11 -7 q9 -1 11 7 M-14 5 v7 M3 12 q2 -8 11 -7 q9 -1 11 7 M14 5 v7" stroke="#D9A21B" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <path d="M-25 12 l-2 4 M-3 12 l2 4 M-14 12 v4 M3 12 l-2 4 M25 12 l2 4 M14 12 v4" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+  ${wingL}${wingR}
+  <g class="${o.still?'':'flick'}" style="transform-origin:0px -118px"><path d="M-22 -108 q-14 -14 -30 -14 q12 -6 22 -4 q-16 -14 -20 -30 q16 10 26 18 q-4 -18 4 -34 q6 20 16 26 q4 -14 16 -20 q-4 18 0 30 q10 -8 22 -6 q-12 8 -16 22z" fill="${red}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M-12 -112 q-6 -14 -2 -26 q6 12 12 14 q2 -10 10 -16 q-2 14 2 24z" fill="${yel}"/></g>
+  <path d="M0 -122 q32 0 32 30 q0 16 -10 26 q-10 8 -22 8 q-12 0 -22 -8 q-10 -10 -10 -26 q0 -30 32 -30z" fill="${org}" stroke="${ink}" stroke-width="3"/>
+  <path d="M-30 -96 q-12 4 -16 12 q10 -2 16 0 M30 -96 q12 4 16 12 q-10 -2 -16 0" fill="${org}" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M-22 -88 q4 16 22 22 q18 -6 22 -22 q-10 6 -22 6 q-12 0 -22 -6z" fill="${belly}"/>
+  <circle cx="-12" cy="-94" r="7" fill="${yel}" stroke="${ink}" stroke-width="2"/><circle cx="12" cy="-94" r="7" fill="${yel}" stroke="${ink}" stroke-width="2"/>
+  <circle cx="-11" cy="-93" r="4.6" fill="${ink}"/><circle cx="11" cy="-93" r="4.6" fill="${ink}"/>
+  <circle cx="-9.5" cy="-95" r="1.8" fill="#fff"/><circle cx="12.5" cy="-95" r="1.8" fill="#fff"/>
+  <path d="M-24 -106 q10 -2 18 6 M24 -106 q-10 -2 -18 6" stroke="${dk}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="-22" cy="-80" rx="5" ry="3" fill="#F4A3A8" opacity=".85"/><ellipse cx="22" cy="-80" rx="5" ry="3" fill="#F4A3A8" opacity=".85"/>
+  <path d="M-9 -88 q9 -6 18 0 q2 10 -4 18 q-3 4 -5 9 q-2 -5 -5 -9 q-6 -8 -4 -18z" fill="${bk}" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M-4 -70 q4 3 8 0 q-2 5 -4 9 q-2 -4 -4 -9z" fill="#B45309"/>
+  <path d="M-5 -84 h1 M4 -84 h1" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+  </g></g>`;
+}
+/* ===== P3 Science helpers (Flamecharge hosts) ===== */
+const FL='<b class="fl">Flamecharge:</b> ';
+(function(){const st=document.createElement('style');st.textContent=`.bubble b.fl{color:#C2410C} .flick{animation:flick 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes flick{50%{transform:scale(1.06,.94) rotate(-2deg)}} @media (prefers-reduced-motion: reduce){.flick{animation:none}}`;document.head.appendChild(st);})();
+const im=(p,x,y,w,h=w)=>`<image href="../img/sci/${p}.webp" x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
+const pic=(p,x,y,w,d=0,h=w)=>G(im(p,x,y,w,h),'a-pop',d);
+const chip=(x,y,txt,col=C.sky,w=null)=>{const ww=w||txt.length*8.2+26;return `<rect x="${x-ww/2}" y="${y-15}" width="${ww}" height="28" rx="14" fill="${col}" stroke="${C.ink}" stroke-width="2.5"/>`+T(x,y+5,txt,'sm mid wht','style="font-weight:800"')};
+/* a panel: coloured box, heading, wrapped lines */
+const panel=(x,y,w,h,head,body,fill='#fff',d=0)=>G(box(x,y,w,h,fill,16)+T(x+w/2,y+30,head,'lab mid acc')+wr(x+w/2,y+56,body,Math.floor((w-24)/7.2),'sm mid',19),'a-pop',d);
+const note=(x,y,w,txt,fill=C.sun,d=0)=>G(box(x,y,w,noteH(w,txt)-8,fill,14)+wr(x+w/2,y+26,txt,Math.floor((w-28)/7.2),'sm mid',17,'style="font-weight:800"'),'a-pop',d);
+const ground=()=>`<rect x="0" y="300" width="640" height="100" fill="#CFE8BF"/><rect x="0" y="296" width="640" height="8" fill="#9ED08A"/>`;
+const tick=(x,y)=>`<path d="M${x-10} ${y} l7 8 l14 -17" stroke="${C.good}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const cross=(x,y)=>`<path d="M${x-8} ${y-8} l16 16 M${x+8} ${y-8} l-16 16" stroke="${C.bad}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+const brd=(x,y,s=1,col='#7A5230')=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="22" ry="15" fill="${col}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="19" cy="-11" r="11" fill="#3B2A1A" stroke="${C.ink}" stroke-width="2.5"/><path d="M28 -11 l12 3 l-12 4z" fill="${C.sun}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="21" cy="-13" r="2.6" fill="#fff"/><path d="M-20 4 l-16 8 l18 2z" fill="#3B2A1A" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-4 15 v10 M6 15 v10" stroke="${C.ink}" stroke-width="3" stroke-linecap="round"/></g>`;
+const ballP=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="20" fill="${C.bad}" stroke="${C.ink}" stroke-width="2.5"/><path d="M-20 0 q20 -14 40 0 M0 -20 q-14 20 0 40" stroke="#fff" stroke-width="3" fill="none"/></g>`;
+const carI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-34 8 v-14 q0 -6 6 -6 h12 l8 -12 h20 l8 12 h6 q6 0 6 6 v14z" fill="${C.sky}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="-20" cy="10" r="9" fill="#444" stroke="${C.ink}" stroke-width="2.5"/><circle cx="20" cy="10" r="9" fill="#444" stroke="${C.ink}" stroke-width="2.5"/></g>`;
+const pencilI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s}) rotate(-30)"><rect x="-34" y="-7" width="54" height="14" fill="${C.sun}" stroke="${C.ink}" stroke-width="2.5"/><path d="M20 -7 l16 7 l-16 7z" fill="#F2D2B0" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/><rect x="-42" y="-7" width="9" height="14" fill="${C.berry}" stroke="${C.ink}" stroke-width="2.5"/></g>`;
+const windI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${C.sky}" stroke-width="6" stroke-linecap="round"><path d="M-34 -14 h44 q16 0 16 -12 q0 -10 -12 -10"/><path d="M-34 4 h58 q14 0 14 10 q0 10 -12 10"/><path d="M-34 22 h30"/></g>`;
+const mimosaI=(x,y,closed=false,s=1)=>{const st=`<path d="M0 0 v-80" stroke="#5E8F3E" stroke-width="5" stroke-linecap="round"/>`;let l='';
+  [-22,-44,-66].forEach((h,k)=>{ if(closed){ l+=`<path d="M0 ${h} q-6 14 -8 26 M0 ${h} q6 14 8 26" stroke="${C.leaf}" stroke-width="7" stroke-linecap="round" fill="none"/>`}
+   else{ l+=`<path d="M0 ${h} q-30 -10 -46 4 M0 ${h} q30 -10 46 4" stroke="${C.leaf}" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M-12 ${h-3} v-4 M-24 ${h-5} v-4 M-36 ${h-3} v-4 M12 ${h-3} v-4 M24 ${h-5} v-4 M36 ${h-3} v-4" stroke="#3F7A2F" stroke-width="3" stroke-linecap="round"/>`}});
+  return `<g transform="translate(${x} ${y}) scale(${s})">${st}${l}<circle cy="-86" r="9" fill="#E58AC4" stroke="${C.ink}" stroke-width="2.5"/></g>`};
+const fernI=(x,y,s=1,spores=false)=>{let l='';for(let k=0;k<7;k++){const h=-14-k*17,w=36-k*3.6;
+  l+=`<ellipse cx="${-w/2-4}" cy="${h}" rx="${w/2}" ry="5.5" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2" transform="rotate(-18 -4 ${h})"/><ellipse cx="${w/2+4}" cy="${h}" rx="${w/2}" ry="5.5" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2" transform="rotate(18 4 ${h})"/>`;
+  if(spores) l+=`<circle cx="${-w/2-8}" cy="${h+8}" r="2.6" fill="#7A4A1E"/><circle cx="${-w/2}" cy="${h+9}" r="2.6" fill="#7A4A1E"/><circle cx="${w/2+8}" cy="${h+8}" r="2.6" fill="#7A4A1E"/><circle cx="${w/2}" cy="${h+9}" r="2.6" fill="#7A4A1E"/>`;}
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 v-130" stroke="#3F7A2F" stroke-width="5" stroke-linecap="round"/>${l}<ellipse cy="-134" rx="5" ry="8" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2"/></g>`};
+const mossI=(x,y,s=1)=>{let t='';[-34,-18,-4,12,28,40].forEach((dx,k)=>{const h=16+(k%3)*7;t+=`<path d="M${dx} 0 v${-h-10}" stroke="#7A5A2E" stroke-width="2.5"/><ellipse cx="${dx}" cy="${-h-14}" rx="4" ry="6" fill="#B8864A" stroke="${C.ink}" stroke-width="1.8"/>`});
+  return `<g transform="translate(${x} ${y}) scale(${s})">${t}<path d="M-56 12 q-4 -30 24 -30 q10 -14 32 -6 q20 -10 34 6 q26 -2 24 30z" fill="#5FA04A" stroke="${C.ink}" stroke-width="2.5"/><path d="M-40 8 q4 -8 10 0 M-14 4 q4 -8 10 0 M16 8 q4 -8 10 0 M36 2 q4 -8 10 0" stroke="#3F7A2F" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>`};
+const coneI=(x,y,s=1)=>{let sc='';for(let r=0;r<5;r++)for(let c=0;c<3;c++) sc+=`<path d="M${-12+c*8-(r%2)*4} ${-30+r*11} q4 8 8 0" stroke="#5A3A1A" stroke-width="2" fill="none"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -42 q22 6 22 26 q0 24 -22 38 q-22 -14 -22 -38 q0 -20 22 -26z" fill="#A9743A" stroke="${C.ink}" stroke-width="2.5"/>${sc}</g>`};
+const pineI=(x,y,s=1,withCone=false)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-7" y="-14" width="14" height="30" fill="#8A5A2B" stroke="${C.ink}" stroke-width="2.5"/><path d="M0 -150 l34 50 h-16 l30 44 h-22 l36 46 h-124 l36 -46 h-22 l30 -44 h-16z" fill="#2F7D46" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/>${withCone?coneI(-26,-50,.5)+coneI(30,-84,.5):''}</g>`;
+const batI=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -4 q-18 -26 -52 -22 q8 10 6 20 q8 -6 16 -2 q6 -8 14 -2 q6 -4 16 6z M0 -4 q18 -26 52 -22 q-8 10 -6 20 q-8 -6 -16 -2 q-6 -8 -14 -2 q-6 -4 -16 6z" fill="#5C4A6B" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/><ellipse cy="2" rx="13" ry="18" fill="#7A6288" stroke="${C.ink}" stroke-width="2.5"/><circle cy="-20" r="11" fill="#7A6288" stroke="${C.ink}" stroke-width="2.5"/><path d="M-9 -28 l-3 -12 l9 6z M9 -28 l3 -12 l-9 6z" fill="#7A6288" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="-4" cy="-21" r="2" fill="#fff"/><circle cx="4" cy="-21" r="2" fill="#fff"/></g>`;
+/* A round-by-round activity. R = [{draw, ans, opts, yes, why, hint}]. Labels are matched exactly as written (no typing). */
+function rounds(a,R,intro,winMsg,fixed=null){let r=0,busy=false;
+  const show=()=>{busy=false;const q=R[r];a.q('.play').innerHTML=T(320,28,`${r+1} of ${R.length}`,'sm mid mut')+q.draw();a.ui.innerHTML='';
+    (fixed?fixed:[...q.opts].sort(()=>Math.random()-.5)).forEach(o=>a.btn(o,b=>{if(busy)return;
+      if(o===q.ans){busy=true;b.classList.add('ok');r++;if(r<R.length){a.confetti();a.say('<b>Yes!</b> '+q.why);a.later(show,1800)}else a.win('<b>'+winMsg+'</b> '+q.why)}
+      else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');a.say(q.hint)}},'go'));
+    if(r===0)a.say(intro)};show();}
+/* the plan hook for tools/den-play.js: every round, one wrong press then the right one */
+const planOf=(R,fixed)=>R.map(q=>[[fixed?fixed.find(o=>o!==q.ans):q.opts.find(o=>o!==q.ans)],[q.ans]]);
+/* an item card: picture (or drawing) with a caption */
+const itemCard=(cap,pictureSvg)=>G(box(150,44,340,262,'#fff',20)+pictureSvg+T(320,284,cap,'lab mid'),'a-pop');
+const sit=(s,p)=>()=>G(box(60,44,520,262,'#fff',20)+wr(320,100,s,36,'lab mid',32)+p,'a-pop');
+/* P3 Science 01: Living and non-living things (MOE 2023 syllabus, P3 Diversity of living and non-living things) */
+const LN=['Living','Non-living'];
+const R1=[
+ {draw:()=>itemCard('A mynah',brd(320,150,2.6)),ans:'Living',opts:LN,why:'A mynah eats, grows, has chicks and reacts to its surroundings.',hint:'Does a mynah need food, grow and have chicks? Think again.'},
+ {draw:()=>itemCard('A rock',rockI(320,160,2.6)),ans:'Non-living',opts:LN,why:'A rock does not need food, grow or have babies.',hint:'Does a rock eat, grow or make more rocks?'},
+ {draw:()=>itemCard('A durian tree',im('plant-tree',320,160,190)),ans:'Living',opts:LN,why:'A durian tree needs air and water, grows taller and makes seeds.',hint:'A tree grows taller every year and makes seeds. Is that living?'},
+ {draw:()=>itemCard('A plastic ball',ballP(320,160,2.6)),ans:'Non-living',opts:LN,why:'A plastic ball stays the same size and does not need food.',hint:'Does a ball need food or grow bigger?'},
+ {draw:()=>itemCard('A gecko',im('an-lizard',320,160,200)),ans:'Living',opts:LN,why:'A gecko eats insects, grows and lays eggs.',hint:'A gecko eats insects and lays eggs. Is it alive?'},
+ {draw:()=>itemCard('A toy car',carI(320,170,3)),ans:'Non-living',opts:LN,why:'A toy car can move, but it does not grow or make more toy cars.',hint:'Moving is not enough. Does a toy car grow or have baby cars?'},
+ {draw:()=>itemCard('A goldfish',im('an-fish',320,160,190)),ans:'Living',opts:LN,why:'A goldfish needs food and water, grows and lays eggs.',hint:'A goldfish needs food and grows. Is it alive?'},
+ {draw:()=>itemCard('A mimosa plant',mimosaI(320,230,false,1.7)),ans:'Living',opts:LN,why:'A mimosa grows, makes seeds and folds its leaves when touched.',hint:'A mimosa grows and its leaves fold when touched. Is it alive?'}];
+const CH=['Needs air','Needs food','Needs water','Grows','Reproduces','Responds'];
+const R2=[
+ {draw:sit('Mei\'s pet rabbit nibbles lettuce and carrots.',im('an-rabbit',320,236,110)),ans:'Needs food',opts:CH,why:'Eating is how an animal gets its food.',hint:'Nibbling lettuce and carrots is eating. Which need is that?'},
+  {draw:sit('Zack waters the school garden every morning so the plants can stay alive.',im('plant-pot4',320,236,110)),ans:'Needs water',opts:CH,why:'Plants need water to stay alive. All living things need water.',hint:'What does Zack give the plants when he waters them? Which need is that?'},
+ {draw:sit('Arjun\'s puppy is twice as big as it was last month.',im('an-dog',320,236,110)),ans:'Grows',opts:CH,why:'Getting bigger is growing.',hint:'The puppy is getting bigger. Which characteristic is that?'},
+ {draw:sit('Hana comes up from the pool and takes a deep breath.',im('kid-girl',320,236,100,110)),ans:'Needs air',opts:CH,why:'We breathe in air all the time. Living things need air.',hint:'What does Hana breathe in when she comes up?'},
+ {draw:sit('A hen sits on her eggs and little chicks hatch.',im('an-chickegg',320,236,80,100)),ans:'Reproduces',opts:CH,why:'The hen made more hens. That is reproducing.',hint:'The eggs hatch into more of the same kind of bird. Which characteristic is that?'},
+ {draw:sit('The mimosa folds its leaves when Mei touches it.',mimosaI(320,290,true,1.1)),ans:'Responds',opts:CH,why:'The mimosa responded to a touch by folding its leaves.',hint:'The plant changed when it was touched. Which characteristic is that?'}];
+const four=(L)=>L.map(([cap,fn],k)=>G(fn(100+k*147,170)+T(100+k*147,262,cap,'sm mid'),'a-pop',k*.1)).join('');
+const R3=[
+ {draw:()=>four([['A mynah',(x,y)=>brd(x,y,1.5)],['A gecko',(x,y)=>im('an-lizard',x,y,110)],['A rock',(x,y)=>rockI(x,y,1.6)],['A durian tree',(x,y)=>im('plant-tree',x,y,110)]]),ans:'A rock',opts:['A mynah','A gecko','A rock','A durian tree'],why:'The rock is non-living. The other three are living things.',hint:'Three of these eat or drink, grow and have young. Which one does not?'},
+ {draw:()=>four([['A hen',(x,y)=>im('an-hen',x,y,110)],['A toy car',(x,y)=>carI(x,y,1.8)],['A cat',(x,y)=>im('an-cat',x,y,110)],['A mimosa',(x,y)=>mimosaI(x,y+50,false,.9)]]),ans:'A toy car',opts:['A hen','A toy car','A cat','A mimosa'],why:'The toy car is non-living. It does not grow or have babies.',hint:'Which one never grows or reproduces?'},
+ {draw:()=>four([['A plastic ball',(x,y)=>ballP(x,y,1.5)],['A rabbit',(x,y)=>im('an-rabbit',x,y,110)],['A goldfish',(x,y)=>im('an-fish',x,y,110)],['A fern',(x,y)=>fernI(x,y+60,.8)]]),ans:'A plastic ball',opts:['A plastic ball','A rabbit','A goldfish','A fern'],why:'The plastic ball is non-living. A fern, a rabbit and a goldfish all grow.',hint:'Which one does not need air, food or water?'},
+ {draw:()=>four([['A pencil',(x,y)=>pencilI(x,y,1.5)],['A mynah',(x,y)=>brd(x,y,1.5)],['A kitten',(x,y)=>im('an-kitten',x,y,110)],['A pea plant',(x,y)=>im('plant-peapod',x,y,110)]]),ans:'A pencil',opts:['A pencil','A mynah','A kitten','A pea plant'],why:'The pencil is non-living. It cannot grow or make more pencils.',hint:'Which one does not grow, reproduce or respond?'}];
+const TBL=(rows,cols)=>{const x0=190,cw=108,rh=54;let s='';cols.forEach(([n,fn],c)=>{s+=G(fn(x0+c*cw+cw/2,66)+T(x0+c*cw+cw/2,114,n,'sm mid','style="font-weight:800"'),'a-pop',c*.15)});
+  rows.forEach(([lab,vals],r)=>{const y=152+r*rh;s+=`<rect x="20" y="${y-24}" width="596" height="${rh-6}" rx="12" fill="${r%2?'#fff':'#F3F8F1'}" stroke="${C.line}" stroke-width="2"/>`+wr(32,y-4,lab,22,'sm',16);
+    vals.forEach((v,c)=>{s+=G(v?tick(x0+c*cw+cw/2,y+2):cross(x0+c*cw+cw/2,y+2),'a-pop',.6+r*.12+c*.05)})});return s};
+const S=[
+{part:'learn',title:'A visit to the school garden',say:FL+`Hi, I am <b>Flamecharge</b>! Mei, Zack, Arjun and Hana are exploring the school garden. They find a mynah, a gecko, a rock and a plastic ball. Which of these are alive? Things that are alive are called <b>living things</b>. Things that are not alive are <b>non-living things</b>.`,
+ draw:()=>ground()+`<rect x="0" y="0" width="640" height="296" fill="#DDF1FA"/>`+ground()+G(im('kid-girl',44,240,70,140)+im('kid-boy',596,240,70,140),'a-pop',.1)
+  +G(brd(170,236,1.6)+T(170,296,'mynah','lab mid'),'a-pop',.3)+G(im('an-lizard',290,236,110)+T(290,296,'gecko','lab mid'),'a-pop',.5)+G(rockI(405,246,1.6)+T(405,296,'rock','lab mid'),'a-pop',.7)+G(ballP(515,246,1.2)+T(515,296,'ball','lab mid'),'a-pop',.9)
+  +G(box(110,40,420,64,'#fff',18)+T(320,80,'Which ones are alive?','h mid acc'),'a-pop',1.1)},
+
+{part:'learn',title:'Living things need air, food and water',say:FL+`Living things <b>need air, food and water</b>. Mei breathes air all day. A rabbit eats food. Zack waters the school garden because plants need water too. Animals eat food, and plants make their own food. If a living thing has no air, food or water, it cannot stay alive.`,
+ draw:()=>card(20,24,190,250,'Air','People and animals breathe air. Plants need air too.',{fill:'#EAF6FD',icon:windI(115,70,1.1)})+card(225,24,190,250,'Food','Animals eat food. Plants make their own food.',{fill:'#FFF4D6',icon:im('plant-fruit',320,70,90)})+card(430,24,190,250,'Water','All living things need water to stay alive.',{fill:'#E6F6EA',icon:dropI(525,62,1.1)})+note(110,300,420,'Living things need all three.',C.sun,1)},
+
+{part:'learn',title:'Living things grow',say:FL+`Living things <b>grow</b>. Arjun's chick gets bigger every week until it is a hen. A seed grows into a plant. Growing means getting bigger and changing over time. A plastic ball stays the same size.`,
+ draw:()=>G(box(20,24,300,300,'#FFF4D6',18)+T(170,58,'An animal grows','lab mid acc')+im('an-chick',100,170,110)+arrow(150,170,190,170)+im('an-hen',250,170,130)+T(100,260,'chick','lab mid')+T(250,260,'hen','lab mid'),'a-pop',.1)
+  +G(box(330,24,290,300,'#E6F6EA',18)+T(475,58,'A plant grows','lab mid acc')+im('plant-pot0',385,190,70)+arrow(418,190,440,190)+im('plant-pot2',470,190,80)+arrow(505,190,527,190)+im('plant-pot4',570,170,90)+T(385,260,'seed','lab mid')+T(470,260,'seedling','lab mid')+T(572,260,'plant','lab mid'),'a-pop',.5)
+  +note(110,340,420,'Growing: getting bigger and changing.',C.sun,1)},
+
+{part:'learn',title:'Living things reproduce',say:FL+`Living things <b>reproduce</b>. That means they make more living things of their own kind. A hen lays eggs and chicks hatch. A cat has kittens. A dandelion makes seeds that grow into new plants. If living things did not reproduce, that kind of living thing would disappear.`,
+ draw:()=>panel(14,20,200,290,'Hen','',  '#FFF4D6',.1)+G(im('an-hen',70,150,90)+im('an-chickegg',150,170,44,56)+im('an-chick',112,238,60),'a-pop',.2)
+  +panel(220,20,200,290,'Cat','','#EAF6FD',.4)+G(im('an-cat',276,160,90)+im('an-kitten',366,200,76),'a-pop',.5)
+  +panel(426,20,200,290,'Dandelion','','#E6F6EA',.7)+G(im('plant-dandelion',490,170,110)+im('plant-pot2',580,220,60),'a-pop',.8)
+  +note(60,332,520,'Reproduce: make more of their own kind.',C.sun,1.2)},
+
+{part:'learn',title:'Living things respond to changes',say:FL+`Living things <b>respond to changes</b> around them. A mynah flies away when a cat comes close. When Hana touches a mimosa plant, its leaves fold up. When it is hot, Mei fans herself. Responding helps living things stay safe.`,
+ draw:()=>G(box(14,20,300,300,'#E6F6EA',18)+T(164,54,'Mimosa plant','lab mid acc')+mimosaI(95,260,false,1.5)+T(95,290,'before','sm mid mut')+arrow(150,200,185,200)+mimosaI(235,260,true,1.5)+T(235,290,'after a touch','sm mid mut'),'a-pop',.1)
+  +G(box(326,20,300,300,'#EAF6FD',18)+T(476,54,'Mynah and cat','lab mid acc')+im('an-cat',385,190,100)+brd(530,150,1.4)+arrow(440,140,490,120)+T(476,290,'the mynah flies away','sm mid mut'),'a-pop',.5)
+  +note(60,334,520,'Respond: change when something around them changes.',C.sun,1.2)},
+
+{part:'learn',title:'Non-living things',say:FL+`<b>Non-living things</b> are not alive. A rock, a plastic ball, a pencil and a toy car do not need air, food or water. They do not grow and they do not reproduce. A toy car can move, but it does not grow or make more toy cars. Moving alone does not make something alive.`,
+ draw:()=>[['Rock',(x,y)=>rockI(x,y,1.6)],['Plastic ball',(x,y)=>ballP(x,y,1.4)],['Pencil',(x,y)=>pencilI(x,y,1.6)],['Toy car',(x,y)=>carI(x,y,1.6)]].map(([n,f],k)=>G(box(14+k*156,24,146,200,'#F3F8F1',16)+f(87+k*156,110)+T(87+k*156,196,n,'lab mid'),'a-pop',k*.15)).join('')
+  +G(box(40,246,560,100,'#fff',16)+T(320,278,'They do not need air, food or water,','lab mid')+T(320,306,'do not grow, do not reproduce,','lab mid')+T(320,334,'and do not respond like living things.','lab mid acc'),'a-pop',.8)},
+
+{part:'learn',title:'How to tell: the checklist',say:FL+`Here is a way to decide. Ask four questions. Does it need air, food and water? Does it grow? Does it reproduce? Does it respond to changes? A <b>living thing</b> does all four. A <b>non-living thing</b> does not. Look at the chart for a mynah, a mimosa, a rock and a toy car.`,
+ draw:()=>TBL([['Needs air, food and water',[1,1,0,0]],['Grows',[1,1,0,0]],['Reproduces',[1,1,0,0]],['Responds to changes',[1,1,0,0]]],[['Mynah',(x,y)=>brd(x,y+8,.9)],['Mimosa',(x,y)=>mimosaI(x,y+34,false,.5)],['Rock',(x,y)=>rockI(x,y+8,.9)],['Toy car',(x,y)=>carI(x,y+8,.9)]])
+  +G(box(190,358,430,38,C.sun,14)+T(405,384,'Living: all four ticks','lab mid'),'a-pop',1.4)},
+
+{part:'try',title:'Living or non-living?',say:'',plan:planOf(R1,LN),draw:()=>`<g class="play"></g>`,
+ mount:a=>rounds(a,R1,'Look at each thing. Is it a living thing or a non-living thing?','Sorted!',LN)},
+
+{part:'try',title:'Which characteristic?',say:'',plan:planOf(R2,CH),draw:()=>`<g class="play"></g>`,
+ mount:a=>rounds(a,R2,'Read each story. Which characteristic of living things does it show?','Characteristics spotted!',CH)},
+
+{part:'try',title:'Find the non-living thing',say:'',plan:planOf(R3),draw:()=>`<g class="play"></g>`,
+ mount:a=>rounds(a,R3,'Three of these are living things. Tap the one that is non-living.','Odd one out found!')},
+
+{part:'check',title:'Quiz 1',say:'Which of these is a characteristic of all living things?',
+ draw:()=>G(im('an-chick',140,170,120)+im('plant-pot4',320,170,130)+im('an-cat',500,170,120),'a-pop',.2)+G(T(320,300,'living things','h mid acc'),'a-fade',.6),
+ quiz:{options:['They grow and reproduce','They can walk from place to place','They have fur or feathers'],answer:'They grow and reproduce',why:'All living things grow and reproduce. Plants cannot walk, and fish and trees have no fur or feathers.',hint:'A plant does not walk, and a goldfish has no fur. Which one is true for every living thing?'}},
+
+{part:'check',title:'Quiz 2',say:'Zack plays with a toy car, a mynah and a mimosa plant. Which one is non-living?',
+ draw:()=>G(carI(150,170,2.2),'a-pop',.2)+G(brd(320,170,2),'a-pop',.4)+G(mimosaI(500,240,false,1.4),'a-pop',.6),
+ quiz:{options:['The mynah','The mimosa plant','The toy car'],answer:'The toy car',why:'A toy car does not need food, grow or reproduce. A mynah and a mimosa do all of these.',hint:'Which one does not grow or have young?'}},
+
+{part:'check',title:'Quiz 3',say:'When Mei touches a mimosa plant, its leaves fold up. Which characteristic of living things does this show?',
+ draw:()=>G(mimosaI(180,290,false,1.8)+arrow(260,200,340,200)+mimosaI(440,290,true,1.8),'a-pop',.2),
+ quiz:{options:['It responds to changes','It reproduces','It needs food'],answer:'It responds to changes',why:'The mimosa changed when it was touched. Living things respond to changes around them.',hint:'The plant did something because it was touched. Which characteristic is that?'}},
+
+{part:'check',title:'Quiz 4',say:'Which one shows that a living thing can reproduce?',
+ draw:()=>G(im('an-hen',150,190,130)+im('an-chickegg',310,210,60,80)+im('an-chick',470,200,100),'a-pop',.2),
+ quiz:{options:['A hen\'s eggs hatch into chicks','A puppy gets bigger every month','A plant droops without water'],answer:'A hen\'s eggs hatch into chicks',why:'Reproducing means making more of the same kind. The hen\'s eggs hatch into new chicks.',hint:'Which one makes new living things of the same kind?'}},
+
+{part:'check',title:'Quiz 5',say:'Which list has only living things?',
+ draw:()=>G(im('an-lizard',130,180,120)+im('plant-tree',320,180,130)+brd(500,180,1.8),'a-pop',.2),
+ quiz:{options:['Mynah, gecko, durian tree','Mynah, rock, durian tree','Gecko, toy car, fern'],answer:'Mynah, gecko, durian tree',why:'A mynah, a gecko and a durian tree all need air, food and water, grow, reproduce and respond.',hint:'Cross out any list with a rock or a toy car. Those are non-living.'}},
+
+{part:'check',title:'You did it!',say:FL+`Well done! Living things need air, food and water, grow, reproduce and respond to changes. Non-living things do not do all of these. Next time you are in the garden, ask the four questions and decide for yourself.`,
+ draw:()=>G(T(320,50,'Living or non-living expert!','h mid acc'),'a-pop',.1)+G(star(90,110,36),'a-pop',.3)+G(star(550,110,36),'a-pop',.5)+G(flame(320,330,1.1),'a-pop',.6)+G(im('an-chick',150,290,80)+im('plant-pot4',500,280,90),'a-pop',1)},
+];
+
+
+render();
+</script>
+
+<script id="den-fireworks">
+/* Fireworks: a big show when a deck's final slide celebrates (deck done, Baddie Daddy beaten), a smaller one when
+   the last slide of a stage celebrates (e.g. Baddie beaten) or the last quiz star of a stage is earned. Generated by tools/den-polish.py. */
+(()=>{ if(typeof api!=='object'||typeof S==='undefined'||typeof render!=='function') return;
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const quiet=/\/bible\/[^/]*$/.test(location.pathname);  // Bible stories: a soft glow, no fireworks or confetti finale
+  function glow(){ if(calm||document.hidden) return; const g=document.createElement('div'); g.setAttribute('aria-hidden','true');
+    g.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(circle at 50% 40%,rgba(255,236,170,.55),rgba(255,236,170,0) 65%);opacity:0;transition:opacity 1.2s ease';
+    document.body.appendChild(g); requestAnimationFrame(()=>{g.style.opacity='1'}); setTimeout(()=>{g.style.opacity='0';setTimeout(()=>g.remove(),1300)},2200); }
+  const cols=['#FFB800','#FF6A2B','#2E9BE0','#2FA84F','#E83E6C','#8A55E0','#FF3B3B'];
+  let cv=null, parts=[], rockets=[], until=0, start=0, raf=0, shown=-1;
+  function show(big){ if(calm||document.hidden) return; if(quiet){ if(big) glow(); return; }
+    if(!cv){cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
+      cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40';document.body.appendChild(cv);}
+    const dpr=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
+    const n=big?14:6, span=big?3200:1500, now=performance.now(); if(!raf) start=now;
+    for(let k=0;k<n;k++) rockets.push({t:now+k*span/n+Math.random()*180,x:innerWidth*(.1+.8*Math.random()),y:innerHeight+10,
+      ty:innerHeight*(.1+.35*Math.random()),c:cols[(Math.random()*7)|0],live:false});
+    until=Math.max(until,now+span+2400); if(!raf) raf=requestAnimationFrame(tick); }
+  function burst(r){ const m=80+(Math.random()*30|0), c2=cols[(Math.random()*7)|0], ring=Math.random()<.35, sc=Math.min(innerWidth,900)/900+.4;
+    for(let k=0;k<m;k++){const a=k/m*Math.PI*2+Math.random()*.08, v=(ring?5.2:2+Math.random()*4.4)*sc;
+      parts.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,c:k%3?r.c:c2,s:2.6+Math.random()*2,tw:Math.random()<.3});} }
+  function tick(now){ const g=cv.getContext('2d'); g.clearRect(0,0,innerWidth,innerHeight);
+    const fade=Math.min(1,(now-start)/400,Math.max(0,(until-now)/900)); g.fillStyle=`rgba(24,34,72,${.22*fade})`; g.fillRect(0,0,innerWidth,innerHeight);
+    for(const r of rockets){ if(now<r.t) continue; if(!r.live){r.live=true;r.vy=-(innerHeight-r.ty)/42;}
+      r.y+=r.vy; r.vy*=.985; g.fillStyle=r.c; g.beginPath(); g.arc(r.x,r.y,4,0,7); g.fill();
+      g.fillStyle='rgba(255,184,0,.6)'; g.fillRect(r.x-1.5,r.y+5,3,16);
+      if(r.y<=r.ty||r.vy>-1){burst(r);r.done=true;} }
+    rockets=rockets.filter(r=>!r.done);
+    for(const p of parts){ p.x+=p.vx; p.y+=p.vy; p.vx*=.975; p.vy=p.vy*.975+.045; p.life-=.0085;
+      g.globalAlpha=Math.max(p.life,0)*(p.tw&&Math.random()<.4?.35:1); g.fillStyle=p.c; g.beginPath(); g.arc(p.x,p.y,p.s,0,7); g.fill();
+      g.strokeStyle=p.c; g.lineWidth=2; g.beginPath(); g.moveTo(p.x,p.y); g.lineTo(p.x-p.vx*4,p.y-p.vy*4); g.stroke(); }
+    g.globalAlpha=1; parts=parts.filter(p=>p.life>0);
+    if(now<until||parts.length||rockets.length) raf=requestAnimationFrame(tick); else {raf=0; cv.remove(); cv=null;} }
+  const last=()=>i===S.length-1;
+  const stageDone=k=>{ const sc=S[k]; if(!sc||!sc.quiz) return false;
+    const qs=S.map((s,j)=>j).filter(j=>S[j].part===sc.part&&S[j].quiz); return qs.length>1&&qs.every(j=>earned.has(j)); };
+  const conf0=confetti, win0=win, render0=render;
+  const partEnd=()=>!last()&&S[i+1]&&S[i+1].part!==S[i].part;
+  confetti=function(){ if(!(quiet&&last())) conf0.apply(this,arguments); if((last()||partEnd())&&shown!==i){shown=i;show(last());} };
+  win=function(){ const had=earned.has(i); win0.apply(this,arguments); if(!had&&earned.has(i)&&!last()&&stageDone(i)) show(false); };
+  render=function(){ shown=-1; return render0.apply(this,arguments); };
+  api.confetti=confetti; api.win=win;
+  addEventListener('resize',()=>{ if(cv){const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.getContext('2d').setTransform(d,0,0,d,0,0);} });
+})();
+</script>
+<script id="den-transitions">
+/* Slide transitions: the picture and the answer buttons glide in from the side the child is moving towards
+   (forward from the right, back from the left). Nothing moves with reduced motion. Generated by tools/den-polish.py. */
+(()=>{ if(typeof render!=='function'||typeof S==='undefined'||typeof i==='undefined') return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const st=document.createElement('style'); st.textContent=`@keyframes denInR{from{opacity:0;transform:translateX(22px)}}
+@keyframes denInL{from{opacity:0;transform:translateX(-22px)}}
+.den-in-r{animation:denInR .26s ease-out}.den-in-l{animation:denInL .26s ease-out}`; document.head.appendChild(st);
+  let last=i; const render0=render;
+  render=function(){ const out=render0.apply(this,arguments);
+    if(i!==last){ const cls=i>last?'den-in-r':'den-in-l';
+      for(const id of ['stage','ui']){ const el=document.getElementById(id); if(!el) continue;
+        el.classList.remove('den-in-r','den-in-l'); void el.getBoundingClientRect(); el.classList.add(cls);
+        el.addEventListener('animationend',()=>el.classList.remove(cls),{once:true}); } }
+    last=i; return out; };
+})();
+</script>
+<script id="den-buddy" src="../buddy.js" defer></script>
+<script src="../stars.js" defer></script>
+</body></html>
