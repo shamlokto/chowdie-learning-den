@@ -19,7 +19,7 @@ const leaks = (text, ans) => {
   const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(^|[^\\p{L}\\p{N}])${esc}($|[^\\p{L}\\p{N}])`, 'u').test(t);
 };
-const ALLOWED = new Set('Mei Zack Arjun Hana Chowdie Wala Flamecharge Mommy Singapore Monday Tuesday Wednesday Thursday Friday Saturday Sunday I English Chinese Listen'.split(' '));
+const ALLOWED = new Set('Mei Zack Arjun Hana Chowdie Wala Flamecharge Mommy Singapore Monday Tuesday Wednesday Thursday Friday Saturday Sunday I English Chinese Listen AABB ABB A B Botanic Gardens Dad'.split(' '));
 
 test('shape: 30 items, unique ids, options per level, the answer exactly once, all options different', () => {
   const ids = new Set();

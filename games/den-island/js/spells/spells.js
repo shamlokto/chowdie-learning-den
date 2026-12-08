@@ -3,9 +3,12 @@
 import p1ice from './p1-ice.js';
 import p1fire from './p1-fire.js';
 import p1earth from './p1-earth.js';
+import p3ice from './p3-ice.js';
+import p3fire from './p3-fire.js';
+import p3science from './p3-science.js';
 
 export const ELEMENTS = ['ice', 'fire', 'earth'];
-const BANKS = { p1: { ice: p1ice, fire: p1fire, earth: p1earth }, p3: null };
+const BANKS = { p1: { ice: p1ice, fire: p1fire, earth: p1earth }, p3: { ice: p3ice, fire: p3fire, earth: p3science } };
 export function bankFor(level, element) {
   const l = BANKS[level === 'p3' ? 'p3' : 'p1'];
   if (!l) throw new Error('not yet');
