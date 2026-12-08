@@ -9,6 +9,7 @@ import { makeHud } from './hud.js';
 import { makeBuild } from './build.js';
 import { createRobotPath } from './places/robot-path.js';
 import { createHawker } from './places/hawker.js';
+import { createRiver } from './places/river.js';
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -670,12 +671,14 @@ const ctx = {
   stageCam: {
     saved: null,
     set(c) { const cam = controls.cam; if (!this.saved) this.saved = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist }; Object.assign(cam, { yaw: c.yaw, pitch: c.pitch, dist: c.dist, focus: c.focus || null }); },
+    focus(f) { controls.cam.focus = f; },
     restore() { const cam = controls.cam; if (this.saved) Object.assign(cam, this.saved); cam.focus = null; this.saved = null; },
   },
   stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; }); } },
 };
 ctx.registerPlace(createRobotPath(ctx));
 ctx.registerPlace(createHawker(ctx));
+ctx.registerPlace(createRiver(ctx));
 
 // ---------- loop ----------
 const clock = new THREE.Clock();

@@ -4,7 +4,7 @@
 // The question sets are P1MoneyQ (js/gen/p1-money.js) and HawkerQ P3 mode (games/hawker-stall/questions.js); both give
 // round() / check() / hint() and PASS. Pure helpers (the number pad, the sample responses, SAY) are exported for the node
 // tests; createHawker(ctx) needs the browser.
-import { award, markPassed, rewardFor, stageResult } from '../state.js';
+import { award, markPassed, rewardFor, stageResult, P3_BASE } from '../state.js';
 import { answerOnce } from './robot-path.js';
 
 const globalOf = name => (typeof globalThis !== 'undefined' ? globalThis[name] : undefined);
@@ -351,7 +351,7 @@ export function createHawker(ctx) {
   let blocks = [], attempts = 0, lock = 0, pad = null, unsub = null, core = null;
   const astate = { answered: new Set(), hintShowing: false, lock: 0 };
 
-  const levelStages = () => (ctx.level === 'p3' ? { mode: 'p3', n: 5, base: 4 } : { mode: 'p1', n: 2, base: 0 });
+  const levelStages = () => (ctx.level === 'p3' ? { mode: 'p3', n: 5, base: P3_BASE.hawker } : { mode: 'p1', n: 2, base: 0 });
   function pickStage() {
     const L = levelStages(), passed = ctx.state.save.places.hawker.passed;
     let n = 1; while (n < L.n && passed.includes(L.base + n)) n++;
