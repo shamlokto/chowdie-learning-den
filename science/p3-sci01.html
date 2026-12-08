@@ -393,12 +393,12 @@ const R1=[
  {draw:()=>itemCard('A toy car',carI(320,170,3)),ans:'Non-living',opts:LN,why:'A toy car can move, but it does not grow or make more toy cars.',hint:'Moving is not enough. Does a toy car grow or have baby cars?'},
  {draw:()=>itemCard('A goldfish',im('an-fish',320,160,190)),ans:'Living',opts:LN,why:'A goldfish needs food and water, grows and lays eggs.',hint:'A goldfish needs food and grows. Is it alive?'},
  {draw:()=>itemCard('A mimosa plant',mimosaI(320,230,false,1.7)),ans:'Living',opts:LN,why:'A mimosa grows, makes seeds and folds its leaves when touched.',hint:'A mimosa grows and its leaves fold when touched. Is it alive?'}];
-const CH=['Air','Food','Water','Grows','Reproduces','Responds'];
+const CH=['Needs air','Needs food','Needs water','Grows','Reproduces','Responds'];
 const R2=[
- {draw:sit('Mei\'s pet rabbit nibbles lettuce and carrots.',im('an-rabbit',320,236,110)),ans:'Food',opts:CH,why:'Eating is how an animal gets its food.',hint:'Nibbling lettuce and carrots is eating. Which need is that?'},
- {draw:sit('The pot plant droops until Zack pours water on it.',im('plant-pot4',320,236,110)),ans:'Water',opts:CH,why:'The plant perked up after drinking water. Living things need water.',hint:'What did Zack pour on the plant?'},
+ {draw:sit('Mei\'s pet rabbit nibbles lettuce and carrots.',im('an-rabbit',320,236,110)),ans:'Needs food',opts:CH,why:'Eating is how an animal gets its food.',hint:'Nibbling lettuce and carrots is eating. Which need is that?'},
+  {draw:sit('Zack waters the school garden every morning so the plants can stay alive.',im('plant-pot4',320,236,110)),ans:'Needs water',opts:CH,why:'Plants need water to stay alive. All living things need water.',hint:'What does Zack give the plants when he waters them? Which need is that?'},
  {draw:sit('Arjun\'s puppy is twice as big as it was last month.',im('an-dog',320,236,110)),ans:'Grows',opts:CH,why:'Getting bigger is growing.',hint:'The puppy is getting bigger. Which characteristic is that?'},
- {draw:sit('Hana holds her breath in the pool, then gasps for a breath.',im('kid-girl',320,236,100,110)),ans:'Air',opts:CH,why:'We breathe in air all the time. Living things need air.',hint:'What does Hana breathe in when she comes up?'},
+ {draw:sit('Hana comes up from the pool and takes a deep breath.',im('kid-girl',320,236,100,110)),ans:'Needs air',opts:CH,why:'We breathe in air all the time. Living things need air.',hint:'What does Hana breathe in when she comes up?'},
  {draw:sit('A hen sits on her eggs and little chicks hatch.',im('an-chickegg',320,236,80,100)),ans:'Reproduces',opts:CH,why:'The hen made more hens. That is reproducing.',hint:'The eggs hatch into more of the same kind of bird. Which characteristic is that?'},
  {draw:sit('The mimosa folds its leaves when Mei touches it.',mimosaI(320,290,true,1.1)),ans:'Responds',opts:CH,why:'The mimosa responded to a touch by folding its leaves.',hint:'The plant changed when it was touched. Which characteristic is that?'}];
 const four=(L)=>L.map(([cap,fn],k)=>G(fn(100+k*147,170)+T(100+k*147,262,cap,'sm mid'),'a-pop',k*.1)).join('');
@@ -417,7 +417,7 @@ const S=[
   +G(box(110,40,420,64,'#fff',18)+T(320,80,'Which ones are alive?','h mid acc'),'a-pop',1.1)},
 
 {part:'learn',title:'Living things need air, food and water',say:FL+`Living things <b>need air, food and water</b>. Mei breathes air all day. A rabbit eats food. Zack waters the school garden because plants need water too. Animals eat food, and plants make their own food. If a living thing has no air, food or water, it cannot stay alive.`,
- draw:()=>card(20,24,190,250,'Air','We and animals breathe air. Plants need air too.',{fill:'#EAF6FD',icon:windI(115,70,1.1)})+card(225,24,190,250,'Food','Animals eat food. Plants make their own food.',{fill:'#FFF4D6',icon:im('plant-fruit',320,70,90)})+card(430,24,190,250,'Water','All living things need water to stay alive.',{fill:'#E6F6EA',icon:dropI(525,62,1.1)})+note(110,300,420,'Living things need all three.',C.sun,1)},
+ draw:()=>card(20,24,190,250,'Air','People and animals breathe air. Plants need air too.',{fill:'#EAF6FD',icon:windI(115,70,1.1)})+card(225,24,190,250,'Food','Animals eat food. Plants make their own food.',{fill:'#FFF4D6',icon:im('plant-fruit',320,70,90)})+card(430,24,190,250,'Water','All living things need water to stay alive.',{fill:'#E6F6EA',icon:dropI(525,62,1.1)})+note(110,300,420,'Living things need all three.',C.sun,1)},
 
 {part:'learn',title:'Living things grow',say:FL+`Living things <b>grow</b>. Arjun's chick gets bigger every week until it is a hen. A seed grows into a plant. Growing means getting bigger and changing over time. A plastic ball stays the same size.`,
  draw:()=>G(box(20,24,300,300,'#FFF4D6',18)+T(170,58,'An animal grows','lab mid acc')+im('an-chick',100,170,110)+arrow(150,170,190,170)+im('an-hen',250,170,130)+T(100,260,'chick','lab mid')+T(250,260,'hen','lab mid'),'a-pop',.1)

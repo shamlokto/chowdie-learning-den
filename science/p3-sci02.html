@@ -408,14 +408,14 @@ const R3=[
  {draw:sit('A tree in the Botanic Gardens grows flowers. Later, its fruits hold seeds.',''),ans:'Flowering plant',opts:GRP,why:'Flowers, then fruits with seeds: a flowering plant.',hint:'Flowers and fruits belong to flowering plants.'},
  {draw:sit('A tall tree makes its seeds inside cones. It has no flowers.',pineI(320,300,.9,true)),ans:'Conifer',opts:GRP,why:'Seeds inside cones, with no flowers: a conifer.',hint:'Seeds inside cones belong to conifers.'}];
 const S=[
-{part:'learn',title:'Plants in the Botanic Gardens',say:FL+`Hi, I am <b>Flamecharge</b>! Mei and Zack visit the Botanic Gardens. They see tall trees, soft moss, tiny ferns and bright flowers. Scientists sort plants into two groups by what we can see. Plants that make <b>flowers</b> are <b>flowering plants</b>. Plants that do not make flowers are <b>non-flowering plants</b>.`,
+{part:'learn',title:'Plants in the Botanic Gardens',say:FL+`Hi, I am <b>Flamecharge</b>! Mei and Zack visit the Botanic Gardens. They see tall trees, soft moss, tiny ferns and bright flowers. We can sort plants into two groups by what we can see. Plants that make <b>flowers</b> are <b>flowering plants</b>. Plants that do not make flowers are <b>non-flowering plants</b>.`,
  draw:()=>`<rect x="0" y="0" width="640" height="296" fill="#DDF1FA"/>`+ground()+G(im('kid-girl',44,240,70,140)+im('kid-boy',596,240,70,140),'a-pop',.1)+G(im('plant-tree',170,215,130),'a-pop',.2)+G(im('plant-flower',300,235,90),'a-pop',.4)+G(fernI(400,296,.8),'a-pop',.6)+G(mossI(480,290,.7),'a-pop',.8)
   +G(box(110,24,420,60,'#fff',18)+T(320,64,'Two groups of plants','h mid acc'),'a-pop',1)+G(chip(250,330,'Flowering',C.berry,120)+chip(400,330,'Non-flowering',C.leaf,150),'a-pop',1.2)},
 
 {part:'learn',title:'Flowering plants',say:FL+`<b>Flowering plants</b> make flowers. After a while, the flower turns into a fruit, and the fruit holds the seeds. Roses, tomato plants, pea plants and durian trees are all flowering plants. A durian is a fruit that grew from a flower!`,
- draw:()=>G(box(14,30,170,230,'#FDE9F0',18)+im('plant-flower',99,130,130)+T(99,226,'flower','lab mid'),'a-pop',.1)+G(arrow(190,145,232,145),'a-pop',.5)
-  +G(box(238,30,170,230,'#FFE9E0',18)+im('plant-fruit',323,130,140)+T(323,226,'fruit','lab mid'),'a-pop',.6)+G(arrow(414,145,456,145),'a-pop',1)
-  +G(box(462,30,164,230,'#E6F6EA',18)+im('plant-peapod',544,130,140)+T(544,226,'seeds inside','lab mid'),'a-pop',1.1)
+ draw:()=>G(box(14,30,170,230,'#FDE9F0',18)+im('plant-flower',99,130,130)+T(99,226,'a flower','lab mid'),'a-pop',.1)+G(arrow(190,145,232,145),'a-pop',.5)
+  +G(box(238,30,170,230,'#FFE9E0',18)+im('plant-fruit',323,130,140)+T(323,226,'a fruit (tomato)','lab mid'),'a-pop',.6)+G(arrow(414,145,456,145),'a-pop',1)
+  +G(box(462,30,164,230,'#E6F6EA',18)+im('plant-peapod',544,130,140)+T(544,226,'seeds (peas)','lab mid'),'a-pop',1.1)
   +note(70,286,500,'A flowering plant: flowers, then fruits with seeds.',C.sun,1.6)},
 
 {part:'learn',title:'Not every flower is big',say:FL+`Not every flower is big and colourful. A mango tree has many tiny flowers, and a mango is the fruit that grows from one. It is still a flowering plant. Look carefully for flowers and fruits when you sort a plant!`,
@@ -430,7 +430,7 @@ const S=[
  draw:()=>G(box(14,24,610,230,'#E6F6EA',18)+mossI(150,200,2.3)+mossI(330,200,1.6)+mossI(500,200,2),'a-pop',.1)+G(chip(320,60,'Moss',C.leaf,100),'a-pop',.5)
   +panel(60,270,250,100,'No flowers','Mosses never make flowers.','#fff',.8)+panel(330,270,250,100,'Spores','Spores form in tiny capsules.','#fff',1)},
 
-{part:'learn',title:'Conifers',say:FL+`<b>Conifers</b> are trees such as pine trees. Their leaves are thin, like needles. They do not make flowers. Their seeds grow inside hard, woody <b>cones</b>. So conifers are non-flowering plants too.`,
+{part:'learn',title:'Conifers',say:FL+`<b>Conifers</b> are trees such as pine trees. Pine trees have thin leaves, like needles. They do not make flowers. Their seeds grow inside hard, woody <b>cones</b>. So conifers are non-flowering plants too.`,
  draw:()=>G(box(14,24,300,340,'#E6F6EA',18)+pineI(164,330,1.6,true)+T(164,56,'A pine tree','lab mid acc'),'a-pop',.1)+G(box(326,24,300,340,'#FFF4D6',18)+coneI(476,160,2.4)+T(476,56,'A cone','lab mid acc')+wr(476,290,'The seeds are inside the hard cone.',28,'sm mid',19),'a-pop',.6)},
 
 {part:'learn',title:'How to sort plants',say:FL+`Here is how to sort a plant. First, look for flowers and fruits. If it has them, it is a flowering plant. If it does not, look for spores or cones. Ferns and mosses make spores. Conifers make cones. All three are non-flowering plants.`,
@@ -453,7 +453,7 @@ const S=[
 
 {part:'check',title:'Quiz 1',say:'Which of these plants makes flowers?',
  draw:()=>G(im('plant-flower',320,170,200),'a-pop',.2),
- quiz:{options:['A hibiscus','A fern','A pine tree'],answer:'A hibiscus',why:'A hibiscus makes big flowers. Ferns make spores, and pine trees make cones.',hint:'Ferns have spores and pine trees have cones. Which one makes flowers?'}},
+ quiz:{options:['A rose','A fern','A pine tree'],answer:'A rose',why:'A rose makes flowers. Ferns make spores, and pine trees make cones.',hint:'Ferns have spores and pine trees have cones. Which one makes flowers?'}},
 
 {part:'check',title:'Quiz 2',say:'How does a fern make new plants?',
  draw:()=>G(fernI(320,350,2,true),'a-pop',.2),
