@@ -45,7 +45,8 @@
   function pad(host, opts) {
     host.innerHTML = '';
     const kind = opts.kind, max = opts.maxDigits || 4, change = opts.onChange || (() => {});
-    const boxes = kind === 'divide' ? [{ label: 'On each plate', v: '' }, { label: 'Left over', v: '' }] : [{ label: kind === 'money' ? 'Amount' : 'Answer', v: '' }];
+    const labels = opts.labels || ['On each plate', 'Left over'];
+    const boxes = kind === 'divide' ? [{ label: labels[0], v: '' }, { label: labels[1], v: '' }] : [{ label: kind === 'money' ? 'Amount' : 'Answer', v: '' }];
     let active = 0;
     const row = el('div', 'screens');
     const scr = boxes.map((b, k) => { const s = el('button', 'screen'); s.type = 'button'; s.setAttribute('aria-label', b.label);
@@ -75,7 +76,7 @@
   }
 
   /* ---- picture hints (numbers only) ---- */
-  const MONEY_ART = { 5: null, 10: 'coin-10c', 20: 'coin-20c', 50: 'coin-50c', 100: 'coin-1', 200: 'note-2', 500: 'note-5', 1000: 'note-10', 5000: null };
+  const MONEY_ART = { 5: 'coin-5c', 10: 'coin-10c', 20: 'coin-20c', 50: 'coin-50c', 100: 'coin-1', 200: 'note-2', 500: 'note-5', 1000: 'note-10', 5000: 'note-50' };
   function moneyPiece(c, artDir) {
     const isNote = c >= 200, label = c >= 100 ? `$${c / 100}` : `${c}¢`;
     const drawn = el('span', isNote ? 'note' : 'coin', esc(label));

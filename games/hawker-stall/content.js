@@ -69,52 +69,58 @@ window.HAWKER_CONTENT = {
  ],
  "customers": [
   {
-   "id": "uncle_tan",
-   "name": "Uncle Tan",
-   "kind": "taxi uncle",
-   "greeting": "Hello, boss! Busy today, ah?",
-   "thanks": "Wah, so fast! Thank you!",
-   "unhappy": "Aiyah, not quite right. Never mind, try again next time!"
+   "id": "wala",
+   "art": "cust-1",
+   "name": "Wala",
+   "kind": "little koala",
+   "greeting": "Hello! I'm sooo hungry!",
+   "thanks": "Yummy! Thank you!",
+   "unhappy": "Hmm, that's not what I asked for…"
   },
   {
-   "id": "auntie_mei",
-   "name": "Auntie Mei",
-   "kind": "market auntie",
-   "greeting": "Good morning, dear!",
-   "thanks": "Very good! Your stall is the best.",
-   "unhappy": "Oh dear, that's not what I asked for."
+   "id": "flamecharge",
+   "art": "cust-2",
+   "name": "Flamecharge",
+   "kind": "phoenix, spelling champion",
+   "greeting": "Greetings, hawkers! Spelling practice makes me hungry!",
+   "thanks": "Blazing service! Thank you!",
+   "unhappy": "Oops, let's check that again."
   },
   {
-   "id": "auntie_rosnah",
-   "name": "Auntie Rosnah",
-   "kind": "school canteen auntie",
-   "greeting": "Hello, little hawkers!",
-   "thanks": "Terima kasih! Thank you!",
-   "unhappy": "Hmm, let's check that again."
+   "id": "mommy",
+   "art": "cust-3",
+   "name": "Mommy",
+   "kind": "elephant music teacher",
+   "greeting": "Good afternoon, dear chefs!",
+   "thanks": "Lovely! That was music to my ears.",
+   "unhappy": "Hmm, let's count that again, slowly."
   },
   {
-   "id": "jun_wei",
-   "name": "Jun Wei",
-   "kind": "P2 schoolboy",
-   "greeting": "Hi! I just finished school!",
+   "id": "flame",
+   "art": "cust-4",
+   "name": "Flame",
+   "kind": "eagle",
+   "greeting": "Flying in for lunch!",
+   "thanks": "Thanks! Now I can fly all afternoon!",
+   "unhappy": "Not quite right. Let's look again."
+  },
+  {
+   "id": "mei",
+   "art": "cust-5",
+   "name": "Mei",
+   "kind": "P2 schoolgirl",
+   "greeting": "Hi! School just finished!",
    "thanks": "Yay, thank you!",
-   "unhappy": "Huh? That's not right…"
+   "unhappy": "Huh? I think there's a mistake."
   },
   {
-   "id": "priya",
-   "name": "Priya",
-   "kind": "P4 schoolgirl",
+   "id": "arjun",
+   "art": "cust-6",
+   "name": "Arjun",
+   "kind": "P4 schoolboy",
    "greeting": "Hello! Recess time!",
    "thanks": "Thanks! See you tomorrow!",
-   "unhappy": "Oops, I think there's a mistake."
-  },
-  {
-   "id": "grandpa_bala",
-   "name": "Grandpa Bala",
-   "kind": "retired uncle",
-   "greeting": "Good afternoon, young chef!",
-   "thanks": "Excellent! You are a clever one.",
-   "unhappy": "Take your time, and count again."
+   "unhappy": "Oops, that's not right."
   }
  ],
  "lines": {
@@ -136,20 +142,52 @@ window.HAWKER_CONTENT = {
   ],
   "hint": {
    "count": "Let's count them together, row by row: five, ten, and then the rest!",
-   "add": "Start from the bigger number and count on the rest. You can do it!",
-   "sub": "Cross out the ones they still want. How many are left to take back?",
+   "add": "Line up the hundreds, tens and ones. Add the ones first, and regroup when you make ten!",
+   "sub": "Take away the ones that were sold. Line up the columns and start with the ones, then tens, then hundreds.",
    "coins": "Count the notes first, then the coins, biggest to smallest.",
    "times": "Skip-count by the sticks on one plate: one row at a time!",
    "share": "Deal them out one round at a time, the same number on every plate.",
    "bill": "Add the dollars, then the cents. Remember, 100 cents make 1 dollar!",
    "change": "Count up from the bill to the note: that's the change!"
   },
+  "hints": {
+   "count_wrong": "Let's count them together, row by row: five, ten, and then the rest!",
+   "add_wrong": "Line up the hundreds, tens and ones. Add the ones first, and regroup when you make ten!",
+   "subtract_wrong": "Take away the ones that were sold. Line up the columns and start with the ones, then tens, then hundreds.",
+   "groups_wrong": "Count plate by plate: add the same number each time!",
+   "tens_ones_wrong": "Tens with tens, ones with ones. Line them up!",
+   "money_wrong": "Let's add the money one piece at a time and see if it matches.",
+   "coins": "Count the notes first, then the coins, biggest to smallest.",
+   "bill_wrong": "Add the dollars, then the cents. Remember, 100 cents make 1 dollar!",
+   "times_wrong": "Skip-count by the sticks on one plate: one row at a time!",
+   "multiply_wrong": "Ones first, then tens, then hundreds. Don't forget to carry!",
+   "divide_wrong": "Deal them out one round at a time, the same number on every plate.",
+   "remainder_too_big": "The leftover must be smaller than the number of plates. Can every plate get one more?",
+   "change_wrong": "Count up from the bill to the note: that's the change!",
+   "two_step_one_step": "That's step 1 done! Now use that answer for step 2."
+  },
+  "hintPictures": {
+   "count_wrong": "The items in a ten-frame tray: rows of 5, the ones already served ticked.",
+   "add_wrong": "Place-value columns (hundreds, tens, ones) with both numbers lined up; the ones added first, then tens, then hundreds, with any regrouping shown.",
+   "subtract_wrong": "Place-value columns with the starting number on top and the number sold below; the ones taken away first, with regrouping from the tens or hundreds shown.",
+   "groups_wrong": "The plates drawn in a row, each with its items, and a running total under each plate (e.g. 3, 6, 9).",
+   "tens_ones_wrong": "Tens as bundles of 10 satay sticks, ones as single sticks, in two columns.",
+   "money_wrong": "The chosen coins/notes laid out in a row with a running total under each one.",
+   "coins": "The notes and coins laid out from biggest to smallest, with a running total under each one.",
+   "bill_wrong": "Each dish with its price tag; the prices stacked as a sum (dollars and cents in columns for P3).",
+   "times_wrong": "An array: one row of satay sticks per plate, with skip-counting numbers at the end of each row.",
+   "multiply_wrong": "Place-value columns (hundreds, tens, ones): multiply the ones first, carry, then the tens and hundreds.",
+   "divide_wrong": "The plates in a row; sticks dealt out one round at a time; the leftover pile set aside.",
+   "remainder_too_big": "The leftover pile next to the plates, showing it is big enough to give every plate one more.",
+   "change_wrong": "A number line counting up from the bill to the note, with the jumps labelled.",
+   "two_step_one_step": "Two step boxes: Step 1 filled in with their answer, Step 2 empty and glowing."
+  },
   "stageClear": [
    "Stage cleared! You've earned a Den star!",
    "Wow, the whole queue is happy! Next stage unlocked!"
   ],
   "stageRetry": [
-   "You got {right} out of 8. Get 6 to open the next stage. Let's try again!"
+   "You scored {points} points. Get 6 to open the next stage. Let's try again!"
   ],
   "secondTryWrong": [
    "That's all right. Let's see the answer together, and you'll get the next one!"

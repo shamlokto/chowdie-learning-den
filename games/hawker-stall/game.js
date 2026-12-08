@@ -1,6 +1,6 @@
-/* Chowdie's Hawker Stall (Megan, P2–P3): the game screens. Maths is in questions.js (pure, tested), words are the
+/* Chowdie's Hawker Stall (Megan, P2 and P3 modes): the game screens. Maths is in questions.js (pure, tested), words are the
    story team's content.js, and the shared pads, hints, saving and stars are in ../shared/den-games-ui.js.
-   Finishing a stage for the first time banks a 3-star Den bonus: key bonus:games/hawker-stall/index.html:stage-<n>. */
+   Finishing a stage for the first time banks a 3-star Den bonus: key bonus:games/hawker-stall/index.html:<p2|p3>-stage-<n>. */
 (() => {
   'use strict';
   const Q = window.HawkerQ, G = window.DenGame, core = window.DenGameCore;
@@ -11,38 +11,40 @@
   const rng = core.rngFrom((Date.now() ^ (Math.random() * 2 ** 31)) >>> 0);
   const one = list => Array.isArray(list) ? list[Math.floor(rng() * list.length)] : (list || '');
 
-  /* Chowdie's line for each hint (content.js lines.hint; the rest from the story team's content.json until content.js carries them) */
-  const HINT_LINE = {
-    multiply: "Ones first, then tens, then hundreds. Don't forget to carry!",
-    remainder_too_big: 'The leftover must be smaller than the number of plates. Can every plate get one more?',
-    two_step_one_step: "That's step 1 done! Now use that answer for step 2.",
-  };
-  const hintLine = key => (L.hints && L.hints[key]) || (L.hint && L.hint[key]) || HINT_LINE[key] || 'Look at the picture and try once more.';
-  const FACES = ['🧔🏻', '👩🏻', '🧕🏽', '👦🏻', '👧🏾', '👴🏾'];  // placeholders until the customers' pictures are agreed
+  /* Chowdie's line for each hint key (content.js lines.hints, the story team's) */
+  const hintLine = key => (L.hints && L.hints[key]) || 'Look at the picture and try once more.';
+  const FACES = ['🐨', '🔥', '🐘', '🦅', '👧🏻', '👦🏽'];  // shown only until the customer's picture loads
+  const passedIn = (st, mode) => (st.passed && !Array.isArray(st.passed) && st.passed[mode]) || [];
 
   /* ---- title ---- */
   function showTitle() {
     ['play', 'end'].forEach(id => $(id).hidden = true); $('title').hidden = false;
     $('introChowdie').innerHTML = G.chowdie(true);
     $('welcome').textContent = L.welcome || 'Welcome to our hawker stall!';
-    const st = saved.get(), passed = st.passed || [];
+    const st = saved.get();
     $('coinCount').textContent = st.coins || 0;
-    const ol = $('stages'); ol.innerHTML = '';
-    Q.STAGES.forEach((s, k) => {
-      const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
-      const open = k === 0 || passed.includes(s.stage - 1), done = passed.includes(s.stage);
-      b.innerHTML = `<b>Stage ${s.stage} · ${s.level}${done ? ' ✓' : ''}</b>${esc(s.title)}${open ? '' : '<br><small>🔒 Finish the stage before</small>'}`;
-      b.disabled = !open; if (done) b.classList.add('done'); b.onclick = () => start(s.stage);
-      li.appendChild(b); ol.appendChild(li);
+    const host = $('stages'); host.innerHTML = '';
+    Q.MODES.forEach(m => {
+      const passed = passedIn(st, m.id), modeOpen = m.id === 'p2' || passedIn(st, 'p2').includes(5);
+      host.appendChild(G.el('h2', 'modehead', `${m.level} stall ${modeOpen ? '' : '<small>🔒 opens after P2 stage 5</small>'}`));
+      const ol = G.el('ol', 'stages'); ol.setAttribute('aria-label', `${m.level} stages`);
+      m.stages.forEach((s, k) => {
+        const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+        const open = modeOpen && (k === 0 || passed.includes(s.stage - 1)), done = passed.includes(s.stage);
+        b.innerHTML = `<b>${m.level} · stage ${s.stage}${done ? ' ✓' : ''}</b>${esc(s.title)}${open || !modeOpen ? '' : '<br><small>🔒 Finish the stage before</small>'}`;
+        b.disabled = !open; if (done) b.classList.add('done'); b.onclick = () => start(m.id, s.stage);
+        li.appendChild(b); ol.appendChild(li);
+      });
+      host.appendChild(ol);
     });
   }
 
   /* ---- a stage: 8 customers ---- */
   let game = null, pad = null;
-  function start(stage) {
-    game = { stage, qs: Q.round(stage, rng), k: 0, outcomes: [], tries: 0, coins: 0, who: null };
+  function start(mode, stage) {
+    game = { mode, stage, qs: Q.round(mode, stage, rng), k: 0, outcomes: [], tries: 0, coins: 0, who: null };
     $('title').hidden = true; $('end').hidden = true; $('play').hidden = false;
-    $('stageName').textContent = `Stage ${stage} · ${Q.STAGES[stage - 1].title}`;
+    $('stageName').textContent = `${Q.mode(mode).level} stage ${stage} · ${Q.mode(mode).stages[stage - 1].title}`;
     $('chowdie').innerHTML = G.chowdie(false);
     next();
   }
@@ -52,11 +54,12 @@
     const q = game.qs[game.k]; game.tries = 0; $('hint').hidden = true;
     let c; do { c = Math.floor(rng() * Math.max(1, CONTENT.customers.length)); } while (CONTENT.customers.length > 1 && c === game.who);
     game.who = c; const cust = CONTENT.customers[c] || { name: 'A customer', greeting: '' };
-    $('face').textContent = FACES[c % FACES.length];
+    $('face').innerHTML = ''; $('face').appendChild(cust.art ? G.pic(`art/${cust.art}.webp`, FACES[c % FACES.length], cust.name) : document.createTextNode(FACES[c % FACES.length]));
     $('order').innerHTML = `<span class="who">${esc(cust.name)}</span>${cust.greeting ? esc(cust.greeting) + ' ' : ''}<b>${esc(q.prompt)}</b>`;
-    say(q.input === 'divide' ? 'Type the number on each plate, then tap the second box for the left over.' : q.input === 'money' ? 'Type the amount: the dot is put in for you.' : 'Type your answer.');
+    say(q.input === 'divide' ? `Type the number ${q.params.boxes ? 'in each box' : 'on each plate'}, then the left over.` : q.input === 'money' ? 'Type the amount: the dot is put in for you.'
+      : q.unit === '¢' ? 'Type the number of cents.' : q.unit === '$' ? 'Type the number of dollars.' : 'Type your answer.');
     G.reader.say(`${cust.name} says: ${q.prompt}`);
-    pad = G.pad($('work'), { kind: q.input, maxDigits: q.maxDigits, onChange: v => { $('serveBtn').disabled = v == null; } });
+    pad = G.pad($('work'), { kind: q.input, maxDigits: q.maxDigits, labels: q.params.boxes ? ['In each box', 'Left over'] : null, onChange: v => { $('serveBtn').disabled = v == null; } });
     progress();
   }
   const say = t => { $('say').innerHTML = t; };
@@ -87,21 +90,24 @@
 
   /* ---- end of the stage ---- */
   function finish() {
-    const res = core.score(game.outcomes), passed = res.points >= Q.PASS, st = saved.get();
-    st.coins = (st.coins || 0) + game.coins; st.passed = st.passed || [];
-    const first = passed && !st.passed.includes(game.stage);
-    if (first) st.passed.push(game.stage);
-    st.best = st.best || {}; st.best[game.stage] = Math.max(st.best[game.stage] || 0, res.points); saved.set(st);
+    const res = core.score(game.outcomes), passed = res.points >= Q.PASS, st = saved.get(), id = `${game.mode}-${game.stage}`;
+    st.coins = (st.coins || 0) + game.coins;
+    if (!st.passed || Array.isArray(st.passed)) st.passed = {};  // (an early test build kept one list)
+    const list = st.passed[game.mode] = st.passed[game.mode] || [];
+    const first = passed && !list.includes(game.stage);
+    if (first) list.push(game.stage);
+    st.best = st.best || {}; st.best[id] = Math.max(st.best[id] || 0, res.points); saved.set(st);
     $('coinCount').textContent = st.coins;
     $('play').hidden = true; $('end').hidden = false; $('endChowdie').innerHTML = G.chowdie(passed);
-    const line = passed ? one(L.stageClear) : one(L.stageRetry).replace(/\{right\}/g, res.points);
+    const line = passed ? one(L.stageClear) : one(L.stageRetry).replace(/\{points\}|\{right\}/g, res.points);
     $('endSay').textContent = line || (passed ? 'Stage cleared!' : 'Try again: get 6 points to open the next stage.');
     $('score').innerHTML = `${res.points} points from ${res.of} customers · +${game.coins} coins${passed ? ' 🎉' : ''}`;
     G.reader.say($('endSay').textContent);
-    if (first) G.bankStars(PATH, 'stage-' + game.stage, `Chowdie's Hawker Stall · stage ${game.stage} (${Q.STAGES[game.stage - 1].title})`);
+    const m = Q.mode(game.mode);
+    if (first) G.bankStars(PATH, `${game.mode}-stage-${game.stage}`, `Chowdie's Hawker Stall · ${m.level} stage ${game.stage} (${m.stages[game.stage - 1].title})`);
   }
 
-  $('againBtn').onclick = () => start(game.stage);
+  $('againBtn').onclick = () => start(game.mode, game.stage);
   $('menuBtn').onclick = showTitle;
   $('quitBtn').onclick = showTitle;
   $('readBtn').setAttribute('aria-pressed', String(G.reader.on));

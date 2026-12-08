@@ -29,6 +29,12 @@ for mode in c["modes"]:
                         items = re.findall(r"\$\d+\.\d\d", q)
                         paid = {"a $5 note": 500, "a $10 note": 1000, "two $10 notes": 2000, "a $50 note": 5000}[re.search(r"pay with (a \$\d+ note|two \$10 notes)", q)[1]]
                         assert cents(a) == paid - sum(cents(m) for m in items) > 0
+                    elif ty == "share_p2": n_, d_ = nums(q)[:2]; assert a * d_ == n_
+                    elif ty == "change_p2":
+                        pr = nums(q)[0]; paid = 100 if "$1 coin" in q else (500 if "$5 note" in q else 1000)
+                        if "cents of change" in q: assert a == paid - pr
+                        else:
+                            ps = [int(x) for x in re.findall(r"\(\$(\d+)\)", q)]; assert a == paid // 100 - sum(ps) > 0
                     elif ty == "times_p2": g, s_ = nums(q)[:2]; assert s_ in (2, 3, 4, 5, 10) and a == g * s_
                     elif ty == "add_1000": x, y = nums(q)[:2]; assert a == x + y <= 999
                     elif ty == "subtract_1000": x, y = nums(q)[:2]; assert a == x - y > 0
