@@ -44,5 +44,5 @@ The hint keys are `bond10_wrong` (ten-frame), `bond20_wrong` (jump to 10 on a nu
 ## How the arithmetic is checked
 
 - Every type has a generator and a separate checker.
-- The 35 worked examples are checked, plus 500 generated questions per type (4,000 in all).
+- The 40 worked examples are checked, plus 500 generated questions per type (4,000 in all).
 - `verify-content.py` re-checks every example. For tray questions it searches every combination of planks, so a tray always has at least one valid answer and the listed pairs are exactly the valid ones: 0 wrong.
