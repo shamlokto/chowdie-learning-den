@@ -15,6 +15,7 @@ export function answerOnce(gate, state) {
   return true;
 }
 
+const capOf = q => (q.stage ? [10, 20, 100, 100][q.stage - 1] : Infinity);
 const uniq = list => [...new Set(list)];
 function shuffled(list, rng) {
   const a = list.slice();
@@ -33,19 +34,19 @@ export function nearMisses(q) {
   else if (q.kind === 'multiply') { const t = p.a * p.b; special.push(t - p.a, t + p.a, t - p.b, t + p.b); }
   else if (q.kind === 'divide') special.push(p.divisor, a - 1, a + 1);
   else if (q.kind === 'missing_number') special.push(p.table, p.other);
-  const cap = q.stage ? (q.stage <= 2 ? 20 : 100) : Infinity;   // P1 gates stay inside the stage's range
+  const cap = capOf(q);   // P1 gates stay inside the stage's own range (10, 20 or 100)
   const ok = v => Number.isInteger(v) && v >= 0 && v !== a && v <= cap;
   return uniq([...special, a + 1, a - 1, a + 2, a - 2, a + 10, a - 10, a + 3, a - 3]).filter(ok);
 }
 /* three different whole numbers in order: the answer and two near misses */
 export function gateChoices(q, rng) {
-  const a = q.answer, cap = q.stage ? (q.stage <= 2 ? 20 : 100) : Infinity;
+  const a = q.answer, cap = capOf(q);
   const ok = v => Number.isInteger(v) && v >= 0 && v !== a && v <= cap;
   const special = uniq([...(q.boss ? [].concat(q.step1) : []), ...nearMisses(q)]).filter(ok);
   const first = shuffled(special.slice(0, 4), rng).slice(0, 2);
   const picks = [...first];
   for (const v of shuffled(special.slice(4), rng)) if (picks.length < 2) picks.push(v);
-  for (let v = a + 1; picks.length < 2; v++) if (ok(v) && !picks.includes(v)) picks.push(v);
+  for (let v = 0; picks.length < 2 && v < 1000; v++) if (ok(v) && !picks.includes(v)) picks.push(v);
   return [a, ...picks].sort((x, y) => x - y);
 }
 
@@ -247,7 +248,7 @@ export function createRobotPath(ctx) {
     astate.hintShowing = ctx.hud.hintVisible;
     astate.lock = lock;
     if (!answerOnce(g, astate)) return false;
-    const q = items[qi];
+    const q = items[qi], isBossQ = !!q.boss;
     if (Q.check(q, g.n)) {
       phase = 'won'; phaseT = 0;             // the phase changes first, so this question can only ever score once
       ctx.hud.hideHint();
@@ -261,11 +262,11 @@ export function createRobotPath(ctx) {
     g.shake = 0.6; lock = 0.9; astate.lock = 0.9;
     shove(g);
     if (attempts === 1) {
-      showHint(q, g.n, `Not ${g.n}. Try again!`);
+      showHint(q, g.n, `${isBossQ ? q.prompt + ' ' : ''}Not ${g.n}. Try again!`);
       unanswerOnClose = g;                    // the wrong gate opens again once the hint is closed
     } else {
       glowRight = true;                       // a second miss: the right gate lights up, and this robot does not count
-      showHint(q, g.n, 'Not quite. The glowing gate is the right one. Walk into it to go on.');
+      showHint(q, g.n, (isBossQ ? q.prompt + ' ' : '') + 'Not quite. The glowing gate is the right one. Walk into it to go on.');
       unanswerOnClose = g;
     }
     return true;
@@ -300,7 +301,8 @@ export function createRobotPath(ctx) {
     startStage();
   };
   place.leave = function () {
-    on = false; phase = 'idle';
+    on = false; phase = 'idle'; unanswerOnClose = null;
+    boss.root.scale.setScalar(2.7); boss.root.rotation.y = 0;
     if (unsub) { unsub(); unsub = null; }
     ctx.hud.hideHint();
     clearGates(); group.visible = false; boss.root.visible = false; bar.hidden = true;
@@ -368,7 +370,7 @@ export function createRobotPath(ctx) {
   place.act = (name, arg) => {
     if (name === 'speed') { speed = arg || 1; return speed; }
     if (name === 'answer') {   // arg: 'right' | 'wrong'
-      const g = gates.find(x => (arg === 'right') === x.right && (arg === 'right' || x.armed !== undefined));
+      const g = gates.find(x => (arg === 'right') === x.right);
       return answerGate(g);
     }
     if (name === 'closeHint') { ctx.hud.hideHint(); return true; }

@@ -128,3 +128,32 @@ test('result: 6 of the last 8 and the boss stopped', () => {
   assert.equal(Q.result({ waves: [w(6), w(6), [...w(5), 'missed', 'missed', 'missed']], boss: 'second' }).passed, false);
   assert.equal(Q.result({ waves: [w(6), w(6), [...w(5), 'second', 'second', 'missed']], boss: 'second' }).passed, true);
 });
+
+test('stage 2 add-across-ten hint starts at a, bridges through 10 and does not print the sum', () => {
+  let seen = 0;
+  for (const q of allQuestions(2, 1100)) {
+    if (q.kind !== 'add') continue;
+    const { a, b } = q.params, h = Q.hint(q, q.answer + 1);
+    assert.equal(h.picture.type, 'steps');
+    const [l0, l1, l2] = h.picture.steps;
+    assert.equal(l0, `${a} + ${b} = ?`);
+    assert.equal(l1, `${a} + ${10 - a} = 10`);                    // starts at a and reaches 10
+    assert.equal(l2, `10 + ${b - (10 - a)} = ?`);                // b is split into (10 − a) and the rest
+    assert.equal((10 - a) + (b - (10 - a)), b);
+    for (const line of h.picture.steps) assert.ok(!new RegExp(`= ${q.answer}\\b`).test(line) && !line.endsWith(`= ${q.answer}`), line);
+    seen++;
+  }
+  assert.ok(seen >= 20);
+});
+
+test('no hint text prints the answer as a result', () => {
+  for (let st = 1; st <= 4; st++) for (const q of allQuestions(st, 1200 + st)) {
+    if (q.boss) continue;
+    const h = Q.hint(q, q.answer + 1);
+    if (h.picture.type === 'steps') for (const line of h.picture.steps) assert.ok(!line.endsWith(`= ${q.answer}`) || q.kind === 'bond', line);
+  }
+});
+
+test('stage 4 sums stop at 99 (a column hint never needs a third digit)', () => {
+  for (const q of allQuestions(4, 1300)) for (const [, , , r] of steps(q)) assert.ok(r <= 99, q.prompt);
+});

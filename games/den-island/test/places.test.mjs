@@ -81,3 +81,11 @@ test('a random gate every time never passes a stage (under 1% of 10000 seeded ro
 test('even with a random second try after each hint, guessing almost never passes (under 5%)', () => {
   for (const [Q, stages] of SETS) for (const st of stages) assert.ok(rate(Q, st, 2000 + st, true) < 0.05, `stage ${st}`);
 });
+
+test('P1 gates stay inside the stage range (10, 20, 100)', () => {
+  const rng = core.rngFrom(77), caps = { 1: 10, 2: 20, 3: 100, 4: 100 };
+  for (let st = 1; st <= 4; st++) for (let i = 0; i < 40; i++) {
+    const r = P1SumsQ.round(st, rng);
+    for (const q of [...r.waves.flat(), r.boss]) for (const n of gateChoices(q, rng)) assert.ok(n <= caps[st], `${q.prompt} ${n}`);
+  }
+});

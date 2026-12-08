@@ -37,10 +37,10 @@
       else if (stage === 2) { a = int(rng, 2, 9); b = int(rng, 11 - a, Math.min(9, 20 - a)); }  // crosses ten
       else {
         a = int(rng, 11, 98); b = pick(rng, [int(rng, 1, 9), int(rng, 1, 9), 10 * int(rng, 1, 9), int(rng, 11, 89)]);
-        if (a + b > 100 || b === a && rng() < 0.7) continue;
+        if (a + b > 99 || b === a && rng() < 0.7) continue;   // stage 3 and 4 sums stop at 99, so a column hint never needs a third digit
       }
       if (stage === 3 && (carries(a, b) || a + b > 99)) continue;
-      if (stage === 4 && (!carries(a, b) || a + b > 100)) continue;
+      if (stage === 4 && (!carries(a, b) || a + b > 99)) continue;
       if (a + b <= STAGES[stage - 1].max) return [a, b];
     }
   }
@@ -114,10 +114,10 @@
         : { key: 'make_ten', picture: { type: 'steps', steps: [`${p.part} + ? = ${p.whole}`, `${p.part} + ${10 - p.part} = 10`, `10 + ? = ${p.whole}`] } };
     }
     const { a, b, op } = p;
-    if (q.kind === 'add' && a + b <= 10) return { key: 'count_on', picture: { type: 'steps', steps: [`${a} + ${b} = ?`, `Start at ${a}.`, `Count on ${b}.`] } };
-    if (q.kind === 'sub' && a <= 10) return { key: 'bond_wrong', picture: { type: 'tenframe', whole: a, a: b } };
-    if (q.kind === 'add' && a + b <= 20) { const to10 = 10 - a; return { key: 'make_ten', picture: { type: 'jumpline', max: 20, jumps: [to10, b - to10] } }; }
-    if (q.kind === 'sub' && a <= 20) { const back = a - 10; return { key: 'make_ten', picture: { type: 'steps', steps: [`${a} − ${b} = ?`, `${a} − ${back} = 10`, `10 − ${b - back} = ?`] } }; }
+    if (q.stage <= 2 && q.kind === 'add' && a + b <= 10) return { key: 'count_on', picture: { type: 'steps', steps: [`${a} + ${b} = ?`, `Start at ${a}.`, `Count on ${b}.`] } };
+    if (q.stage <= 2 && q.kind === 'sub' && a <= 10) return { key: 'bond_wrong', picture: { type: 'tenframe', whole: a, a: b } };
+    if (q.stage <= 2 && q.kind === 'add' && a + b <= 20) { const to10 = 10 - a; return { key: 'make_ten', picture: { type: 'steps', steps: [`${a} + ${b} = ?`, `${a} + ${to10} = 10`, `10 + ${b - to10} = ?`] } }; }
+    if (q.stage <= 2 && q.kind === 'sub' && a <= 20) { const back = a - 10; return { key: 'make_ten', picture: { type: 'steps', steps: [`${a} − ${b} = ?`, `${a} − ${back} = 10`, `10 − ${b - back} = ?`] } }; }
     if (q.stage === 3) {
       return { key: 'tens_first', picture: { type: 'tensones', tens: Math.floor(b / 10), ones: b % 10 } };
     }

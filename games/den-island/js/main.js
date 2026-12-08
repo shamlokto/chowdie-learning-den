@@ -491,9 +491,8 @@ function answer(m) {
     const dx = player.x - u.base.x, dz = player.z - u.base.z, d = Math.hypot(dx, dz) || 1;
     controls.clearWalk();
     for (let k = 0; k < 6; k++) tryMove(player, dx / d * 0.2, dz / d * 0.2);
-    hud.toast(`Not ${u.n}. Look at the hint and try again!`, 3);
     const h = quizHint();
-    hud.showHint(h.picture, { say: h.say });
+    hud.showHint(h.picture, { say: `Not ${u.n}. Try again! ${h.say}` });
   }
 }
 
@@ -651,7 +650,7 @@ const ctx = {
   rng: Math.random,
   toast: (msg, secs) => hud.toast(msg, secs),
   showHint: (picture, opts = {}) => hud.showHint(picture, opts),
-  bankStars: (place, stage) => (window.DenGame ? window.DenGame.bankStars(STAR_PATH, `${place}-stage-${stage}`, `Den Island · ${place} stage ${stage}`) : null),
+  bankStars: (place, stage) => (window.DenGame ? window.DenGame.bankStars(STAR_PATH, `${place}-stage-${stage}`, `Den Island · ${place} stage ${place === 'robot' && save.level === 'p3' ? stage - 4 : stage}`) : null),
   registerPlace(place) { if (place && !places.includes(place)) places.push(place); return place; },
   burst,
   clearWalk: () => controls.clearWalk(),

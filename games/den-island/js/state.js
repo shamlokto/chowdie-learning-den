@@ -6,6 +6,8 @@ export const PLOT = { x0: 20, z0: 29, y0: 6, w: 8, d: 8, h: 6 };
 export const BLOCK_TYPES = ['brick', 'glass', 'roof', 'plank', 'stone', 'lantern', 'flower', 'star'];
 export const PER_CORRECT = 1;
 export const PLACES = ['robot', 'hawker', 'river'];
+/* Stages are stored per place as whole numbers. P1 stages are 1, 2, 3 ...; P3 stages are the stage the child sees + 4 (5, 6, 7),
+   so the two levels never share a tick. Every place (robot, hawker, river) follows this rule. */
 const KNOWN = ['willis', 'megan', 'daddy', 'mommy'];
 const LEVELS = ['p1', 'p3'];
 const REWARD_N = 5;
