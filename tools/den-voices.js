@@ -94,7 +94,7 @@ const NOW_AT = '\nspeak=function(t){ if(reading) speakNow(t); };', NARR_AT = '\n
 /* What the voice is sent (the clip key still uses the deck's own text): no emoji, and "速 = fast" read as "速 means fast". */
 const spoken = t => t.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '')
   .replace(/\s*=\s*/g, /[⺀-鿿　-〿＀-￯]/.test(t) ? ' means ' : ' equals ')  // "速 = fast" is a gloss; "3 + 2 = 5" is a number sentence
-  .replace(/\s*−\s*(?=\d)/g, ' minus ').replace(/\s+/g, ' ').trim();
+  .replace(/\s*−\s*(?=\d)/g, ' minus ').replace(/\s*×\s*(?=[\d?])/g, ' times ').replace(/\s*÷\s*(?=[\d?])/g, ' divided by ').replace(/\s+/g, ' ').trim();
 
 async function curlTts(text, voice, out) {
   const body = out + '.json';
