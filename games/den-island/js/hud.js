@@ -38,7 +38,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
         img.src = iconCache[type] || (iconCache[type] = iconFor(type));
         img.alt = ''; b.appendChild(img);
         const n = document.createElement('span'); n.className = 'n'; n.textContent = counts[type]; b.appendChild(n);
-        b.addEventListener('click', () => { selected = selected === type ? null : type; render(); emit('select', selected); });
+        b.addEventListener('click', () => { selected = selected === type ? null : type; if (selected) clearTool(); render(); emit('select', selected); });
       } else {
         b.setAttribute('aria-label', 'Empty slot'); b.disabled = true;
       }
@@ -181,13 +181,63 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   heroDialog.querySelectorAll('[data-hero]').forEach(b => b.addEventListener('click', () => { heroDialog.hidden = true; emit('hero', b.dataset.hero); }));
   $('signBtn').addEventListener('click', () => emit('openLevel'));
 
+  /* the speaker: voices on or off, remembered per device (wave 3) */
+  const voiceBtn = $('voiceBtn');
+  let voiceOn = true;
+  try { voiceOn = localStorage.getItem('denIsland:voice') !== 'off'; } catch (e) { /* blocked storage: on */ }
+  const paintVoice = () => { if (!voiceBtn) return; voiceBtn.setAttribute('aria-pressed', String(voiceOn)); voiceBtn.setAttribute('aria-label', voiceOn ? 'Voices on' : 'Voices off'); };
+  paintVoice();
+  if (voiceBtn) voiceBtn.addEventListener('click', () => {
+    voiceOn = !voiceOn; paintVoice();
+    try { localStorage.setItem('denIsland:voice', voiceOn ? 'on' : 'off'); } catch (e) { /* play on */ }
+    emit('voice', voiceOn);
+  });
+
   function tick(dt) {
     if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) toastEl.hidden = true; }
     if (hintTimer > 0 && !hintEl.hidden) { hintTimer -= dt; if (hintTimer <= 0) hideHint(); }
     if (shakeTimer > 0) { shakeTimer -= dt; if (shakeTimer <= 0) hotbar.classList.remove('shake'); }
   }
 
+  /* wave 3: the bounce pips and the white fade of a knock-back */
+  const bouncesEl = $('bounces'), fadeEl = $('fade');
+  let bouncesLeft = null;
+  function setBounces(left, max) {
+    if (!bouncesEl) return;
+    if (left == null) { bouncesEl.hidden = true; bouncesLeft = null; return; }
+    bouncesEl.hidden = false;
+    if (bouncesEl.children.length !== max) bouncesEl.replaceChildren(...Array.from({ length: max }, () => document.createElement('i')));
+    [...bouncesEl.children].forEach((p, i) => p.classList.toggle('gone', i >= left));
+    bouncesEl.setAttribute('aria-label', `${left} bounces left`);
+    bouncesLeft = left;
+  }
+  function boing() { if (!bouncesEl) return; bouncesEl.classList.remove('boing'); void bouncesEl.offsetWidth; bouncesEl.classList.add('boing'); }
+  /* the tool belt: [{id, name, icon}]; one tool at a time; a tool and a block are never both selected */
+  const beltEl = $('belt');
+  let tools = [], tool = null;
+  function paintBelt() {
+    if (!beltEl) return;
+    beltEl.hidden = tools.length === 0;
+    beltEl.replaceChildren(...tools.map(t => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.tool = t.id;
+      b.setAttribute('aria-label', t.name); b.setAttribute('aria-pressed', String(t.id === tool));
+      if (t.icon) { const i = new Image(); i.src = t.icon; i.alt = ''; b.appendChild(i); }
+      b.addEventListener('click', () => selectTool(tool === t.id ? null : t.id));
+      return b;
+    }));
+  }
+  function clearTool() { if (tool) { tool = null; paintBelt(); emit('tool', null); } }
+  function selectTool(id) {
+    tool = id && tools.some(t => t.id === id) ? id : null;
+    if (tool && selected) { selected = null; render(); emit('select', null); }
+    paintBelt(); emit('tool', tool);
+    return tool;
+  }
+  function setTools(list, sel = tool) { tools = list.slice(); tool = sel && tools.some(t => t.id === sel) ? sel : null; paintBelt(); }
+  function fade(on) { if (fadeEl) fadeEl.classList.toggle('on', !!on); }
+
   return {
+    setBounces, boing, fade, setTools, selectTool, get tool() { return tool; }, get bounces() { return bouncesLeft; }, get bouncesShown() { return !!bouncesEl && !bouncesEl.hidden; },
     on(name, fn) { (subs[name] || (subs[name] = [])).push(fn); return () => { subs[name] = subs[name].filter(f => f !== fn); }; },
     setCounts(c, popType = null) {
       counts = { ...c };
@@ -196,7 +246,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     },
     get selected() { return selected; },
     select(type) { selected = type; render(); },
-    selectSlot(i) { const t = owned()[page * PAGE + i]; if (t) { selected = selected === t ? null : t; render(); emit('select', selected); } },
+    selectSlot(i) { const t = owned()[page * PAGE + i]; if (t) { selected = selected === t ? null : t; if (selected) clearTool(); render(); emit('select', selected); } },
     setBuild(on, takeOn = false) { build = on; take = on && takeOn; paintBuild(); },
     setBuildEnabled(on) { buildEnabled = on; paintBuild(); },
     toast, hideToast() { toastEl.hidden = true; toastTimer = 0; }, shake, showHint, hideHint, tick, openLevel, closeLevel,
@@ -206,6 +256,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     get toastVisible() { return !toastEl.hidden; },
     setChecklist(list) { rows = list.slice(); paintChecklist(); },
     get checklistOpen() { return checkOpen; },
+    get voiceOn() { return voiceOn; },
     setCoins, setPick, setPotions, setDark, get dark() { return dark; }, showTalk, hideTalk, get talkOpen() { return !talkEl.hidden; },
   };
 }

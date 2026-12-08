@@ -21,10 +21,10 @@
    Needs XAI_API_KEY in the environment (never written anywhere), ffmpeg, curl and Playwright. */
 const fs = require('fs'), path = require('path'), os = require('os'), {execFile} = require('child_process');
 const run = (cmd, args, input) => new Promise((ok, bad) => { const c = execFile(cmd, args, (e, so, se) => e ? bad(new Error(cmd + ': ' + (se || e.message).toString().slice(0, 300))) : ok()); c.stdin.end(input || ''); });
-const {chromium} = require(fs.existsSync('/opt/node-tools/node_modules/playwright') ? '/opt/node-tools/node_modules/playwright' : 'playwright');
+const loadPlaywright = () => require(fs.existsSync('/opt/node-tools/node_modules/playwright') ? '/opt/node-tools/node_modules/playwright' : 'playwright');
 
 const ROOT = path.resolve(__dirname, '..');
-const {playSlide} = require('./den-play.js');
+const playSlide = (...a) => require('./den-play.js').playSlide(...a);
 /* who -> xAI voice; pitch >1 is higher (and younger), tempo is the speaking speed after the pitch change. */
 const CAST = {
   wala:   {voice: 'eve',    pitch: 1.19, tempo: 1.05},  // little koala: young and bouncy
@@ -113,6 +113,14 @@ function shape(src, dst, {pitch, tempo}) {
 
 /* The same key the player computes in the page (FNV-1a of who|text, base 36). */
 function denKey(who, s) { let h = 2166136261; const k = who + '|' + s; for (let n = 0; n < k.length; n++) { h ^= k.charCodeAt(n); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+/* The same split as CORE's denParts (a mixed line becomes English and Chinese parts). */
+const DEN_CJK = /([⺀-鿿　-〿＀-￯]+)/;
+function denParts(s) {
+  const parts = s.split(DEN_CJK).map(p => p.trim()).filter(p => /[\p{L}\p{N}]/u.test(p));
+  for (let k = parts.length - 2; k > 0; k--) if (/^[\s\dA-Z%.:,-]+$/.test(parts[k]) && DEN_CJK.test(parts[k - 1]) && DEN_CJK.test(parts[k + 1])) parts.splice(k - 1, 3, parts[k - 1] + parts[k] + parts[k + 1]);
+  return parts;
+}
+module.exports = { denKey, denParts };
 
 /* Play the deck headlessly with read-aloud on and record every line it would say. Timers run on a fake clock, so
    each quiz can be played through all its rounds (rounds move on after a delay) without real waiting. */
@@ -194,11 +202,11 @@ async function doDeck(browser, deck) {
   console.log(`${deck}: ${lines.length} lines found, ${keep.size} clips, ${Math.round(kb)} KB`);
 }
 
-(async () => {
+if (require.main === module) (async () => {
   const decks = process.argv.slice(2);
   if (!decks.length) { console.error('usage: node tools/den-voices.js <deck.html> ...'); process.exit(1); }
   if (!process.env.XAI_API_KEY && !process.env.DRY) { console.error('XAI_API_KEY is not set'); process.exit(1); }
-  const browser = await chromium.launch();
+  const browser = await loadPlaywright().chromium.launch();
   const queue = [...decks], failed = [];
   await Promise.all(Array.from({length: Math.min(+(process.env.JOBS || 6), decks.length)}, async () => {
     for (let d; (d = queue.shift());) { try { await doDeck(browser, d); } catch (e) { failed.push(d); console.error('FAILED', d, e.message); } }

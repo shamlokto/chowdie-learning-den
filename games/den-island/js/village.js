@@ -4,6 +4,7 @@ import { siteDone, openGate, openChest, CHEST_CENTS } from './sites.js';
 import { GATE, CHEST, BOULDER, WORKSHOP, CULL_FAR } from './layout.js';
 import { dwellStep } from './places/hawker.js';
 import { pickTier, LINES, say as sayLine, beat } from './mine.js';
+import { robotStage } from './quest.js';
 
 /* wave 1's line, before picks were sold; the tap now uses LINES.boulderNoPick */
 export const ROCK_LINE = sayLine(LINES.boulderNoPick);
@@ -18,7 +19,10 @@ export function boulderAction(save, dist) {
 }
 
 export const TALK_R = 2.5;
-const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee', digby: 'Digby', fizz: 'Fizz' };
+const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee', digby: 'Digby', fizz: 'Fizz', dash: 'Immortal Dash' };
+/* wave 3: who is in the village yet. Immortal Dash comes once the robot quest has started. */
+export const QUEST_ON = ['robots', 'boss', 'done'];
+export const present = (id, save) => (id === 'dash' ? QUEST_ON.includes(robotStage(save)) : true);
 
 /* the nearest villager within TALK_R of (px, pz), or null */
 export function talkTarget(px, pz, spots) {
@@ -51,6 +55,7 @@ export function lineFor(id, save, level) {
     return { name, say: fixed ? 'Thank you for fixing my house!' : 'My house has holes! Can you fill them?', actions: [] };
   }
   if (id === 'fizz') return { name, say: 'Bubble, bubble! Want a potion?', actions: [{ id: 'potions', label: 'Potions', enabled: true }] };
+  if (id === 'dash') return { name, say: 'Spells need a staff and a clever answer.', actions: [{ id: 'staffs', label: 'Staffs', enabled: true }] };
   if (id === 'digby') return { name, say: (save.mine.seen.includes('enter') ? LINES.workshop : LINES.enter).say, actions: [] };
   return { name, say: '', actions: [] };
 }
@@ -160,6 +165,8 @@ export function createVillage(ctx) {
     const save = getSave();
     updateWorkshop(dt, save);
     for (const v of vs) {
+      v.here = present(v.id, save);
+      if (!v.here) { v.rig.root.visible = false; continue; }
       wander(v, dt);
       if (v.id === talking) v.face += ((Math.atan2(player.x - v.x, player.z - v.z) - v.face + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 6);
       v.hop = Math.max(0, v.hop - dt);
@@ -174,7 +181,7 @@ export function createVillage(ctx) {
       const r = openChest(save);
       if (r.firstTime) { commit(r.save); showChest(true); if (onChest) onChest(r.save); }
     }
-    const id = talkTarget(player.x, player.z, vs);
+    const id = talkTarget(player.x, player.z, vs.filter(v => v.here !== false));
     if (id !== talking) { if (talking) { close(); if (ctx.onTalkEnd) ctx.onTalkEnd(talking); } talking = id; shown = ''; }
     if (talking && !(ctx.panelOpen && ctx.panelOpen())) {   // a market panel open over the talk: the talk waits
       const l = lineFor(talking, save, level());

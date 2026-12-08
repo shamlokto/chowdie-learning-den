@@ -157,6 +157,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .hero-pick:active { transform: translateY(4px); box-shadow: none; }
 
 /* ---- the house checklist (opens in build mode) ---- */
+.voice-btn { right: calc(max(12px, env(safe-area-inset-right)) + 62px); }
+.voice-btn .mute { display: none; }
+.voice-btn[aria-pressed="false"] .mute { display: inline; }
+.voice-btn[aria-pressed="false"] .wave { display: none; }
 .check-btn { top: calc(max(12px, env(safe-area-inset-top)) + 64px); }
 .check-btn.on { background: var(--sun); }
 .checklist {
@@ -336,3 +340,32 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .hint-pic .ruler text.n{fill:#B9471A;font-size:13px}
 .hint-pic .ruler line.start{stroke:#B9471A;stroke-width:4;stroke-linecap:round}
 .hint-pic .rulerhint{width:min(100%,420px)}
+
+/* wave 3: bounces left (a bump from a haywire robot takes one; none left and the hero goes back to the village) */
+.bounces {
+  position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 62px); left: 50%; transform: translateX(-50%); z-index: 2;
+  display: flex; gap: 6px; padding: 5px 10px; pointer-events: none;
+  background: #fff3c4; border: 3px solid var(--wood-d); border-radius: 999px; box-shadow: 0 3px 0 var(--wood-d);
+}
+.bounces[hidden] { display: none; }
+.bounces i { width: 16px; height: 16px; border-radius: 50%; background: #ff6fa8; border: 2px solid #b8336b; box-sizing: border-box; }
+.bounces i.gone { background: #fff; border-color: #c9b58d; }
+.bounces.boing { animation: boing .45s ease-out; }
+@keyframes boing { 0% { transform: translateX(-50%) scale(1); } 35% { transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .bounces.boing { animation: none; } }
+.fade { position: fixed; inset: 0; z-index: 4; pointer-events: none; background: #fff; opacity: 0; transition: opacity .45s; }
+.fade.on { opacity: 1; }
+
+/* wave 3: the tool belt (swords and staffs): above the hotbar, a column on the right on a small phone */
+.belt { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 96px); transform: translateX(-50%); z-index: 2; display: flex; gap: 8px; }
+.belt[hidden] { display: none; }
+.belt button {
+  width: 52px; height: 52px; padding: 0; border-radius: 14px; cursor: pointer; touch-action: manipulation; display: grid; place-items: center;
+  background: #fff3c4; border: 3px solid var(--wood-d); box-shadow: 0 3px 0 var(--wood-d);
+}
+.belt button img { width: 36px; height: 36px; image-rendering: pixelated; }
+.belt button[aria-pressed="true"] { background: #ffd65a; transform: translateY(-4px); box-shadow: 0 5px 0 var(--wood-d); }
+@media (max-width: 600px) {
+  .belt { left: auto; transform: none; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 168px); flex-direction: column-reverse; }
+  .belt button { width: 50px; height: 50px; }
+}

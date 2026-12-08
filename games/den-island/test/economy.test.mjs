@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { emptySave, award, addCoins } from '../js/state.js';
 import {
   moneyText, SELLABLE, SELL_PRICE, blockWords, spareOf, sellLine, sellSteps, sell,
-  SHOP, COMING_SOON, noteFor, payQuestion, payCheck, payHint, canAfford, buy, shopItems, itemState,
+  SHOP, COMING_SOON, noteFor, payQuestion, payCheck, payHint, canAfford, buy, shopItems, itemState, TOOL_SHOP, STAFF_SHOP, comingSoon, itemLabel,
 } from '../js/economy.js';
 import { makeTradeState, makeShopState, makeTrade } from '../js/market.js';
 import { FACE, drawPiece, roundRect } from '../js/places/hawker.js';
@@ -116,8 +116,33 @@ test('trade: selling blocks the house needs only on purpose: the default stepper
 /* ---------- the shop ---------- */
 test('shop prices fit each level', () => {
   for (const it of SHOP) { const p = it.price.p1; assert.ok(p % 5 === 0 && (p < 100 || p % 100 === 0), it.id); assert.ok(it.price.p3 % 100 !== 0, it.id); }
-  assert.ok(!SHOP.some(it => COMING_SOON.includes(it.id) || /sword|staff/.test(it.id)));
-  assert.deepEqual(SHOP.filter(i => i.stall === 'mommy').map(i => i.id), ['roof5', 'glass2', 'lantern1', 'flower3', 'plan-tall', 'pick-twig', 'pick-pebble', 'pick-shiny']);
+  // wave 1's items are unchanged; wave 3 adds swords (Mommy) and staffs (Dash) behind the robot quest
+  assert.deepEqual(SHOP.filter(i => i.stall === 'mommy' && !i.gear).map(i => i.id), ['roof5', 'glass2', 'lantern1', 'flower3', 'plan-tall', 'pick-twig', 'pick-pebble', 'pick-shiny']);
+  assert.deepEqual(TOOL_SHOP.map(i => i.id), ['sword-foam', 'sword-bamboo', 'sword-star']);
+  assert.deepEqual(STAFF_SHOP.map(i => i.id), ['staff-ice', 'staff-fire', 'staff-earth']);
+});
+const questSave = (coins, started = true) => { const s = addCoins(emptySave('p1'), coins); s.unlocks.boulder = true; s.robotQuest.started = started; return s; };
+test('tool prices fit each level and P3 change has one answer', () => {
+  const want = { 'sword-foam': [100, 95], 'sword-bamboo': [200, 190], 'sword-star': [300, 285], 'staff-ice': [200, 185], 'staff-fire': [200, 185], 'staff-earth': [200, 185] };
+  for (const it of [...TOOL_SHOP, ...STAFF_SHOP]) {
+    assert.deepEqual([it.price.p1, it.price.p3], want[it.id], it.id);
+    const q = payQuestion('p3', it); assert.equal(payCheck(q, q.answer), true); assert.ok(q.answer > 0);
+  }
+});
+test('buy a tool once; it needs the coins and the quest', () => {
+  assert.equal(buy(questSave(199), 'p1', 'staff-fire'), null);
+  assert.equal(buy(questSave(400, false), 'p1', 'staff-fire'), null);
+  const b = buy(questSave(400), 'p1', 'staff-fire'); assert.deepEqual(b.inventory.tools, ['staff-fire']); assert.equal(b.coins, 200);
+  assert.equal(buy(b, 'p1', 'staff-fire'), null);
+  const c = buy(questSave(500), 'p3', 'sword-star'); assert.deepEqual(c.inventory.tools, ['sword-star']); assert.equal(c.coins, 215);
+  assert.equal(itemLabel(TOOL_SHOP[0]), 'Foam Sword');
+});
+test('the coming-soon sign shows sword and staff until the quest starts', () => {
+  assert.deepEqual(comingSoon(questSave(0, false)), ['sword', 'staff']);
+  assert.deepEqual(comingSoon(emptySave('p1')), ['sword', 'staff']);
+  assert.deepEqual(comingSoon(questSave(0)), []);
+  assert.equal(shopItems(questSave(0, false), 'mommy').some(i => i.gear), false);
+  assert.equal(shopItems(questSave(0), 'mommy').filter(i => i.gear).length, 3);
 });
 test('noteFor and the P3 change: exactly one right answer, never equal to the price', () => {
   for (const it of SHOP) { const q = payQuestion('p3', it); assert.equal(q.note, noteFor(it.price.p3)); assert.ok(q.answer > 0 && q.answer !== q.price);

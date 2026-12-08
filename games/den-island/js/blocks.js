@@ -322,6 +322,24 @@ export function paintItem(id) {
     if (pot[1] === 'bouncy') { px(ctx, 6, 11, '#ffffff', 1, 2); px(ctx, 7, 10, '#ffffff', 2, 1); px(ctx, 9, 11, '#ffffff', 1, 2); }  // a hop
     if (pot[1] === 'glow') { px(ctx, 7, 9, '#ffffff', 2, 4); px(ctx, 6, 10, '#ffffff', 4, 2); }                                  // a twinkle
   }
+  /* wave 3: swords (a diagonal blade, a cross guard, a grip) and staffs (a stick with a coloured orb) */
+  const SWORDS = { foam: ['#7fd0ff', '#4aa8e0'], bamboo: ['#8fd16a', '#5e9e3e'], star: ['#ffd84a', '#e0a81a'] };
+  const sw = /^sword-(\w+)$/.exec(id);
+  if (sw && SWORDS[sw[1]]) {
+    const [hi, lo] = SWORDS[sw[1]];
+    for (let i = 0; i < 9; i++) { px(ctx, 5 + i, 10 - i, hi, 2, 1); px(ctx, 5 + i, 11 - i, lo); }   // the blade
+    if (sw[1] === 'bamboo') for (const i of [2, 5]) px(ctx, 5 + i, 10 - i, '#3f7a2a', 2, 1);       // bamboo joints
+    if (sw[1] === 'star') { px(ctx, 12, 1, '#ffffff'); px(ctx, 11, 2, '#ffffff', 3, 1); px(ctx, 12, 3, '#ffffff'); }
+    px(ctx, 2, 9, '#8e5a2c', 1, 1); px(ctx, 3, 10, '#8e5a2c'); px(ctx, 4, 11, '#c9a24a', 1, 1);      // guard
+    px(ctx, 3, 8, '#c9a24a'); px(ctx, 5, 12, '#c9a24a'); px(ctx, 2, 12, '#7a4a22', 2, 2); px(ctx, 1, 14, '#7a4a22', 2, 1);   // grip
+  }
+  const ORBS = { ice: ['#9fe0ff', '#3fa8e0'], fire: ['#ffb060', '#e8641a'], earth: ['#c99a5e', '#8a5a26'] };
+  const st = /^staff-(\w+)$/.exec(id);
+  if (st && ORBS[st[1]]) {
+    const [hi, lo] = ORBS[st[1]];
+    for (let i = 0; i < 10; i++) px(ctx, 2 + i, 14 - i, '#7a4a22', 2, 1);                          // the stick
+    px(ctx, 10, 1, lo, 5, 5); px(ctx, 11, 0, lo, 3, 7); px(ctx, 9, 2, lo, 7, 3); px(ctx, 11, 2, hi, 2, 2); px(ctx, 11, 1, '#ffffff');   // the orb
+  }
   return c;
 }
 

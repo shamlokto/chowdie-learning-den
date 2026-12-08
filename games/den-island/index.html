@@ -15,6 +15,9 @@
 <button type="button" id="signBtn" class="sign-btn" aria-label="Change maths level">
   <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="4" width="3" height="26" rx="1" fill="#8e5a2c"/><path d="M17 7h9l4 3.5-4 3.5h-9z" fill="#22b8b0" stroke="#147a74" stroke-width="1.2"/><path d="M15 15H6l-4 3.5 4 3.5h9z" fill="#ff6b5e" stroke="#c94a40" stroke-width="1.2"/><rect x="13" y="2" width="6" height="4" rx="1.5" fill="#ffcf3a"/></svg>
 </button>
+<button type="button" id="voiceBtn" class="sign-btn voice-btn" aria-label="Voices on" aria-pressed="true">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h6l7-6v20l-7-6H5z" fill="#ffcf3a" stroke="#8e5a2c" stroke-width="2" stroke-linejoin="round"/><path class="wave" d="M22 11q4 5 0 10M25 8q7 8 0 16" fill="none" stroke="#22b8b0" stroke-width="2.6" stroke-linecap="round"/><path class="mute" d="M21 12l8 8M29 12l-8 8" stroke="#e0473b" stroke-width="3" stroke-linecap="round"/></svg>
+</button>
 <div class="fps-tag" hidden aria-hidden="true"><span id="fps"></span></div>
 <button type="button" id="checkBtn" class="sign-btn check-btn" aria-label="House checklist" aria-pressed="false" aria-controls="checklist">
   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 4l12 11" fill="#d0613f" stroke="#7d2f1f" stroke-width="2" stroke-linejoin="round"/><rect x="7" y="14" width="18" height="14" fill="#f6d9a4" stroke="#8e5a2c" stroke-width="1.6"/><rect x="14" y="19" width="5" height="9" fill="#8e5a2c"/><rect x="9" y="17" width="4" height="4" fill="#9fdcef"/><rect x="20" y="17" width="4" height="4" fill="#9fdcef"/></svg>
@@ -27,6 +30,8 @@
 <div id="pickBadge" class="pick-badge" role="img" aria-label="Your pickaxe" hidden><img alt=""></div>
 <div id="potionBar" class="potion-bar" role="toolbar" aria-label="Your potions" hidden></div>
 <div id="dark" class="dark" aria-hidden="true"></div>
+<div id="bounces" class="bounces" role="img" aria-label="Bounces left" hidden></div>
+<div id="fade" class="fade" aria-hidden="true"></div>
 <div id="talk" class="talk" role="dialog" aria-live="polite" aria-labelledby="talkName" hidden>
   <p class="talk-name" id="talkName"></p>
   <p class="talk-say" id="talkSay"></p>
@@ -57,6 +62,7 @@
   </div>
 </div>
 
+<div id="belt" class="belt" role="toolbar" aria-label="Your tools" hidden></div>
 <div id="stick" class="stick" aria-hidden="true"><div class="knob"></div></div>
 <p class="help" id="help"></p>
 
@@ -94,6 +100,7 @@
 <script src="../bridge-builder/questions.js"></script>
 <script src="js/gen/p3-length.js"></script>
 <script src="../../stars.js"></script>
+<script src="../../audio/den-island.js" onerror="void 0"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

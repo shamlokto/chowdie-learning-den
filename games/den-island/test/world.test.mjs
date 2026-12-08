@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World, generate, floorAt, reachable, chunkVisible, B, N as WN } from '../js/world.js';
-import { N, HOME, BRIDGE, VILLAGE, GATE, LOOKOUT, BOULDER, MINE_INSIDE, VILLAGERS, REPAIRS, CHEST, HOUSES, CULL_FAR, FOG } from '../js/layout.js';
+import { N, HOME, BRIDGE, VILLAGE, GATE, LOOKOUT, BOULDER, MINE_INSIDE, VILLAGERS, REPAIRS, CHEST, HOUSES, CULL_FAR, FOG, ROBOT_ZONES, ROBOT_SPAWNS, ARENA, DASH_SPOT, BADDIE_SPOT, DADDY_SPOT } from '../js/layout.js';
+import { KINDS } from '../js/fight.js';
 
 /* Den Island 1's home island, hashed on the 48 x 48 map before the map grew: a (h * 31 + id) >>> 0 fold of world.get over
    x 0..47, then y 0..27, then z 0..42 (z 43 onwards is left out: the bridge stub sits at z 43). */
@@ -144,4 +145,31 @@ test('workshop: a shut stone, brick and plank hut with a chimney within 12 of th
   const bx = BOULDER.cells[0][0] - 1.5, bz = BOULDER.cells[0][2] + 0.5;
   assert.equal(reachable(w2, i2.start, { x: bx, z: bz }), true, 'the boulder face');
   assert.equal(reachable(w2, i2.start, { x: WORKSHOP.x1 + 1.5, z: WORKSHOP.z }), true, 'the workshop door step');
+});
+
+/* ---------- wave 3 ---------- */
+test('robot zones are wild: reachable after the bridge, away from home, the village and the lookout', () => {
+  const { w: w2 } = withBridge();
+  for (const z of ROBOT_ZONES) {
+    assert.equal(reachable(w2, info.start, z), true, z.id);
+    assert.ok(!(z.x - z.r - 7 < HOME && z.z - z.r - 7 < HOME), z.id);                 // the leash never reaches the home island
+    assert.ok(Math.hypot(z.x - VILLAGE.x, z.z - VILLAGE.z) >= 16 + z.r, z.id);          // nor the village square
+    assert.ok(Math.hypot(z.x - LOOKOUT.x, z.z - LOOKOUT.z) >= 10 + z.r, z.id);
+    assert.ok(Math.hypot(z.x - ARENA.x, z.z - ARENA.z) >= ARENA.r + z.r + 14, z.id);   // nor the boss arena
+  }
+});
+test('the arena and the Dash/Baddie spots are reachable once the mine is open', () => {
+  const { w: w2 } = withBridge();
+  for (const [x, y, z] of BOULDER.cells) w2.set(x, y, z, 0);
+  for (const p of [ARENA, DASH_SPOT, BADDIE_SPOT, DADDY_SPOT]) assert.equal(reachable(w2, info.start, p), true, JSON.stringify(p));
+  for (const p of [DASH_SPOT, BADDIE_SPOT, DADDY_SPOT]) for (const v of VILLAGERS) assert.ok(Math.hypot(p.x - v.x, p.z - v.z) > 3.5, v.id);
+  assert.ok(Math.hypot(ARENA.x - WORKSHOP.x, ARENA.z - WORKSHOP.z) < 14, 'the arena sits by the workshop');
+  for (let a = 0; a < 16; a++) assert.equal(floorAt(w2, ARENA.x + Math.cos(a) * ARENA.r, ARENA.z + Math.sin(a) * ARENA.r, 8), 6, 'the arena is flat');
+});
+test('every spawn names a zone and a kind; the first zone holds all four haywire kinds', () => {
+  const ids = new Set();
+  for (const s of ROBOT_SPAWNS) { assert.ok(ROBOT_ZONES.some(z => z.id === s.zone), s.id); assert.ok(KINDS[s.kind], s.id); assert.match(s.id, /^[a-z]+-\d+$/); assert.ok(!ids.has(s.id)); ids.add(s.id); }
+  const first = ROBOT_SPAWNS.filter(s => s.zone === ROBOT_ZONES[0].id).map(s => s.kind);
+  for (const k of ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot']) assert.ok(first.includes(k), k);
+  for (const k of Object.keys(KINDS).filter(k => k !== 'robodaddy')) assert.ok(ROBOT_SPAWNS.some(s => s.kind === k), k);
 });

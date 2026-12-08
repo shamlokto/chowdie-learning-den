@@ -1,0 +1,66 @@
+/* Den Island voice: pre-made clips only (tools/den-voices.js), never the device voice.
+   Pure half: denKey and denParts, character for character the same as tools/den-voices.js, and voiceLines(), every part
+   the game can ever say. Browser half: createVoice plays a line by id or a bank item, only when every part has a clip.
+   There is no way to say free text, so a live value the child makes (an answer, a count, coins) is never voiced. */
+import { LINES, lineText } from './quest.js';
+import { bankVoice } from './spells/spells.js';
+
+const DEN_CJK = /([⺀-鿿　-〿＀-￯]+)/;
+export function denKey(who, s) { let h = 2166136261; const k = who + '|' + s; for (let n = 0; n < k.length; n++) { h ^= k.charCodeAt(n); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+export function denParts(s) {
+  const parts = s.split(DEN_CJK).map(p => p.trim()).filter(p => /[\p{L}\p{N}]/u.test(p));
+  for (let k = parts.length - 2; k > 0; k--) if (/^[\s\dA-Z%.:,-]+$/.test(parts[k]) && DEN_CJK.test(parts[k - 1]) && DEN_CJK.test(parts[k + 1])) parts.splice(k - 1, 3, parts[k - 1] + parts[k] + parts[k + 1]);
+  return parts;
+}
+const clean = s => String(s).replace(/\s+/g, ' ').trim();
+
+/* every {who, s} part the game may voice: each wave 3 line for both heroes, and the spell banks */
+export function voiceLines() {
+  const out = new Map();
+  const add = (who, text) => { for (const s of denParts(clean(text))) out.set(denKey(who, s), { who, s }); };
+  for (const [id, l] of Object.entries(LINES)) for (const hero of ['wala', 'flamecharge']) add(l.who, lineText(id, hero));
+  for (const l of bankVoice()) add(l.who, l.s);
+  return [...out.values()];
+}
+/* the text of one part of a bank item: 'prompt' | 'hint' | 'option:<i>' (options only on listening items) */
+export function itemText(item, part) {
+  if (!item) return '';
+  if (part === 'prompt') return item.kind === 'find' ? (item.say || '') : (item.say ?? item.prompt);
+  if (part === 'hint') return item.hint || '';
+  const m = /^option:(\d+)$/.exec(part || '');
+  if (m && item.sayOptions === true) return item.options[+m[1]] || '';
+  return '';
+}
+
+/* ---------- browser ---------- */
+export function createVoice({ dir, clips, enabled = true } = {}) {
+  let on = !!enabled, audio = null, token = 0;
+  const log = [];
+  const has = k => !!clips && typeof clips.has === 'function' && clips.has(k);
+  function stop() { token++; if (audio) try { audio.pause(); } catch (e) { /* nothing to stop */ } }
+  function play(who, text) {
+    const parts = denParts(clean(text));
+    if (!on || !parts.length || !dir) return false;
+    const keys = parts.map(p => denKey(who, p));
+    if (!keys.every(has)) return false;   // a missing clip: silent (never the device voice)
+    stop();
+    if (!audio) audio = new Audio();
+    const tok = token; let n = 0;
+    const next = () => {
+      if (tok !== token || n >= keys.length) return;
+      const k = keys[n++]; log.push(k);
+      audio.src = dir + k + '.mp3';
+      try { const p = audio.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* autoplay blocked: silent */ }
+    };
+    audio.onended = next; next();
+    return true;
+  }
+  return {
+    sayLine(id, hero) { const l = LINES[id]; return l ? play(l.who, lineText(id, hero)) : false; },
+    sayItem(item, part) { const t = itemText(item, part); return t ? play('otter', t) : false; },
+    stop,
+    get enabled() { return on; },
+    setEnabled(b) { on = !!b; if (!on) stop(); },
+    get log() { return log.slice(); },
+  };
+}
