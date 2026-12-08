@@ -321,7 +321,7 @@ const S=[
 {part:'learn',title:'The column method',say:'To add big numbers, write them in a <b>column</b> with the place values lined up. Start with the <b>ones</b> and move left. 1 + 5 = 6, 4 + 2 = 6, 3 + 5 = 8, 2 + 1 = 3. So <b>2341 + 1525 = 3866</b>.',
  draw:()=>colAdd(2341,1525).svg},
 
-{part:'learn',title:'Adding with regrouping',say:'Ones: 8 + 5 = 13. That is 3 ones and 1 ten, so we <b>regroup</b>: write 3 and carry 1 ten. Tens: 7 + 6 + 1 = 14. Write 4 and regroup 1 hundred. Hundreds: 4 + 3 + 1 = 8. Thousands: 2 + 1 = 3. <b>2478 + 1365 = 3843</b>.',
+{part:'learn',title:'Adding with regrouping',say:'Ones: 8 + 5 = 13. That is 3 ones and 1 ten, so we <b>regroup</b>: write 3 and regroup 1 ten. Tens: 7 + 6 + 1 = 14. Write 4 and regroup 1 hundred. Hundreds: 4 + 3 + 1 = 8. Thousands: 2 + 1 = 3. <b>2478 + 1365 = 3843</b>.',
  draw:()=>colAdd(2478,1365).svg},
 
 {part:'learn',title:'Regrouping again and again',say:'Ones: 6 + 9 = 15. Write 5 and regroup 1 ten. Tens: 5 + 8 + 1 = 14. Write 4, regroup 1 hundred. Hundreds: 7 + 4 + 1 = 12. Write 2, regroup 1 thousand. Thousands: 4 + 3 + 1 = 8. <b>4756 + 3489 = 8245</b>.',
@@ -365,7 +365,7 @@ const S=[
 
 {part:'check',title:'Star check 3',say:'Use the column method: <b>5214 − 1378</b>.',
  draw:()=>colSub(5214,1378,{hide:true,ty:160,s:.9}).svg,
- quiz:{options:['3836','4164','3936'],answer:'3836',why:'Regroup three times: 14 − 8 = 6, 10 − 7 = 3, 11 − 3 = 8, 4 − 1 = 3. So <b>3836</b>.',hint:'Each top digit is smaller than the one below it, so regroup. Never take the small digit from the big one.'}},
+ quiz:{options:['3836','4164','3936'],answer:'3836',why:'Regroup three times: 14 − 8 = 6, 10 − 7 = 3, 11 − 3 = 8, 4 − 1 = 3. So <b>3836</b>.',hint:'In the ones, tens and hundreds the top digit is smaller than the digit below it, so regroup each time.'}},
 
 {part:'check',title:'Star check 4',say:'Work out <b>4000 − 1275</b>.',
  draw:()=>colSub(4000,1275,{hide:true,ty:160,s:.9}).svg,

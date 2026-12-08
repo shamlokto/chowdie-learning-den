@@ -342,6 +342,7 @@ const S=[
  draw:()=>bar(4,135,20,60,60,4,'? pages in 4 weeks')+G(T(150,40,'4 weeks','lab mid mut'),'a-fade',.1)+colMul(135,4,{tx:480,ty:160,s:.8}).svg},
 
 {part:'try',title:'Regroup it',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[3,25],[4,18],[2,47],[6,15]].map(([m,n])=>[[],[...Array(Math.floor(m*(n%10)/10)).fill('Regroup 10 ones'),'Regroup 10 ones']]),
  mount:a=>{const R=[[3,25],[4,18],[2,47],[6,15]];let g=0,tens=0,ones=0;
   const draw=()=>{const [m,n]=R[g];a.q('.play').innerHTML=T(320,34,`${m} × ${n}`,'h mid acc')+T(170,80,'tens','lab mid mut')+T(450,80,'ones','lab mid mut')+rods(tens,60,100)+dots(ones,345,115)+T(170,215,tens+' tens','lab mid')+T(450,260,ones+' ones','lab mid')};
   const start=()=>{const [m,n]=R[g];tens=m*Math.floor(n/10);ones=m*(n%10);draw();a.say(`${R[g][0]} groups of ${R[g][1]} make <b>${tens} tens</b> and <b>${ones} ones</b>. Tap <b>Regroup 10 ones</b> to swap 10 ones for 1 ten, until fewer than 10 ones are left. Then tap Check.`)};
@@ -355,7 +356,7 @@ const S=[
 
 {part:'try',title:'Word problems',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>{const P=[['A box has 24 pencils. Zack buys 4 boxes.','How many pencils is that?',24,4,['96','86','28'],'pencils'],['A bus holds 45 children. There are 6 buses.','How many children can ride?',45,6,['270','240','51'],'children'],['Hana saves $125 each month for 3 months.','How many dollars does she save?',125,3,['375','365','128'],'dollars'],['Arjun walks 308 steps a day for 5 days.','How many steps is that?',308,5,['1540','1500','313'],'steps']];
-  mcTry(a,P.map(([s,q,n,m,o,u])=>({draw:()=>bar(m,n,320-(m*72-4)/2,60,68,4,'? '+u)+T(320,225,s,'lab mid'),say:`${s} ${q} Multiply: <b>${n} × ${m}</b>.`,opts:o,ans:o[0],ok:`${n} × ${m} = ${o[0]}. The answer is ${o[0]} ${u}.`,hint:'There are equal groups, so multiply. Do not add the two numbers.'})))}},
+  mcTry(a,P.map(([s,q,n,m,o,u])=>({draw:()=>bar(m,u==='dollars'?'$'+n:n,320-(m*72-4)/2,60,68,4,'? '+u)+T(320,225,s,'lab mid'),say:`${s} ${q} Multiply: <b>${n} × ${m}</b>.`,opts:o,ans:o[0],ok:`${n} × ${m} = ${o[0]}. The answer is ${o[0]} ${u}.`,hint:'There are equal groups, so multiply. Do not add the two numbers.'})))}},
 
 {part:'check',title:'Star check 1',say:'What is <b>28 × 3</b>?',
  draw:()=>colMul(28,3,{hide:true,ty:160,s:.9}).svg,
@@ -363,7 +364,7 @@ const S=[
 
 {part:'check',title:'Star check 2',say:'What is <b>47 × 6</b>?',
  draw:()=>colMul(47,6,{hide:true,ty:160,s:.9}).svg,
- quiz:{options:['282','242','272'],answer:'282',why:'Ones: 6 × 7 = 42, write 2, regroup 4. Tens: 6 × 4 = 24, plus 4 = 28. So <b>282</b>.',hint:'6 × 7 = 42. Write the 2 and carry the 4 tens to the next column.'}},
+ quiz:{options:['282','242','272'],answer:'282',why:'Ones: 6 × 7 = 42, write 2, regroup 4. Tens: 6 × 4 = 24, plus 4 = 28. So <b>282</b>.',hint:'6 × 7 = 42. Write the 2 and regroup the 4 tens into the tens column.'}},
 
 {part:'check',title:'Star check 3',say:'What is <b>245 × 3</b>?',
  draw:()=>colMul(245,3,{hide:true,ty:160,s:.9}).svg,
@@ -375,7 +376,7 @@ const S=[
 
 {part:'check',title:'Star check 5',say:'Mei\'s book has <b>158 pages</b>. Zack\'s book has <b>4 times</b> as many pages. How many pages does Zack\'s book have?',
  draw:()=>bar(1,158,60,40,100,4,'Mei: 158 pages')+bar(4,158,60,180,100,4,'Zack: ? pages'),
- quiz:{options:['632','402','622'],answer:'632',why:'158 × 4: 8 × 4 = 32, 5 × 4 = 20 + 3 = 23, 1 × 4 = 4 + 2 = 6. So <b>632</b> pages.',hint:'Four equal units of 158: multiply 158 × 4 and regroup in every column.'}},
+ quiz:{options:['632','402','622'],answer:'632',why:'158 × 4: 8 × 4 = 32, 5 × 4 = 20, plus 3 = 23, 1 × 4 = 4, plus 2 = 6. So <b>632</b> pages.',hint:'Four equal units of 158: multiply 158 × 4. Regroup wherever a column makes 10 or more.'}},
 
 {part:'check',title:'You did it!',say:'Fantastic! You can multiply 2-digit and 3-digit numbers by a 1-digit number and regroup in every column. Flamecharge and I are cheering for you!',
  draw:()=>finish('Multiplying star!'),

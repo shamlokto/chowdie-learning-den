@@ -333,7 +333,7 @@ const S=[
 {part:'learn',title:'The 7 table',say:'Count in sevens: <b>7, 14, 21, 28, 35, 42, 49, 56, 63, 70</b>. Build <b>7 × 8</b>: take <b>5 × 8 = 40</b> and <b>2 × 8 = 16</b>. Then 40 + 16 = <b>56</b>.',
  draw:()=>arr(7,8,165,180,34,(i)=>i<5?C.sky:C.berry,.2,.02,12)+eqn('5 × 8 = 40',470,90,1.6)+eqn('2 × 8 = 16',470,150,2.4)+eqn('40 + 16 = 56',470,225,3.2,'h','acc')+eqn('7 × 8 = 56',470,290,4,'h','acc')},
 
-{part:'learn',title:'The 8 table',say:'The 8 table is <b>double, double, double</b>. For <b>8 × 6</b>: <b>2 × 6 = 12</b>. Double it: <b>4 × 6 = 24</b>. Double again: <b>8 × 6 = 48</b>. The 8 table: <b>8, 16, 24, 32, 40, 48, 56, 64, 72, 80</b>.',
+{part:'learn',title:'The 8 table',say:'Build the 8 table by <b>doubling twice</b> from the 2 table. For <b>8 × 6</b>: start with <b>2 × 6 = 12</b>. Double it: <b>4 × 6 = 24</b>. Double again: <b>8 × 6 = 48</b>. The 8 table: <b>8, 16, 24, 32, 40, 48, 56, 64, 72, 80</b>.',
  draw:()=>{const b=(t,x,d)=>G(rect(x,60,170,64,'#fff',14)+T(x+85,102,t,'h mid'),'a-pop',d);
   return b('2 × 6 = 12',20,.2)+G(arrow(196,92,236,92,C.accent)+T(216,78,'double','sm mid acc'),'a-fade',1.2)+b('4 × 6 = 24',240,1.4)+G(arrow(416,92,456,92,C.accent)+T(436,78,'double','sm mid acc'),'a-fade',2.4)+b('8 × 6 = 48',460,2.6)+`<g transform="translate(0 200)">${tbl(8)}</g>`}},
 
@@ -343,13 +343,14 @@ const S=[
   s+='<g transform="translate(0 170)">';for(let k=1;k<=10;k++){const v=9*k,x=30+(k-1)*58,t=Math.floor(v/10),o=v%10;s+=G(rect(x,0,54,50,'#fff',8)+(t?`<text x="${x+27}" y="35" class="lab mid"><tspan fill="${C.grape}">${t}</tspan><tspan fill="${C.accent}">${o}</tspan></text>`:`<text x="${x+27}" y="35" class="lab mid"><tspan fill="${C.accent}">${o}</tspan></text>`),'a-pop',2+k*.2)}
   return s+'</g>'+G(T(320,285,'tens digit goes up 1, ones digit goes down 1','lab mid'),'a-fade',4.4)+G(T(320,325,'1 + 8 = 9 · 2 + 7 = 9 · 3 + 6 = 9','lab mid acc'),'a-fade',4.8)}},
 
-{part:'learn',title:'Turn it around',say:'<b>6 × 7</b> is 6 rows of 7. Turn the array around: it becomes 7 rows of 6. The number of dots does not change, so <b>6 × 7 = 7 × 6 = 42</b>. Swapping the numbers gives the same answer. So you only need to learn half of the table!',
- draw:()=>arr(6,7,170,170,30,(i,j)=>i===0?C.berry:C.sky,.1,0,11)+`<g class="turn" style="transform-origin:470px 170px;transform:rotate(90deg)">${arr(6,7,470,170,30,(i,j)=>i===0?C.berry:C.sky,0,0,11).replace('class="a-fade"','')}</g>`+eqn('6 × 7 = 42',170,300,.4,'h','acc')+eqn('7 × 6 = 42',470,300,2.6,'h','acc')+eqn('=',320,310,2.8,'h')},
+{part:'learn',title:'Turn it around',say:'<b>6 × 7</b> is 6 rows of 7. Turn the array around: it becomes 7 rows of 6. The number of dots does not change, so <b>6 × 7 = 7 × 6 = 42</b>. Swapping the numbers gives the same answer. So if you know 6 × 7, you also know 7 × 6!',
+ draw:()=>arr(6,7,170,170,30,(i,j)=>i===0?C.berry:C.sky,.1,0,11)+`<g class="turn" style="transform-origin:470px 170px;transform:rotate(90deg)">${arr(6,7,470,170,30,(i,j)=>i===0?C.berry:C.sky,0,0,11).replace('class="a-fade"','')}</g>`+eqn('6 × 7 = 42',170,300,.4,'h','acc')+eqn('7 × 6 = 42',470,300,2.6,'h','acc')+eqn('=',320,300,2.8,'h')},
 
 {part:'learn',title:'Multiply and divide in your head',say:'<b>6, 8</b> and <b>48</b> make a fact family: <b>6 × 8 = 48</b>, <b>8 × 6 = 48</b>, <b>48 ÷ 6 = 8</b> and <b>48 ÷ 8 = 6</b>. If you know <b>7 × 8 = 56</b>, then <b>56 ÷ 7 = 8</b>. Division undoes multiplication.',
  draw:()=>`<line x1="170" y1="90" x2="100" y2="180" stroke="${C.ink}" stroke-width="3"/><line x1="170" y1="90" x2="240" y2="180" stroke="${C.ink}" stroke-width="3"/>`+famCircle(170,70,48,C.sun,.2)+famCircle(100,200,6,C.sky,.5)+famCircle(240,200,8,C.berry,.8)+['6 × 8 = 48','8 × 6 = 48','48 ÷ 6 = 8','48 ÷ 8 = 6'].map((t,k)=>G(rect(360,40+k*68,240,54,k<2?'#FFF4D6':'#E3F2FB',12)+T(480,77+k*68,t,'h mid'),'a-pop',1+k*.5)).join('')+G(T(170,300,'7 × 8 = 56, so 56 ÷ 7 = 8','lab mid'),'a-fade',3.4)},
 
 {part:'try',title:'Build the array',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[6,7,8,9].map(t=>[[],[...Array(t+1).fill('Add a row')],['Take a row away']]),
  mount:a=>{const R=[[6,7],[7,8],[8,6],[9,4]];let g=0,rows=0;
   const draw=()=>{const [t,c]=R[g];a.q('.play').innerHTML=T(320,34,`${t} × ${c}: ${t} rows of ${c}`,'h mid acc')+arr(Math.max(rows,0),c,180,60+Math.max(rows,1)*15+2,30,()=>C.sky,0,0,11).replace(/class="a-fade"/,'')+T(480,150,`rows: ${rows}`,'h mid')+T(480,195,`each row: ${c}`,'lab mid mut')};
   const start=()=>{rows=0;draw();a.say(`Make <b>${R[g][0]} rows</b> of <b>${R[g][1]}</b> dots. Tap <b>Add a row</b> until you have ${R[g][0]} rows, then tap Check.`)};
@@ -362,15 +363,15 @@ const S=[
   mcTry(a,P.map(([x,y,o])=>({draw:()=>G(T(320,140,`${x} × ${y}`,'big mid acc')+T(320,200,'Use a table you know, then add or subtract.','lab mid mut'),''),say:`What is <b>${x} × ${y}</b>?`,opts:o,ans:o[0],ok:`${x} × ${y} = ${o[0]}.`,hint:'Build it from a table you know, such as the 5 table or the 10 table.'})))}},
 
 {part:'try',title:'Multiply and divide',say:'',draw:()=>`<g class="play"></g>`,
- mount:a=>{const P=[['56 ÷ 7 = ?','What is <b>56 ÷ 7</b>? Think: 7 times what makes 56?',['8','7','9'],'7 × 8 = 56, so 56 ÷ 7 = 8.'],['54 ÷ 9 = ?','What is <b>54 ÷ 9</b>?',['6','5','7'],'9 × 6 = 54, so 54 ÷ 9 = 6.'],['? × 8 = 72','What number goes in the box? <b>? × 8 = 72</b>',['9','8','7'],'9 × 8 = 72.'],['6 × ? = 48','What number goes in the box? <b>6 × ? = 48</b>',['8','7','9'],'6 × 8 = 48.']];
-  mcTry(a,P.map(([t,q,o,ok])=>({draw:()=>G(T(320,150,t,'big mid acc'),''),say:q,opts:o,ans:o[0],ok,hint:'Use the fact family: if 7 × 8 = 56 then 56 ÷ 7 = 8.'})))}},
+ mount:a=>{const P=[['56 ÷ 7 = ?','What is <b>56 ÷ 7</b>? Think: 7 times what makes 56?',['8','7','9'],'7 × 8 = 56, so 56 ÷ 7 = 8.','Think of the fact family: 7 times what makes 56?'],['54 ÷ 9 = ?','What is <b>54 ÷ 9</b>?',['6','5','7'],'9 × 6 = 54, so 54 ÷ 9 = 6.','Think: 9 times what makes 54? Use the 9 table.'],['? × 8 = 72','What number goes in the box? <b>? × 8 = 72</b>',['9','8','7'],'9 × 8 = 72.','Count in eights, or use 8 × 10 = 80 and take away 8.'],['6 × ? = 48','What number goes in the box? <b>6 × ? = 48</b>',['8','7','9'],'6 × 8 = 48.','Count in sixes until you reach 48. How many sixes did you count?']];
+  mcTry(a,P.map(([t,q,o,ok,h])=>({draw:()=>G(T(320,150,t,'big mid acc'),''),say:q,opts:o,ans:o[0],ok,hint:h})))}},
 
 {part:'check',title:'Star check 1',say:'What is <b>7 × 6</b>?',
  draw:()=>arr(7,6,200,190,34,(i)=>i<5?C.sky:C.berry,.1,0,12)+eqn('7 rows of 6',470,150,.6,'lab')+eqn('5 × 6 = 30',470,205,1,'lab')+eqn('2 × 6 = 12',470,255,1.4,'lab'),
  quiz:{options:['42','48','36'],answer:'42',why:'5 × 6 = 30 and 2 × 6 = 12. 30 + 12 = <b>42</b>.',hint:'Split 7 rows into 5 rows and 2 rows. Add the two answers.'}},
 
 {part:'check',title:'Star check 2',say:'What is <b>8 × 9</b>? Hint: use the 10 table.',
- draw:()=>G(rect(40,90,260,64,'#fff',14)+T(170,132,'10 × 8 = 80','h mid'),'a-pop',.2)+G(T(330,132,'− 8','h mid acc'),'a-fade',.8)+G(T(520,132,'= ?','h mid acc'),'a-fade',1.2)+G(T(320,230,'8 × 9 is one 8 less than 8 × 10','lab mid mut'),'a-fade',1.4),
+ draw:()=>G(rect(40,60,260,64,'#fff',14)+T(170,102,'10 × 8 = 80','h mid'),'a-pop',.2)+G(rect(340,60,260,64,'#FFF4D6',14)+T(470,102,'80 − 8 = ?','h mid acc'),'a-pop',.9)+G(T(320,200,'8 × 9 is one 8 less than 8 × 10','lab mid mut'),'a-fade',1.4),
  quiz:{options:['72','81','64'],answer:'72',why:'8 × 10 = 80 and 80 − 8 = <b>72</b>. The digits of 72 add up to 9.',hint:'8 × 9 is 8 less than 8 × 10.'}},
 
 {part:'check',title:'Star check 3',say:'Zack knows <b>6 × 9 = 54</b>. What is <b>9 × 6</b>?',
@@ -383,7 +384,7 @@ const S=[
 
 {part:'check',title:'Star check 5',say:'Mei puts <b>9 sweets</b> in each of <b>7 bags</b>. How many sweets are there?',
  draw:()=>bagsOf(7,9,100,.1)+eqn('7 bags, 9 sweets in each bag',320,230,.4,'lab')+eqn('7 × 9 = ?',320,300,.8,'h','acc'),
- quiz:{options:['63','56','16','72'],answer:'63',why:'7 × 9 = 70 − 7 = <b>63</b>. There are 63 sweets.',hint:'7 groups of 9: multiply, do not add. Use 7 × 10 = 70, then take away 7.'}},
+ quiz:{options:['63','56','16','72'],answer:'63',why:'7 × 10 = 70, and 70 − 7 = <b>63</b>. There are 63 sweets.',hint:'7 groups of 9: multiply, do not add. Use 7 × 10 = 70, then take away 7.'}},
 
 {part:'check',title:'You did it!',say:'Fantastic! You can build the 6, 7, 8 and 9 times tables, turn arrays around, and multiply and divide in your head. Flamecharge and I are cheering for you!',
  draw:()=>finish('Times table star!'),

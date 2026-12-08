@@ -318,17 +318,17 @@ const pvDigits=(ds,y,d0=.5,hl=-1)=>ds.map((v,k)=>G(T(140+k*120,y,v,'dig mid'+(k=
 const pvVals=(vs,y,d0)=>vs.map((v,k)=>G(T(140+k*120,y,v,'h mid'),'a-fade',d0+k*.4)).join('');
 const numBox=(x,y,w,txt,fill='#fff',d=0,ex='')=>G(rect(x,y,w,52,fill,12)+T(x+w/2,y+37,txt,'h mid'),'a-pop',d,ex);
 const S=[
-/*maths-around-us*/{part:'learn',title:'Maths around us',say:'Mei and Zack are at a football match. The big screen shows <b>7365</b> fans! That is a <b>4-digit number</b>: <b>seven thousand, three hundred and sixty-five</b>. In this deck we meet numbers up to <b>10 000</b>.',
+/*maths-around-us*/{part:'learn',title:'Maths around us',say:'Mei and Zack are at a football stadium. The big screen shows <b>7365</b> fans! That is a <b>4-digit number</b>: <b>seven thousand, three hundred and sixty-five</b>. In this deck we meet numbers up to <b>10 000</b>.',
  draw:()=>pic('../img/maths/p3-m01.webp','mau',G(`<text x="321" y="82" class="sb mid" style="font-size:9px">FANS</text><text x="321" y="100" class="sb mid" textLength="62" lengthAdjust="spacingAndGlyphs" style="font-size:21px">7365</text>`,'a-fade',.7))+G(T(320,372,'7365: seven thousand, three hundred and sixty-five','lab mid acc'),'a-fade',.6)},
 
-{part:'learn',title:'Hundreds make a thousand',say:'<b>10 hundreds</b> make <b>1 thousand</b>. Watch the ten hundreds slide together into one thousand block. And <b>10 thousands</b> make <b>10 000</b>.',
+{part:'learn',title:'Hundreds make a thousand',say:'<b>10 hundreds</b> make <b>1 thousand</b>. Watch the ten hundreds slide together into one thousand block. And <b>10 thousands</b> make <b>10 000</b>.',
  draw:()=>{let s='';for(let k=0;k<10;k++){const x=80+k*48;s+=`<g class="gather" style="--tx:${298-x}px;--ty:153px">${rect(x,50,44,44,C.sky,8)}${T(x+22,80,'100','sm mid')}</g>`}
   return s+G(T(320,125,'10 hundreds','lab mid mut'),'a-fade',.3)+G(rect(260,175,120,100,C.grape,14)+T(320,236,'1000','h mid wht'),'a-pop',2.4)+G(T(320,305,'10 hundreds = 1 thousand','h mid acc'),'a-fade',2.8)+G(T(320,350,'10 thousands = 10 000','lab mid'),'a-fade',3.2)}},
 
 {part:'learn',title:'Place value',say:'The number <b>4726</b> has 4 digits. Each digit has a <b>place value</b>. The 4 is in the thousands place: <b>4000</b>. The 7 is in the hundreds place: <b>700</b>. The 2 is in the tens place: <b>20</b>. The 6 is in the ones place: <b>6</b>.',
  draw:()=>pvBox(40,170)+pvDigits([4,7,2,6],165,.4)+pvVals([4000,700,20,6],255,2.6)+G(T(320,340,'4726 = 4000 + 700 + 20 + 6','h mid acc'),'a-fade',4.2)},
 
-{part:'learn',title:'Zero holds a place',say:'In <b>3508</b> there are <b>0 tens</b>. We still write the <b>0</b> as a <b>place holder</b>, so the 5 stays in the hundreds place. Without it, 358 would be a different number! We say: <b>three thousand, five hundred and eight</b>.',
+{part:'learn',title:'Zero holds a place',say:'In <b>3508</b> there are <b>0 tens</b>. We still write the <b>0</b> as a <b>placeholder</b>, so the 5 stays in the hundreds place. Without it, 358 would be a different number! We say: <b>three thousand, five hundred and eight</b>.',
  draw:()=>pvBox(40,170)+pvDigits([3,5,0,8],165,.4,2)+pvVals([3000,500,0,8],255,2.6)+G(`<rect x="324" y="44" width="112" height="162" rx="14" fill="none" stroke="${C.accent}" stroke-width="5" stroke-dasharray="10 7"/>`,'a-pop',1.6)+G(T(320,340,'3508 = 3000 + 500 + 8','h mid acc'),'a-fade',4.2)},
 
 {part:'learn',title:'Comparing numbers',say:'Which is greater, <b>5382</b> or <b>5328</b>? Start at the <b>greatest place value</b>. Thousands: 5 and 5, the same. Hundreds: 3 and 3, the same. Tens: <b>8 is more than 2</b>. So <b>5382 is greater than 5328</b>.',
@@ -351,7 +351,7 @@ const S=[
    if(k>0)s+=G(`<path d="M${x-62} ${y-6} Q${x-11} ${y-36} ${x+10} ${y-6}" fill="none" stroke="${C.accent}" stroke-width="3.5" stroke-linecap="round"/>`+T(x-11,y-30,lab,'sm mid acc'),'a-fade',d0+k*.45+.2)});return s};
   return row([4250,4350,4450,4550,4650],90,'+100',.2)+row([2500,3500,4500,5500,6500],250,'+1000',2.6)+G(T(320,175,'rule: add 100','lab mid'),'a-fade',.1)+G(T(320,335,'rule: add 1000','lab mid'),'a-fade',2.5)}},
 
-{part:'learn',title:'Up to 10 000',say:'The greatest 4-digit number is <b>9999</b>. Add <b>1</b> and every digit rolls over to zero: <b>9999 + 1 = 10 000</b>. That is <b>ten thousand</b>, the smallest 5-digit number.',
+{part:'learn',title:'Up to 10 000',say:'The greatest 4-digit number is <b>9999</b>. Add <b>1</b> and every digit rolls over to zero: <b>9999 + 1 = 10 000</b>. That is <b>ten thousand</b>, the smallest 5-digit number.',
  draw:()=>{const cs=[90,205,320,435,550],hd=['Ten thousands','Thousands','Hundreds','Tens','Ones'];let s=hd.map((n,k)=>T(cs[k],36,n,'xs mid mut')).join('');
   [1,2,3,4].forEach(k=>{s+=G(rect(cs[k]-48,50,96,72,'#fff',12)+T(cs[k],106,9,'h mid'),'a-pop',.2+k*.2)});
   s+=G(T(320,160,'9999','lab mid mut'),'a-fade',1);
@@ -360,6 +360,7 @@ const S=[
   return s+G(T(320,345,'9999 + 1 = 10 000','h mid acc'),'a-fade',4.2)}},
 
 {part:'try',title:'Build the number',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[2304,4520,3075,6108].map(t=>{const d=String(t).padStart(4,'0').split('').map(Number),L=['+1000','+100','+10','+1'],rep=(l,n)=>Array(n).fill(l);return [[],[...rep('+1000',9)],['Start again',...d.flatMap((n,k)=>rep(L[k],n))]]}),
  mount:a=>{const R=[[2304,'Make <b>2304</b>.'],[4520,'Make <b>4520</b>.'],[3075,'Make <b>three thousand and seventy-five</b>.'],[6108,'Make <b>6108</b>.']];let g=0,v=[0,0,0,0];
   const val=()=>v[0]*1000+v[1]*100+v[2]*10+v[3];
   const draw=()=>{let s=T(320,32,R[g][0]===3075?'three thousand and seventy-five':'Make '+R[g][0],'h mid acc');
@@ -400,7 +401,7 @@ const S=[
  quiz:{options:['3902','3092','3290','3029'],answer:'3029',why:'All have 3 thousands. 3092 and 3029 have 0 hundreds, and 3029 has fewer tens, so <b>3029</b> is smallest.',hint:'The smallest number has the fewest hundreds. If two tie, compare the tens.'}},
 
 {part:'check',title:'Star check 5',say:'Find the rule and the next number: <b>4305, 4405, 4505, ?</b>',
- draw:()=>[4305,4405,4505,'?'].map((v,k)=>G(rect(40+k*150,120,130,60,v==='?'?'#FFF4D6':'#fff',12)+T(105+k*150,162,v,'h mid'+(v==='?'?' acc':'')),'a-pop',k*.2)).join('')+G(T(320,240,'+100   +100   +100','lab mid mut'),'a-fade',1),
+ draw:()=>[4305,4405,4505,'?'].map((v,k)=>G(rect(40+k*150,120,130,60,v==='?'?'#FFF4D6':'#fff',12)+T(105+k*150,162,v,'h mid'+(v==='?'?' acc':'')),'a-pop',k*.2)).join(''),
  quiz:{options:['4515','4605','5505'],answer:'4605',why:'The rule is add 100, so 4505 + 100 = <b>4605</b>. Only the hundreds digit changes.',hint:'Each number is 100 more than the one before. Which digit changes?'}},
 
 {part:'check',title:'You did it!',say:'Fantastic! You can read, compare and order numbers up to 10 000, and you know what each digit is worth. Flamecharge and I are cheering for you!',
