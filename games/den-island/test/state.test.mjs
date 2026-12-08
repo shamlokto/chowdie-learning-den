@@ -31,9 +31,38 @@ test('loadSave falls back to an empty save', () => {
   assert.deepEqual(S.loadSave(mem(), 'daddy'), S.emptySave(null));
 });
 
-test('a plot block outside the plot makes the save invalid', () => {
-  const s = S.emptySave('p1'); s.plot.push([0, 0, 0, 'brick']);
-  assert.deepEqual(S.loadSave(mem({ [S.childKey('willis')]: JSON.stringify(s) }), 'willis'), S.emptySave('p1'));
+const savedWith = (mut, user = 'willis') => {
+  let s = S.award(S.emptySave('p1'), 'brick', 4);
+  s = S.place(s, P.x0, P.y0, P.z0, 'brick');
+  s = S.place(s, P.x0 + 1, P.y0, P.z0, 'brick');
+  s = S.markPassed(s, 'hawker', 2).save;
+  const j = JSON.parse(JSON.stringify(s)); mut(j);
+  return { s, loaded: S.loadSave(mem({ [S.childKey(user)]: JSON.stringify(j) }), user) };
+};
+
+test('loadSave salvages per field', () => {
+  let r = savedWith(j => j.plot.push([0, 0, 0, 'brick'], [P.x0, P.y0, P.z0 + 1, 'nope'], 'junk', [P.x0, P.y0, P.z0, 'glass']));
+  assert.deepEqual(r.loaded, r.s, 'bad and duplicate blocks dropped, good kept');
+  r = savedWith(j => { j.counts.brick = -3; j.counts.glass = 1.5; delete j.counts.star; j.counts.roof = 'x'; });
+  assert.deepEqual(r.loaded.plot, r.s.plot);
+  assert.deepEqual(r.loaded.counts, S.emptySave('p1').counts);
+  r = savedWith(j => { j.level = 'p9'; });
+  assert.equal(r.loaded.level, 'p1'); assert.deepEqual(r.loaded.plot, r.s.plot);
+  r = savedWith(j => { j.level = 'p9'; }, 'daddy');
+  assert.equal(r.loaded.level, null);
+  r = savedWith(j => { j.places.hawker.passed.push('2', null, 0, -1, 1.5, 2); j.places.river = 5; });
+  assert.deepEqual(r.loaded.places.hawker.passed, [2]);
+  assert.deepEqual(r.loaded.places.river, { passed: [] });
+  assert.deepEqual(r.loaded.plot, r.s.plot);
+  r = savedWith(j => { j.counts.brick = 'many'; j.version = 1; });
+  assert.equal(r.loaded.counts.brick, 0);
+});
+
+test('unrecoverable shapes give an empty save', () => {
+  const key = S.childKey('willis');
+  for (const v of [null, 5, [], { version: 1, plot: [], places: {} }, { version: 1, plot: [], counts: {} }, { version: 1, plot: [], counts: [], places: {} }, { version: 1, counts: {}, places: {} }]) {
+    assert.deepEqual(S.loadSave(mem({ [key]: JSON.stringify(v) }), 'willis'), S.emptySave('p1'));
+  }
 });
 
 test('round trip and write errors', () => {
@@ -103,4 +132,14 @@ test('stageResult uses the old pass marks', () => {
   assert.equal(S.stageResult('robot', { waves, boss: 'first' }, fns).passed, true);
   assert.equal(S.stageResult('robot', { waves, boss: 'missed' }, fns).passed, false);
   assert.equal(S.stageResult('robot', { waves: [o(6, 0, 0), o(6, 0, 0), o(5, 0, 3)], boss: 'first' }, fns).passed, false);
+});
+
+test('markPassed rejects bad stages; setLevel rejects bad levels', () => {
+  const s = S.emptySave('p1');
+  for (const bad of ['2', undefined, 0, -1, 1.5, null]) {
+    const r = S.markPassed(s, 'robot', bad);
+    assert.equal(r.firstTime, false); assert.deepEqual(r.save, s);
+  }
+  assert.deepEqual(S.setLevel(s, 'p2'), s);
+  assert.equal(S.stageResult('moon', [], fns).passed, false);
 });

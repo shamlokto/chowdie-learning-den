@@ -22,42 +22,50 @@ export function emptySave(level) {
 }
 
 const isInt = n => Number.isInteger(n);
-function validSave(s) {
-  if (!s || typeof s !== 'object' || s.version !== SAVE_VERSION) return false;
-  if (s.level !== null && !LEVELS.includes(s.level)) return false;
-  if (!s.counts || typeof s.counts !== 'object') return false;
-  for (const t of BLOCK_TYPES) if (!isInt(s.counts[t]) || s.counts[t] < 0) return false;
-  if (!Array.isArray(s.plot)) return false;
-  for (const b of s.plot) {
-    if (!Array.isArray(b) || b.length !== 4 || !b.slice(0, 3).every(isInt) || !BLOCK_TYPES.includes(b[3])) return false;
-    if (!inPlot(b[0], b[1], b[2])) return false;
-  }
-  if (!s.places || typeof s.places !== 'object') return false;
-  for (const p of PLACES) {
-    const pl = s.places[p];
-    if (!pl || !Array.isArray(pl.passed) || !pl.passed.every(isInt)) return false;
-  }
-  return true;
-}
+const isObj = o => o !== null && typeof o === 'object' && !Array.isArray(o);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const clone = s => ({
   version: s.version, level: s.level, counts: { ...s.counts }, plot: s.plot.map(b => b.slice()),
   places: Object.fromEntries(PLACES.map(p => [p, { passed: s.places[p].passed.slice() }])),
 });
+
+/* Salvage per field. Only an unrecoverable shape gives a whole empty save; otherwise keep whatever is valid. */
+function salvage(s, denUser) {
+  if (!isObj(s) || s.version !== SAVE_VERSION || !Array.isArray(s.plot) || !isObj(s.counts) || !isObj(s.places)) return null;
+  const out = emptySave(LEVELS.includes(s.level) || s.level === null ? s.level : defaultLevel(denUser));
+  for (const t of BLOCK_TYPES) if (has(s.counts, t) && isInt(s.counts[t]) && s.counts[t] > 0) out.counts[t] = s.counts[t];
+  const seen = new Set();
+  for (const b of s.plot) {
+    if (!Array.isArray(b) || b.length !== 4 || !BLOCK_TYPES.includes(b[3]) || !inPlot(b[0], b[1], b[2])) continue;
+    const k = b[0] + ',' + b[1] + ',' + b[2];
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.plot.push([b[0], b[1], b[2], b[3]]);
+  }
+  for (const p of PLACES) {
+    const pl = has(s.places, p) ? s.places[p] : null;
+    if (isObj(pl) && Array.isArray(pl.passed)) {
+      out.places[p].passed = [...new Set(pl.passed.filter(n => isInt(n) && n >= 1))];
+    }
+  }
+  return out;
+}
 
 export function loadSave(storage, denUser) {
   const fresh = () => emptySave(defaultLevel(denUser));
   try {
     const raw = storage.getItem(childKey(denUser));
     if (raw == null) return fresh();
-    const s = JSON.parse(raw);
-    return validSave(s) ? clone(s) : fresh();
+    return salvage(JSON.parse(raw), denUser) || fresh();
   } catch (e) { return fresh(); }
 }
 export function writeSave(storage, denUser, save) {
   try { storage.setItem(childKey(denUser), JSON.stringify(save)); } catch (e) { /* storage full or blocked: play on */ }
 }
 
-export function setLevel(save, level) { return { ...clone(save), level }; }
+export function setLevel(save, level) {
+  return LEVELS.includes(level) || level === null ? { ...clone(save), level } : clone(save);
+}
 export function award(save, type, n) {
   const s = clone(save);
   if (BLOCK_TYPES.includes(type) && isInt(n) && n > 0) s.counts[type] += n;
@@ -90,6 +98,7 @@ export function removeAt(save, x, y, z) {
 /* fns = { score, robotResult, hawkerPass }, injected so this module needs no globals.
    river: 5 of 6 (Bridge Builder); hawker: HawkerQ.PASS; robot: RobotQ.result({waves, boss}). */
 export function stageResult(placeId, outcomes, fns) {
+  if (!PLACES.includes(placeId)) return { points: 0, passed: false };
   if (placeId === 'robot') {
     const r = fns.robotResult(outcomes);
     return { points: r.points, passed: !!r.passed };
@@ -100,7 +109,7 @@ export function stageResult(placeId, outcomes, fns) {
 }
 
 export function markPassed(save, placeId, stage) {
-  if (!PLACES.includes(placeId)) return { save: clone(save), firstTime: false };
+  if (!PLACES.includes(placeId) || !isInt(stage) || stage < 1) return { save: clone(save), firstTime: false };
   const s = clone(save);
   const firstTime = !s.places[placeId].passed.includes(stage);
   if (firstTime) s.places[placeId].passed.push(stage);
