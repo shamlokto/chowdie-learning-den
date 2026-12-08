@@ -346,9 +346,9 @@ try3('Count the right angles',[
  {draw:()=>poly([[190,320],[450,320],[450,205],[320,120],[190,205]],C.leaf),say:'How many right angles does this house shape have?',opts:['2','3','5'],ans:'2',ok:'Only the two corners at the bottom fit the paper corner. The house shape has 2 right angles.',hint:'Check each corner against the corner of a piece of paper. Count only the corners that fit exactly.'},
  {draw:()=>poly([[190,300],[430,300],[500,130],[260,130]],C.berry),say:'How many right angles does this shape have?',opts:['None','2','4'],ans:'None',ok:'No corner fits the paper corner. The shape has no right angles.',hint:'Check each corner against the corner of a piece of paper. Count only the corners that fit exactly.'}]),
 
-{part:'check',title:'Star check 1',say:'Which turn makes a right angle?',
- draw:()=>G(ang(200,310,0,90,{L:230,r:55}),'a-fade',.1),
- quiz:{options:['A quarter turn','A half turn','A whole turn'],answer:'A quarter turn',why:'A right angle is a <b>quarter turn</b>, like the corner of a book.',hint:'Think about a whole turn all the way round. A right angle is only a part of it.'}},
+{part:'check',title:'Star check 1',say:'A door swings through a quarter turn, and then through another quarter turn. How many right angles has the door turned through in all?',
+ draw:()=>G(ang(260,310,0,90,{L:200,r:55})+ang(260,310,90,180,{L:200,r:80}),'a-fade',.1),
+ quiz:{options:['2','1','4'],answer:'2',why:'Each quarter turn is 1 right angle, so two quarter turns make <b>2 right angles</b>, which is a half turn.',hint:'Each quarter turn is 1 right angle. Count how many quarter turns the door makes.'}},
 
 {part:'check',title:'Star check 2',say:'Which angle is greater than a right angle?',
  draw:()=>G(ang(50,270,0,45,{L:110,r:36})+T(90,320,'A','h mid acc'),'a-fade',.1)+G(ang(300,270,0,130,{L:110,r:36})+T(330,320,'B','h mid acc'),'a-fade',.4)+G(ang(470,270,0,70,{L:110,r:36})+T(510,320,'C','h mid acc'),'a-fade',.7),

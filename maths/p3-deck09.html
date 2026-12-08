@@ -269,7 +269,7 @@ const NW='zero one two three four five six seven eight nine ten eleven twelve th
 const TW={2:'twenty',3:'thirty',4:'forty',5:'fifty'};
 const num=n=>n<20?NW[n]:TW[Math.floor(n/10)]+(n%10?'-'+NW[n%10]:'');
 const cap=t=>t[0].toUpperCase()+t.slice(1);
-const h24=t=>{const h=+t.slice(0,2),m=+t.slice(2),hw=h<10?'zero '+NW[h]:num(h);return hw+(m===0?' hundred':m<10?' zero '+NW[m]:' '+num(m))+' hours'};
+const h24=t=>{const h=+t.slice(0,2),m=+t.slice(2);if(h===0&&m===0)return 'zero hundred hours';const hw=h<10?'zero '+NW[h]:num(h);return hw+(m===0?' hundred':m<10?' zero '+NW[m]:' '+num(m))+' hours'};
 /* a clock face: the hour hand sits part-way between the numbers (30 degrees an hour and half a degree a minute); sec draws a thin second hand */
 function clk(cx,cy,r,h,m,o={}){
   const P=(deg,len)=>[(cx+len*Math.sin(deg*Math.PI/180)).toFixed(1),(cy-len*Math.cos(deg*Math.PI/180)).toFixed(1)];
@@ -277,7 +277,7 @@ function clk(cx,cy,r,h,m,o={}){
   for(let k=0;k<60;k++){const big=k%5===0,p1=P(k*6,r-3),p2=P(k*6,r-(big?13:8));s+=`<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="${C.ink}" stroke-width="${big?3:1.5}"/>`}
   const fs=Math.max(13,r*.2);
   for(let n=1;n<=12;n++){const p=P(n*30,r*.72);s+=`<text x="${p[0]}" y="${(+p[1]+fs*.36).toFixed(1)}" class="mid" style="font-size:${fs}px;font-weight:800">${n}</text>`}
-  const hp=P((h%12)*30+m*.5,r*.5),mp=P(m*6,r*.8);
+  const hp=P((h%12)*30+m*.5,r*.42),mp=P(m*6,r*.62);
   s+=`<line x1="${cx}" y1="${cy}" x2="${hp[0]}" y2="${hp[1]}" stroke="${C.ink}" stroke-width="${Math.max(5,r*.07)}" stroke-linecap="round"/>`;
   s+=`<line x1="${cx}" y1="${cy}" x2="${mp[0]}" y2="${mp[1]}" stroke="${C.berry}" stroke-width="${Math.max(3.5,r*.045)}" stroke-linecap="round"/>`;
   if(o.sec!==undefined){const sp=P(o.sec,r*.88);s+=`<line x1="${cx}" y1="${cy}" x2="${sp[0]}" y2="${sp[1]}" stroke="${C.leaf}" stroke-width="2.5" stroke-linecap="round"/>`}
@@ -297,8 +297,8 @@ const S=[
 {part:'learn',title:'Maths around us',say:'Mei wakes up at 7:30 in the morning. The school bell rings at 8:00. Clocks tell us <b>when</b> things happen and help us work out <b>how long</b> they take. Today we learn about seconds, how long things take, and the 24-hour clock.',
  draw:()=>G(clk(190,200,125,7,30),'a-pop',.1)+G(T(450,170,'Mei wakes up','h mid')+T(450,225,'7:30 a.m.','big mid acc'),'a-pop',.5)},
 
-{part:'learn',title:'Seconds',say:'A <b>second</b> is a very short time. The thin green hand on the clock is the second hand. It takes 60 seconds to go all the way round. That is 1 minute. So 1 minute is 60 seconds, and 2 minutes is 120 seconds.',
- draw:()=>G(clk(180,200,125,3,0,{sec:0}),'a-pop',.1)+eqn('1 min = 60 s',450,150,.8,'h','acc')+eqn('2 min = 120 s',450,215,1.4,'h')+eqn('Tick, tick, tick!',450,290,2,'lab')},
+{part:'learn',title:'Seconds',say:'A <b>second</b> is a very short time. The thin green hand on the clock is the second hand. Here it points at 25 seconds. It takes 60 seconds to go all the way round. That is 1 minute. So 1 minute is 60 seconds, and 2 minutes is 120 seconds.',
+ draw:()=>G(clk(180,200,125,3,0,{sec:150}),'a-pop',.1)+eqn('1 min = 60 s',450,150,.8,'h','acc')+eqn('2 min = 120 s',450,215,1.4,'h')+eqn('Tick, tick, tick!',450,290,2,'lab')},
 
 {part:'learn',title:'Minutes and seconds',say:'Change 2 minutes 15 seconds into seconds. 2 minutes is 120 seconds. Add 15 seconds, and we get 135 seconds. To change back, 150 seconds is 120 seconds and 30 seconds. That is 2 minutes 30 seconds.',
  draw:()=>flow(['2 min 15 s','120 s + 15 s','135 s'],50,.1)+flow(['150 s','120 s + 30 s','2 min 30 s'],200,2)},
@@ -312,7 +312,7 @@ const S=[
 {part:'learn',title:'Finding the start time',say:'A film ends at 6:05 p.m. It is 2 hours 30 minutes long. To find the start, go back in time. 2 hours before 6:05 is 4:05. Then 30 minutes before 4:05 is 3:35. The film starts at 3:35 p.m.',
  draw:()=>flow(['6:05 p.m.','back 2 h','4:05 p.m.'],50,.1)+flow(['4:05 p.m.','back 30 min','3:35 p.m.'],200,2)+T(110,140,'the end','sm mid mut')+T(110+210*2,290,'the start','sm mid mut')},
 
-{part:'learn',title:'The 24-hour clock',say:'A day has 24 hours. The <b>24-hour clock</b> writes a time with four digits: two for the hour and two for the minutes. We do not write a.m. or p.m. Morning times keep their digits, so 7:30 a.m. is zero seven thirty. Noon is twelve hundred. After noon we add 12 hours, so 2:30 p.m. is fourteen thirty. Midnight is zero zero zero zero.',
+{part:'learn',title:'The 24-hour clock',say:`A day has 24 hours. The <b>24-hour clock</b> writes a time with four digits: two for the hour and two for the minutes. We do not write a.m. or p.m. Morning times keep their digits, so 7:30 a.m. is ${h24('0730')}. Noon is ${h24('1200')}. After noon we add 12 hours, so 2:30 p.m. is ${h24('1430')}. Midnight is ${h24('0000')}.`,
  draw:()=>T(170,38,'12-hour clock','lab mid mut')+T(470,38,'24-hour clock','lab mid mut')+[['midnight','0000'],['7:30 a.m.','0730'],['12 noon','1200'],['2:30 p.m.','1430'],['9:45 p.m.','2145']].map(([x,y],k)=>G(rect(60,55+k*59,220,47,'#fff',12)+T(170,88+k*59,x,'lab mid')+`<path d="M288 ${78+k*59} h44 m-10 -8 l10 8 l-10 8" stroke="${C.ink}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`+rect(340,55+k*59,220,47,'#FFF4D6',12)+T(450,91+k*59,y,'h mid acc'),'a-pop',.1+k*.3)).join('')},
 
 {part:'learn',title:'Back to the 12-hour clock',say:`To change back, take 12 hours away from any time after twelve hundred. ${cap(h24('1945'))} is 7:45 p.m. ${cap(h24('0905'))} is 9:05 a.m. We can find how long using 24-hour times too. From ${h24('0830')} to ${h24('1115')}: 30 minutes to reach nine o'clock, 2 hours to reach eleven o'clock, and 15 minutes more. Add the minutes: 30 and 15 make 45 minutes. So it is 2 hours 45 minutes.`,
@@ -350,7 +350,7 @@ try3('Start or end time?',[
 
 {part:'check',title:'Star check 4',say:'Write 8:45 p.m. in the 24-hour clock.',
  draw:()=>big('8:45 p.m. = ?'),
- quiz:{options:['2045','0845','2145'],answer:'2045',why:'The time is after noon, so add 12 hours to 8. That makes 20. The time is <b>2045</b>, which we say as '+h24('2045')+'.',hint:'For a time after noon, add 12 hours to the hour. Keep the minutes the same.'}},
+ quiz:{options:['2045','0845','2145'],answer:'2045',why:'The time is after noon, so add 12 hours to 8. That makes 20. So it is <b>'+h24('2045')+'</b>.',hint:'For a time after noon, add 12 hours to the hour. Keep the minutes the same.'}},
 
 {part:'check',title:'Star check 5',say:'What is '+h24('1605')+' in the 12-hour clock?',
  draw:()=>big('1605'),
