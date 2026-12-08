@@ -89,7 +89,21 @@ const COUNTER = { x: 12.5, y: 7.0, z0: 24.3 };   // the counter planks at x 12, 
 /* The tray: twelve slots on two arcs round the entry point (where the child arrives from the east), so a straight walk from
    the entry point to any slot touches only that slot (tested). Slots 0-5 are the outer arc, 6-11 the inner arc, each from north to south. */
 export const TRAY_ENTRY = { x: 18.6, z: 25.0 };
-export const TOUCH_R = 0.55;           // this place's touch radius (main.js default is 0.85)
+export const TOUCH_R = 0.55;           // how close counts as "on" a block
+/* A block drops its piece only when the child has STOPPED on it: inside TOUCH_R, nearly still, for DWELL.time seconds.
+   Passing over a block at walking speed never drops anything, from any side. (A tap on a block walks there and stops on it.) */
+export const DWELL = { speed: 0.6, time: 0.3 };
+/* One step of the rule. st: {key, t}. cands: [{key, x, z}] (the blocks that may fire). v: the player's speed in units per second.
+   Returns {under: key|null, fire: key|null, t}; the caller keeps st. */
+export function dwellStep(st, dt, px, pz, v, cands) {
+  let under = null, best = TOUCH_R;
+  for (const c of cands) { const d = Math.hypot(px - c.x, pz - c.z); if (d < best) { best = d; under = c.key; } }
+  if (under !== st.key) { st.key = under; st.t = 0; }
+  if (under === null) return { under: null, fire: null, t: 0 };
+  if (v < DWELL.speed) st.t += dt; else st.t = 0;
+  if (st.t >= DWELL.time) { st.t = 0; return { under, fire: under, t: 0 }; }
+  return { under, fire: null, t: st.t };
+}
 export const TRAY_SLOTS = (() => {
   const out = [], rad = d => d * Math.PI / 180, put = (r, deg) => out.push({ x: +(TRAY_ENTRY.x - r * Math.cos(rad(deg))).toFixed(3), z: +(TRAY_ENTRY.z + r * Math.sin(rad(deg))).toFixed(3) });
   for (let i = 0; i < 6; i++) put(3.4, (i - 2.5) * 28);
@@ -103,6 +117,10 @@ export function trayKeys(q) {
     .concat([{ key: 'back', slot: 6 }, { key: 'bell', slot: 11 }]);
   return ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((d, i) => ({ key: d, slot: i })).concat([{ key: 'back', slot: 10 }, { key: 'bell', slot: 11 }]);
 }
+/* the stall camera: looks down on the tray, with the tray (not the child) in the middle of the view. Wide screens look from the east so
+   the two arcs spread sideways; tall screens (phones held upright) look from the south so they spread up and down. */
+export const TRAY_MID = { x: +(TRAY_SLOTS.reduce((n, s) => n + s.x, 0) / 12).toFixed(2), z: +(TRAY_SLOTS.reduce((n, s) => n + s.z, 0) / 12).toFixed(2) };
+export const stallCamera = (w, h) => (w >= h ? { yaw: Math.PI / 2, pitch: 1.2, dist: 10.4, focus: { x: TRAY_MID.x - 0.7, z: TRAY_MID.z } } : { yaw: 0, pitch: 1.12, dist: 12, focus: TRAY_MID });
 const SLOTS = [{ x: 14.5, z: 25.5 }, { x: 14.5, z: 23.3 }, { x: 14.5, z: 27.7 }];   // the active customer, then two waiting
 const MAX_PIECES = 20;
 const money = c => (c < 100 ? `${c}¢` : `$${c / 100}`);
@@ -125,12 +143,16 @@ export function createHawker(ctx) {
   const { THREE } = ctx;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const place = {
-    id: 'hawker', anchor: { x: 15.5, z: 25.5 }, center: { x: 15.5, z: 25.5 }, radius: 5.5, touchR: TOUCH_R, touchables: [],
+    id: 'hawker', anchor: { x: 15.5, z: 25.5 }, center: { x: 15.5, z: 25.5 }, radius: 5.5, touchables: [], pickables: [],
   };
 
   // ---------- scene ----------
   const group = new THREE.Group(); group.visible = false; ctx.scene.add(group);
   const trayGroup = new THREE.Group(); group.add(trayGroup);
+  const dwell = { key: null, t: 0 };
+  let lastP = null;
+  const glow = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.68, 32), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
+  glow.rotation.x = -Math.PI / 2; glow.visible = false; glow.renderOrder = 5; group.add(glow);
   const pileGroup = new THREE.Group(); group.add(pileGroup);
   const custGroup = new THREE.Group(); group.add(custGroup);
   const wood = new THREE.MeshLambertMaterial({ color: 0xb9854a });
@@ -258,17 +280,17 @@ export function createHawker(ctx) {
   }
   function clearTray() {
     for (const b of blocks) { trayGroup.remove(b.mesh); disposeObj(b.mesh); }
-    blocks = []; place.touchables = [];
+    blocks = []; place.pickables = [];
   }
   const layoutFor = q => trayKeys(q).map(({ key, slot }) => ({ key, ...TRAY_SLOTS[slot] }));
   function buildTray(q) {
     clearTray();
     for (const it of layoutFor(q)) {
       const mat = blockMaterial(it.key, labelOf(it.key)), plain = blockMaterial('x', '');
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), [mat, mat, mat, plain, mat, mat]);
-      m.position.set(it.x, FLOOR + 0.45, it.z); m.castShadow = true; m.scale.setScalar(0.01);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.82, 0.82), [mat, mat, mat, plain, mat, mat]);
+      m.position.set(it.x, FLOOR + 0.41, it.z); m.castShadow = true; m.scale.setScalar(0.01);
       const b = { key: it.key, mesh: m, x: it.x, z: it.z, armed: false, pop: 0, base: m.position.clone() };
-      m.userData.key = it.key; trayGroup.add(m); blocks.push(b);
+      m.userData.key = it.key; trayGroup.add(m); blocks.push(b); place.pickables.push(m);
     }
   }
 
@@ -443,7 +465,7 @@ export function createHawker(ctx) {
     if (ctx.hud.hintVisible || lock > 0) return false;
     const q = items[qi];
     const b = blocks.find(x => x.key === key);
-    if (b) { b.pop = 0.25; b.armed = false; }
+    if (b) { b.pop = 0.25; b.armed = false; dwell.t = 0; }
     if (/^name\d+$/.test(key)) return submit(Number(key.slice(4)));
     if (/^c\d+$/.test(key)) {
       if (pile.length >= MAX_PIECES) { flash('That is plenty! Walk into the bell, or take one back.'); return false; }
@@ -495,6 +517,8 @@ export function createHawker(ctx) {
     if (on && phase === 'revealed') { phase = 'won'; phaseT = 0; const c = queue[0]; if (c) c.hop = 0.01; }
   };
   place.enter = function () {
+    lastP = null; dwell.key = null; dwell.t = 0;
+    if (ctx.stageCam) ctx.stageCam.set(stallCamera(innerWidth, innerHeight));
     on = true; t = 0; speed = 1;
     group.visible = true;
     if (ctx.stallTable) ctx.stallTable.setVisible(false);
@@ -509,11 +533,16 @@ export function createHawker(ctx) {
     pad = null; attempts = 0; lock = 0; astate.answered.clear(); items = []; qi = 0; outcomes = [];
     bar.hidden = true; group.visible = false;
     if (ctx.stallTable) ctx.stallTable.setVisible(true);
+    if (ctx.stageCam) ctx.stageCam.restore();
   };
 
   const ease = x => 1 - Math.pow(1 - x, 3);
   place.update = function (dt, time) {
-    dt *= speed; t += dt; phaseT += dt;
+    const rawDt = dt; dt *= speed; t += dt; phaseT += dt;
+    // the child's speed this frame (units per second), from where they were last frame
+    const px = ctx.player.x, pz = ctx.player.z;
+    const vNow = lastP && rawDt > 0 ? Math.hypot(px - lastP.x, pz - lastP.z) / rawDt : 99;
+    lastP = { x: px, z: pz };
     lock = Math.max(0, lock - dt); astate.lock = lock;
     if (flashT > 0) { flashT -= dt; if (flashT <= 0) paintHelp(); }
     astate.hintShowing = ctx.hud.hintVisible;
@@ -533,33 +562,43 @@ export function createHawker(ctx) {
     }
     if (bubble) {
       const f = Math.max(0.01, ease(Math.min(1, phaseT / 0.4)));
-      bubble.scale.set(2.3 * f, 2.3 * 300 / 320 * f, 1);
-      bubble.position.y = FLOOR + 3.2 + (reduce ? 0 : Math.sin(t * 2) * 0.05);
+      const tall = innerWidth < innerHeight, bw = tall ? 1.4 : 2.0;   // upright phones: smaller, and pushed over the stall so it never covers a block
+      bubble.scale.set(bw * f, bw * 300 / 320 * f, 1); bubble.position.x = SLOTS[0].x - (tall ? 0.4 : 0);
+      bubble.position.y = FLOOR + 2.3 + (reduce ? 0 : Math.sin(t * 2) * 0.05);
     }
     // flying coins
     for (const p of pile) {
       if (p.t < 1) { p.t = Math.min(1, p.t + dt / 0.4); const e = ease(p.t); p.mesh.position.lerpVectors(p.from, p.to, e); p.mesh.position.y += Math.sin(e * Math.PI) * 0.7; }
     }
-    // the tray blocks: grow in, bob, and arm once the child has stepped away
+    // the tray blocks: grow in, bob; one fires when the child stops on it (never when just passing over)
     if (phase === 'ask') {
-      const grow = Math.min(1, phaseT / 0.5), arm = [];
+      const grow = Math.min(1, phaseT / 0.5), cands = [];
       for (const b of blocks) {
         b.pop = Math.max(0, b.pop - dt);
         const s = Math.max(0.01, ease(grow)) * (1 + Math.sin(b.pop / 0.25 * Math.PI) * 0.18);
         b.mesh.scale.setScalar(s);
         b.mesh.position.y = b.base.y + (reduce ? 0 : Math.sin(t * 2 + b.x * 3 + b.z) * 0.03);
-        if (!b.armed && grow >= 1 && Math.hypot(ctx.player.x - b.x, ctx.player.z - b.z) > 1.2) b.armed = true;
-        if (b.armed) arm.push(b.mesh);
+        if (!b.armed && Math.hypot(px - b.x, pz - b.z) > 1.2) b.armed = true;   // after a drop, the child must step away first
+        if (b.armed && grow >= 1) cands.push(b);
       }
-      place.touchables = ctx.hud.hintVisible ? [] : arm;
+      const blocked = ctx.hud.hintVisible || lock > 0;
+      const r = dwellStep(dwell, rawDt, px, pz, vNow, blocked ? [] : cands);
+      const gb = r.under !== null && blocks.find(b => b.key === r.under);
+      if (gb) {
+        glow.visible = true; glow.position.set(gb.x, FLOOR + 0.04, gb.z);
+        glow.scale.setScalar(1 + r.t / DWELL.time * 0.25); glow.material.opacity = 0.45 + r.t / DWELL.time * 0.5;
+      } else glow.visible = false;
+      if (r.fire) press(r.fire);
     } else if (phase === 'won' || phase === 'revealed') {
-      place.touchables = [];
+      glow.visible = false; dwell.key = null; dwell.t = 0;
       if (phase === 'won' && phaseT > 0.9) nextQuestion();
     } else if (phase === 'done') {
       if (phaseT > 2.5) startStage();
     }
   };
-  place.onWalkInto = function (mesh) { if (mesh && mesh.userData && mesh.userData.key) press(mesh.userData.key); };
+
+  /* the child tapped a block: it is wanted even if its last drop was a moment ago, so it fires again once they stop on it */
+  place.onPick = mesh => { const b = blocks.find(x => x.mesh === mesh); if (b) b.armed = true; };
 
   // ---------- test hooks (read through window.__den; they do not change normal play) ----------
   place.snapshot = () => ({

@@ -426,6 +426,23 @@ try {
   // ---------- 11. Hawker Stall: Willis pays an exact price ----------
   const askingH = (page, qi) => page.waitForFunction(q => window.__den.place && window.__den.place.phase === 'ask' && window.__den.place.qIndex === q, qi, { timeout: 60000 });
   const hawkerSave = (level, passed) => fullSave({ level, places: { robot: { passed: [] }, hawker: { passed }, river: { passed: [] } }, counts: { brick: 0, glass: 0, roof: 0, plank: 0, stone: 0, lantern: 0, flower: 0, star: 0 } });
+  /* every tray block's centre must be on screen and clear of every HUD element (checked at the stall's own camera) */
+  async function blocksVisible(page, label) {
+    const vp = page.viewportSize();
+    const hud = {};
+    for (const sel of ['.hawker-bar', '#hotbar', '#stick', '#signBtn', '.back', '#buildBtn', '#takeBtn', '.help']) {
+      const el = page.locator(sel).first();
+      if (await el.count() && await el.isVisible()) hud[sel] = await el.boundingBox();
+    }
+    const ph = await den(page, () => __den.place);
+    const pts = await den(page, keys => keys.map(k => ({ key: k.key, ...__den.project(k.x, 6.41, k.z) })), ph.keys);
+    const bad = [];
+    for (const p of pts) {
+      if (p.x < 30 || p.x > vp.width - 30 || p.y < 30 || p.y > vp.height - 30) bad.push(`${p.key} off screen (${Math.round(p.x)},${Math.round(p.y)})`);
+      for (const [sel, b] of Object.entries(hud)) if (b && p.x > b.x - 20 && p.x < b.x + b.width + 20 && p.y > b.y - 20 && p.y < b.y + b.height + 20) bad.push(`${p.key} under ${sel}`);
+    }
+    check(`${label}: all ${pts.length} blocks, take-back included, are on screen and clear of the HUD`, bad.length === 0 && pts.some(p => p.key === 'back'), bad.join('; '));
+  }
   const AISLE = { x: 18.6, z: 25.0 };   // the tray's entry point: from here a straight walk to any block touches only that block
   {
     const { context, page, errors } = await open('Hawker Stall, Willis pays (desktop)', { storage: { denUser: 'willis', 'denIsland:willis': hawkerSave('p1', [1]) }, url: LOW });
@@ -438,8 +455,8 @@ try {
     check('eight customers, and a bar shows the order and the total', ph.total === 8 && /On the counter: nothing yet/.test(ph.barText), ph.barText);
     check('build mode is blocked at the stall', await den(page, () => __den.buildMode(true)) === false);
     check('the tray has the eight coins and notes, a take-back and a bell', ph.keys.length === 10 && ph.keys.some(k => k.key === 'c1000') && ph.keys.some(k => k.key === 'bell') && !ph.keys.some(k => k.key === 'c2000' || k.key === 'c1'));
-    await den(page, () => __den.setCam(1.9, 0.85, 12));
-    await wait(500);
+    await wait(1500);   // the camera glides to the stall's own framing
+    await blocksVisible(page, 'desktop');
     await page.screenshot({ path: path.join(shots, 'hawker-desktop.png') });
     // an empty bell is not an answer
     const emptyBell = await den(page, () => __den.placeAct('press', 'bell'));
@@ -569,7 +586,8 @@ try {
     ph = await den(page, () => __den.place);
     check('customer 5 pays with a note and wants change (money answer)', ph.input === 'money' && /change/.test(ph.prompt), ph.prompt);
     await den(page, () => __den.placeAct('speed', 1));
-    await den(page, () => __den.setCam(1.9, 0.85, 12));
+    await wait(1500);
+    await blocksVisible(page, 'iPad (digits 1 to 0, take-back, bell)');
     // type the change on the number blocks, one block at a time, and ring the bell
     const digits = String(ph.answer).split('');
     await den(page, ds => ds.forEach(d => __den.placeAct('press', d)), digits);
@@ -611,7 +629,9 @@ try {
     await den(page, a => __den.teleport(a.x, a.z), AISLE);
     await page.waitForFunction(() => __den.activePlace === 'hawker', null, { timeout: 15000 });
     await askingH(page, 0);
-    await den(page, () => { __den.setCam(1.9, 0.95, 14); __den.placeAct('press', 'c50'); });
+    await wait(1500);
+    await blocksVisible(page, 'phone');
+    await den(page, () => __den.placeAct('press', 'c50'));
     await wait(900);
     await page.screenshot({ path: path.join(shots, 'hawker-phone.png') });
     await den(page, () => __den.placeAct('press', 'bell'));

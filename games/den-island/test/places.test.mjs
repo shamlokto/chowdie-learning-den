@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { answerOnce, gateChoices, nearMisses } from '../js/places/robot-path.js';
-import { padNew, padPress, padEnter, padText, responseText, rightResponse, wrongResponse, keysFor, SAY, TRAY_ENTRY, TRAY_SLOTS, TOUCH_R, trayKeys, faceFor } from '../js/places/hawker.js';
+import { padNew, padPress, padEnter, padText, responseText, rightResponse, wrongResponse, keysFor, SAY, TRAY_ENTRY, TRAY_SLOTS, DWELL, dwellStep, TOUCH_R, trayKeys, faceFor } from '../js/places/hawker.js';
 import { stageResult } from '../js/state.js';
 const require = createRequire(import.meta.url);
 const core = require('../../shared/den-games-core.js');
@@ -226,20 +226,62 @@ test('the typing example in the hint lines is never an answer (all prices and ch
   assert.ok(SAY.bill_wrong.includes('$2.05') && 205 % 20 !== 0);
 });
 
-/* the tray: a straight walk (or tap-to-walk) from the entry point to ANY slot touches only that slot */
-test('tray: walking straight from the entry point to any slot touches only that slot', () => {
-  assert.equal(TRAY_SLOTS.length, 12);
-  for (let i = 0; i < 12; i++) {
-    const t = TRAY_SLOTS[i], dx = t.x - TRAY_ENTRY.x, dz = t.z - TRAY_ENTRY.z, L = Math.hypot(dx, dz);
-    assert.ok(Math.hypot(dx, dz) > TOUCH_R + 0.5, `slot ${i} is on the entry point`);
-    let first = null;
-    for (let d = 0; d <= L; d += 0.01) {
-      const x = TRAY_ENTRY.x + dx / L * d, z = TRAY_ENTRY.z + dz / L * d;
-      const touched = TRAY_SLOTS.map((o, j) => (Math.hypot(o.x - x, o.z - z) < TOUCH_R ? j : -1)).filter(j => j >= 0);
-      if (touched.length) { first = touched; break; }
-    }
-    assert.deepEqual(first, [i], `walking to slot ${i} touches ${first}`);
+/* The drop rule: a piece drops only when the child stops on it. Simulated at 60 fps, walking at the game's speed (4.3 u/s), with
+   the same slow-down a tap-walk has near its target (speed = 4.3 * min(1, 2.5 * distance), stop inside 0.12). */
+const SIM_SPEED = 4.3, FPS = 60;
+function simWalk(from, to, { startOn = null, hold = 0.6, tapStop = true } = {}) {
+  const cands = TRAY_SLOTS.map((p, i) => ({ key: i, ...p, armed: i !== startOn }));
+  const st = { key: null, t: 0 }, fires = [];
+  let x = from.x, z = from.z, still = 0;
+  const frame = v => {
+    for (const c of cands) if (!c.armed && Math.hypot(x - c.x, z - c.z) > 1.2) c.armed = true;
+    const r = dwellStep(st, 1 / FPS, x, z, v, cands.filter(c => c.armed));
+    if (r.fire !== null) { fires.push(r.fire); cands[r.fire].armed = false; }
+  };
+  for (let n = 0; n < 60 * 30; n++) {
+    const dx = to.x - x, dz = to.z - z, d = Math.hypot(dx, dz);
+    if (d < (tapStop ? 0.12 : 0.02)) break;
+    const sp = tapStop ? SIM_SPEED * Math.min(1, d * 2.5) : SIM_SPEED, step = Math.min(sp / FPS, d);
+    x += dx / d * step; z += dz / d * step; frame(sp);
   }
+  for (let n = 0; n < hold * FPS; n++) frame(0);
+  return fires;
+}
+test('drop rule: standing still on a slot for 0.3 s drops it, a shorter stop or a slow creep does not', () => {
+  const c = TRAY_SLOTS[3];
+  assert.deepEqual(simWalk(c, c, { hold: DWELL.time + 0.1 }), [3]);
+  assert.deepEqual(simWalk(c, c, { hold: DWELL.time - 0.1 }), []);
+  assert.deepEqual(simWalk({ x: c.x + 2, z: c.z }, { x: c.x - 2, z: c.z }, { hold: 0, tapStop: false }).length, 0);
+  // a creep at 0.9 u/s across the slot (above the stop speed) never drops
+  const st = { key: null, t: 0 }; let n = 0;
+  for (let x = c.x - 1; x < c.x + 1; x += 0.9 / FPS) if (dwellStep(st, 1 / FPS, x, c.z, 0.9, [{ key: 3, ...c }]).fire !== null) n++;
+  assert.equal(n, 0);
+});
+test('drop rule: a walk between ANY two slots drops only where it stops', () => {
+  let walks = 0;
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) {
+    if (i === j) continue; walks++;
+    assert.deepEqual(simWalk(TRAY_SLOTS[i], TRAY_SLOTS[j], { startOn: i }), [j], `slot ${i} to ${j}`);
+  }
+  assert.equal(walks, 132);
+});
+test('drop rule: walks from all four sides (and the entry) drop only the destination, and walking through the tray drops nothing', () => {
+  const E = TRAY_ENTRY, sides = [[0, -6], [0, 6], [6, 0], [-6, 0], [4, -4], [4, 4], [0, 0]].map(([dx, dz]) => ({ x: E.x + dx, z: E.z + dz }));
+  for (const from of sides) for (let j = 0; j < 12; j++) assert.deepEqual(simWalk(from, TRAY_SLOTS[j]), [j], `from ${from.x},${from.z} to ${j}`);
+  // straight through the tray at full speed, ending on bare floor
+  const bare = p => TRAY_SLOTS.every(s => Math.hypot(s.x - p.x, s.z - p.z) > TOUCH_R + 0.3);
+  let through = 0;
+  for (const from of sides) for (const to of sides) {
+    if (from === to || !bare(to) || !bare(from)) continue; through++;
+    assert.deepEqual(simWalk(from, to), [], `through from ${from.x},${from.z} to ${to.x},${to.z}`);
+  }
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) {   // continue on past the destination to bare floor
+    if (i === j) continue;
+    const a = TRAY_SLOTS[i], b = TRAY_SLOTS[j], L = Math.hypot(b.x - a.x, b.z - a.z), far = { x: b.x + (b.x - a.x) / L * 3, z: b.z + (b.z - a.z) / L * 3 };
+    if (!bare(far)) continue; through++;
+    assert.deepEqual(simWalk(a, far, { startOn: i }), [], `${i} past ${j}`);
+  }
+  assert.ok(through > 30);
 });
 test('tray: blocks do not overlap, stay on the stall apron, and every question gets its own slots', () => {
   for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) assert.ok(Math.hypot(TRAY_SLOTS[i].x - TRAY_SLOTS[j].x, TRAY_SLOTS[i].z - TRAY_SLOTS[j].z) >= 0.95, `${i}/${j}`);

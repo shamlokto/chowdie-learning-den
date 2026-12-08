@@ -352,6 +352,11 @@ function tapAt(cx, cy) {
   ray.setFromCamera(ndc, camera);
   const near = ray.intersectObjects(chunkGroup.children, true)[0];
   const sign = ray.intersectObject(signpost, true)[0];
+  /* a place may list pickables: a tap on one walks to it, and the place does the rest when the child stops there */
+  if (active && Array.isArray(active.pickables) && active.pickables.length) {
+    const pk = ray.intersectObjects(active.pickables, false)[0];
+    if (pk && (!near || pk.distance < near.distance + 3)) { if (active.onPick) active.onPick(pk.object); controls.walkTo(pk.object.position.x, pk.object.position.z); return; }
+  }
   if (sign && (!near || sign.distance < near.distance)) { if (!active) hud.openLevel(save.level); return; }
   if (!near) return;
   const n = near.face.normal;
@@ -661,6 +666,12 @@ const ctx = {
   makeRobot,
   ambientRobot: { rig: robot, hold(on) { robotHeld = !!on; } },
   makeCustomer, customerLooks: CUSTOMER_LOOKS, animateCritter,
+  /* a place frames its own view on enter and gives the player's camera back on leave: stageCam.set({yaw, pitch, dist, focus:{x,z}}) */
+  stageCam: {
+    saved: null,
+    set(c) { const cam = controls.cam; if (!this.saved) this.saved = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist }; Object.assign(cam, { yaw: c.yaw, pitch: c.pitch, dist: c.dist, focus: c.focus || null }); },
+    restore() { const cam = controls.cam; if (this.saved) Object.assign(cam, this.saved); cam.focus = null; this.saved = null; },
+  },
   stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; }); } },
 };
 ctx.registerPlace(createRobotPath(ctx));
