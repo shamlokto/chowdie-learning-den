@@ -64,7 +64,7 @@ def c_units(e): assert 3 <= e["answer"] == e["params"]["length"] <= 15
 def g_cm():
     start = 0 if R.random() < .6 else R.randint(1, 5); n = R.randint(2, 15)
     return {"params": {"ruler_start_cm": start, "ruler_end_cm": start + n},
-            "prompt": f"The gap starts at {start} cm and ends at {start+n} cm on the ruler. How long is the gap?", "answer": n}
+            "prompt": "How long is the gap? Use the ruler.", "answer": n}
 def c_cm(e):
     p = e["params"]; assert p["ruler_end_cm"] - p["ruler_start_cm"] == e["answer"] > 0
 
@@ -115,7 +115,7 @@ HINTS = {
  "bond20_wrong": {"when": "the two planks do not add up to the gap", "picture": "A number line from 0 to 20: a jump to 10 first, then the rest.", "wala": "Let's jump to 10 first, then count on the rest!"},
  "add3_wrong": {"when": "the total is not a + b + c", "picture": "The three planks, with two that make 10 (or the biggest two) joined first, then the third.", "wala": "Find two planks that make 10 first, then add the last one!"},
  "equal_wrong": {"when": "the answer is not planks × length", "picture": "The equal planks end to end, with a running total under each one (e.g. 3, 6, 9).", "wala": "Same-size planks! Count on by the same number each time."},
- "measure_wrong": {"when": "the answer is not the length", "picture": "The units (or ruler marks) under the gap, numbered 1, 2, 3… from the start of the gap.", "wala": "Start counting at the beginning of the gap, one unit at a time."},
+ "measure_wrong": {"when": "the answer is not the length", "picture": "The ruler (or the units) under the gap, with the mark where the gap STARTS highlighted and the cm spaces (or units) numbered 1, 2, 3… from that mark to the end of the gap.", "wala": "Find where the gap starts, then count the spaces to the end, one by one!"},
  "tens_ones_wrong": {"when": "tens and ones do not make the number", "picture": "Ten-planks in one group, one-planks in another, with the tens counted 10, 20, 30… then the ones.", "wala": "Count the long planks in tens, then the little ones!"},
 }
 LINES = {

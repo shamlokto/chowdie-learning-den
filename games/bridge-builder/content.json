@@ -659,7 +659,7 @@
         "ruler_start_cm": 1,
         "ruler_end_cm": 5
        },
-       "prompt": "The gap starts at 1 cm and ends at 5 cm on the ruler. How long is the gap?",
+       "prompt": "How long is the gap? Use the ruler.",
        "answer": 4
       },
       {
@@ -667,7 +667,7 @@
         "ruler_start_cm": 4,
         "ruler_end_cm": 7
        },
-       "prompt": "The gap starts at 4 cm and ends at 7 cm on the ruler. How long is the gap?",
+       "prompt": "How long is the gap? Use the ruler.",
        "answer": 3
       },
       {
@@ -675,7 +675,7 @@
         "ruler_start_cm": 0,
         "ruler_end_cm": 12
        },
-       "prompt": "The gap starts at 0 cm and ends at 12 cm on the ruler. How long is the gap?",
+       "prompt": "How long is the gap? Use the ruler.",
        "answer": 12
       },
       {
@@ -683,7 +683,7 @@
         "ruler_start_cm": 0,
         "ruler_end_cm": 5
        },
-       "prompt": "The gap starts at 0 cm and ends at 5 cm on the ruler. How long is the gap?",
+       "prompt": "How long is the gap? Use the ruler.",
        "answer": 5
       },
       {
@@ -691,7 +691,7 @@
         "ruler_start_cm": 0,
         "ruler_end_cm": 13
        },
-       "prompt": "The gap starts at 0 cm and ends at 13 cm on the ruler. How long is the gap?",
+       "prompt": "How long is the gap? Use the ruler.",
        "answer": 13
       }
      ]
@@ -857,8 +857,8 @@
   },
   "measure_wrong": {
    "when": "the answer is not the length",
-   "picture": "The units (or ruler marks) under the gap, numbered 1, 2, 3… from the start of the gap.",
-   "wala": "Start counting at the beginning of the gap, one unit at a time."
+   "picture": "The ruler (or the units) under the gap, with the mark where the gap STARTS highlighted and the cm spaces (or units) numbered 1, 2, 3… from that mark to the end of the gap.",
+   "wala": "Find where the gap starts, then count the spaces to the end, one by one!"
   },
   "tens_ones_wrong": {
    "when": "tens and ones do not make the number",
