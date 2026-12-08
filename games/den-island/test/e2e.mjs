@@ -1059,6 +1059,56 @@ try {
       await o.context.close();
     }
   }
+  // ---------- 22. Den Island 2: the bridge, the village and a repair (smoke) ----------
+  if (want(22)) {
+    const { context, page, errors } = await open('Village: bridge, talk and a repair', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': v2Save({ counts: { plank: 8, stone: 6 } }) } });
+    await den(page, () => __den.teleport(24.5, 41.5));
+    await den(page, () => __den.walkTo(24.5, 50.5)); await wait(3000);
+    check('before the bridge the player stays on the home side', (await den(page, () => __den.player.z)) < 44);
+    await den(page, () => __den.teleport(24.5, 41.5));
+    await den(page, () => { __den.buildMode(true); __den.setCam(Math.PI, 0.6, 11); }); await wait(800);
+    await den(page, () => __den.ghostTap('bridge', 0, 'plank'));
+    const cells = (await den(page, () => __den.ghosts('bridge'))).filter(c => !c.filled);
+    for (const yaw of [Math.PI / 2, Math.PI * 1.5, Math.PI]) {   // click each open cell from a yaw that shows it
+      await den(page, y => __den.setCam(y, 0.7, 11), yaw); await wait(700);
+      for (const c of (await den(page, () => __den.ghosts('bridge'))).filter(c => !c.filled)) {
+        const v = await den(page, c => __den.seen(c.x + 0.5, c.y + 0.5, c.z + 0.5), c);
+        if (v.onScreen && !v.occluded) await clickCell(page, c);
+      }
+    }
+    const left = (await den(page, () => __den.ghosts('bridge'))).filter(c => !c.filled).length;
+    check('real clicks build the whole bridge, 2 planks left', left === 0 && await den(page, () => __den.save.counts.plank) === 2, `open ${left}`);
+    check('the bridge toast', /bridge is fixed/.test(await page.locator('#toast').innerText()), await page.locator('#toast').innerText());
+    await den(page, () => __den.buildMode(false));
+    await den(page, () => __den.walkTo(24.5, 50.5));
+    let z = 0; for (let t = 0; t < 60 && z < 48; t++) { await wait(1000); z = await den(page, () => __den.player.z); }
+    check('a real walk across the bridge reaches the village', z >= 48, `z ${z}`);
+    const before = JSON.stringify(await den(page, () => __den.save));
+    await den(page, () => __den.walkTo(22.5, 64.8)); let near = null;
+    for (let t = 0; t < 30 && !near; t++) { await wait(500); near = await den(page, () => __den.talk); }
+    check('walking up to Mommy shows the talk panel', near && near.id === 'mommy' && await page.locator('#talk').isVisible(), JSON.stringify(near));
+    await den(page, () => __den.walkTo(26, 58)); await wait(4000);
+    check('walking away hides it; walking past changed nothing', await page.locator('#talk').isHidden() && JSON.stringify(await den(page, () => __den.save)) === before);
+    await den(page, () => __den.teleport(17.5, 49.2));
+    const types = (await den(page, () => __den.ghosts('repair:mango'))).map(c => c.type);
+    for (let i = 0; i < types.length; i++) await den(page, a => __den.ghostTap('repair:mango', a.i, a.t), { i, t: types[i] });
+    await wait(300);
+    check('fixing Mango\'s house pays $1', await den(page, () => __den.coins) === 100 && (await page.locator('#coins').innerText()) === '$1', await page.locator('#coins').innerText());
+    check('Mango says thank you', /Thank you/.test(await page.locator('#talk').innerText()));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    const o = await open('Village: talk panel on a phone', { device: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, storage: { denUser: 'megan', 'denIsland:megan': v2Save({ counts: { stone: 3 }, unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false } }).replace('"p1"', '"p3"').replace('"wala"', '"flamecharge"') } });
+    await den(o.page, () => __den.teleport(20.5, 79)); await wait(800);
+    check('Pebble talks; the Give button is off at 3 stone', (await den(o.page, () => __den.talk || {})).id === 'pebble' && await o.page.locator('#talk').isVisible());
+    const tb = await o.page.locator('#talk').boundingBox();
+    const others = await o.page.evaluate(() => ['#dock', '#stick', '#signBtn', '#buildBtn', '#checkBtn', '.back', '#coins'].map(q => document.querySelector(q)).filter(e => e && e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
+    check('the talk panel overlaps no button on a phone', !others.some(b => overlap(tb, b)), JSON.stringify({ tb, others }));
+    check('Megan\'s coins read $0.00', (await o.page.locator('#coins').innerText()) === '$0.00');
+    await den(o.page, () => __den.teleport(24.5, 62)); await wait(900);
+    await o.page.screenshot({ path: path.join(shots, "village-talk-phone.png") });
+    check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

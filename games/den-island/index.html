@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light">
 <title>Den Island</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="market.css">
 </head>
 <body>
 <canvas id="world" aria-label="Den Island: a blocky island to walk around"></canvas>
@@ -20,6 +21,13 @@
 </button>
 <div id="checklist" class="checklist" role="region" aria-label="What your house still needs" hidden>
   <ul id="checkRows"></ul>
+</div>
+
+<div id="coins" class="coins" role="status" aria-label="Your money">0¢</div>
+<div id="talk" class="talk" role="dialog" aria-live="polite" aria-labelledby="talkName" hidden>
+  <p class="talk-name" id="talkName"></p>
+  <p class="talk-say" id="talkSay"></p>
+  <div class="talk-acts" id="talkActs"></div>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

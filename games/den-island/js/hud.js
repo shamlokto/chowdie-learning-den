@@ -1,6 +1,7 @@
 // Den Island HUD: the paged hotbar, build buttons, toasts, the picture-hint panel and the signpost (level) dialog.
 // DOM only: no three.js, no game rules. main.js wires the callbacks.
 import { BLOCK_TYPES } from './state.js';
+import { moneyText } from './economy.js';
 
 const PAGE = 5;
 const $ = id => document.getElementById(id);
@@ -88,6 +89,20 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   buildBtn.addEventListener('click', () => emit('build', !build));
   takeBtn.addEventListener('click', () => emit('take', !take));
 
+  const coinsEl = $('coins'), talkEl = $('talk'), talkName = $('talkName'), talkSay = $('talkSay'), talkActs = $('talkActs');
+  function setCoins(cents, level) { coinsEl.textContent = moneyText(cents, level); }
+  function showTalk({ name, say, actions = [] }) {
+    talkName.textContent = name; talkSay.textContent = say;
+    talkActs.replaceChildren(...actions.map(a => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = a.label; b.disabled = !a.enabled; b.dataset.act = a.id;
+      b.addEventListener('click', () => emit('talkAction', a.id));
+      return b;
+    }));
+    talkEl.hidden = false;
+  }
+  function hideTalk() { talkEl.hidden = true; talkActs.replaceChildren(); }
+
   function toast(msg, secs = 3) {
     toastEl.textContent = msg; toastEl.hidden = false;
     toastEl.style.animation = 'none'; void toastEl.offsetWidth; toastEl.style.animation = '';
@@ -158,5 +173,6 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     openHero, get heroOpen() { return !heroDialog.hidden; },
     setChecklist(list) { rows = list.slice(); paintChecklist(); },
     get checklistOpen() { return checkOpen; },
+    setCoins, showTalk, hideTalk, get talkOpen() { return !talkEl.hidden; },
   };
 }

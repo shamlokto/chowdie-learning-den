@@ -3,13 +3,16 @@ import * as THREE from '../vendor/three.module.min.js';
 import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
 import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor, floorAt as worldFloorAt, chunkVisible } from './world.js';
 import { CULL_FAR, FOG } from './layout.js';
-import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter } from './characters.js';
+import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter, makeMommy, makeFlame, makeVillager } from './characters.js';
+import { createVillage, lineFor } from './village.js';
+import { moneyText } from './economy.js';
+import { VILLAGERS } from './layout.js';
 import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
 import { makeBuild, filledVoxels } from './build.js';
 import { makeGhosts } from './ghost.js';
-import { siteDone, finishHouse, checklist, chowdieLine, WHERE, BLUEPRINTS, siteCells } from './sites.js';
+import { siteDone, finishHouse, finishRepair, filledOf, checklist, chowdieLine, WHERE, BLUEPRINTS, siteCells } from './sites.js';
 import { createRobotPath } from './places/robot-path.js';
 import { createHawker } from './places/hawker.js';
 import { createRiver } from './places/river.js';
@@ -96,7 +99,11 @@ const { canvases, textures } = makeTextures();
 const world = new World();
 const info = generate(world);
 for (const [x, y, z, type] of plotCells(save)) world.set(x, y, z, BLOCK_ID[type]);  // the child's saved house (stored plot-relative)
-const SITES = ['house', 'bridge'];   // the ghost builds open in this wave so far
+const SITES = ['house', 'bridge', 'repair:mango', 'repair:toffee'];   // the ghost builds open in this wave so far
+for (const r of ['repair:mango', 'repair:toffee']) {   // the village houses are generated whole: open the holes not yet filled
+  const done = new Set(filledOf(save, r));
+  for (const c of siteCells(save, r)) if (!done.has(c.i)) world.set(c.x, c.y, c.z, 0);
+}
 for (const [x, y, z, type] of filledVoxels(save, SITES)) world.set(x, y, z, BLOCK_ID[type]);   // filled ghost cells
 const mats = makeBlockMaterials(textures);
 const chunks = [];
@@ -318,6 +325,7 @@ const state = {
     save = next;
     writeSave(storage, denUser, save);
     hud.setCounts(save.counts, opts.pop || null);
+    hud.setCoins(save.coins, save.level);
     syncSites();
     return save;
   },
@@ -357,6 +365,19 @@ const build = makeBuild({
       const r = finishHouse(next);
       state.commit(r.save);
       if (r.firstTime) { burst(new THREE.Vector3(PLOT.x0 + 3, PLOT.y0 + 5, PLOT.z0 + 2), 40); hud.toast(`Hooray! You finished the ${BLUEPRINTS[id].name}!`, 5); }
+    }
+    if (siteId === 'bridge' && siteDone(next, 'bridge')) {
+      const c = siteCellsOf('bridge')[i];
+      burst(new THREE.Vector3(c.x + 0.5, c.y + 1.2, c.z + 0.5), 40);
+      hud.toast('The bridge is fixed! The village is across.', 5);
+    }
+    if (siteId.startsWith('repair:') && siteDone(next, siteId)) {
+      const r = finishRepair(next, siteId);
+      if (r.firstTime) {
+        state.commit(r.save);
+        village.hop(siteId.slice(7));
+        hud.toast(`Thank you! Here is ${moneyText(100, save.level === 'p3' ? 'p3' : 'p1')}.`, 5);
+      }
     }
   },
 });
@@ -409,6 +430,7 @@ function tapAt(cx, cy) {
   const near = ray.intersectObjects(chunkGroup.children, true)[0];
   const sign = ray.intersectObject(signpost, true)[0];
   /* Chowdie, tapped: where to get the next missing block (free, as often as the child likes) */
+  if (village.tap(ray)) return;
   const buddy = ray.intersectObject(chowdie.root, true)[0];
   if (buddy && (!near || buddy.distance < near.distance)) { hud.toast(chowdieLine(save), 5); return; }
   /* a ghost cell (house plan, bridge) in build mode: fill it, never through a wall */
@@ -741,6 +763,19 @@ const ctx = {
   },
   stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; m.userData.hiddenByPlace = !v; }); } },
 };
+/* the village: villagers talk when the child stands near; only a tap on a button acts. Buttons whose panel is not built yet are left off. */
+const WIRED = new Set();
+const village = createVillage({
+  THREE, scene, spots: VILLAGERS, animateCritter, reduceMotion, camera, player,
+  makeRig: id => (id === 'mommy' ? makeMommy() : id === 'flame' ? makeFlame() : makeVillager(id)),
+  floorAt: (x, z, feet) => floorAt(x, z, feet),
+  getSave: () => save, level: () => save.level,
+  hud: { ...hud, showTalk: l => hud.showTalk({ ...l, actions: l.actions.filter(a => WIRED.has(a.id)) }), hideTalk: () => hud.hideTalk(), toast: (m, s) => hud.toast(m, s) },
+  onAction(id, action) { if (villageActions[action]) villageActions[action](id); },
+});
+const villageActions = {};
+hud.on('talkAction', id => village.act(id));
+hud.setCoins(save.coins, save.level);
 ctx.registerPlace(createRobotPath(ctx));
 ctx.registerPlace(createHawker(ctx));
 ctx.registerPlace(createRiver(ctx));
@@ -757,6 +792,7 @@ function frame() {
   updateQuiz(dt, time);
   updatePlaces(dt, time);
   build.update(dt);
+  village.update(dt, time);
   heroRig.root.position.set(player.x, player.y, player.z); heroRig.root.rotation.y = player.face;
   chowdie.root.position.set(compS.x, compS.y, compS.z); chowdie.root.rotation.y = compS.face;
   animateCritter(heroRig, dt, player.speed01, reduceMotion, time);
@@ -853,5 +889,11 @@ window.__den = {
   ghostTap(siteId, i, type) { if (type) { hud.select(type); setBuild(true); } return build.fill(siteId, i); },
   get clashCount() { return ghosts.clashCount; },
   get checklistOpen() { return hud.checklistOpen; },
+  get coins() { return save.coins; },
+  get talk() { const id = village.talking; if (!id) return null; const l = lineFor(id, save, save.level); return { id, say: l.say, actions: l.actions.filter(a => WIRED.has(a.id)) }; },
+  talkAct(id) { return village.act(id); },
+  get villagers() { return village.snapshot().villagers.map(({ id, x, y, z }) => ({ id, x, y, z })); },
+  get village() { return village.snapshot(); },
+  villageAct(name, arg) { return village.act(name, arg); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };

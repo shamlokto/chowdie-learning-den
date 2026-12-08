@@ -177,6 +177,28 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 }
 .checklist .done { text-align: center; font-weight: 900; padding: 8px 4px; }
 
+/* ---- money and the village talk panel ---- */
+.coins {
+  position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 58px); left: max(12px, env(safe-area-inset-left)); z-index: 2;
+  min-height: 36px; padding: 4px 14px; display: inline-flex; align-items: center; pointer-events: none;
+  background: #fff3c4; border: 3px solid var(--wood-d); border-radius: 999px; box-shadow: 0 3px 0 var(--wood-d); font-weight: 900; font-size: 18px;
+}
+.talk {
+  position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 150px);
+  width: min(calc(100vw - 24px), 380px); padding: 8px 12px 10px;
+  background: var(--cream); border: 3px solid var(--wood-d); border-radius: 16px; box-shadow: 0 4px 0 var(--wood-d);
+}
+.talk[hidden] { display: none; }
+.talk-name { margin: 0; font-weight: 900; font-size: 15px; color: #8e3b1f; }
+.talk-say { margin: 2px 0 0; font-weight: 800; font-size: 17px; line-height: 1.25; }
+.talk-acts { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.talk-acts:empty { display: none; }
+.talk-acts button {
+  min-width: 88px; min-height: 48px; padding: 0 14px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 900; font-size: 17px;
+  color: #fff; background: var(--teal, #22b8b0); border: 3px solid #178a84; box-shadow: 0 3px 0 #178a84; touch-action: manipulation;
+}
+.talk-acts button:disabled { opacity: .45; cursor: default; }
+
 .loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 900; background: #9fdcff; transition: opacity .4s; z-index: 20; }
 .loading.gone { opacity: 0; pointer-events: none; }
 
@@ -194,6 +216,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   .stick { width: 120px; height: 120px; left: max(14px, env(safe-area-inset-left)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 84px); }
   .stick .knob { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
   .toast { top: calc(max(12px, env(safe-area-inset-top)) + 60px); font-size: 16px; }
+  .talk { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 216px); }
   .checklist { width: 150px; padding: 4px 6px; max-height: calc(100% - 360px); }
   .checklist li { grid-template-columns: 24px 1fr 44px; gap: 4px; }
   .checklist img { width: 24px; height: 24px; }
