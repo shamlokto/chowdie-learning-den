@@ -77,37 +77,63 @@ The current goal is `chowdieLine(save)` from the wave 1 plan, e.g. "Let's fix th
 | First moon gem | Chowdie [W] | "A sparkly moon gem! Wow, Wala!" |
 | | Chowdie [M] | "A moon gem, the rarest find! Nice mining, Flamecharge!" |
 
-## 4. Wave 3: monsters, spells and Baddie
+## 4. Wave 3: the runaway robots
 
-**Goal:** learn spells, calm the silly monsters, and beat Baddie.
-**Unlocked by:** buying a staff from Immortal Dash. Swords come from Mommy's shop.
+**Goal:** help Baddie and Baddie Daddy fix the robots that ran away, and stop Robo-Daddy.
 
-The monsters are cute and blocky, and they go *poof*. The spells are:
-- **ice** (Chinese)
-- **fire** (English)
-- **earth** (Science; for Willis, life science or music)
+**Unlocked by:** Baddie scooting into the village for help, after the mine opens. Staffs come from Immortal Dash, and swords from Mommy's shop.
 
-Casting a spell pauses the game for one question.
+**What happened:**
+- Baddie and Baddie Daddy are silly inventors who live on the island. They're on our side, sort of.
+- They built lots of robots, and the robots stopped listening.
+- **Friendly robots** wander about and drop blocks.
+- **Haywire robots** stomp around the wild areas and bump into houses.
+- A haywire robot isn't destroyed: a spell or a sword *reboots* it. It spins, beeps "thank you", turns friendly (its lights go green), and starts giving blocks.
+
+**Spells** pause the game for one question:
+- ice = Chinese
+- fire = English
+- earth = Science (for Willis, life science or music)
 
 | Moment | Who | Line |
 |---|---|---|
+| Wave 3 starts | Baddie | "Help! Our robots ran away and they won't listen to us!" |
+| | Baddie Daddy | "Ho ho ho… I mean, oh dear. We built a few too many robots." |
+| | Chowdie [both] | "New quest: fix the runaway robots!" |
+| First friendly robot | Friendly robot | "Beep! Free block for you!" |
+| | Chowdie [both] | "This one's friendly! It's giving us blocks!" |
 | Staff bought | Immortal Dash | "A staff for a clever wizard. Answer well, and the spell will be strong." |
-| First monster seen | Chowdie [both] | "Eek, a Snowblob! Don't worry, it's more wobbly than scary." |
-| Sword does nothing | Chowdie [both] | "Boing! It bounced off. Maybe try a spell?" |
+| First haywire robot seen | Chowdie [both] | "That robot has gone haywire! Let's reboot it." |
+| Sword bounces off | Chowdie [both] | "Boing! It bounced off. Maybe try a spell?" |
 | First spell question | Chowdie [both] | "Spell time! Answer the question to cast it." |
-| Right answer, spell cast | Chowdie [both] | "Zap! Your spell worked! The Snowblob went poof!" |
+| Right answer, robot rebooted | Chowdie [both] | "Zap! Reboot complete! It's friendly again!" |
+| | Fixed robot | "Beep boop… thank you! Have a block!" |
 | Wrong answer | Chowdie [both] | "Fizzle! Let's look at the hint and try again." |
-| Asking Chowdie to fight | Chowdie [both] | "I'm coming! Chowdie bonk!" |
+| Asking Chowdie to help | Chowdie [both] | "I'm coming! Chowdie bonk on the reset button!" |
 | Knocked back to the village | Chowdie [both] | "Oops, back to the village. Everything is still saved!" |
-| Monster damaged a house | Toffee | "A monster bumped my house! Can you fix it again?" |
-| Baddie appears (boss) | Baddie | "Mwahaha! These are MY monsters! You can't beat me!" |
-| Boss nerves | Chowdie [W] | "My paws are shaking! We can do it together, Wala!" |
-| | Chowdie [M] | "Boss fight! Deep breath, Flamecharge. We've got this!" |
-| Baddie hit by a spell | Baddie | "Ow, my cape is frozen! That's not fair!" |
-| Baddie beaten | Baddie | "Okay, okay, you win! Can I have a cookie now?" |
-| | Chowdie [both] | "We beat the boss! Island saved! Best game ever!" |
+| A robot bumped a house | Toffee | "A robot bumped my house! Can you fix it again?" |
+| Boss appears | Robo-Daddy | "Ho-ho-BEEP! I am the REAL Baddie Daddy now!" |
+| | Baddie Daddy | "No, I'M the real one! Look at my shiny gold cane!" |
+| | Robo-Daddy | "Mine is shinier! BEEP!" |
+| | Baddie | "Two daddies? This is the silliest day ever!" |
+| | Chowdie [W] | "The real one doesn't beep, Wala! Let's reboot the copycat!" |
+| | Chowdie [M] | "Boss fight, Flamecharge! Reboot the copycat!" |
+| | Mommy (optional cameo) | "I can always tell, dear. That one beeps when it fibs!" |
+| Robo-Daddy hit by a spell | Robo-Daddy | "My tin hat is spinning! BEEP BOOP!" |
+| Boss rebooted | Robo-Daddy | "Beep… I would rather be a helper. May I carry your blocks?" |
+| | Baddie Daddy | "Ho ho ho! Thank you, {hero}! No more robots for me… maybe just one." |
+| | Baddie | "Can we have cookies now?" |
+| | Chowdie [both] | "We fixed the boss! Island saved! Best game ever!" |
 
 Spell hints never give the answer. They point to the picture, the first sound or the rule.
+
+**Optional foreshadowing for waves 1 and 2.** These are extra lines; the section 2 lines stay exactly as they are.
+
+| When | Who | Line |
+|---|---|---|
+| Wave 1, optional: a small friendly robot seen far off on a hill, dropping a block | Chowdie [both] | "Was that a robot? Weird!" |
+| Wave 2, optional: smoke and clanking from Baddie Daddy's workshop chimney near the mine | Digby | "Those clanks come from Baddie Daddy's workshop. What is he building?" |
+| Wave 2, optional: same moment | Chowdie [both] | "Did you hear that beeping?" |
 
 ## 5. Cast list (inside the game)
 
@@ -124,14 +150,21 @@ Spell hints never give the answer. They point to the picture, the first sound or
 | **Digby** | Mole | Mine keeper (wave 2) | Wears a helmet lamp, proud of his tunnels |
 | **Fizz** | Frog | Potion maker (wave 2) | Bubbly, giggles when potions pop |
 | **Immortal Dash** | Owl | Sells staffs and teaches spells (wave 3) | Wise and calm. Already a Den character, so keep the name with no credit line |
-| **Baddie** | Vampire (the Den's Baddie) | The monsters' boss (wave 3) | Silly and boastful, gives up easily, loves cookies |
+| **Baddie** (Baddie Vampire) | Crocodile in a vampire cape | Silly inventor who asks for help (wave 3) | Sleepy, zooms about on a scooter, loves cookies, means well |
+| **Baddie Daddy** | Crocodile with a top hat and gold cane | Baddie's dad; built the robots (wave 3) | Says "Ho ho ho!", tells the odd fib, proud of his cane; on our side, sort of |
+| **Robo-Daddy** | Tin robot copy of Baddie Daddy | The wave 3 boss | Says "Ho-ho-BEEP!", wants to be the real Baddie Daddy; once rebooted, becomes a polite helper |
 
-**Monsters** (our own, never Minecraft):
-- **Snowblob**: an ice jelly, weak to fire.
-- **Sizzlebug**: a fire beetle, weak to ice.
-- **Rumblerock**: a stone lump, weak to earth.
+**Robots** (our own blocky designs, never Minecraft):
+- **Friendly robots:**
+  - **Tidybot**, a little sweeper that drops a block now and then.
+  - **Beep-Beep**, a round helper on one wheel.
+- **Haywire robots** (rebooted, never destroyed):
+  - **Frostbot**: its gears are frozen. Weak to fire; the sword bounces off.
+  - **Sparkbot**: it's overheating and sparking. Weak to ice; the sword bounces off.
+  - **Clunkbot**: rusty and stomping. Weak to earth; the sword bounces off.
+  - **Wobblebot**: wobbly, with a big reset button. A sword bonk on the button fixes it; spells work too.
 
-They wobble, squeak and go *poof*.
+Once rebooted, every robot turns friendly and drops blocks.
 
 **Items** (our own names):
 - **Picks:** Twig Pick, Pebble Pick, Shiny Pick.
@@ -141,6 +174,8 @@ They wobble, squeak and go *poof*.
 **Rules kept:**
 - No children are named, except Mei, Zack, Arjun or Hana if one is ever needed.
 - No Minecraft names, mobs, items or phrases.
-- Baddie is silly and beatable; fighting is cartoon bonks and *poof*.
+- Baddie and Baddie Daddy are silly friends who need help, not enemies.
+- Haywire robots are rebooted and turn friendly; nothing is destroyed.
+- Fighting is cartoon bonks and zaps.
 - Hints never give answers.
 - Willis's money lines use whole dollars or cents under $1.
