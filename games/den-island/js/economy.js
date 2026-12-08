@@ -30,15 +30,12 @@ export const SELL_PRICE = {
 const sellable = t => SELLABLE.includes(t);
 const eachOf = (level, type) => SELL_PRICE[lv(level)][type];
 
-/* what the open sites (bridge, repairs, gate, house) still need. sites.js (Task 4) owns the rule; it is loaded here so this file
-   stands alone. Until sites.js exists, every block counts as needed (nothing is spare), which is the safe side. */
-let siteNeeds = null;
-try { siteNeeds = (await import('./sites.js')).allNeeds; } catch (e) { siteNeeds = null; }
-export const defaultNeeds = save => (siteNeeds ? siteNeeds(save) : Object.fromEntries(Object.keys(save.counts).map(t => [t, save.counts[t]])));
-/* needs: an object {type: n}, or nothing for the real rule */
+/* Needs come in only by injection: the village passes allNeeds from sites.js. needs is {type: n} or a function (save) -> {type: n}.
+   There is deliberately no default: guessing what the house needs would either sell it or lock every row. */
 export function spareOf(save, type, needs) {
-  const need = (needs || defaultNeeds(save))[type] || 0;
-  return Math.max(0, (save.counts[type] || 0) - need);
+  if (needs === undefined || needs === null) throw new Error('spareOf needs a `needs` argument (pass allNeeds from sites.js)');
+  const nd = typeof needs === 'function' ? needs(save) : needs;
+  return Math.max(0, (save.counts[type] || 0) - ((nd && nd[type]) || 0));
 }
 export function sellLine(level, type, n) {
   const each = eachOf(level, type);

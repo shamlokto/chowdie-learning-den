@@ -8,7 +8,7 @@
      act(name, arg)  press a control by name (the e2e and the DOM buttons use the same path)     snapshot()  the state as plain data
    Money only moves when a sale or a right payment commits. Closing, cancelling, walking away or reloading mid-payment charges nothing. */
 import {
-  SELLABLE, moneyText, blockWords, spareOf, sellLine, sellSteps, sell, shopItems, itemLabel, priceOf, canAfford, payQuestion, payCheck, payHint, buy, defaultNeeds,
+  SELLABLE, moneyText, blockWords, spareOf, sellLine, sellSteps, sell, shopItems, itemLabel, priceOf, canAfford, payQuestion, payCheck, payHint, buy,
 } from './economy.js';
 import { padNew, padPress, padEnter, padText, drawPiece } from './places/hawker.js';
 
@@ -22,8 +22,9 @@ const sum = a => a.reduce((x, y) => x + y, 0);
 
 /* ======================= the trader ======================= */
 export function makeTradeState({ getSave, commit, level, hud, needsOf, onChange }) {
-  const changed = () => { if (onChange) onChange(); };
-  const needs = save => (needsOf ? needsOf(save) : defaultNeeds(save));
+  if (typeof needsOf !== 'function') throw new Error('makeTrade needs a needsOf(save) function (pass allNeeds from sites.js)');
+  const changed = kind => { if (onChange) onChange(kind); };
+  const needs = save => needsOf(save);
   let isOpen = false, ns = {}, speed = 1, count = null, result = '';
 
   const fresh = () => {
@@ -53,7 +54,7 @@ export function makeTradeState({ getSave, commit, level, hud, needsOf, onChange 
       const per = COUNT_STEP / speed;
       while (count && count.shown < count.steps.length && count.t >= per) { count.t -= per; count.shown++; }
       if (count && count.shown >= count.steps.length) finish(count.cents);
-      changed();
+      changed('tick');
     },
     act(name, arg) {
       if (name === 'open') return this.open();
@@ -194,10 +195,16 @@ const head = (title, closeAct = 'close') => { const h = el('div', 'mk-head'); h.
    hud: optional { toast(text), burst() }. getSave() -> the current Save. commit(save) stores a new one (state.commit).
    level: 'p1' | 'p3', or a function returning it. iconFor(type) -> an image URL or a DOM node for the block's picture. */
 export function makeTrade({ hud, getSave, commit, level, iconFor, needsOf, root }) {
+  if (typeof needsOf !== 'function') throw new Error('makeTrade needs a needsOf(save) function (pass allNeeds from sites.js)');
   let timer = null, st = null;
   const p = panel('tradePanel', root, (a, arg) => st.act(a, arg));
-  const render = () => {
+  const render = kind => {
     const s = st.snapshot(), l = lvOf(level);
+    if (kind === 'tick' && s.open) {          // the count only changes the result line: keep every button as the same DOM node
+      const r = p.querySelector('.mk-result'); if (r) r.textContent = s.result || (s.count ? s.count.text : '');
+      if (!s.count && timer) { clearInterval(timer); timer = null; }
+      return;
+    }
     p.hidden = !s.open;
     if (!s.open) { if (timer) { clearInterval(timer); timer = null; } return; }
     p.replaceChildren(head('Flame buys blocks'));

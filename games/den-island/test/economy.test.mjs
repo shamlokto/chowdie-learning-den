@@ -7,7 +7,7 @@ import {
   moneyText, SELLABLE, SELL_PRICE, blockWords, spareOf, sellLine, sellSteps, sell,
   SHOP, COMING_SOON, noteFor, payQuestion, payCheck, payHint, canAfford, buy, shopItems,
 } from '../js/economy.js';
-import { makeTradeState, makeShopState } from '../js/market.js';
+import { makeTradeState, makeShopState, makeTrade } from '../js/market.js';
 import { FACE, drawPiece, roundRect } from '../js/places/hawker.js';
 const require = createRequire(import.meta.url);
 globalThis.P1MoneyQ = require('../js/gen/p1-money.js');
@@ -231,4 +231,25 @@ test('shop: the coming-soon sign is four pictograms with no buy path', () => {
   const h = shopOf('p1', addCoins(emptySave('p1'), 9999)); h.shop.open();
   assert.deepEqual(h.shop.snapshot().soon, COMING_SOON); assert.equal(COMING_SOON.length, 4);
   h.shop.act('buy', 'pickaxe'); assert.equal(h.shop.snapshot().view, 'list'); assert.equal(h.save.coins, 9999);
+});
+
+/* ---------- fix round 1 ---------- */
+test('needs come in only by injection: spareOf and the trade panel throw without them', () => {
+  const s = award(emptySave('p1'), 'stone', 5);
+  assert.throws(() => spareOf(s, 'stone'), /needs/i);
+  assert.equal(spareOf(s, 'stone', () => ({ stone: 2 })), 3);            // a function works too
+  assert.throws(() => makeTradeState({ getSave: () => s, commit() {}, level: 'p1' }), /needsOf/);
+  assert.throws(() => makeTrade({ getSave: () => s, commit() {}, level: 'p1' }), /needsOf/);
+});
+test('economy.js does not import sites.js', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.ok(!/import[^;\n]*sites\.js/.test(readFileSync(new URL('../js/economy.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')));
+});
+test('the P1 count only asks for a light update, so the buttons are not rebuilt under a tap', () => {
+  const h = harness('p1', award(emptySave('p1'), 'stone', 8)); const kinds = [];
+  const t = makeTradeState({ getSave: h.get, commit: h.commit, level: 'p1', needsOf: () => ({}), onChange: k => kinds.push(k) });
+  t.open(); t.act('sell', 'stone'); kinds.length = 0;
+  t.tick(0.3); t.tick(0.3); t.tick(5);
+  assert.ok(kinds.length > 0 && kinds.every(k => k === 'tick'), kinds.join());
+  t.act('close'); assert.equal(h.commits, 1);                            // Done during the count loses nothing
 });

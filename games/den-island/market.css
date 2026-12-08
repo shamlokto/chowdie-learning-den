@@ -1,7 +1,7 @@
 /* Den Island: the trader (#tradePanel) and the village shop (#shopPanel). Link after style.css. Every control is at least 44 px.
    The panels sit between the top buttons and the hotbar/stick, so on a 390 x 844 phone they overlap neither. */
 .mk-panel {
-  position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); width: min(calc(100vw - 24px), 400px);
+  position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); width: min(calc(100vw - 24px), 400px);
   top: calc(max(12px, env(safe-area-inset-top)) + 58px); max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 58px - 150px);
   overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px 12px;
   background: var(--cream, #fff6e6); color: var(--ink, #3b2414); border: 3px solid var(--wood-d, #8e5a2c); border-radius: 18px;
@@ -47,4 +47,6 @@
 .mk-soon-pics { display: flex; justify-content: center; gap: 10px; }
 .mk-soon-pic { width: 36px; height: 36px; opacity: .8; }
 .mk-soon-t { margin-top: 2px; font-size: 15px; color: #5b3d22; }
+/* phones: the stick (120 px tall, 84 px above the bottom) and the hotbar sit under the panel, so the panel ends above both */
+@media (max-width: 600px) { .mk-panel { max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 58px - max(10px, env(safe-area-inset-bottom)) - 84px - 120px - 12px); } }
 @media (max-height: 520px) { .mk-panel { max-height: calc(100dvh - 70px - 12px); } }
