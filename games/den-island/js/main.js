@@ -6,7 +6,7 @@ import { CULL_FAR, FOG } from './layout.js';
 import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter, makeMommy, makeFlame, makeVillager } from './characters.js';
 import { createVillage, lineFor } from './village.js';
 import { moneyText } from './economy.js';
-import { makeTrade } from './market.js';
+import { makeTrade, makeShop } from './market.js';
 import { VILLAGERS } from './layout.js';
 import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells } from './state.js';
 import { makeControls } from './controls.js';
@@ -398,6 +398,7 @@ hud.on('take', t => setBuild(true, t));
 hud.on('select', type => { if (type) setBuild(true, false); });
 hud.on('openLevel', () => { if (!active) hud.openLevel(save.level); });
 hud.on('level', lvl => {
+  panels.forEach(p => p.close());   // a level switch mid-payment charges nothing
   const changed = lvl !== save.level;
   state.commit(setLevel(save, lvl));
   if (changed) { hud.toast(lvl === 'p1' ? 'Primary 1 maths!' : 'Primary 3 maths!', 2.5); newQuestion(); }
@@ -766,12 +767,17 @@ const ctx = {
   stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; m.userData.hiddenByPlace = !v; }); } },
 };
 /* the village: villagers talk when the child stands near; only a tap on a button acts. Buttons whose panel is not built yet are left off. */
-const WIRED = new Set(['sell']);
+const WIRED = new Set(['sell', 'shop']);
 const trade = makeTrade({
   hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 16) },
   getSave: () => save, commit: s => state.commit(s), level: () => save.level, iconFor, needsOf: allNeeds,
 });
-const panels = [trade];
+const shop = makeShop({
+  hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 24) },
+  getSave: () => save, commit: s => state.commit(s), level: () => save.level,
+  showHint: h => { if (!hud.showHint(h.picture, { say: h.lines.join(' '), artDir: '../hawker-stall/art' })) hud.toast(h.lines.join(' '), 5); },
+});
+const panels = [trade, shop];
 const village = createVillage({
   THREE, scene, spots: VILLAGERS, animateCritter, reduceMotion, camera, player,
   makeRig: id => (id === 'mommy' ? makeMommy() : id === 'flame' ? makeFlame() : makeVillager(id)),
@@ -782,7 +788,7 @@ const village = createVillage({
   panelOpen: () => panels.some(p => p.snapshot().open),
   onClose: () => panels.forEach(p => p.close()),
 });
-const villageActions = { sell: () => trade.open() };
+const villageActions = { sell: () => trade.open(), shop: () => shop.open() };
 hud.on('talkAction', id => village.act(id));
 hud.setCoins(save.coins, save.level);
 ctx.registerPlace(createRobotPath(ctx));
@@ -906,5 +912,7 @@ window.__den = {
   villageAct(name, arg) { return village.act(name, arg); },
   get trade() { return trade.snapshot(); },
   tradeAct(name, arg) { return trade.act(name, arg); },
+  get shop() { return shop.snapshot(); },
+  shopAct(name, arg) { return shop.act(name, arg); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };
