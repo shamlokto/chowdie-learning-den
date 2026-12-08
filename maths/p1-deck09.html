@@ -279,8 +279,8 @@ const R2=[
  {draw:()=>twoStrips(9,C.berry,5,C.sky),say:'Both ribbons start at the same place. Which ribbon is <b>longer</b>?',opts:['the pink ribbon','the blue ribbon'],ans:'the pink ribbon',ok:'The pink ribbon sticks out further, so it is longer.',hint:'Look at the right ends. Which ribbon sticks out further?'},
  {draw:()=>ground+tower(220,170,C.sun,.1)+tower(400,110,C.leaf,.4),say:'Both towers stand on the ground. Which tower is <b>taller</b>?',opts:['the yellow tower','the green tower'],ans:'the yellow tower',ok:'The yellow tower reaches higher, so it is taller.',hint:'Look at the tops. Which tower reaches higher?'},
  {draw:()=>twoStrips(4,C.leaf,10,C.sun),say:'Both ribbons start at the same place. Which ribbon is <b>shorter</b>?',opts:['the green ribbon','the yellow ribbon'],ans:'the green ribbon',ok:'The green ribbon does not stick out as far, so it is shorter.',hint:'Shorter means not as long. Which ribbon stops first?'},
- {draw:()=>[12,5,9].map((n,k)=>cardBox(60+k*190,110,`${n} cm`,k%2?'#E3F2FB':'#FFF4D6')).join(''),say:'Which row shows these lengths in order from <b>shortest to longest</b>?',opts:['5 cm, 9 cm, 12 cm','12 cm, 9 cm, 5 cm','5 cm, 12 cm, 9 cm'],ans:'5 cm, 9 cm, 12 cm',ok:'5 cm is the shortest, then 9 cm, then 12 cm is the longest.',hint:'Find the shortest length first. Then the next one. The longest goes last.'},
- {draw:()=>[7,3,11].map((n,k)=>cardBox(60+k*190,110,`${n} cm`,k%2?'#E3F2FB':'#FFF4D6')).join(''),say:'Which length is the <b>longest</b>?',opts:['7 cm','3 cm','11 cm'],ans:'11 cm',ok:'11 cm is greater than 7 cm and 3 cm, so it is the longest.',hint:'The longest length is the greatest number of centimetres.'}
+ {draw:()=>[12,5,9].map((n,k)=>cardBox(60+k*190,110,`${n} cm`,k%2?'#E3F2FB':'#FFF4D6')).join(''),say:'Which row shows these lengths in order from <b>shortest to longest</b>?',opts:['5 cm, 9 cm, 12 cm','12 cm, 9 cm, 5 cm','5 cm, 12 cm, 9 cm'],ans:'5 cm, 9 cm, 12 cm',ok:'5 centimetres is the shortest, then 9 centimetres, then 12 centimetres is the longest.',hint:'Find the shortest length first. Then the next one. The longest goes last.'},
+ {draw:()=>[7,3,11].map((n,k)=>cardBox(60+k*190,110,`${n} cm`,k%2?'#E3F2FB':'#FFF4D6')).join(''),say:'Which length is the <b>longest</b>?',opts:['7 cm','3 cm','11 cm'],ans:'11 cm',ok:'11 centimetres is greater than 7 centimetres and 3 centimetres, so it is the longest.',hint:'The longest length is the greatest number of centimetres.'}
 ];
 const T3N=[4,7,9,10];
 const S=[
@@ -310,9 +310,9 @@ const S=[
 
 {part:'try',title:'Read the ruler',say:'',plan:planOf(R1),draw:()=>`<g class="play"></g>`,mount:a=>mcTry(a,R1)},
 {part:'try',title:'Longer, shorter, taller',say:'',plan:planOf(R2),draw:()=>`<g class="play"></g>`,mount:a=>mcTry(a,R2)},
-{part:'try',title:'Draw the line',say:'',draw:()=>`<g class="play"></g>`,
+{part:'try',title:'Draw the line',say:'',plan:T3N.map(n=>[['Start again',...Array(n+1).fill('+1 cm')],['Start again',...Array(n-1).fill('+1 cm')],['Start again',...Array(n).fill('+1 cm')]]),draw:()=>`<g class="play"></g>`,
  mount:a=>{let g=0,k=0;
-  const draw=()=>{a.q('.play').innerHTML=T(320,36,`Draw a line ${T3N[g]} cm long`,'h mid acc')+G(`<circle cx="${rx(0)}" cy="100" r="8" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2.5"/>`)+(k?`<line x1="${rx(0)}" y1="100" x2="${rx(k)}" y2="100" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/><circle cx="${rx(k)}" cy="100" r="8" fill="${C.accent}" stroke="${C.ink}" stroke-width="2.5"/>`:'')+ruler(150)+T(320,260,`your line: ${k} cm`,'lab mid mut')};
+  const draw=()=>{a.q('.play').innerHTML=T(320,36,`Draw a line ${T3N[g]} cm long`,'h mid acc')+G(`<circle cx="${rx(0)}" cy="100" r="8" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2.5"/>`)+(k?`<line x1="${rx(0)}" y1="100" x2="${rx(k)}" y2="100" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/><circle cx="${rx(k)}" cy="100" r="8" fill="${C.accent}" stroke="${C.ink}" stroke-width="2.5"/>`:'')+guide(0,108,150,C.leaf)+(k?guide(k,108,150):'')+ruler(150)+T(320,260,`your line: ${k} cm`,'lab mid mut')};
   const start=()=>{k=0;draw();a.say(`Draw a line <b>${T3N[g]} centimetres</b> long. It starts at <b>0</b>. Tap <b>+1 cm</b> to make it longer, then Check.`)};
   start();
   a.btn('+1 cm',()=>{if(k<12){k++;draw()}},'go');a.btn('Start again',start);
@@ -328,7 +328,7 @@ const S=[
 
 {part:'check',title:'Star check 3',say:'Which row shows the lengths in order from <b>shortest to longest</b>?',
  draw:()=>[6,11,9].map((n,k)=>cardBox(60+k*190,110,`${n} cm`,k%2?'#E3F2FB':'#FFF4D6')).join(''),
- quiz:{options:['6 cm, 9 cm, 11 cm','11 cm, 9 cm, 6 cm','9 cm, 6 cm, 11 cm'],answer:'6 cm, 9 cm, 11 cm',why:'6 cm is the shortest, then 9 cm, then 11 cm is the longest.',hint:'Find the shortest length first. The longest goes last.'}},
+ quiz:{options:['6 cm, 9 cm, 11 cm','11 cm, 9 cm, 6 cm','9 cm, 6 cm, 11 cm'],answer:'6 cm, 9 cm, 11 cm',why:'6 centimetres is the shortest, then 9 centimetres, then 11 centimetres is the longest.',hint:'Find the shortest length first. The longest goes last.'}},
 
 {part:'check',title:'Star check 4',say:'Which pole is the <b>tallest</b>?',
  draw:()=>ground+tower(160,100,C.sky,.1,46)+tower(320,170,C.berry,.3,46)+tower(480,130,C.leaf,.5,46),
@@ -336,7 +336,7 @@ const S=[
 
 {part:'check',title:'Star check 5',say:'Zack wants to measure the pencil. Which mark does the left end of the pencil go on?',
  draw:()=>G(`<g transform="rotate(-8 300 100)">${pencil(80,7,C.sun,.1,170)}</g>`)+ruler(190),
- quiz:{options:['the 0 mark','the 1 mark','the 12 mark'],answer:'the 0 mark',why:'We always start at the <b>0</b> mark and read the number at the other end.',hint:'A ruler starts counting at 0. Line up the left end with the first mark.'}},
+ quiz:{options:['the 0 mark','the 1 mark','the 12 mark'],answer:'the 0 mark',why:'Put the left end on <b>0</b>. Then the number at the other end is the length.',hint:'A ruler starts counting at 0. Line up the left end with the first mark.'}},
 
 {part:'check',title:'You did it!',say:'Fantastic! You can compare lengths, measure with a ruler and draw lines in centimetres. Wala and I are cheering for you!',
  draw:()=>finish('Length star!'),

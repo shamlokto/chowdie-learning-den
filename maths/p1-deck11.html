@@ -281,14 +281,13 @@ function col(cx,y,a,b,op,r,o={}){const tx=cx-26,ox=cx+26,yB=y+56,yR=y+138,A=Stri
   if(o.carry) s+=G(T(tx,y-40,o.carry,'h mid acc'),'a-pop',o.d||0);
   if(o.open) s+=G(`<line x1="${tx-16}" y1="${y+2}" x2="${tx+16}" y2="${y-32}" stroke="${C.bad}" stroke-width="4" stroke-linecap="round"/>`+T(tx,y-44,o.open.t,'h mid acc')+T(ox-24,y-30,'1','h mid acc'),'a-pop',o.d||0);
   return s}
-const hide=n=>'??';
 const colRound=(a,b,op)=>col(320,92,a,b,op,'??');
 /* try 1: add, no regrouping */
 const R1=[[41,36],[52,27],[34,25],[71,18]].map(([a,b])=>{const n=a+b,ao=a%10,bo=b%10,at=Math.floor(a/10),bt2=Math.floor(b/10);
   return {draw:()=>colRound(a,b,'+'),say:`What is <b>${a} + ${b}</b>? Add the ones first, then the tens.`,opts:[String(n-10),String(n),String(n+1)],ans:String(n),ok:`Ones: ${ao} + ${bo} = ${ao+bo}. Tens: ${at} + ${bt2} = ${at+bt2}. So ${a} + ${b} = ${n}.`,hint:'Add the ones first. Then add the tens. Write each answer in its own column.'}});
 /* try 2: add, regrouping */
 const R2=[[29,14],[36,27],[48,19],[54,38]].map(([a,b])=>{const n=a+b,ao=a%10,bo=b%10,at=Math.floor(a/10),bt2=Math.floor(b/10),on=ao+bo;
-  return {draw:()=>colRound(a,b,'+'),say:`What is <b>${a} + ${b}</b>? The ones make more than 9, so regroup.`,opts:[String(n-10),String(n),String(n+10)],ans:String(n),ok:`Ones: ${ao} + ${bo} = ${on}, which is 1 ten and ${on-10} ones. Tens: ${at} + ${bt2} + 1 = ${at+bt2+1}. So ${a} + ${b} = ${n}.`,hint:'The ones make more than 9. Regroup 10 ones as 1 ten, and add that ten to the tens.'}});
+  return {draw:()=>colRound(a,b,'+'),say:`What is <b>${a} + ${b}</b>? The ones make more than 9, so regroup.`,opts:[String(n-10),String(n),String(n-1)],ans:String(n),ok:`Ones: ${ao} + ${bo} = ${on}, which is 1 ten and ${on-10} ones. Tens: ${at} + ${bt2} + 1 = ${at+bt2+1}. So ${a} + ${b} = ${n}.`,hint:'The ones make more than 9. Regroup 10 ones as 1 ten, and add that ten to the tens.'}});
 /* try 3: subtract, with and without regrouping */
 const R3=[[67,24],[53,18],[72,35],[85,41]].map(([a,b])=>{const n=a-b,ao=a%10,bo=b%10,at=Math.floor(a/10),bt2=Math.floor(b/10),re=ao<bo,bad=(at-bt2)*10+Math.abs(ao-bo);
   return {draw:()=>colRound(a,b,'−'),say:`What is <b>${a} − ${b}</b>?`+(re?' There are not enough ones, so open a ten.':' Take away the ones first, then the tens.'),opts:re?[String(bad),String(n),String(n-10)]:[String(n+10),String(n),String(n-1)],ans:String(n),
@@ -306,7 +305,7 @@ const S=[
  draw:()=>col(190,100,52,34,'+','86',{shade:true})+G(T(450,120,'ones first','h mid')+T(450,165,'2 + 4 = 6','h mid')+T(450,235,'then tens','h mid')+T(450,280,'5 + 3 = 8','h mid'),'a-fade',1)+T(165,50,'tens','lab mid mut')+T(217,50,'ones','lab mid mut')},
 
 {part:'learn',title:'Make a new ten',say:'Add <b>27 + 15</b>. The ones: <b>7 + 5 = 12</b>. That is 10 ones and 2 ones. 10 ones make 1 ten, so we <b>regroup</b>. Now there are 4 tens and 2 ones. So <b>27 + 15 = 42</b>.',
- draw:()=>bt(27,40,30,9,.1,22)+T(130,95,'+','h mid')+bt(15,165,30,9,.6,22)+Array.from({length:12},(_,k)=>cube(40+k*24,190,20,1.2+k*.08,k<7?C.sun:C.sky)).join('')+G(`<rect x="34" y="184" width="${10*24-2}" height="32" rx="10" fill="none" stroke="${C.accent}" stroke-width="3" stroke-dasharray="7 5"/>`,'a-fade',2.4)+G(arrow(335,200,400,200),'a-fade',2.8)+G(rod(440,150,10,0,C.sky,16)+cube(475,240,16,0,C.sun)+cube(475,224,16,0,C.sun)+T(458,285,'1 ten','lab mid')+T(330,255,'7 + 5 = 12 ones','lab mid')+T(500,285,'2 ones','lab'),'a-fade',3)+T(320,345,'27 + 15 = 42','h mid acc')},
+ draw:()=>bt(27,40,30,9,.1,22)+T(130,95,'+','h mid')+bt(15,165,30,9,.6,22)+Array.from({length:12},(_,k)=>cube(40+k*24,190,20,1.2+k*.08,k<7?C.sun:C.sky)).join('')+G(`<rect x="34" y="184" width="${10*24-2}" height="32" rx="10" fill="none" stroke="${C.accent}" stroke-width="3" stroke-dasharray="7 5"/>`,'a-fade',2.4)+G(arrow(335,200,400,200),'a-fade',2.8)+G(rod(440,150,10,0,C.sky,16)+cube(475,240,16,0,C.sky)+cube(475,224,16,0,C.sky)+T(458,285,'1 ten','lab mid')+T(330,255,'7 + 5 = 12 ones','lab mid')+T(500,285,'2 ones','lab'),'a-fade',3)+T(320,345,'27 + 15 = 42','h mid acc')},
 
 {part:'learn',title:'Column method with regrouping',say:'Add <b>36 + 28</b>. Ones: <b>6 + 8 = 14</b>. Write 4 in the ones place and carry the 1 ten. Tens: <b>3 + 2 + 1 = 6</b>. So <b>36 + 28 = 64</b>.',
  draw:()=>col(190,100,36,28,'+','64',{shade:true,carry:'1',d:1.4})+G(T(450,120,'ones first','h mid')+T(450,165,'6 + 8 = 14','h mid')+T(450,205,'write 4, carry 1','lab mid mut')+T(450,260,'then tens','h mid')+T(450,305,'3 + 2 + 1 = 6','h mid'),'a-fade',1)},

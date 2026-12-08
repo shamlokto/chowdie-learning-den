@@ -280,11 +280,12 @@ function seq(y,arr,lab,d=0){const n=arr.length,x0=(640-(n*92-16))/2;let s='';
   arr.forEach((v,k)=>{const x=x0+k*92,q=v==='?';s+=G(`<rect x="${x}" y="${y}" width="76" height="66" rx="12" fill="${q?'#FFF4D6':'#fff'}" stroke="${C.ink}" stroke-width="3"/>`+T(x+38,y+45,v,'h mid',q?`style="fill:#B9471A"`:''),'a-pop',d+k*.25);
     if(k<n-1&&lab){const m=x+38+46;s+=G(`<path d="M${x+38} ${y-4} Q${m} ${y-34} ${x+38+92} ${y-4}" fill="none" stroke="${C.accent}" stroke-width="3" stroke-linecap="round"/>`+T(m,y-26,lab,'sm mid acc'),'a-fade',d+.2+k*.25)}});return s}
 const cardBox=(x,y,t,fill='#fff',w=150,h=90)=>box(x,y,w,h,fill,14)+T(x+w/2,y+h/2+14,t,'big mid');
+const un=(n,w)=>n===1?`1 ${w}`:`${n} ${w}s`;
 const WORDS={36:'thirty-six',52:'fifty-two',71:'seventy-one',98:'ninety-eight'};
 const T1N=[36,52,71,98];
 /* try 2: greater or smaller */
 const R2=[[72,69,'greater'],[41,14,'smaller'],[86,88,'greater'],[55,59,'smaller']].map(([a,b,w])=>{const ans=String(w==='greater'?Math.max(a,b):Math.min(a,b)),oth=w==='greater'?Math.min(a,b):Math.max(a,b);
-  return {draw:()=>bt(a,70,50,9,.1,24)+bt(b,370,50,9,.1,24)+T(120,185,a,'big mid')+T(420,185,b,'big mid'),say:`Which number is <b>${w}</b>, ${a} or ${b}?`,opts:[String(a),String(b)],ans,ok:`${ans} is ${w} than ${oth}.`,hint:'Look at the tens first. If the tens are the same, look at the ones. '+(w==='greater'?'Which number has more blocks?':'Which number has fewer blocks?')}});
+  return {draw:()=>bt(a,70,50,9,.1,24)+bt(b,370,50,9,.1,24)+T(120,185,a,'big mid')+T(420,185,b,'big mid'),say:`Which number is <b>${w}</b>, ${a} or ${b}?`,opts:[String(a),String(b)],ans,ok:`${ans} is ${w} than ${oth}.`,hint:Math.floor(a/10)===Math.floor(b/10)?`The tens are the same, so look at the ones. Which number has ${w==='greater'?'more':'fewer'} ones?`:`Look at the tens first. Which number has ${w==='greater'?'more':'fewer'} tens?`}});
 /* try 3: number patterns */
 const R3=[[[20,30,40,'?'],'50',['41','50','60'],'goes up by 10','Find the rule. How much more is each number than the one before?'],
  [[5,10,15,'?'],'20',['16','20','25'],'goes up by 5','Find the rule. How much more is each number than the one before?'],
@@ -318,11 +319,11 @@ const S=[
 
 {part:'try',title:'Make the number',say:'',plan:T1N.map(n=>{const t=Math.floor(n/10),o=n%10;return [['Start again',...Array(o).fill('+1 one')],['Start again',...Array(t).fill('+1 ten')],['Start again',...Array(t).fill('+1 ten'),...Array(o).fill('+1 one')]]}),draw:()=>`<g class="play"></g>`,
  mount:a=>{let g=0,tn=0,on=0;
-  const N=()=>T1N[g],draw=()=>{a.q('.play').innerHTML=T(320,36,`Show ${N()}`,'big mid acc')+bt(tn*10+on,230,70,10,0,26)+T(130,160,`${tn} tens`,'lab mid')+T(510,160,`${on} ones`,'lab mid')};
+  const N=()=>T1N[g],draw=()=>{a.q('.play').innerHTML=T(320,36,`Show ${N()}`,'big mid acc')+bt(tn*10+on,230,70,10,0,26)+T(130,160,un(tn,'ten'),'lab mid')+T(510,160,un(on,'one'),'lab mid')};
   const start=()=>{tn=0;on=0;draw();a.say(`Make <b>${N()}</b>, which is ${WORDS[N()]}. Tap <b>+1 ten</b> and <b>+1 one</b> to build it, then Check.`)};
   start();
   a.btn('+1 ten',()=>{if(tn<9){tn++;draw()}},'go');a.btn('+1 one',()=>{if(on<9){on++;draw()}},'go');a.btn('Start again',start);
-  a.btn('Check',()=>{const n=N(),t=Math.floor(n/10),o=n%10;if(tn===t&&on===o){g++;if(g<T1N.length){a.confetti();a.say(`<b>Yes!</b> ${t} tens and ${o} ones make ${n}.`);a.later(start,1900)}else a.win(`<b>Number champion!</b> ${t} tens and ${o} ones make ${n}.`)}else a.say(tn!==t?`Count the tens. You need exactly <b>${t}</b> tens.`:`Count the ones. You need exactly <b>${o}</b> ones.`)});}},
+  a.btn('Check',()=>{const n=N(),t=Math.floor(n/10),o=n%10;if(tn===t&&on===o){g++;if(g<T1N.length){a.confetti();a.say(`<b>Yes!</b> ${un(t,'ten')} and ${un(o,'one')} make ${n}.`);a.later(start,1900)}else a.win(`<b>Number champion!</b> ${un(t,'ten')} and ${un(o,'one')} make ${n}.`)}else a.say(tn!==t?`Count the tens. You need exactly <b>${un(t,'ten')}</b>.`:`Count the ones. You need exactly <b>${un(o,'one')}</b>.`)});}},
 {part:'try',title:'Greater or smaller?',say:'',plan:planOf(R2),draw:()=>`<g class="play"></g>`,mount:a=>mcTry(a,R2)},
 {part:'try',title:'Number patterns',say:'',plan:planOf(R3),draw:()=>`<g class="play"></g>`,mount:a=>mcTry(a,R3)},
 
@@ -339,7 +340,7 @@ const S=[
  quiz:{options:['94','89'],answer:'94',why:'94 has 9 tens and 89 has 8 tens, so <b>94</b> is greater.',hint:'Look at the tens first. Which number has more tens?'}},
 
 {part:'check',title:'Star check 4',say:'Which row shows the numbers in order from <b>smallest to greatest</b>?',
- draw:()=>[38,83,53].map((n,k)=>cardBox(60+k*190,110,n,k%2?'#E3F2FB':'#FFF4D6')).join('').replace(/width="150"/g,'width="150"'),
+ draw:()=>[38,83,53].map((n,k)=>cardBox(60+k*190,110,n,k%2?'#E3F2FB':'#FFF4D6')).join(''),
  quiz:{options:['38, 53, 83','83, 53, 38','38, 83, 53'],answer:'38, 53, 83',why:'38 is the smallest, then 53, then 83 is the greatest.',hint:'Find the smallest number first. Look at the tens.'}},
 
 {part:'check',title:'Star check 5',say:'What number is missing from this pattern?',
@@ -347,7 +348,7 @@ const S=[
  quiz:{options:['17','18','20'],answer:'18',why:'The pattern goes up by 2, so 16 and 2 more is <b>18</b>.',hint:'Find the rule first. How much more is each number than the one before?'}},
 
 {part:'check',title:'You did it!',say:'Fantastic! You can read, write, compare and order numbers to 100, and you can follow number patterns. Wala and I are cheering for you!',
- draw:()=>finish('Within 100 star!'),
+ draw:()=>finish('Numbers to 100 star!'),
  mount:a=>a.later(()=>a.confetti(),400)}
 ];
 
