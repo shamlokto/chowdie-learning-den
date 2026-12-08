@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { emptySave, award, addCoins } from '../js/state.js';
 import {
   moneyText, SELLABLE, SELL_PRICE, blockWords, spareOf, sellLine, sellSteps, sell,
-  SHOP, COMING_SOON, noteFor, payQuestion, payCheck, payHint, canAfford, buy, shopItems,
+  SHOP, COMING_SOON, noteFor, payQuestion, payCheck, payHint, canAfford, buy, shopItems, itemState,
 } from '../js/economy.js';
 import { makeTradeState, makeShopState, makeTrade } from '../js/market.js';
 import { FACE, drawPiece, roundRect } from '../js/places/hawker.js';
@@ -36,7 +36,7 @@ test('block words', () => {
   assert.equal(blockWords('plank', 2), '2 planks'); assert.equal(blockWords('star', 3), '3 star blocks'); assert.equal(blockWords('star', 1), '1 star block');
 });
 test('the trader buys only what the places pay out; every price fits the level', () => {
-  assert.deepEqual(SELLABLE, ['stone', 'plank', 'brick', 'star']);
+  assert.deepEqual(SELLABLE, ['stone', 'plank', 'brick', 'star', 'sunstone', 'moongem']);
   for (const t of SELLABLE) { assert.ok(SELL_PRICE.p1[t] % 5 === 0); assert.ok(SELL_PRICE.p3[t] > 0); }
   for (const t of ['glass', 'roof', 'lantern', 'flower']) assert.equal(SELL_PRICE.p1[t], undefined);
 });
@@ -116,8 +116,8 @@ test('trade: selling blocks the house needs only on purpose: the default stepper
 /* ---------- the shop ---------- */
 test('shop prices fit each level', () => {
   for (const it of SHOP) { const p = it.price.p1; assert.ok(p % 5 === 0 && (p < 100 || p % 100 === 0), it.id); assert.ok(it.price.p3 % 100 !== 0, it.id); }
-  assert.ok(!SHOP.some(it => COMING_SOON.includes(it.id) || /pick|sword|staff|potion/.test(it.id)));
-  assert.deepEqual(SHOP.map(i => i.id), ['roof5', 'glass2', 'lantern1', 'flower3', 'plan-tall']);
+  assert.ok(!SHOP.some(it => COMING_SOON.includes(it.id) || /sword|staff/.test(it.id)));
+  assert.deepEqual(SHOP.filter(i => i.stall === 'mommy').map(i => i.id), ['roof5', 'glass2', 'lantern1', 'flower3', 'plan-tall', 'pick-twig', 'pick-pebble', 'pick-shiny']);
 });
 test('noteFor and the P3 change: exactly one right answer, never equal to the price', () => {
   for (const it of SHOP) { const q = payQuestion('p3', it); assert.equal(q.note, noteFor(it.price.p3)); assert.ok(q.answer > 0 && q.answer !== q.price);
@@ -152,10 +152,10 @@ test('buy: needs the coins; blocks arrive; the plan needs the cottage and is bou
 test('canAfford and the list', () => {
   const s = addCoins(emptySave('p1'), 30);
   assert.equal(canAfford(s, 'p1', 'flower3'), true); assert.equal(canAfford(s, 'p1', 'glass2'), false);
-  assert.deepEqual(shopItems(s).map(i => i.id), ['roof5', 'glass2', 'lantern1', 'flower3']);   // the plan hides until the cottage is done
+  assert.deepEqual(shopItems(s).map(i => i.id), ['roof5', 'glass2', 'lantern1', 'flower3', 'pick-twig']);   // the plan hides until the cottage is done
   const d = addCoins(emptySave('p1'), 0); d.house.done = ['cottage'];
   assert.ok(shopItems(d).some(i => i.id === 'plan-tall'));
-  d.house.owned.push('tall'); assert.ok(!shopItems(d).some(i => i.id === 'plan-tall'));
+  d.house.owned.push('tall'); assert.equal(itemState(d, 'p1', SHOP.find(i => i.id === 'plan-tall')), 'have');   // wave 2: an owned plan says so
 });
 
 /* ---------- the shop panel's state ---------- */
@@ -165,7 +165,7 @@ const shopOf = (level, save, extra = {}) => {
 };
 test('shop P1: wrong payments show a hint and charge nothing; the right pile buys', () => {
   const h = shopOf('p1', addCoins(emptySave('p1'), 300)); const sh = h.shop; sh.open();
-  assert.equal(sh.snapshot().view, 'list'); assert.equal(sh.snapshot().items.filter(i => !i.disabled).length, 4);
+  assert.equal(sh.snapshot().view, 'list'); assert.equal(sh.snapshot().items.filter(i => !i.disabled).length, 5);   // wave 2: + the Twig Pick ($2)
   sh.act('buy', 'roof5'); assert.equal(sh.snapshot().view, 'pay'); assert.equal(sh.snapshot().q.prompt, 'Pay $1.');
   sh.act('piece', 50); sh.act('piece', 20); sh.act('pay');
   assert.match(h.hints.at(-1).lines.join(' '), /Not enough yet/); assert.equal(h.save.coins, 300); assert.equal(h.commits, 0); assert.equal(sh.snapshot().view, 'pay');
@@ -223,13 +223,13 @@ test('shop: the level can change under it; a new level closes it and nothing is 
 });
 test('shop: the plan row shows after the cottage and buying it opens the tall plan', () => {
   const s = addCoins(emptySave('p3'), 400); s.house.done = ['cottage'];
-  const h = shopOf('p3', s); h.shop.open(); assert.equal(h.shop.snapshot().items.length, 5);
+  const h = shopOf('p3', s); h.shop.open(); assert.equal(h.shop.snapshot().items.length, 6);   // wave 2: + the Twig Pick
   h.shop.act('buy', 'plan-tall'); for (const k of ['1', '5', '0']) h.shop.act('key', k); h.shop.act('pay');
   assert.equal(h.save.house.current, 'tall'); assert.equal(h.save.coins, 50);
 });
-test('shop: the coming-soon sign is four pictograms with no buy path', () => {
+test('shop: the coming-soon sign is pictograms with no buy path', () => {
   const h = shopOf('p1', addCoins(emptySave('p1'), 9999)); h.shop.open();
-  assert.deepEqual(h.shop.snapshot().soon, COMING_SOON); assert.equal(COMING_SOON.length, 4);
+  assert.deepEqual(h.shop.snapshot().soon, COMING_SOON); assert.equal(COMING_SOON.length, 3);   // wave 2: the pickaxe left the sign
   h.shop.act('buy', 'pickaxe'); assert.equal(h.shop.snapshot().view, 'list'); assert.equal(h.save.coins, 9999);
 });
 
@@ -252,4 +252,41 @@ test('the P1 count only asks for a light update, so the buttons are not rebuilt 
   t.tick(0.3); t.tick(0.3); t.tick(5);
   assert.ok(kinds.length > 0 && kinds.every(k => k === 'tick'), kinds.join());
   t.act('close'); assert.equal(h.commits, 1);                            // Done during the count loses nothing
+});
+
+/* ---------- wave 2: picks and the mine's treasure ---------- */
+test('picks: only the next one shows; each needs the last; bought once', () => {
+  const s = addCoins(emptySave('p1'), 1200), pick = id => SHOP.find(it => it.id === id);
+  assert.equal(itemState(s, 'p1', pick('pick-twig')), 'ok'); assert.equal(itemState(s, 'p1', pick('pick-pebble')), 'hidden');
+  assert.equal(buy(s, 'p1', 'pick-pebble'), null);
+  const a = buy(s, 'p1', 'pick-twig'); assert.deepEqual(a.inventory.tools, ['twig']); assert.equal(a.coins, 1000);
+  assert.equal(itemState(a, 'p1', pick('pick-twig')), 'hidden'); assert.equal(itemState(a, 'p1', pick('pick-pebble')), 'ok');
+  assert.equal(buy(a, 'p1', 'pick-twig'), null);
+  assert.equal(itemState(addCoins(emptySave('p3'), 239), 'p3', pick('pick-twig')), 'poor');
+  assert.deepEqual(['pick-twig', 'pick-pebble', 'pick-shiny'].map(id => pick(id).price.p1), [200, 400, 600]);
+  assert.deepEqual(['pick-twig', 'pick-pebble', 'pick-shiny'].map(id => pick(id).price.p3), [240, 435, 680]);
+});
+test('the P3 change for every pick: one right answer, never shown in a hint', () => {
+  for (const it of SHOP.filter(i => i.tool)) {
+    const q = payQuestion('p3', it); assert.ok(q.answer > 0 && q.answer === q.note - q.price);
+    assert.equal(payCheck(q, q.answer), true); assert.equal(payCheck(q, q.answer - 5), false);
+    for (const r of [0, q.answer - 5, q.answer + 5]) assert.ok(payHint(q, r).lines.every(l => !l.includes(moneyText(q.answer, 'p3'))));
+  }
+  assert.equal(payQuestion('p3', 'pick-twig').note, 500);
+});
+test('ore sells at both levels', () => {
+  assert.equal(sellLine('p1', 'sunstone', 3), '3 sun-stones, 20¢ each'); assert.equal(sellLine('p3', 'moongem', 2), '2 moon gems × 80¢ = $1.60');
+  assert.equal(sellLine('p1', 'moongem', 1), '1 moon gem, 50¢ each'); assert.equal(blockWords('sunstone', 1), '1 sun-stone');
+  assert.equal(sell(award(emptySave('p1'), 'moongem', 1), 'p1', 'moongem', 1).cents, 50);
+  assert.equal(sell(award(emptySave('p3'), 'sunstone', 2), 'p3', 'sunstone', 2).cents, 50);
+});
+test('shop rows: a pick row by its state; the wave 1 block rows are unchanged', () => {
+  const h = shopOf('p1', addCoins(emptySave('p1'), 250)); h.shop.open();
+  const ids = h.shop.snapshot().items.map(i => i.id);
+  assert.ok(ids.includes('pick-twig') && !ids.includes('pick-pebble'));
+  const tw = h.shop.snapshot().items.find(i => i.id === 'pick-twig'); assert.equal(tw.price, '$2'); assert.equal(tw.label, 'Twig Pick');
+  h.shop.act('buy', 'pick-twig'); h.shop.act('piece', 100); h.shop.act('piece', 50); h.shop.act('piece', 50); h.shop.act('pay');
+  assert.deepEqual(h.save.inventory.tools, ['twig']); assert.equal(h.save.coins, 50);
+  assert.ok(!h.shop.snapshot().items.some(i => i.id === 'pick-twig'));
+  const peb = h.shop.snapshot().items.find(i => i.id === 'pick-pebble'); assert.equal(peb.disabled, true); assert.equal(peb.state, 'poor');
 });

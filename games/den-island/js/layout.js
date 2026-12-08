@@ -50,6 +50,30 @@ export const BOULDER = {
 };
 export const MINE_INSIDE = { x: 64, z: 72 };
 
+/* ---------- wave 2: the mine ----------
+   An open-top quarry of three rooms cut into the mesa (MESA), so the orbit camera always sees the hero. The floor's top is
+   floorY (feet height); the rim between and around the rooms is the mesa's own stone, up to its top (11..13).
+   Room 1 is reached from the canyon once the boulder breaks; room 2 lies east of room 1 behind the tough door; room 3 lies
+   south of room 2 behind the deep door. Each door is 2 wide, 2 high and 2 thick, a tunnel under the rim (so Bouncy Tea can
+   never hop over it). The ledge is a 2 x 3 block of rim stone, 2 high, in room 2's north-east corner. */
+/* the rim inside the quarry box is cut down to rimTop (4 blocks of wall: low enough for the camera to see in, high enough
+   that a lump (top 7) plus Bouncy Tea's 2-step never reaches it); round the ledge it stays at rimTop + 1 */
+export const MINE = { x0: 61, z0: 65, x1: 79, z1: 84, floorY: 6, rimTop: 10 };
+export const MINE_ROOMS = [
+  { id: 1, x0: 61, z0: 66, x1: 68, z1: 73 },
+  { id: 2, x0: 71, z0: 66, x1: 78, z1: 73 },
+  { id: 3, x0: 71, z0: 76, x1: 78, z1: 83 },
+];
+const door = (xs, zs) => { const c = []; for (const y of [6, 7]) for (const z of zs) for (const x of xs) c.push([x, y, z]); return c; };
+/* axis: the direction a walker goes through the door */
+export const MINE_DOORS = {
+  tough: { axis: 'x', cells: door([69, 70], [69, 70]) },
+  deep: { axis: 'z', cells: door([74, 75], [74, 75]) },
+};
+export const MINE_LEDGE = { x0: 77, z0: 66, x1: 78, z1: 68, top: 8 };
+/* Baddie Daddy's workshop: on the open approach south-west of the boulder (a wave 3 hook; its door stays shut) */
+export const WORKSHOP = { x: 50.5, z: 71.5, x0: 49, z0: 70, x1: 52, z1: 73, chimney: { x: 49, y: 10, z: 70 } };
+
 export const VILLAGERS = [
   { id: 'mommy', name: 'Mommy', role: 'shop', x: 22.5, z: 66.5 },
   { id: 'flame', name: 'Flame', role: 'trader', x: 29.5, z: 66.5 },

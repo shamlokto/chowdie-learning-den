@@ -6,7 +6,7 @@ globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext:
 const { makeMommy, makeFlame, makeVillager, VILLAGER_LOOKS, animateCritter } = await import('../js/characters.js');
 const { PICTO_NAMES, paintPictogram, TEX_NAMES } = await import('../js/blocks.js');
 
-const folk = { mommy: () => makeMommy(), flame: () => makeFlame(), pebble: () => makeVillager(VILLAGER_LOOKS.pebble), mango: () => makeVillager(VILLAGER_LOOKS.mango), toffee: () => makeVillager('toffee') };
+const folk = { mommy: () => makeMommy(), flame: () => makeFlame(), pebble: () => makeVillager(VILLAGER_LOOKS.pebble), mango: () => makeVillager(VILLAGER_LOOKS.mango), toffee: () => makeVillager('toffee'), digby: () => makeVillager('digby') };
 
 for (const [id, make] of Object.entries(folk)) {
   test(`${id}: crew rig shape, 6 meshes, 2 materials, no shadows, UVs inside the atlas`, () => {
@@ -37,7 +37,7 @@ for (const [id, make] of Object.entries(folk)) {
 }
 
 test('VILLAGER_LOOKS covers pebble, mango and toffee; an unknown animal throws', () => {
-  assert.deepEqual(Object.keys(VILLAGER_LOOKS).sort(), ['mango', 'pebble', 'toffee']);
+  assert.deepEqual(Object.keys(VILLAGER_LOOKS).sort(), ['digby', 'mango', 'pebble', 'toffee']);
   assert.throws(() => makeVillager({ animal: 'dragon' }));
 });
 

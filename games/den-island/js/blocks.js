@@ -206,6 +206,44 @@ const PAINTERS = {
     for (const y0 of [2, 11]) { px(ctx, 0, y0, '#3f4350', 16, 2); px(ctx, 0, y0, '#6c7283', 16, 1); for (let x = 1; x < 16; x += 4) px(ctx, x, y0, '#c9ced9'); }
     for (let i = 0; i < 12; i++) { px(ctx, 2 + i, 3 + (i * 8 / 12 | 0), '#8a5a2c'); }
   },
+  // ---- wave 2: the two treasure blocks (faceted gems, our own look) ----
+  sunstone(ctx, r) {   // warm gold facets
+    speckle(ctx, r, '#f2b632', [[0.14, '#e09a1c'], [0.12, '#ffd25a'], [0.04, '#fff0a8']]);
+    for (let i = 0; i < 16; i++) { px(ctx, i, i, '#c97a12'); px(ctx, 15 - i, i, '#ffe68a'); }
+    px(ctx, 0, 0, '#fff6c8', 16, 1); px(ctx, 0, 0, '#fff6c8', 1, 16); px(ctx, 0, 15, '#a8650e', 16, 1); px(ctx, 15, 0, '#a8650e', 1, 16);
+    px(ctx, 6, 6, '#fffbe6', 2, 2);
+  },
+  moongem(ctx, r) {   // pale blue-violet facets
+    speckle(ctx, r, '#a9b4f2', [[0.14, '#8f96e0'], [0.12, '#c6cdfb'], [0.04, '#ead9ff']]);
+    for (let i = 0; i < 8; i++) { px(ctx, 7 - i, i + 4, '#6f74c9', 1, 1); px(ctx, 8 + i, i + 4, '#6f74c9', 1, 1); px(ctx, 7 - i, 4 - (i >> 1), '#e4e8ff'); }
+    px(ctx, 0, 0, '#eef0ff', 16, 1); px(ctx, 0, 15, '#5b5fb0', 16, 1);
+    px(ctx, 9, 5, '#ffffff', 2, 2); px(ctx, 4, 10, '#f3e6ff');
+  },
+  // ---- wave 2: the mine (our own lumpy rock; flecks in soft clusters, never a square grid of dots) ----
+  mineRock(ctx, r) {   // grey-brown lumps with dark seams
+    speckle(ctx, r, '#8d8174', [[0.16, '#7a6f63'], [0.14, '#a09384'], [0.04, '#b5a898']]);
+    for (let k = 0; k < 4; k++) { const cx = (r() * 12 + 2) | 0, cy = (r() * 12 + 2) | 0; px(ctx, cx - 2, cy, '#5f564c', 5, 1); px(ctx, cx - 1, cy - 1, '#b9ad9e', 3, 1); }
+  },
+  toughRock(ctx, r) {   // blue-grey with round pebbles
+    speckle(ctx, r, '#6f7f93', [[0.16, '#61707f'], [0.12, '#8193a8'], [0.04, '#95a6ba']]);
+    for (let k = 0; k < 6; k++) { const x = (r() * 13 + 1) | 0, y = (r() * 13 + 1) | 0; px(ctx, x, y, '#a9b6c6', 2, 2); px(ctx, x + 1, y + 1, '#4c5868'); }
+  },
+  deepRock(ctx, r) {   // dark purple-grey with fine sparkles
+    speckle(ctx, r, '#4a4258', [[0.18, '#3d3649'], [0.12, '#585068'], [0.03, '#6a6080']]);
+    for (let k = 0; k < 5; k++) px(ctx, (r() * 15) | 0, (r() * 15) | 0, '#d9ccff');
+  },
+  sunOre(ctx, r) {   // mine rock with gold flecks in a few clusters
+    PAINTERS.mineRock(ctx, r);
+    for (let k = 0; k < 3; k++) { const x = (r() * 11 + 2) | 0, y = (r() * 11 + 2) | 0; px(ctx, x, y, '#f2b632', 2, 1); px(ctx, x + 1, y + 1, '#ffd96a', 2, 1); px(ctx, x - 1, y + 2, '#c98a1c'); }
+  },
+  moonOre(ctx, r) {   // mine rock with pale violet flecks in a few clusters
+    PAINTERS.mineRock(ctx, r);
+    for (let k = 0; k < 3; k++) { const x = (r() * 11 + 2) | 0, y = (r() * 11 + 2) | 0; px(ctx, x, y, '#b9b0f5', 1, 2); px(ctx, x + 1, y, '#e6e0ff', 2, 1); px(ctx, x + 2, y + 2, '#8a82d8'); }
+  },
+  mineFloor(ctx, r) {   // packed earth with small stones
+    speckle(ctx, r, '#8a6a4a', [[0.16, '#7a5c3f'], [0.12, '#9a7a58'], [0.05, '#6c5038']]);
+    for (let k = 0; k < 4; k++) px(ctx, (r() * 15) | 0, (r() * 15) | 0, '#a8a29a');
+  },
   hedge(ctx, r) {   // dense leaves with a few pink buds
     speckle(ctx, r, '#2f8a3a', [[0.2, '#237030'], [0.16, '#3fa349'], [0.06, '#1d5e28'], [0.04, '#58bd5a']]);
     for (let i = 0; i < 9; i++) { const x = (r() * 15) | 0, y = (r() * 15) | 0; px(ctx, x, y, '#1a5223'); px(ctx, x + 1, y + 1, '#6fd069'); }
@@ -216,9 +254,9 @@ const PAINTERS = {
 export const TEX_NAMES = Object.keys(PAINTERS);
 
 /* state.js BLOCK_TYPES -> the texture each building block uses (all faces) */
-export const BLOCK_TEX = { brick: 'brick', glass: 'glass', roof: 'roof', plank: 'planks', stone: 'cutStone', lantern: 'lantern', flower: 'flower', star: 'star' };
+export const BLOCK_TEX = { brick: 'brick', glass: 'glass', roof: 'roof', plank: 'planks', stone: 'cutStone', lantern: 'lantern', flower: 'flower', star: 'star', sunstone: 'sunstone', moongem: 'moongem' };
 /* friendly names for screen readers (the hotbar itself is pictures only) */
-export const BLOCK_NAMES = { brick: 'Brick', glass: 'Window', roof: 'Roof tile', plank: 'Plank', stone: 'Stone', lantern: 'Lantern', flower: 'Flower bush', star: 'Star block' };
+export const BLOCK_NAMES = { brick: 'Brick', glass: 'Window', roof: 'Roof tile', plank: 'Plank', stone: 'Stone', lantern: 'Lantern', flower: 'Flower bush', star: 'Star block', sunstone: 'Sun-stone', moongem: 'Moon gem' };
 
 export function paintTexture(name, seed = 1) {
   const [c, ctx] = canvas();
@@ -257,6 +295,22 @@ export function paintPictogram(name) {
   const [c, ctx] = canvas(16, 16);
   px(ctx, 0, 0, '#8e5a2c', 16, 16); px(ctx, 1, 1, '#fff4dc', 14, 14);
   PICTOS[name](ctx);
+  return c;
+}
+
+/* item icons (wave 2): the three picks, each head its own material; no words. Kept out of PICTOS and PAINTERS. */
+const PICK_HEADS = { twig: ['#b9844f', '#8e5a2c'], pebble: ['#b8bcc5', '#80848e'], shiny: ['#d8f4ff', '#6fb6d9'] };
+export function paintItem(id) {
+  const [c, ctx] = canvas(16, 16);
+  const pick = /^pick-(\w+)$/.exec(id);
+  if (pick && PICK_HEADS[pick[1]]) {
+    const [hi, lo] = PICK_HEADS[pick[1]];
+    for (let i = 0; i < 10; i++) px(ctx, 3 + i, 13 - i, '#7a4a22', 2, 1);                        // the handle
+    const head = ['...XXXXXXX..', '.XXX.....XXX', 'XX.........X'];
+    head.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') px(ctx, 2 + x, 2 + y, y === 0 ? hi : lo); }));
+    px(ctx, 8, 3, lo, 2, 2);
+    if (pick[1] === 'shiny') { px(ctx, 13, 1, '#ffffff'); px(ctx, 1, 6, '#ffffff'); }
+  }
   return c;
 }
 

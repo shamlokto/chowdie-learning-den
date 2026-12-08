@@ -3,8 +3,19 @@
 import { siteDone, openGate, openChest, CHEST_CENTS } from './sites.js';
 import { GATE, CHEST, BOULDER } from './layout.js';
 import { dwellStep } from './places/hawker.js';
+import { pickTier, LINES, say as sayLine } from './mine.js';
 
-export const ROCK_LINE = 'This rock is too hard. A pickaxe could break it. Pickaxes are coming soon!';
+/* wave 1's line, before picks were sold; the tap now uses LINES.boulderNoPick */
+export const ROCK_LINE = sayLine(LINES.boulderNoPick);
+
+/* A tap on the boulder: with no pick, Chowdie's line ('say'); with a pick and within BOULDER_REACH, it breaks ('break');
+   with a pick but further away, walk there ('walk'). Once it is broken there is nothing to tap (null). */
+export const BOULDER_REACH = 3.5;
+export function boulderAction(save, dist) {
+  if (save.unlocks.boulder) return null;
+  if (pickTier(save) < 1) return 'say';
+  return dist <= BOULDER_REACH ? 'break' : 'walk';
+}
 
 export const TALK_R = 2.5;
 const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee' };
@@ -87,6 +98,7 @@ export function createVillage(ctx) {
     const xs = BOULDER.cells.map(c => c[0]), ys = BOULDER.cells.map(c => c[1]), zs = BOULDER.cells.map(c => c[2]);
     const box = new THREE.Mesh(new THREE.BoxGeometry(Math.max(...xs) - Math.min(...xs) + 1.1, Math.max(...ys) - Math.min(...ys) + 1.1, Math.max(...zs) - Math.min(...zs) + 1.1), new THREE.MeshBasicMaterial({ visible: false }));
     box.position.set((Math.max(...xs) + Math.min(...xs)) / 2 + 0.5, (Math.max(...ys) + Math.min(...ys)) / 2 + 0.5, (Math.max(...zs) + Math.min(...zs)) / 2 + 0.5); rock.add(box);
+    rock.userData.box = box;
   }
 
   function wander(v, dt) {
@@ -131,8 +143,17 @@ export function createVillage(ctx) {
     } else if (shown !== null) { shown = null; hud.hideTalk(); }
   }
 
+  /* the boulder's middle, on the canyon side (where the hero stands to swing) */
+  const bx = Math.min(...BOULDER.cells.map(c => c[0])) - 0.5, bz = BOULDER.cells.reduce((a, c) => a + c[2], 0) / BOULDER.cells.length + 0.5;
+  function boulderTap() {
+    const save = getSave(), a = boulderAction(save, Math.hypot(player.x - bx, player.z - bz));
+    if (a === 'say') hud.toast(ROCK_LINE, 5);
+    else if (a === 'walk') walkTo(bx - 1, bz);
+    else if (a === 'break' && ctx.onBoulder) ctx.onBoulder();
+    return a;
+  }
   function tap(raycaster) {
-    if (raycaster.intersectObject(rock, true)[0]) { hud.toast(ROCK_LINE, 5); return true; }
+    if (!getSave().unlocks.boulder && raycaster.intersectObject(rock.userData.box, false)[0]) { boulderTap(); return true; }
     if (raycaster.intersectObject(chest, true)[0]) { if (!getSave().unlocks.chest) walkTo(CHEST.x, CHEST.z); return true; }
     const roots = vs.filter(v => v.rig.root.visible).map(v => v.rig.root);
     const hit = raycaster.intersectObjects(roots, true)[0];
@@ -166,5 +187,5 @@ export function createVillage(ctx) {
 
   const hop = id => { const v = vs.find(v => v.id === id); if (v) v.hop = 0.6; };
   const snapshot = () => ({ talk: talking, villagers: vs.map(v => ({ id: v.id, x: v.x, y: v.y, z: v.z, visible: v.rig.root.visible })) });
-  return { update, tap, act, close, hop, snapshot, get talking() { return talking; }, get chestOpen() { return !!getSave().unlocks.chest; }, get gateOpen() { return !!getSave().unlocks.gate; } };
+  return { update, tap, act, close, hop, snapshot, boulderTap, get talking() { return talking; }, get chestOpen() { return !!getSave().unlocks.chest; }, get gateOpen() { return !!getSave().unlocks.gate; } };
 }

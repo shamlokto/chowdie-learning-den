@@ -106,3 +106,13 @@ test('chest dwell at 60 fps: walking past at 4.3 u/s from four sides never opens
   for (let k = 0; k < 19 && !fired; k++) fired = dwellStep(st, dt, CHEST.x, CHEST.z, 0, cand).fire;
   assert.equal(fired, 'chest');
 });
+
+/* ---------- wave 2: the boulder ---------- */
+import { boulderAction, BOULDER_REACH } from '../js/village.js';
+import { addTool } from '../js/state.js';
+test('boulder tap: no pick gives the Chowdie line; a pick in reach breaks it once', () => {
+  const s = emptySave('p1', 'wala'), t = addTool(s, 'twig');
+  assert.equal(boulderAction(s, 1), 'say'); assert.equal(boulderAction(s, 20), 'say');
+  assert.equal(boulderAction(t, BOULDER_REACH), 'break'); assert.equal(boulderAction(t, BOULDER_REACH + 0.1), 'walk');
+  assert.equal(boulderAction({ ...t, unlocks: { ...t.unlocks, boulder: true } }, 1), null);
+});
