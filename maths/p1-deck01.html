@@ -224,7 +224,7 @@ function confetti(){ const cols=[C.sun,C.accent,C.sky,C.leaf,C.berry,C.grape]; l
   const g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.innerHTML=s+`<g class="a-pop">${star(320,120,46)}</g>`; svg.appendChild(g); later(()=>g.remove(),1600); }
 function win(msg){ if(!earned.has(i)){earned.add(i); $('starcount').textContent=earned.size; const p=$('starpill'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump');} confetti(); if(msg) say(msg); drawDots(); }
 const api={svg,ui,say,win,later,confetti,q:s=>svg.querySelector(s),qa:s=>svg.querySelectorAll(s),
-  btn(label,fn,cls=''){const b=document.createElement('button');b.type='button';b.innerHTML=label;if(cls)b.className=cls;b.onclick=()=>fn(b);ui.appendChild(b);return b;}};
+  btn(label,fn,cls=''){const b=document.createElement('button');b.type='button';b.innerHTML=label;if(cls)b.className=cls;if(DENROLE[label])b.dataset.den=DENROLE[label];b.onclick=()=>fn(b);ui.appendChild(b);return b;}};
 function mountQuiz(sc){ const qz=sc.quiz; let done=false;
   [...qz.options].sort(()=>Math.random()-.5).forEach(o=>api.btn(o,b=>{ if(done) return;
     if(o===qz.answer){done=true;b.classList.add('ok');[...ui.children].forEach(x=>x.disabled=true);win('<b>Yes!</b> '+qz.why); if(qz.after) qz.after(api);}
@@ -276,11 +276,12 @@ function mcTry(a,Q){let r=0,busy=false;
   show();}
 const finish=(txt)=>`<image href="../img/crew/wala.webp" x="395" y="80" width="190" height="225" preserveAspectRatio="xMidYMid meet"/>`+otter(150,385,1.5,{wave:true})+G(star(100,70,34)+star(560,60,28),'a-pop',.3)+T(320,50,txt,'h mid acc')
 
+const DENROLE={'More blue':'step','Fewer blue':'back','+1':'step','−1':'step','Take one away':'step','Put one back':'back','Start again':'reset','Check':'check'};
 /* Deck 1: Numbers to 10 */
 const numTiles=(nums,x0,y0,per,w,h)=>nums.map((n,k)=>{const x=x0+(k%per)*(w+8),y=y0+Math.floor(k/per)*(h+10);return G(box(x,y,w,h,k%2?'#fff':'#FFF4D6',12)+T(x+w/2,y+h*.55,n,'h mid')+T(x+w/2,y+h*.86,W10[n],'sm mid mut'),'a-pop',.1+k*.15)}).join('');
 const S=[
-/*maths-around-us*/{part:'learn',title:'Maths around us',say:'Hello! I\'m <b>Chowdie</b>. Look at the fish tanks. Count them with me: <b>one, two, three</b>. There are <b>3</b> tanks. Today we learn numbers to <b>10</b>!',
- draw:()=>G(`<defs><clipPath id="mau"><rect x="40" y="22" width="560" height="315" rx="18"/></clipPath></defs><image href="../img/maths/m04.webp" x="40" y="22" width="560" height="315" preserveAspectRatio="xMidYMid slice" clip-path="url(#mau)"/><rect x="40" y="22" width="560" height="315" rx="18" fill="none" stroke="${C.ink}" stroke-width="3"/>`,'a-pop',.1)+G(T(320,372,'3 fish tanks','lab mid acc'),'a-fade',.6)},
+/*maths-around-us*/{part:'learn',title:'Maths around us',say:'Hello! I\'m <b>Chowdie</b>. Zack counts the apples on the table: <b>one, two, three, four, five</b>. There are <b>5</b> apples. Today we learn numbers to <b>10</b>!',
+ draw:()=>G(`<defs><clipPath id="mau"><rect x="40" y="22" width="560" height="315" rx="18"/></clipPath></defs><image href="../img/maths/p1-m01.webp" x="40" y="22" width="560" height="315" preserveAspectRatio="xMidYMid slice" clip-path="url(#mau)"/><rect x="40" y="22" width="560" height="315" rx="18" fill="none" stroke="${C.ink}" stroke-width="3"/>`,'a-pop',.1)+G(T(320,372,'5 apples','lab mid acc'),'a-fade',.6)},
 
 {part:'learn',title:'Counting 1 to 5',say:'Point to each apple and say one number. <b>One, two, three, four, five.</b> The last number tells us how many. There are <b>5</b> apples.',
  draw:()=>[1,2,3,4,5].map((n,k)=>apple(70+k*125,150,.2+k*.5,1.5)+G(T(70+k*125,262,n,'big mid'),'a-fade',.4+k*.5)).join('')+G(T(320,350,'5 apples','h mid acc'),'a-fade',3)},
@@ -297,12 +298,12 @@ const S=[
 {part:'learn',title:'Writing numbers',say:'Trace each number in the air with your finger. Then write it in your book. <b>3</b> is three. <b>6</b> is six. <b>10</b> is a <b>1</b> and a <b>0</b>: ten.',
  draw:()=>[3,6,10].map((n,k)=>{const x=110+k*210;return G(box(x-80,50,160,120,'#fff',14)+T(x,140,n,'mid','style="font-size:86px;font-weight:800"')+grid('dot',n,x,215,5,36,0,0)+T(x,330,W10[n],'lab mid'),'a-pop',.2+k*.5)}).join('')},
 
-{part:'learn',title:'More and fewer',say:'Match each <b>blue</b> counter with a <b>pink</b> one. The pink row runs out first. <b>6</b> is <b>more</b> than <b>4</b>. <b>4</b> is <b>fewer</b> than <b>6</b>.',
+{part:'learn',title:'More and fewer',say:'Match each <b>blue</b> counter with a <b>pink</b> one. The pink counters run out first. The blue group has <b>more</b>: <b>6</b> counters. The pink group has <b>fewer</b>: <b>4</b> counters.',
  draw:()=>{let s='';for(let k=0;k<6;k++)s+=counter(110+k*80,110,C.sky,22,.1+k*.1);for(let k=0;k<4;k++){s+=counter(110+k*80,250,C.berry,22,.8+k*.1);s+=G(`<line x1="${110+k*80}" y1="134" x2="${110+k*80}" y2="226" stroke="${C.ink}" stroke-width="3" stroke-dasharray="6 5"/>`,'a-fade',1.4)}
-  return s+G(`<circle cx="430" cy="110" r="30" fill="none" stroke="${C.accent}" stroke-width="4" stroke-dasharray="7 5"/><circle cx="510" cy="110" r="30" fill="none" stroke="${C.accent}" stroke-width="4" stroke-dasharray="7 5"/>`,'a-fade',1.8)+G(T(320,320,'6 is more than 4','h mid acc')+T(320,356,'4 is fewer than 6','h mid acc'),'a-fade',2.2)}},
+  return s+G(`<circle cx="430" cy="110" r="30" fill="none" stroke="${C.accent}" stroke-width="4" stroke-dasharray="7 5"/><circle cx="510" cy="110" r="30" fill="none" stroke="${C.accent}" stroke-width="4" stroke-dasharray="7 5"/>`,'a-fade',1.8)+G(T(320,320,'More: 6 blue counters','h mid acc')+T(320,356,'Fewer: 4 pink counters','h mid acc'),'a-fade',2.2)}},
 
 {part:'learn',title:'Number order',say:'Numbers go in order: <b>0, 1, 2, 3 ... 10</b>. Count on and the numbers get bigger. <b>6</b> comes <b>after</b> 5 and <b>before</b> 7. So 6 is <b>between</b> 5 and 7.',
- draw:()=>nline(40,170,560,0,10,{hl:[6]})+G(T(320,70,'5 · 6 · 7','big mid acc'),'a-fade',.5)+G(T(320,330,'before 5 · 6 · after 7','lab mid'),'a-fade',1.2)},
+ draw:()=>nline(40,170,560,0,10,{hl:[6]})+G(T(320,70,'5 · 6 · 7','big mid acc'),'a-fade',.5)+G(T(320,330,'6 is after 5 and before 7','lab mid'),'a-fade',1.2)},
 
 {part:'try',title:'Count and tap',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>{const R=[['apple',4],['fish',7],['star',9],['apple',0]];
@@ -313,9 +314,9 @@ const S=[
  mount:a=>{const two=(A,B)=>box(40,60,250,220,'#fff',14)+box(350,60,250,220,'#fff',14)+T(165,96,'Group A','lab mid acc')+T(475,96,'Group B','lab mid acc')+grid('star',A,165,140,3,62,0,.05)+grid('star',B,475,140,3,62,0,.05);
   const R=[[5,3,'more','A'],[4,7,'fewer','A'],[3,6,'more','B'],[7,4,'fewer','B'],[8,6,'more','A']];
   mcTry(a,R.map(([A,B,w,ans])=>({draw:()=>two(A,B),say:`Which group has <b>${w}</b> stars?`,opts:['Group A','Group B'],ans:'Group '+ans,
-   ok:`Group A has ${A} and Group B has ${B}. ${Math.max(A,B)} is more than ${Math.min(A,B)}, so ${Math.min(A,B)} is fewer.`,hint:'Count each group. The bigger number is more. The smaller number is fewer.'})))}},
+   ok:`Group A has ${A} stars and Group B has ${B} stars. The group with ${Math.max(A,B)} stars has more. The group with ${Math.min(A,B)} stars has fewer.`,hint:'Count the stars in each group. The group with more stars has more. The group with fewer stars has less.'})))}},
 
-{part:'try',title:'What comes next?',say:'',draw:()=>`<g class="play"></g>`,
+{part:'try',title:'Which number is missing?',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>{const R=[[[1,2,null,4,5],3],[[6,null,8,9,10],7],[[null,5,6,7,8],4],[[3,4,5,null,7],6]];
   mcTry(a,R.map(([seq,ans])=>({draw:()=>seq.map((v,k)=>G(box(40+k*116,120,100,76,v===null?'#FFF4D6':'#fff',12)+T(90+k*116,172,v===null?'?':v,'h mid',v===null?'style="fill:#B9471A"':''),'a-pop',k*.1)).join('')+otter(320,392,.7),say:'Which number is missing? Count in order.',
    opts:[String(ans-1),String(ans),String(ans+1)],ans:String(ans),ok:`${seq.map(v=>v===null?ans:v).join(', ')}. The numbers go in order.`,hint:'Say the numbers in order. Which one is missing?'})))}},
@@ -330,7 +331,7 @@ const S=[
 
 {part:'check',title:'Star check 3',say:'Which group has <b>more</b> apples?',
  draw:()=>box(40,60,250,230,'#fff',14)+box(350,60,250,230,'#fff',14)+T(165,96,'Group A','lab mid acc')+T(475,96,'Group B','lab mid acc')+grid('apple',5,165,140,3,64,0,.05)+grid('apple',8,475,130,3,64,0,.05),
- quiz:{options:['Group A','Group B'],answer:'Group B',why:'Group B has <b>8</b> apples and Group A has <b>5</b>. 8 is more than 5.',hint:'Count each group. Which number is bigger?'}},
+ quiz:{options:['Group A','Group B'],answer:'Group B',why:'Group B has <b>8</b> apples and Group A has <b>5</b> apples. Group B has more.',hint:'Count each group. Which number is bigger?'}},
 
 {part:'check',title:'Star check 4',say:'Wala has an empty bowl. How many apples are in the bowl?',
  draw:()=>bowl(320,170)+T(320,290,'an empty bowl','lab mid mut'),
@@ -414,7 +415,7 @@ render();
 </script>
 <script id="den-clips">
 /* Short painted clips over their stills (generated by tools/den-clips.py): muted, inline, looping; the poster is the fallback; reduced motion keeps the still */
-(()=>{const CLIPS={"../img/maths/m01.webp": "../img/maths/v-m01"},svg=document.getElementById('stage');if(!svg||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+(()=>{const CLIPS={},svg=document.getElementById('stage');if(!svg||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const NS='http://www.w3.org/2000/svg',XH='http://www.w3.org/1999/xhtml';
  function up(){svg.querySelectorAll('image').forEach(im=>{const c=CLIPS[im.getAttribute('href')];if(!c||im.dataset.clip)return;im.dataset.clip='1';
   const fo=document.createElementNS(NS,'foreignObject');['x','y','width','height','clip-path','opacity','style','transform'].forEach(a=>{const v=im.getAttribute(a);if(v!==null)fo.setAttribute(a,v)});

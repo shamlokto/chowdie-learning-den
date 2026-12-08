@@ -224,7 +224,7 @@ function confetti(){ const cols=[C.sun,C.accent,C.sky,C.leaf,C.berry,C.grape]; l
   const g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.innerHTML=s+`<g class="a-pop">${star(320,120,46)}</g>`; svg.appendChild(g); later(()=>g.remove(),1600); }
 function win(msg){ if(!earned.has(i)){earned.add(i); $('starcount').textContent=earned.size; const p=$('starpill'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump');} confetti(); if(msg) say(msg); drawDots(); }
 const api={svg,ui,say,win,later,confetti,q:s=>svg.querySelector(s),qa:s=>svg.querySelectorAll(s),
-  btn(label,fn,cls=''){const b=document.createElement('button');b.type='button';b.innerHTML=label;if(cls)b.className=cls;b.onclick=()=>fn(b);ui.appendChild(b);return b;}};
+  btn(label,fn,cls=''){const b=document.createElement('button');b.type='button';b.innerHTML=label;if(cls)b.className=cls;if(DENROLE[label])b.dataset.den=DENROLE[label];b.onclick=()=>fn(b);ui.appendChild(b);return b;}};
 function mountQuiz(sc){ const qz=sc.quiz; let done=false;
   [...qz.options].sort(()=>Math.random()-.5).forEach(o=>api.btn(o,b=>{ if(done) return;
     if(o===qz.answer){done=true;b.classList.add('ok');[...ui.children].forEach(x=>x.disabled=true);win('<b>Yes!</b> '+qz.why); if(qz.after) qz.after(api);}
@@ -276,11 +276,12 @@ function mcTry(a,Q){let r=0,busy=false;
   show();}
 const finish=(txt)=>`<image href="../img/crew/wala.webp" x="395" y="80" width="190" height="225" preserveAspectRatio="xMidYMid meet"/>`+otter(150,385,1.5,{wave:true})+G(star(100,70,34)+star(560,60,28),'a-pop',.3)+T(320,50,txt,'h mid acc')
 
+const DENROLE={'More blue':'step','Fewer blue':'back','+1':'step','−1':'step','Take one away':'step','Put one back':'back','Start again':'reset','Check':'check'};
 /* Deck 2: Number bonds */
 const dotsAB=(a,b,cx,y,ca=C.sky,cb=C.berry,gap=40)=>{const n=a+b,x0=cx-(n-1)*gap/2;let s='';for(let k=0;k<n;k++)s+=counter(x0+k*gap,y,k<a?ca:cb,15,.1+k*.1);return s};
 const S=[
-/*maths-around-us*/{part:'learn',title:'Maths around us',say:'Hello! Mei has <b>5</b> apples. <b>3</b> are red and <b>2</b> are green. One whole group can be split into two parts. Today we learn <b>number bonds</b>!',
- draw:()=>`<rect x="60" y="220" width="520" height="22" rx="8" fill="#C99A6B" stroke="${C.ink}" stroke-width="3"/>`+[0,1,2].map(k=>apple(150+k*70,190,.2+k*.3)).join('')+[0,1].map(k=>G(`<g transform="translate(${400+k*70} 190)"><circle r="19" fill="${C.leaf}" stroke="${C.ink}" stroke-width="2.5"/><path d="M0 -18 q2 -9 7 -11" stroke="${C.ink}" stroke-width="3" fill="none" stroke-linecap="round"/></g>`,'a-pop',1+k*.3)).join('')+G(T(220,130,'3 red','h mid acc')+T(470,130,'2 green','h mid acc')+T(320,300,'5 apples','h mid'),'a-fade',1.6)},
+/*maths-around-us*/{part:'learn',title:'Maths around us',say:'Hello! Zack has <b>3</b> cupcakes on his tray. Mei has <b>2</b> cupcakes on her plate. Together they have <b>5</b> cupcakes. One whole group can be split into two parts. Today we learn <b>number bonds</b>!',
+ draw:()=>G(`<defs><clipPath id="mau"><rect x="40" y="22" width="560" height="315" rx="18"/></clipPath></defs><image href="../img/maths/p1-m02.webp" x="40" y="22" width="560" height="315" preserveAspectRatio="xMidYMid slice" clip-path="url(#mau)"/><rect x="40" y="22" width="560" height="315" rx="18" fill="none" stroke="${C.ink}" stroke-width="3"/>`,'a-pop',.1)+G(T(320,372,'3 cupcakes and 2 cupcakes make 5','lab mid acc'),'a-fade',.6)},
 
 {part:'learn',title:'Split a number',say:'Here are <b>4</b> counters. Split them into <b>1</b> and <b>3</b>. The whole is <b>4</b>. The two parts are <b>1</b> and <b>3</b>. This picture is a <b>number bond</b>.',
  draw:()=>dotsAB(1,3,170,300)+bond(430,80,4,1,3,.4)+G(T(170,250,'split: 1 and 3','lab mid'),'a-fade',.9)+G(T(430,320,'whole 4, parts 1 and 3','sm mid mut'),'a-fade',1.4)},
@@ -307,8 +308,8 @@ const S=[
  mount:a=>{const R=[[6,2],[8,5],[7,3],[10,1]];let g=0,p=0;
   const draw=()=>{const [n]=R[g];a.q('.play').innerHTML=T(320,32,`Whole ${n}: make the blue part ${R[g][1]}`,'lab mid acc')+dotsAB(p,n-p,320,150,C.sky,C.berry,n>8?40:46).replace(/class="a-pop"/g,'')+bond(320,200,n,p,n-p,0,26).replace(/class="a-pop"/,'')};
   draw();a.say(`The whole is <b>${R[g][0]}</b>. Make the blue part <b>${R[g][1]}</b>. Then tap Check.`);
-  a.btn('More blue',()=>{if(p<R[g][0]){p++;draw()}},'go');a.btn('Less blue',()=>{if(p>0){p--;draw()}},'go');
-  a.btn('Check',()=>{const [n,t]=R[g];if(p===t){g++;if(g<R.length){a.confetti();a.say(`<b>Yes!</b> ${t} and ${n-t} make ${n}.`);p=0;a.later(()=>{draw();a.say(`The whole is <b>${R[g][0]}</b>. Make the blue part <b>${R[g][1]}</b>.`)},1800)}else a.win(`<b>Bond builder!</b> ${t} and ${n-t} make ${n}.`)}else a.say(p<t?'The blue part is too small. Tap More blue.':'The blue part is too big. Tap Less blue.')});}},
+  a.btn('More blue',()=>{if(p<R[g][0]){p++;draw()}},'go');a.btn('Fewer blue',()=>{if(p>0){p--;draw()}},'go');
+  a.btn('Check',()=>{const [n,t]=R[g];if(p===t){g++;if(g<R.length){a.confetti();a.say(`<b>Yes!</b> ${t} and ${n-t} make ${n}.`);p=0;a.later(()=>{draw();a.say(`The whole is <b>${R[g][0]}</b>. Make the blue part <b>${R[g][1]}</b>.`)},1800)}else a.win(`<b>Bond builder!</b> ${t} and ${n-t} make ${n}.`)}else a.say(p<t?'The blue part is too small. Tap More blue.':'The blue part is too big. Tap Fewer blue.')});}},
 
 {part:'try',title:'Make 10',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>{const R=[3,6,8,5];
@@ -318,7 +319,7 @@ const S=[
 {part:'try',title:'Find the whole',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>{const R=[[2,3],[4,4],[6,3],[5,5]];
   mcTry(a,R.map(([x,y])=>({draw:()=>bond(320,70,'?',x,y,0)+dotsAB(x,y,320,330,C.sky,C.berry,36).replace(/class="a-pop"/g,''),say:`The parts are <b>${x}</b> and <b>${y}</b>. What is the whole?`,
-   opts:[String(x+y-1),String(x+y),String(x+y+1)],ans:String(x+y),ok:`${x} and ${y} make ${x+y}.`,hint:'Count all the counters together.'})))}},
+   opts:x+y===10?['8','9','10']:[String(x+y-1),String(x+y),String(x+y+1)],ans:String(x+y),ok:`${x} and ${y} make ${x+y}.`,hint:'Count all the counters together.'})))}},
 
 {part:'check',title:'Star check 1',say:'The whole is <b>7</b>. One part is <b>3</b>. What is the other part?',
  draw:()=>bond(320,55,7,3,'?',.1)+dotsAB(3,4,320,320,C.sky,C.berry,40),
@@ -414,7 +415,7 @@ render();
 </script>
 <script id="den-clips">
 /* Short painted clips over their stills (generated by tools/den-clips.py): muted, inline, looping; the poster is the fallback; reduced motion keeps the still */
-(()=>{const CLIPS={"../img/maths/m01.webp": "../img/maths/v-m01"},svg=document.getElementById('stage');if(!svg||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+(()=>{const CLIPS={},svg=document.getElementById('stage');if(!svg||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const NS='http://www.w3.org/2000/svg',XH='http://www.w3.org/1999/xhtml';
  function up(){svg.querySelectorAll('image').forEach(im=>{const c=CLIPS[im.getAttribute('href')];if(!c||im.dataset.clip)return;im.dataset.clip='1';
   const fo=document.createElementNS(NS,'foreignObject');['x','y','width','height','clip-path','opacity','style','transform'].forEach(a=>{const v=im.getAttribute(a);if(v!==null)fo.setAttribute(a,v)});
