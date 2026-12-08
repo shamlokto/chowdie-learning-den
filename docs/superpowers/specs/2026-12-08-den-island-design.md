@@ -65,6 +65,28 @@
 - **Save format:** `localStorage` key `denIsland:<child>`, a JSON object holding the plot's block list, the block counts and stage progress per place.
 - **Hosting:** the hub's Games panel gets one "Den Island" card for each child's section. The test page is removed once the real one is live.
 
+## Details settled after the builder check (HQ's calls)
+- **Maths content.** Reuse the old games' tested generators. Don't write new ones where these fit:
+  - `games/robot-rush/questions.js` (stages 3–5: P3 tables of 6–9 and missing numbers) for Megan's Robot Path;
+  - `games/bridge-builder/questions.js` (rivers 1–5, P1, cm at river 4) for Willis's River;
+  - `games/hawker-stall/questions.js` (P3 mode) for Megan's Hawker Stall.
+
+  New generators are needed for three gaps, each following `docs/curriculum/sources.md`:
+  - Willis's Robot Path: P1 addition and subtraction within 20, then within 100.
+  - Willis's Hawker Stall: P1 money, i.e. recognising coins and notes and paying an exact amount, as in `maths/p1-deck15.html`.
+  - Megan's River: P3 length in m and cm, including compound units.
+- **Stages and passing.** A "stage" keeps each old game's own unit:
+  - Robot Path: 3 waves and a boss.
+  - River: one river of 6 gaps.
+  - Hawker: one service of customers.
+
+  Passing uses `DenGameCore.score()`: right first time = 1, right after the hint = ½. The pass marks are the old games' (6 of 8, or 5 of 6). A retry draws fresh questions.
+- **Levels.** Willis starts on P1 and Megan on P3. Anyone (a guest included) can switch level at a signpost near the start; switching never deletes saved progress. A guest saves under `denIsland:guest`.
+- **Old games.** Their progress and stars don't carry over. The new star keys `bonus:games/den-island/index.html:<place>-stage-N` stay separate from theirs.
+- **Hub card timing.** The hub card appears when Robot Path is playable (step 2). Step 1 lives at `games/den-island/` without a hub card.
+- **Block types.** The builder picks a fixed list of about 8 original types (e.g. brick, glass, roof tile, plank, stone, lantern, flower, star). The hotbar shows 5 at a time, with arrows to page through the rest, and each type shows its count.
+- **Save.** The save is `{version: 1, level, counts: {type: n}, plot: [[x, y, z, type], …], places: {robot: {passed: [..]}, …}}`. The plot can only be edited while no place's activity is running. Saves are per child, so siblings on one device don't share a plot.
+
 ## Left to the builder
 Module layout, the exact island map and where the places sit, camera tuning, sound effects (optional, made in code), block-type designs, how many stages per place (at least 2 for P1 and 2 for P3 in the first release), and how the hotbar and the building controls feel on touch. The test showed "tap places a block while holding one", which may confuse children; the builder should try a clear build-mode toggle.
 
