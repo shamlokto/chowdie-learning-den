@@ -172,7 +172,7 @@
 { "path": "bible/children.html", "level": "all", "subject": "bible", "title": "Jesus Blesses the Children", "status": "live" },
 { "path": "bible/church.html", "level": "all", "subject": "bible", "title": "The First Church: Sharing and Praying Together", "status": "live" },
 { "path": "misc/discipline.html", "level": "all", "subject": "misc", "title": "The Disciplined Life", "status": "live" },
-{ "path": "games/hawker-stall/index.html", "level": "p3", "subject": "games", "title": "Chowdie's Hawker Stall", "status": "live", "kind": "page" },
+{ "path": "games/hawker-stall/index.html", "level": "p2", "subject": "games", "title": "Chowdie's Hawker Stall", "status": "live", "kind": "page" },
 { "path": "games/robot-rush/index.html", "level": "p3", "subject": "games", "title": "Baddie's Robot Rush", "status": "live", "kind": "page" },
 { "path": "games/bridge-builder/index.html", "level": "p1", "subject": "games", "title": "Wala's Bridge Builder", "status": "live", "kind": "page" },
 { "path": "games/den-island/index.html", "level": "p1", "subject": "games", "title": "Den Island", "status": "live", "kind": "page" } ]

@@ -2,12 +2,13 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
 import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor } from './world.js';
-import { makeChowdie, makeWala, makeFlamecharge, makeRobot, animateCritter } from './characters.js';
-import { PLOT, loadSave, writeSave, setLevel, award } from './state.js';
+import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter } from './characters.js';
+import { PLOT, loadSave, writeSave, setLevel, award, starLabel } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
 import { makeBuild } from './build.js';
 import { createRobotPath } from './places/robot-path.js';
+import { createHawker } from './places/hawker.js';
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -141,6 +142,7 @@ function signTexture() {
   px(ctx, 4, 7, '#ffcf3a', 2, 2); px(ctx, 26, 9, '#ffcf3a', 2, 2);
   return toTexture(c, { mips: false });
 }
+const stallTableMeshes = [];
 const woodM = new THREE.MeshLambertMaterial({ map: textures.planks });
 const metalM = new THREE.MeshLambertMaterial({ color: 0x9aa4b0 });
 {
@@ -152,10 +154,12 @@ const metalM = new THREE.MeshLambertMaterial({ color: 0x9aa4b0 });
   const add = (geo, m, x, y, z) => addMesh(scene, geo, m, x, y, z);
   const stool = (x, z) => { add(new THREE.BoxGeometry(0.14, 0.5, 0.14), metalM, x, 6.25, z); add(new THREE.BoxGeometry(0.5, 0.14, 0.5), red, x, 6.55, z); };
   for (const z of [23.9, 25.5, 27.1]) stool(s.x1 + 0.9, z);
-  // table with stools
+  // table with stools (the Hawker Stall hides it while it is in play, to clear the tray's way)
+  const before = scene.children.length;
   add(new THREE.BoxGeometry(0.16, 0.8, 0.16), metalM, 16.5, 6.4, 25.5);
   add(new THREE.BoxGeometry(1.4, 0.12, 1.4), woodM, 16.5, 6.84, 25.5);
   for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) stool(16.5 + dx * 1.1, 25.5 + dz * 1.1);
+  stallTableMeshes.push(...scene.children.slice(before));
   // pot + steam and red lanterns
   add(new THREE.BoxGeometry(0.6, 0.45, 0.6), new THREE.MeshLambertMaterial({ color: 0x5a6270 }), s.x0 + 0.5, 7.22, 25.5);
   const lanternM = new THREE.MeshLambertMaterial({ color: 0xe8343a, emissive: 0xff3020, emissiveIntensity: 0.45 });
@@ -650,14 +654,17 @@ const ctx = {
   rng: Math.random,
   toast: (msg, secs) => hud.toast(msg, secs),
   showHint: (picture, opts = {}) => hud.showHint(picture, opts),
-  bankStars: (place, stage) => (window.DenGame ? window.DenGame.bankStars(STAR_PATH, `${place}-stage-${stage}`, `Den Island · ${place} stage ${place === 'robot' && save.level === 'p3' ? stage - 4 : stage}`) : null),
+  bankStars: (place, stage) => (window.DenGame ? window.DenGame.bankStars(STAR_PATH, `${place}-stage-${stage}`, starLabel(place, save.level, stage)) : null),
   registerPlace(place) { if (place && !places.includes(place)) places.push(place); return place; },
   burst,
   clearWalk: () => controls.clearWalk(),
   makeRobot,
   ambientRobot: { rig: robot, hold(on) { robotHeld = !!on; } },
+  makeCustomer, customerLooks: CUSTOMER_LOOKS, animateCritter,
+  stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; }); } },
 };
 ctx.registerPlace(createRobotPath(ctx));
+ctx.registerPlace(createHawker(ctx));
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
