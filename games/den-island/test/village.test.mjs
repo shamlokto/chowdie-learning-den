@@ -129,3 +129,24 @@ test('digby: the welcome line first, nothing to buy, and the 60 fps walk past hi
     assert.equal(JSON.stringify(s), before);
   }
 });
+
+/* ---------- wave 2: Zoom Juice never trips the stop-to-drop rule ---------- */
+test('walking past the Hawker blocks at Zoom speed (6.45 u/s) from four sides never drops; stopping still does', () => {
+  const c = { key: 1, x: 10, z: 10 };
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const st = { key: null, t: 0 }; let fired = 0;
+    for (let t = -2; t <= 2; t += 6.45 / 60) if (dwellStep(st, 1 / 60, c.x + dx * t, c.z + dz * t, 6.45, [c]).fire !== null) fired++;
+    assert.equal(fired, 0);
+    for (let k = 0; k < 30; k++) if (dwellStep(st, 1 / 60, c.x, c.z, 0, [c]).fire !== null) fired++;
+    assert.equal(fired, 1);
+  }
+});
+test('walking past Fizz and Digby at 6.45 u/s changes nothing', () => {
+  const s = emptySave('p1', 'wala'), before = JSON.stringify(s);
+  for (const id of ['fizz', 'digby']) {
+    const v = VILLAGERS.find(x => x.id === id); assert.ok(v, id);
+    for (let t = -4; t <= 4; t += 6.45 / 60) { const who = talkTarget(v.x + t, v.z, spots); if (who) lineFor(who, s, 'p1'); }
+    const l = lineFor('fizz', s, 'p1'); assert.equal(l.say, 'Bubble, bubble! Want a potion?'); assert.deepEqual(l.actions.map(a => a.id), ['potions']);
+  }
+  assert.equal(JSON.stringify(s), before);
+});

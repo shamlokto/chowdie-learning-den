@@ -346,8 +346,36 @@ export const VILLAGER_LOOKS = {
   pebble: { id: 'pebble', animal: 'tortoise', skin: '#6aa955', skinD: '#558f43', shell: '#8b6a3c', shellD: '#6e5230', rim: '#c9a566', belly: '#e6d3a0' },
   mango: { id: 'mango', animal: 'parrot', body: '#3fb04c', bodyD: '#2f9440', head: '#e8412e', beak: '#f6e7b4', wing: '#2e9aa8', wingTip: '#f2c230', tail: '#2d6fd0' },
   toffee: { id: 'toffee', animal: 'goat', fur: '#efd9b0', furD: '#dcc294', patch: '#a9743f', horn: '#d8b878', hoof: '#4a3322', nose: '#f0a59a' },
+  fizz: { id: 'fizz', animal: 'frog', skin: '#5cbf4a', skinD: '#43a036', belly: '#d8f0a0', apron: '#f6efe0', apronD: '#d8cdb4', eye: '#fff8d0', cheek: '#f29aa0' },
   digby: { id: 'digby', animal: 'mole', fur: '#5a3d2b', furD: '#47301f', snout: '#f2a0a8', paw: '#f0c0b0', helmet: '#f2c230', helmetD: '#c99a14', lamp: '#fff6b0' },
 };
+
+/* Fizz: a round green frog with big eyes on top and a little cream apron with a bottle on its pocket */
+function frog(k) {
+  return buildCritter({
+    scale: 1.0, idleT: 1.3,
+    paint(ctx, closed) {
+      cellFill(ctx, 0, k.skin, k.skinD, '#78d062', 111);
+      cellFill(ctx, 1, k.apron, k.apronD, '#ffffff', 112); cp(ctx, 1, 0, 0, k.skin, 2, 16); cp(ctx, 1, 14, 0, k.skin, 2, 16);   // the apron front
+      cp(ctx, 1, 6, 9, '#7ad0e8', 4, 5); cp(ctx, 1, 7, 7, '#7ad0e8', 2, 2); cp(ctx, 1, 7, 10, '#c8f4ff');                   // a bottle on the pocket
+      cellFill(ctx, 2, k.skin, k.skinD, '#78d062', 113);                                // face: a wide smile, pink cheeks
+      cp(ctx, 2, 3, 10, '#2c5a20', 10, 1); cp(ctx, 2, 2, 9, '#2c5a20'); cp(ctx, 2, 13, 9, '#2c5a20');
+      cp(ctx, 2, 1, 7, k.cheek, 2, 2); cp(ctx, 2, 13, 7, k.cheek, 2, 2);
+      cellFill(ctx, 3, k.eye, '#e8e0b0', '#ffffff', 114);                               // eye bumps
+      if (closed) cp(ctx, 3, 2, 8, '#1c120c', 12, 2); else { cp(ctx, 3, 5, 5, '#1c120c', 6, 6); cp(ctx, 3, 6, 6, '#ffffff', 2, 2); }
+      cellFill(ctx, 4, k.belly, '#c0e088', '#e8f8c0', 115);
+    },
+    legs: { pivot: [0.18, 0.2, 0.04], parts: [{ s: [0.22, 0.2, 0.3], c: 0, p: [0, -0.1, 0.04] }] },
+    arms: { pivot: [0.34, 0.56, 0.06], parts: [{ s: [0.12, 0.26, 0.14], c: 0, p: [0, -0.12, 0] }] },
+    torso: [{ s: [0.62, 0.5, 0.52], c: [0, 0, 0, 4, 1, 0], p: [0, 0.44, 0] }],
+    head: {
+      pivot: [0, 0.68, 0.02], parts: [
+        { s: [0.66, 0.34, 0.54], c: [0, 0, 0, 0, 2, 0], p: [0, 0.16, 0] },
+        { s: [0.2, 0.18, 0.18], c: [0, 0, 3, 0, 3, 0], p: [0.18, 0.4, 0.08] }, { s: [0.2, 0.18, 0.18], c: [0, 0, 3, 0, 3, 0], p: [-0.18, 0.4, 0.08] },
+      ],
+    },
+  });
+}
 
 /* Digby: a dark brown mole with big digging paws, a pink snout and a yellow helmet with a little lamp (a bright atlas
    cell, no light object) */
@@ -488,6 +516,7 @@ export function makeVillager(look) {
   if (k.animal === 'parrot') return parrot(k);
   if (k.animal === 'goat') return goat(k);
   if (k.animal === 'mole') return mole(k);
+  if (k.animal === 'frog') return frog(k);
   throw new Error('unknown villager animal: ' + k.animal);
 }
 

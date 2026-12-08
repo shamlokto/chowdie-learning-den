@@ -43,6 +43,7 @@ export function lineFor(id, save, level) {
     const fixed = save.village.thanked.includes(id) || siteDone(save, 'repair:' + id);
     return { name, say: fixed ? 'Thank you for fixing my house!' : 'My house has holes! Can you fill them?', actions: [] };
   }
+  if (id === 'fizz') return { name, say: 'Bubble, bubble! Want a potion?', actions: [{ id: 'potions', label: 'Potions', enabled: true }] };
   if (id === 'digby') return { name, say: LINES.enter.say, actions: [] };
   return { name, say: '', actions: [] };
 }

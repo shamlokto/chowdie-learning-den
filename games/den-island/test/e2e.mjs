@@ -1282,7 +1282,7 @@ try {
     await page.locator('#talk button', { hasText: 'Shop' }).click(); await wait(300);
     const items = await den(page, () => __den.shop.items);
     const tw = items.find(i => i.id === 'pick-twig');
-    check('the Twig Pick shows at $2; the Pebble Pick does not; the sign has 3 pictograms', tw && tw.price === '$2' && !items.some(i => i.id === 'pick-pebble') && await page.locator('#shopPanel .mk-soon-pic').count() === 3, JSON.stringify(items.map(i => i.id + ':' + i.price)));
+    check('the Twig Pick shows at $2; the Pebble Pick does not; the sign has 2 pictograms (sword, staff)', tw && tw.price === '$2' && !items.some(i => i.id === 'pick-pebble') && await page.locator('#shopPanel .mk-soon-pic').count() === 2, JSON.stringify(items.map(i => i.id + ':' + i.price)));
     check('the pick row has its picture', await page.locator('#shopPanel .mk-row[data-id="pick-twig"] .mk-icon img').count() === 1);
     await page.locator('#shopPanel .mk-row[data-id="pick-twig"] .mk-go').click(); await wait(200);
     await den(page, () => { __den.shopAct('piece', 100); __den.shopAct('piece', 50); });
@@ -1402,6 +1402,86 @@ try {
     check('a reload keeps dug cells dug and the counts', JSON.stringify((await den(page, () => __den.mine)).rock) === JSON.stringify(rock) && await den(page, () => __den.blockAt(65, 6, 66)) === 0 && (await den(page, () => __den.save)).counts.stone === cnt.stone);
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
+  }
+  // ---------- 31. wave 2: potions, Fizz and the dark deep room (smoke) ----------
+  if (want(31)) {
+    const MC = (await import('../js/mine.js')).mineCells();
+    const doors = MC.filter(c => c.kind === 'tough' || c.kind === 'deep').map(c => c.i);
+    const heard = async (page, secs, until) => { const out = new Set();
+      for (let t = 0; t < secs * 4; t++) { const x = await page.locator('#toast').isVisible() ? await page.locator('#toast').innerText() : ''; if (x) out.add(x); if (until && [...out].some(v => until.test(v))) break; await wait(250); }
+      return [...out]; };
+    const ST = { opened: true, seen: ['bridgeArrival', 'nearBoulder'] };
+    const W = w2Save({ coins: 100, unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig', 'pebble', 'shiny'], potions: ['bouncy', 'glow'] }, mine: { rock: doors, ore: [], seen: ['enter'] }, story: ST });
+    const { context, page, errors } = await open('Wave 2: potions (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': W } });
+    // Fizz: Willis buys Zoom Juice with 20¢ + 10¢
+    const fz = await den(page, () => __den.villagers.find(v => v.id === 'fizz'));
+    await den(page, f => __den.teleport(f.x + 1, f.z), fz); await wait(1000);
+    check("Fizz's line and the Potions button", (await den(page, () => __den.talk))?.say === 'Bubble, bubble! Want a potion?');
+    await page.locator('#talk button', { hasText: 'Potions' }).click(); await wait(300);
+    check('the potion stall lists 3 drinks', (await den(page, () => __den.fizz.items)).length === 3 && await page.locator('#fizzPanel').isVisible());
+    await den(page, () => { __den.fizzAct('buy', 'potion-zoom'); __den.fizzAct('piece', 20); __den.fizzAct('piece', 10); __den.fizzAct('pay'); });
+    const fl = await heard(page, 15, /Bubble, bubble! Drink it/);
+    check('30¢ buys Zoom Juice; it joins the potion bar; Fizz says the first-potion line', await den(page, () => __den.coins) === 70 && await page.locator('#potionBar button[data-potion="zoom"]').isVisible() && fl.some(x => x === 'Fizz: Bubble, bubble! Drink it and see what happens!'), fl.join('|'));
+    check('the Zoom row then says "You have this."', (await den(page, () => __den.fizz.items)).find(i => i.id === 'potion-zoom').need === 'You have this.');
+    await den(page, () => __den.fizzAct('close'));
+    // Zoom: a 2 s keyboard walk covers at least 1.4x the distance
+    const walk2 = async () => { await den(page, () => __den.teleport(26, 70)); await den(page, () => __den.setCam(0, 0.6, 13)); await wait(500); const a = await den(page, () => __den.player);
+      await page.keyboard.down('w'); await wait(2000); await page.keyboard.up('w'); await wait(150); const b = await den(page, () => __den.player); return Math.hypot(b.x - a.x, b.z - a.z); };
+    const d0 = await walk2();
+    await page.locator('#potionBar button[data-potion="zoom"]').click(); await wait(200);
+    const d1 = await walk2();
+    check('Zoom Juice: the same walk goes at least 1.4x as far', await den(page, () => __den.effect?.id) === 'zoom' && d1 >= 1.4 * d0, `${d0.toFixed(2)} -> ${d1.toFixed(2)}`);
+    check('while one is active the others wait', await page.locator('#potionBar button[data-potion="glow"]').isDisabled());
+    // inside a place the effect keeps counting but does nothing
+    await den(page, () => __den.teleport(15.5, 29.5)); await wait(1500);
+    check('inside the Hawker Stall Zoom is switched off (speed 1) while its clock still runs', await den(page, () => __den.activePlace) === 'hawker' && (await den(page, () => __den.mods)).speed === 1 && (await den(page, () => __den.effect))?.id === 'zoom');
+    await den(page, () => __den.teleport(26, 70)); await wait(1000);
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 }); await wait(500);
+    check('a reload mid-effect keeps the potion and no effect is active', (await den(page, () => __den.save.inventory.potions)).includes('zoom') && await den(page, () => __den.effect) === null);
+    await den(page, () => { __den.drink('zoom'); __den.effectSkip(60); }); await wait(300);
+    check('when it ends the potion is gone and speed is back to normal', !(await den(page, () => __den.save.inventory.potions)).includes('zoom') && (await den(page, () => __den.mods)).speed === 1);
+    // Bouncy Tea: the ledge in room 2
+    const ledge = { x: 78.5, z: 66.5 };
+    await den(page, () => __den.teleport(74.5, 69.5)); await den(page, l => __den.walkTo(l.x, l.z), ledge); await wait(8000);
+    check('without the tea the walk stops at the ledge foot', (await den(page, () => __den.player)).y < 7);
+    await den(page, () => __den.teleport(74.5, 69.5)); await den(page, () => __den.drink('bouncy')); await den(page, l => __den.walkTo(l.x, l.z), ledge);
+    await page.waitForFunction(() => __den.player.y >= 7.9, null, { timeout: 60000 }).catch(() => {});
+    check('with Bouncy Tea walkTo the ledge top arrives', (await den(page, () => __den.player)).y >= 7.9, JSON.stringify(await den(page, () => __den.player)));
+    const ls = MC.find(c => c.y === 8);
+    await den(page, () => __den.walkTo(78.5, 67.5)); await wait(1500);
+    check('the ledge sun-stone can be dug from the top', await den(page, i => __den.digTap(i), ls.i) && (await den(page, () => __den.mine)).ore.includes(ls.i));
+    await den(page, () => __den.effectSkip(60));
+    // the dark deep room, and the Glow Drink
+    await den(page, () => __den.teleport(74.5, 80.5)); await wait(2500);
+    const L0 = await den(page, () => __den.light);
+    check('room 3 is dark: dark > 0.9, hemi under 0.4x', L0.dark > 0.9 && L0.hemi < 0.4, JSON.stringify(L0));
+    await page.screenshot({ path: path.join(shots, 'w2-dark.png') });
+    await den(page, () => __den.drink('glow'));
+    const gl = await heard(page, 10, /we're glowing/); await wait(1500);
+    const L1 = await den(page, () => __den.light);
+    check("Glow Drink: dark < 0.25, Chowdie's glow line, sparkles show", L1.dark < 0.25 && L1.sparkles && gl.some(x => x === "Chowdie: Whoa, we're glowing! Now we can see!"), JSON.stringify(L1) + gl.join('|'));
+    await page.screenshot({ path: path.join(shots, 'w2-glow.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    // phone: the potion bar, pick badge, hotbar and stick; the vignette never blocks a tap
+    const o = await open('Wave 2: potion bar on a phone', { device: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+      storage: { denUser: 'willis', 'denIsland:willis': w2Save({ counts: { stone: 3 }, unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig'], potions: ['zoom', 'bouncy', 'glow'] }, mine: { rock: doors, ore: [], seen: ['enter'] }, story: ST }) } });
+    await den(o.page, () => __den.teleport(74.5, 80.5)); await wait(1500);
+    const bx = await o.page.evaluate(() => ['#potionBar', '#pickBadge', '#coins', '#dock', '#stick', '.back'].map(q => document.querySelector(q)).filter(e => e && !e.hidden && e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return { q: e.id || e.className, x: r.x, y: r.y, width: r.width, height: r.height }; }));
+    const small = await o.page.evaluate(() => [...document.querySelectorAll('#potionBar button')].filter(b => b.getBoundingClientRect().width < 44 || b.getBoundingClientRect().height < 44).length);
+    check('phone: nothing overlaps, all inside 390x844, potion buttons 44 px', bx.length >= 5 && bx.every((a, i) => bx.every((b, j) => i === j || !overlap(a, b))) && bx.every(b => b.x >= 0 && b.y >= 0 && b.x + b.width <= 390 && b.y + b.height <= 844) && small === 0, JSON.stringify(bx));
+    await o.page.screenshot({ path: path.join(shots, 'w2-potions-phone.png') });
+    const p0 = await den(o.page, () => __den.player);
+    const tv = await den(o.page, () => __den.seen(74.5, 6, 78.5)); await o.page.touchscreen.tap(tv.x, tv.y); await wait(2500);
+    const p1 = await den(o.page, () => __den.player);
+    check('the dark vignette never blocks a tap: a floor tap still walks', Math.hypot(p1.x - p0.x, p1.z - p0.z) > 0.8, JSON.stringify([p0, p1]));
+    check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+    // perf: room 3 with the glow on
+    const q = await open('Wave 2: perf in room 3 with glow (q=high)', { url: URL_ + '?q=high', storage: { denUser: 'willis', 'denIsland:willis': w2Save({ unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig'], potions: ['glow'] }, mine: { rock: doors, ore: [], seen: ['enter', 'glow'] }, story: ST }) } });
+    await den(q.page, () => { __den.teleport(74.5, 80.5); __den.drink('glow'); });
+    await perfWithin(q.page, 'mine room 3 with glow');
+    await q.context.close();
   }
 } catch (e) {
   failed++;

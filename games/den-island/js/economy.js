@@ -1,7 +1,8 @@
 /* Den Island money rules: pure (no DOM, no three.js). Coins are integer cents in the Save (state.js).
    Money is written the child's way: P1 through P1MoneyQ.say (65¢, $3, $1 and 65¢), P3 as $x.yz.
    Selling: the trader (Flame) buys only the blocks the places pay out. Buying: the village shop (Mommy). */
-import { addCoins, spendCoins, spend, award, addTool } from './state.js';
+import { addCoins, spendCoins, spend, award, addTool, addPotion } from './state.js';
+import { POTIONS } from './potions.js';
 import { nextPick, PICKS } from './mine.js';
 import { SAY } from './places/hawker.js';
 
@@ -64,11 +65,14 @@ export const SHOP = [
   { id: 'pick-twig', tool: 'twig', gives: {}, price: { p1: 200, p3: 240 }, stall: 'mommy' },
   { id: 'pick-pebble', tool: 'pebble', gives: {}, price: { p1: 400, p3: 435 }, stall: 'mommy' },
   { id: 'pick-shiny', tool: 'shiny', gives: {}, price: { p1: 600, p3: 680 }, stall: 'mommy' },
+  { id: 'potion-zoom', potion: 'zoom', gives: {}, price: { p1: 30, p3: 35 }, stall: 'fizz' },
+  { id: 'potion-bouncy', potion: 'bouncy', gives: {}, price: { p1: 40, p3: 45 }, stall: 'fizz' },
+  { id: 'potion-glow', potion: 'glow', gives: {}, price: { p1: 50, p3: 55 }, stall: 'fizz' },
 ];
-/* the pictograms on Mommy's coming-soon sign (the potion goes once Fizz's stall opens) */
-export const COMING_SOON = ['sword', 'staff', 'potion'];
+/* the pictograms on Mommy's coming-soon sign */
+export const COMING_SOON = ['sword', 'staff'];
 const itemOf = item => (typeof item === 'string' ? SHOP.find(i => i.id === item) : item) || null;
-export const itemLabel = item => (item.tool ? PICKS.find(p => p.id === item.tool).name : item.gives.plan ? 'Tall House plan' : blockWords(item.gives.type, item.gives.n));
+export const itemLabel = item => (item.potion ? POTIONS[item.potion].name : item.tool ? PICKS.find(p => p.id === item.tool).name : item.gives.plan ? 'Tall House plan' : blockWords(item.gives.type, item.gives.n));
 /* the plan hides until its cottage is done */
 export const unlocked = (save, item) => !item.needs || save.house.done.includes(item.needs);
 /* 'hidden' (not for sale yet, or a pick already owned), 'have' (owned or carried), 'poor' (too few coins) or 'ok' */
@@ -78,6 +82,7 @@ export function itemState(save, level, item) {
   if (it.tool) { const n = nextPick(save); if (!n || n.id !== it.tool) return 'hidden'; }
   else if (!unlocked(save, it)) return 'hidden';
   if (it.gives.plan && save.house.owned.includes(it.gives.plan)) return 'have';
+  if (it.potion && save.inventory.potions.includes(it.potion)) return 'have';   // one of each potion at a time
   return save.coins >= it.price[lv(level)] ? 'ok' : 'poor';
 }
 /* what a stall shows (anything not hidden) */
@@ -112,6 +117,7 @@ export function buy(save, level, itemId) {
   const s = spendCoins(save, it.price[lv(level)]);
   if (!s) return null;
   if (it.tool) return addTool(s, it.tool);
+  if (it.potion) return addPotion(s, it.potion);
   if (it.gives.plan) {
     s.house.owned.push(it.gives.plan); s.house.current = it.gives.plan; s.house.filled[it.gives.plan] = [];
     return s;

@@ -9,9 +9,11 @@ import { momentLine, startLines, snackDue, markSeen, heroLine } from './story.js
 import { moneyText } from './economy.js';
 import { makeTrade, makeShop } from './market.js';
 import { VILLAGERS, BOULDER } from './layout.js';
-import { inMine, pickTier, breakBoulder, LINES, say as mineSay, beat, mineCells, isDug } from './mine.js';
+import { inMine, inRoom, pickTier, breakBoulder, LINES, say as mineSay, beat, mineCells, isDug } from './mine.js';
 import { createDigging } from './digging.js';
-import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells, markPassed } from './state.js';
+import { POTIONS, drink, tick as potionTick, mods as potionMods, FIZZ_LINE, GLOW_LINE } from './potions.js';
+import { MINE_ROOMS } from './layout.js';
+import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells, markPassed, dropPotion } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
 import { makeBuild, filledVoxels } from './build.js';
@@ -320,7 +322,7 @@ function groundTop(x, z) { return world.top(Math.floor(x), Math.floor(z)); }
 // ---------- HUD, controls, build ----------
 const iconCache = {};
 const iconFor = type => iconCache[type] || (iconCache[type] = blockIcon(canvases[BLOCK_TEX[type]]).toDataURL());
-const itemIcon = id => (/^pick-/.test(id) ? iconCache[id] || (iconCache[id] = paintItem(id).toDataURL()) : null);
+const itemIcon = id => (/^(pick|potion)-/.test(id) ? iconCache[id] || (iconCache[id] = paintItem(id).toDataURL()) : null);
 const PICK_IDS = ['', 'twig', 'pebble', 'shiny'];
 const showPick = () => { const t = pickTier(save); hud.setPick(t, t ? itemIcon('pick-' + PICK_IDS[t]) : null); };
 const hud = makeHud({
@@ -666,24 +668,25 @@ function updatePlayer(dt) {
   const { mx: mx0, mz: mz0, mag } = controls.intent(player);
   if (mag > 0.05) {
     const l = Math.hypot(mx0, mz0), mx = mx0 / l, mz = mz0 / l;
-    const step = SPEED * mag * dt;
+    const step = SPEED * mod.speed * mag * dt;
     const ox = player.x, oz = player.z;
-    tryMove(player, mx * step, 0); tryMove(player, 0, mz * step);
+    tryMove(player, mx * step, 0, mod.stepUp - 1); tryMove(player, 0, mz * step, mod.stepUp - 1);
     const moved = Math.hypot(player.x - ox, player.z - oz);
     controls.progress(dt, moved, step);
     player.face += angleDiff(Math.atan2(mx, mz), player.face) * Math.min(1, dt * 12);
     player.speed01 = THREE.MathUtils.lerp(player.speed01, moved > 0.001 ? mag : 0, Math.min(1, dt * 10));
   } else player.speed01 = THREE.MathUtils.lerp(player.speed01, 0, Math.min(1, dt * 10));
-  settle(player, dt);
+  settle(player, dt, mod.stepUp - 1);
 }
-function tryMove(o, dx, dz) {
+/* up: extra blocks a step may climb (Bouncy Tea: 1) */
+function tryMove(o, dx, dz, up = 0) {
   const nx = o.x + dx, nz = o.z + dz;
   const px_ = nx + Math.sign(dx) * 0.3, pz_ = nz + Math.sign(dz) * 0.3;
-  if (floorAt(px_, pz_, o.y) === null || floorAt(nx, nz, o.y) === null) return false;
+  if (floorAt(px_, pz_, o.y + up) === null || floorAt(nx, nz, o.y + up) === null) return false;
   o.x = nx; o.z = nz; return true;
 }
-function settle(o, dt) {
-  const f = floorAt(o.x, o.z, o.y) ?? o.y;
+function settle(o, dt, up = 0) {
+  const f = floorAt(o.x, o.z, o.y + up) ?? o.y;
   if (f > o.y) { o.y = Math.min(f, o.y + dt * 9); o.vy = 0; }
   else { o.vy -= 30 * dt; o.y += o.vy * dt; if (o.y <= f) { o.y = f; o.vy = 0; } }
 }
@@ -699,7 +702,7 @@ function updateCompanion(dt) {
     while (crumbs.length > 1 && Math.hypot(crumbs[0].x - compS.x, crumbs[0].z - compS.z) < 0.25) crumbs.shift();
     const c = crumbs[0];
     const dx = c.x - compS.x, dz = c.z - compS.z, d = Math.hypot(dx, dz) || 1;
-    const sp = Math.min(SPEED * (far > 4 ? 1.4 : 1.05), d / dt);
+    const sp = Math.min(SPEED * mod.speed * (far > 4 ? 1.4 : 1.05), d / dt);
     compS.x += dx / d * sp * dt; compS.z += dz / d * sp * dt;
     compS.face += angleDiff(Math.atan2(dx, dz), compS.face) * Math.min(1, dt * 10);
     moving = Math.min(1, sp / SPEED);
@@ -784,7 +787,7 @@ const ctx = {
   stallTable: { setVisible(v) { stallTableMeshes.forEach(m => { m.visible = v; m.userData.hiddenByPlace = !v; }); } },
 };
 /* the village: villagers talk when the child stands near; only a tap on a button acts. Buttons whose panel is not built yet are left off. */
-const WIRED = new Set(['sell', 'shop', 'give']);
+const WIRED = new Set(['sell', 'shop', 'give', 'potions']);
 const trade = makeTrade({
   hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 16) },
   getSave: () => save, commit: s => { const sold = s.coins > save.coins; state.commit(s); if (sold) moment('firstSale'); }, level: () => save.level, iconFor, needsOf: allNeeds,
@@ -797,7 +800,14 @@ const shop = makeShop({
   onBought: id => { hud.hideHint(); (PICK_LINES[id] || []).forEach(l => say(mineSay(l))); },   // a right payment clears the last wrong one's hint
   showHint: h => { if (!hud.showHint(h.picture, { say: h.lines.join(' '), artDir: '../hawker-stall/art' })) hud.toast(h.lines.join(' '), 5); },
 });
-const panels = [trade, shop];
+const fizzShop = makeShop({
+  stall: 'fizz',
+  hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 24) },
+  getSave: () => save, commit: s => state.commit(s), level: () => save.level, itemIcon,
+  showHint: h => { if (!hud.showHint(h.picture, { say: h.lines.join(' '), artDir: '../hawker-stall/art' })) hud.toast(h.lines.join(' '), 5); },
+  onBought: () => { hud.hideHint(); const b = beat(save, 'potion'); if (b.first) { state.commit(b.save); say(mineSay(FIZZ_LINE)); } },
+});
+const panels = [trade, shop, fizzShop];
 const village = createVillage({
   THREE, scene, spots: VILLAGERS, animateCritter, reduceMotion, camera, player,
   makeRig: id => (id === 'mommy' ? makeMommy() : id === 'flame' ? makeFlame() : makeVillager(id)),
@@ -824,6 +834,7 @@ const village = createVillage({
 });
 const villageActions = {
   sell: () => trade.open(),
+  potions: () => fizzShop.open(),
   shop: () => { shop.open(); const it = shop.snapshot().items; if (it.length && it.every(i => i.disabled)) moment('buyTooFew'); },
 };
 hud.on('talkAction', id => village.act(id));
@@ -869,6 +880,52 @@ document.querySelector('.back').addEventListener('click', e => {   // the save i
   setTimeout(() => { location.href = href; }, 900);
 });
 
+// ---------- potions (wave 2): one at a time, switched off inside a place; the dark deep room ----------
+let effect = null, mod = potionMods(null, false);
+function drinkPotion(id) {
+  const e = drink(save, effect, id);
+  if (!e) return false;
+  effect = e; burst(new THREE.Vector3(player.x, player.y + 1.4, player.z), 16);
+  return true;
+}
+hud.on('drink', id => drinkPotion(id));
+const heroGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff0b0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85 }));
+heroGlow.scale.setScalar(3.4); heroGlow.visible = false; scene.add(heroGlow);
+/* moon gems within 8 sparkle (one Points); each sits on its room-facing side, so a gem still behind its lump stays hidden */
+const MOONS = mineCells().filter(c => c.kind === 'moon').map(c => {
+  const r = MINE_ROOMS[c.room - 1], dx = c.x < r.x0 ? 0.56 : c.x > r.x1 ? -0.56 : 0, dz = c.z < r.z0 ? 0.56 : c.z > r.z1 ? -0.56 : 0;
+  return { i: c.i, x: c.x + 0.5 + dx, y: c.y + (dx || dz ? 0.5 : 1.1), z: c.z + 0.5 + dz };
+});
+const sparkGeo = new THREE.BufferGeometry(); sparkGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(MOONS.length * 3), 3));
+const sparkles = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ color: 0xe6dcff, size: 0.32, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+sparkles.visible = false; sparkles.frustumCulled = false; scene.add(sparkles);
+let sparkT = 0;
+const LIGHT0 = { hemi: hemi.intensity, sun: sun.intensity };
+let lightF = 1, darkV = 0;
+function updatePotions(dt, time) {
+  mod = potionMods(effect, !!active);
+  const r = potionTick(effect, dt);
+  effect = r.effect;
+  if (r.ended) { state.commit(dropPotion(save, r.ended)); mod = potionMods(null, false); }
+  hud.setPotions(save.inventory.potions.map(id => ({ id, name: POTIONS[id].name, url: itemIcon('potion-' + id) })), effect ? { id: effect.id, frac: effect.left / POTIONS[effect.id].secs } : null);
+  heroGlow.visible = mod.glow; if (mod.glow) heroGlow.position.set(player.x, player.y + 1.0, player.z);
+  if (mod.stepUp > 1 && !reduceMotion) heroRig.root.position.y += Math.abs(Math.sin(time * 7)) * 0.16;   // Bouncy Tea: a little hop
+  // the deep room is dark; the Glow Drink lights it. Darkness lowers light intensities (no lights added or removed).
+  const deep = inRoom(3, player.x, player.z);
+  const tf = deep ? (mod.glow ? 0.85 : 0.35) : 1, td = deep ? (mod.glow ? 0.2 : 1) : 0, k = 1 - Math.exp(-dt * 6);
+  lightF += (tf - lightF) * k; darkV += (td - darkV) * k;
+  hemi.intensity = LIGHT0.hemi * lightF; sun.intensity = LIGHT0.sun * lightF; hud.setDark(darkV);
+  if (deep && mod.glow) { const b = beat(save, 'glow'); if (b.first) { state.commit(b.save); say(mineSay(GLOW_LINE)); } }
+  sparkT -= dt;
+  if (sparkT <= 0 && inMine(player.x, player.z)) {
+    sparkT = 0.25;
+    const pos = sparkGeo.attributes.position.array; let n = 0;
+    for (const m of MOONS) if (!isDug(save, m.i) && Math.hypot(m.x - player.x, m.z - player.z) <= 8) { pos[n * 3] = m.x; pos[n * 3 + 1] = m.y; pos[n * 3 + 2] = m.z; n++; }
+    sparkGeo.setDrawRange(0, n); sparkGeo.attributes.position.needsUpdate = true; sparkles.visible = n > 0;
+  } else if (!inMine(player.x, player.z)) sparkles.visible = false;
+  if (sparkles.visible) sparkles.material.opacity = 0.55 + 0.4 * Math.abs(Math.sin(time * (reduceMotion ? 1 : 3.5)));
+}
+
 // ---------- loop ----------
 const MINE_PITCH = 1.25;
 const clock = new THREE.Clock();
@@ -885,6 +942,7 @@ function frame() {
   village.update(dt, time);
   updateStory();
   heroRig.root.position.set(player.x, player.y, player.z); heroRig.root.rotation.y = player.face;
+  updatePotions(dt, time);
   chowdie.root.position.set(compS.x, compS.y, compS.z); chowdie.root.rotation.y = compS.face;
   animateCritter(heroRig, dt, player.speed01, reduceMotion, time);
   animateCritter(chowdie, dt, compS.speed01, reduceMotion, time);
@@ -1001,6 +1059,14 @@ window.__den = {
   get shop() { return shop.snapshot(); },
   shopAct(name, arg) { return shop.act(name, arg); },
   get pickTier() { return pickTier(save); },
+  get effect() { return effect ? { ...effect } : null; },
+  drink(id) { return drinkPotion(id); },
+  /* test only: run the potion clock forward s seconds */
+  effectSkip(s) { if (effect) { const r = potionTick(effect, s); effect = r.effect; if (r.ended) state.commit(dropPotion(save, r.ended)); } return effect; },
+  get light() { return { hemi: hemi.intensity / LIGHT0.hemi, sun: sun.intensity / LIGHT0.sun, dark: darkV, sparkles: sparkles.visible }; },
+  get mods() { return { ...mod }; },
+  get fizz() { return fizzShop.snapshot(); },
+  fizzAct(name, arg) { return fizzShop.act(name, arg); },
   get mine() { return { open: !!save.unlocks.boulder, tier: pickTier(save), rock: save.mine.rock.slice(), ore: save.mine.ore.slice(), seen: save.mine.seen.slice() }; },
   get mineCells() { return mineCells().map(c => ({ ...c, dug: isDug(save, c.i) })); },
   /* the same path as a real tap on mine cell i (reach included) */

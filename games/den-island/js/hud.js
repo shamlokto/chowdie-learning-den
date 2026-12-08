@@ -100,6 +100,29 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     const img = pickEl.querySelector('img');
     if (img && url && img.getAttribute('src') !== url) img.src = url;
   }
+  /* the potion bar (wave 2): one 48 px button per carried potion; while one is active it shows a draining ring and the
+     others wait. items: [{id, name, url}]. active: {id, frac} or null. A tap emits 'drink' with the potion id. */
+  const potEl = $('potionBar'), darkEl = $('dark');
+  let potKey = '';
+  function setPotions(items, active) {
+    if (!potEl) return;
+    const key = items.map(i => i.id).join(',') + '|' + (active ? active.id : '');
+    if (key !== potKey) {
+      potKey = key;
+      potEl.replaceChildren(...items.map(it => {
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.potion = it.id; b.setAttribute('aria-label', it.name);
+        const img = document.createElement('img'); img.alt = ''; img.src = it.url; b.appendChild(img);
+        b.disabled = !!active && active.id !== it.id;
+        b.classList.toggle('active', !!active && active.id === it.id);
+        b.addEventListener('click', () => emit('drink', it.id));
+        return b;
+      }));
+      potEl.hidden = !items.length;
+    }
+    if (active) { const b = potEl.querySelector(`[data-potion="${active.id}"]`); if (b) b.style.setProperty('--p', String(Math.max(0, Math.min(1, active.frac)))); }
+  }
+  let dark = 0;
+  function setDark(v) { dark = Math.max(0, Math.min(1, v)); if (darkEl) darkEl.style.opacity = String(dark * 0.45); }
   function showTalk({ name, say, actions = [] }) {
     talkName.textContent = name; talkSay.textContent = say;
     talkActs.replaceChildren(...actions.map(a => {
@@ -183,6 +206,6 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     get toastVisible() { return !toastEl.hidden; },
     setChecklist(list) { rows = list.slice(); paintChecklist(); },
     get checklistOpen() { return checkOpen; },
-    setCoins, setPick, showTalk, hideTalk, get talkOpen() { return !talkEl.hidden; },
+    setCoins, setPick, setPotions, setDark, get dark() { return dark; }, showTalk, hideTalk, get talkOpen() { return !talkEl.hidden; },
   };
 }
