@@ -15,7 +15,7 @@
      "label": "number bonds to 10",
      "level": "P1",
      "enabled": true,
-     "rule": "Gap n = 3–10. The tray has 5 planks (lengths 1–9): one pair that adds to n, plus 3 others. Any two planks adding to n are right.",
+     "rule": "Gap n = 3–10. The tray has 8 planks (lengths 1–9) with EXACTLY ONE pair that adds to n (so random tapping almost never wins).",
      "answer_input": "drag two planks into the gap; check sum == n",
      "hint": "bond10_wrong",
      "examples": [
@@ -23,138 +23,135 @@
        "params": {
         "gap": 7,
         "tray": [
-         3,
-         2,
-         5,
+         4,
          8,
-         4
+         7,
+         8,
+         7,
+         6,
+         1,
+         7
         ]
        },
        "prompt": "The gap is 7 units long. Pick two planks that fill it exactly.",
        "answer": {
-        "rule": "any two planks from the tray whose lengths add up to the gap",
-        "pairs_in_tray": [
-         [
-          2,
-          5
-         ],
-         [
-          3,
-          4
-         ]
+        "rule": "the only two planks in the tray whose lengths add up to the gap",
+        "pair": [
+         1,
+         6
         ]
        },
        "example_answer": [
-        2,
-        5
-       ]
-      },
-      {
-       "params": {
-        "gap": 8,
-        "tray": [
-         6,
-         8,
-         3,
-         2,
-         9
-        ]
-       },
-       "prompt": "The gap is 8 units long. Pick two planks that fill it exactly.",
-       "answer": {
-        "rule": "any two planks from the tray whose lengths add up to the gap",
-        "pairs_in_tray": [
-         [
-          2,
-          6
-         ]
-        ]
-       },
-       "example_answer": [
-        2,
+        1,
         6
        ]
       },
       {
        "params": {
-        "gap": 6,
+        "gap": 10,
         "tray": [
-         8,
-         4,
+         6,
          6,
          7,
-         2
-        ]
-       },
-       "prompt": "The gap is 6 units long. Pick two planks that fill it exactly.",
-       "answer": {
-        "rule": "any two planks from the tray whose lengths add up to the gap",
-        "pairs_in_tray": [
-         [
-          2,
-          4
-         ]
-        ]
-       },
-       "example_answer": [
-        2,
-        4
-       ]
-      },
-      {
-       "params": {
-        "gap": 8,
-        "tray": [
-         5,
-         4,
-         4,
-         7,
+         8,
+         3,
+         9,
+         6,
          6
         ]
        },
-       "prompt": "The gap is 8 units long. Pick two planks that fill it exactly.",
+       "prompt": "The gap is 10 units long. Pick two planks that fill it exactly.",
        "answer": {
-        "rule": "any two planks from the tray whose lengths add up to the gap",
-        "pairs_in_tray": [
-         [
-          4,
-          4
-         ]
+        "rule": "the only two planks in the tray whose lengths add up to the gap",
+        "pair": [
+         3,
+         7
         ]
        },
        "example_answer": [
-        4,
-        4
+        3,
+        7
        ]
       },
       {
        "params": {
-        "gap": 9,
+        "gap": 4,
         "tray": [
+         3,
+         6,
+         1,
          5,
-         8,
-         7,
+         6,
+         6,
          2,
          4
         ]
        },
-       "prompt": "The gap is 9 units long. Pick two planks that fill it exactly.",
+       "prompt": "The gap is 4 units long. Pick two planks that fill it exactly.",
        "answer": {
-        "rule": "any two planks from the tray whose lengths add up to the gap",
-        "pairs_in_tray": [
-         [
-          2,
-          7
-         ],
-         [
-          4,
-          5
-         ]
+        "rule": "the only two planks in the tray whose lengths add up to the gap",
+        "pair": [
+         1,
+         3
+        ]
+       },
+       "example_answer": [
+        1,
+        3
+       ]
+      },
+      {
+       "params": {
+        "gap": 5,
+        "tray": [
+         2,
+         8,
+         4,
+         4,
+         6,
+         5,
+         6,
+         3
+        ]
+       },
+       "prompt": "The gap is 5 units long. Pick two planks that fill it exactly.",
+       "answer": {
+        "rule": "the only two planks in the tray whose lengths add up to the gap",
+        "pair": [
+         2,
+         3
         ]
        },
        "example_answer": [
         2,
-        7
+        3
+       ]
+      },
+      {
+       "params": {
+        "gap": 10,
+        "tray": [
+         6,
+         3,
+         2,
+         2,
+         4,
+         2,
+         5,
+         9
+        ]
+       },
+       "prompt": "The gap is 10 units long. Pick two planks that fill it exactly.",
+       "answer": {
+        "rule": "the only two planks in the tray whose lengths add up to the gap",
+        "pair": [
+         4,
+         6
+        ]
+       },
+       "example_answer": [
+        4,
+        6
        ]
       }
      ]
@@ -172,137 +169,142 @@
      "label": "number bonds to 20",
      "level": "P1",
      "enabled": true,
-     "rule": "Gap n = 11–20. The tray has 5 planks (lengths 1–10): one pair that adds to n, plus 3 others.",
+     "rule": "Gap n = 11–20. The tray has 8 planks (lengths 1–10) with exactly one pair that adds to n.",
      "answer_input": "drag two planks; check sum == n",
      "hint": "bond20_wrong",
      "examples": [
       {
        "params": {
-        "gap": 18,
+        "gap": 13,
         "tray": [
+         2,
+         8,
          4,
          3,
-         7,
+         8,
+         8,
          10,
          8
         ]
        },
-       "prompt": "The gap is 18 units long. Pick two planks that fill it exactly.",
+       "prompt": "The gap is 13 units long. Pick two planks that fill it exactly.",
        "answer": {
-        "rule": "any two planks from the tray whose lengths add up to the gap",
-        "pairs_in_tray": [
-         [
-          8,
-          10
-         ]
+        "rule": "the only two planks in the tray whose lengths add up to the gap",
+        "pair": [
+         3,
+         10
         ]
        },
        "example_answer": [
-        8,
+        3,
         10
        ]
       },
       {
        "params": {
-        "gap": 18,
+        "gap": 19,
         "tray": [
-         9,
+         4,
          2,
          6,
-         8,
-         9
+         5,
+         7,
+         9,
+         10,
+         2
         ]
        },
-       "prompt": "The gap is 18 units long. Pick two planks that fill it exactly.",
+       "prompt": "The gap is 19 units long. Pick two planks that fill it exactly.",
        "answer": {
-        "rule": "any two planks from the tray whose lengths add up to the gap",
-        "pairs_in_tray": [
-         [
-          9,
-          9
-         ]
+        "rule": "the only two planks in the tray whose lengths add up to the gap",
+        "pair": [
+         9,
+         10
         ]
        },
        "example_answer": [
         9,
-        9
+        10
        ]
       },
       {
        "params": {
-        "gap": 14,
+        "gap": 20,
         "tray": [
-         3,
+         9,
+         10,
          9,
          6,
-         1,
-         8
+         10,
+         6,
+         6,
+         7
         ]
        },
-       "prompt": "The gap is 14 units long. Pick two planks that fill it exactly.",
+       "prompt": "The gap is 20 units long. Pick two planks that fill it exactly.",
        "answer": {
-        "rule": "any two planks from the tray whose lengths add up to the gap",
-        "pairs_in_tray": [
-         [
-          6,
-          8
-         ]
+        "rule": "the only two planks in the tray whose lengths add up to the gap",
+        "pair": [
+         10,
+         10
         ]
        },
        "example_answer": [
-        6,
+        10,
+        10
+       ]
+      },
+      {
+       "params": {
+        "gap": 13,
+        "tray": [
+         7,
+         8,
+         1,
+         3,
+         4,
+         4,
+         5,
+         1
+        ]
+       },
+       "prompt": "The gap is 13 units long. Pick two planks that fill it exactly.",
+       "answer": {
+        "rule": "the only two planks in the tray whose lengths add up to the gap",
+        "pair": [
+         5,
+         8
+        ]
+       },
+       "example_answer": [
+        5,
         8
        ]
       },
       {
        "params": {
-        "gap": 18,
+        "gap": 19,
         "tray": [
-         4,
+         6,
          9,
          3,
-         10,
-         8
-        ]
-       },
-       "prompt": "The gap is 18 units long. Pick two planks that fill it exactly.",
-       "answer": {
-        "rule": "any two planks from the tray whose lengths add up to the gap",
-        "pairs_in_tray": [
-         [
-          8,
-          10
-         ]
-        ]
-       },
-       "example_answer": [
-        8,
-        10
-       ]
-      },
-      {
-       "params": {
-        "gap": 18,
-        "tray": [
-         8,
-         10,
-         7,
          1,
-         6
+         3,
+         6,
+         7,
+         10
         ]
        },
-       "prompt": "The gap is 18 units long. Pick two planks that fill it exactly.",
+       "prompt": "The gap is 19 units long. Pick two planks that fill it exactly.",
        "answer": {
-        "rule": "any two planks from the tray whose lengths add up to the gap",
-        "pairs_in_tray": [
-         [
-          8,
-          10
-         ]
+        "rule": "the only two planks in the tray whose lengths add up to the gap",
+        "pair": [
+         9,
+         10
         ]
        },
        "example_answer": [
-        8,
+        9,
         10
        ]
       }
@@ -328,57 +330,57 @@
       {
        "params": {
         "planks": [
-         5,
+         9,
+         4,
+         7
+        ]
+       },
+       "prompt": "Wala lays three planks: 9, 4 and 7 units long. How long is the bridge?",
+       "answer": 20
+      },
+      {
+       "params": {
+        "planks": [
+         8,
+         7,
+         3
+        ]
+       },
+       "prompt": "Wala lays three planks: 8, 7 and 3 units long. How long is the bridge?",
+       "answer": 18
+      },
+      {
+       "params": {
+        "planks": [
+         3,
          1,
          6
         ]
        },
-       "prompt": "Wala lays three planks: 5, 1 and 6 units long. How long is the bridge?",
-       "answer": 12
+       "prompt": "Wala lays three planks: 3, 1 and 6 units long. How long is the bridge?",
+       "answer": 10
       },
       {
        "params": {
         "planks": [
-         9,
-         5,
-         3
+         6,
+         6,
+         4
         ]
        },
-       "prompt": "Wala lays three planks: 9, 5 and 3 units long. How long is the bridge?",
-       "answer": 17
-      },
-      {
-       "params": {
-        "planks": [
-         2,
-         3,
-         8
-        ]
-       },
-       "prompt": "Wala lays three planks: 2, 3 and 8 units long. How long is the bridge?",
-       "answer": 13
-      },
-      {
-       "params": {
-        "planks": [
-         7,
-         7,
-         2
-        ]
-       },
-       "prompt": "Wala lays three planks: 7, 7 and 2 units long. How long is the bridge?",
+       "prompt": "Wala lays three planks: 6, 6 and 4 units long. How long is the bridge?",
        "answer": 16
       },
       {
        "params": {
         "planks": [
-         5,
-         7,
-         5
+         3,
+         9,
+         6
         ]
        },
-       "prompt": "Wala lays three planks: 5, 7 and 5 units long. How long is the bridge?",
-       "answer": 17
+       "prompt": "Wala lays three planks: 3, 9 and 6 units long. How long is the bridge?",
+       "answer": 18
       }
      ]
     },
@@ -393,11 +395,11 @@
      "examples": [
       {
        "params": {
-        "planks": 4,
-        "each": 4
+        "planks": 3,
+        "each": 5
        },
-       "prompt": "Wala lays 4 planks, each 4 units long. How long is the bridge?",
-       "answer": 16
+       "prompt": "Wala lays 3 planks, each 5 units long. How long is the bridge?",
+       "answer": 15
       },
       {
        "params": {
@@ -409,27 +411,27 @@
       },
       {
        "params": {
-        "planks": 2,
-        "each": 2
+        "planks": 5,
+        "each": 5
        },
-       "prompt": "Wala lays 2 planks, each 2 units long. How long is the bridge?",
-       "answer": 4
+       "prompt": "Wala lays 5 planks, each 5 units long. How long is the bridge?",
+       "answer": 25
+      },
+      {
+       "params": {
+        "planks": 2,
+        "each": 5
+       },
+       "prompt": "Wala lays 2 planks, each 5 units long. How long is the bridge?",
+       "answer": 10
       },
       {
        "params": {
         "planks": 4,
-        "each": 5
-       },
-       "prompt": "Wala lays 4 planks, each 5 units long. How long is the bridge?",
-       "answer": 20
-      },
-      {
-       "params": {
-        "planks": 2,
         "each": 4
        },
-       "prompt": "Wala lays 2 planks, each 4 units long. How long is the bridge?",
-       "answer": 8
+       "prompt": "Wala lays 4 planks, each 4 units long. How long is the bridge?",
+       "answer": 16
       }
      ]
     },
@@ -438,118 +440,148 @@
      "label": "fill with three planks",
      "level": "P1",
      "enabled": true,
-     "rule": "Gap n = 8–20. The tray has 6 planks (1–9) including three that add to n. Any three planks adding to n are right.",
+     "rule": "Gap n = 8–20. The tray has 7 planks (1–9) with exactly one set of three that adds to n.",
      "answer_input": "drag three planks; check sum == n",
      "hint": "add3_wrong",
      "examples": [
       {
        "params": {
-        "gap": 15,
+        "gap": 11,
         "tray": [
-         7,
-         7,
-         9,
-         7,
          1,
-         7
-        ]
-       },
-       "prompt": "The gap is 15 units long. Pick three planks that fill it exactly.",
-       "answer": {
-        "rule": "any three planks from the tray (each used once) whose lengths add up to the gap"
-       },
-       "example_answer": [
-        1,
-        7,
-        7
-       ]
-      },
-      {
-       "params": {
-        "gap": 15,
-        "tray": [
-         2,
-         6,
-         1,
-         3,
-         2,
-         7
-        ]
-       },
-       "prompt": "The gap is 15 units long. Pick three planks that fill it exactly.",
-       "answer": {
-        "rule": "any three planks from the tray (each used once) whose lengths add up to the gap"
-       },
-       "example_answer": [
-        7,
-        2,
-        6
-       ]
-      },
-      {
-       "params": {
-        "gap": 12,
-        "tray": [
-         2,
-         5,
-         6,
-         6,
          4,
+         1,
+         2,
+         4,
+         2,
          9
         ]
        },
-       "prompt": "The gap is 12 units long. Pick three planks that fill it exactly.",
+       "prompt": "The gap is 11 units long. Pick three planks that fill it exactly.",
        "answer": {
-        "rule": "any three planks from the tray (each used once) whose lengths add up to the gap"
-       },
-       "example_answer": [
-        2,
-        6,
-        4
-       ]
-      },
-      {
-       "params": {
-        "gap": 15,
-        "tray": [
+        "rule": "the only three planks in the tray (each used once) whose lengths add up to the gap",
+        "set": [
          1,
-         8,
-         5,
-         3,
-         9,
-         3
+         1,
+         9
         ]
        },
-       "prompt": "The gap is 15 units long. Pick three planks that fill it exactly.",
-       "answer": {
-        "rule": "any three planks from the tray (each used once) whose lengths add up to the gap"
-       },
        "example_answer": [
-        9,
-        3,
-        3
+        1,
+        1,
+        9
        ]
       },
       {
        "params": {
         "gap": 13,
         "tray": [
-         3,
-         8,
+         4,
          5,
          8,
-         1,
-         4
+         9,
+         5,
+         7,
+         2
         ]
        },
        "prompt": "The gap is 13 units long. Pick three planks that fill it exactly.",
        "answer": {
-        "rule": "any three planks from the tray (each used once) whose lengths add up to the gap"
+        "rule": "the only three planks in the tray (each used once) whose lengths add up to the gap",
+        "set": [
+         2,
+         4,
+         7
+        ]
+       },
+       "example_answer": [
+        2,
+        4,
+        7
+       ]
+      },
+      {
+       "params": {
+        "gap": 12,
+        "tray": [
+         9,
+         7,
+         7,
+         6,
+         1,
+         5,
+         8
+        ]
+       },
+       "prompt": "The gap is 12 units long. Pick three planks that fill it exactly.",
+       "answer": {
+        "rule": "the only three planks in the tray (each used once) whose lengths add up to the gap",
+        "set": [
+         1,
+         5,
+         6
+        ]
+       },
+       "example_answer": [
+        1,
+        5,
+        6
+       ]
+      },
+      {
+       "params": {
+        "gap": 20,
+        "tray": [
+         8,
+         3,
+         4,
+         8,
+         1,
+         5,
+         3
+        ]
+       },
+       "prompt": "The gap is 20 units long. Pick three planks that fill it exactly.",
+       "answer": {
+        "rule": "the only three planks in the tray (each used once) whose lengths add up to the gap",
+        "set": [
+         4,
+         8,
+         8
+        ]
        },
        "example_answer": [
         4,
         8,
-        1
+        8
+       ]
+      },
+      {
+       "params": {
+        "gap": 9,
+        "tray": [
+         3,
+         5,
+         2,
+         9,
+         2,
+         6,
+         3
+        ]
+       },
+       "prompt": "The gap is 9 units long. Pick three planks that fill it exactly.",
+       "answer": {
+        "rule": "the only three planks in the tray (each used once) whose lengths add up to the gap",
+        "set": [
+         2,
+         2,
+         5
+        ]
+       },
+       "example_answer": [
+        2,
+        2,
+        5
        ]
       }
      ]
@@ -573,6 +605,14 @@
      "examples": [
       {
        "params": {
+        "length": 10,
+        "unit": "pencils"
+       },
+       "prompt": "How many pencils long is the gap?",
+       "answer": 10
+      },
+      {
+       "params": {
         "length": 3,
         "unit": "pencils"
        },
@@ -581,35 +621,27 @@
       },
       {
        "params": {
-        "length": 3,
+        "length": 8,
+        "unit": "pencils"
+       },
+       "prompt": "How many pencils long is the gap?",
+       "answer": 8
+      },
+      {
+       "params": {
+        "length": 5,
+        "unit": "pencils"
+       },
+       "prompt": "How many pencils long is the gap?",
+       "answer": 5
+      },
+      {
+       "params": {
+        "length": 9,
         "unit": "paper clips"
        },
        "prompt": "How many paper clips long is the gap?",
-       "answer": 3
-      },
-      {
-       "params": {
-        "length": 7,
-        "unit": "blocks"
-       },
-       "prompt": "How many blocks long is the gap?",
-       "answer": 7
-      },
-      {
-       "params": {
-        "length": 12,
-        "unit": "paper clips"
-       },
-       "prompt": "How many paper clips long is the gap?",
-       "answer": 12
-      },
-      {
-       "params": {
-        "length": 15,
-        "unit": "blocks"
-       },
-       "prompt": "How many blocks long is the gap?",
-       "answer": 15
+       "answer": 9
       }
      ]
     },
@@ -624,19 +656,19 @@
      "examples": [
       {
        "params": {
-        "ruler_start_cm": 0,
-        "ruler_end_cm": 15
+        "ruler_start_cm": 1,
+        "ruler_end_cm": 5
        },
-       "prompt": "The gap starts at 0 cm and ends at 15 cm on the ruler. How long is the gap?",
-       "answer": 15
+       "prompt": "The gap starts at 1 cm and ends at 5 cm on the ruler. How long is the gap?",
+       "answer": 4
       },
       {
        "params": {
-        "ruler_start_cm": 0,
-        "ruler_end_cm": 8
+        "ruler_start_cm": 4,
+        "ruler_end_cm": 7
        },
-       "prompt": "The gap starts at 0 cm and ends at 8 cm on the ruler. How long is the gap?",
-       "answer": 8
+       "prompt": "The gap starts at 4 cm and ends at 7 cm on the ruler. How long is the gap?",
+       "answer": 3
       },
       {
        "params": {
@@ -649,18 +681,18 @@
       {
        "params": {
         "ruler_start_cm": 0,
-        "ruler_end_cm": 3
+        "ruler_end_cm": 5
        },
-       "prompt": "The gap starts at 0 cm and ends at 3 cm on the ruler. How long is the gap?",
-       "answer": 3
+       "prompt": "The gap starts at 0 cm and ends at 5 cm on the ruler. How long is the gap?",
+       "answer": 5
       },
       {
        "params": {
-        "ruler_start_cm": 1,
-        "ruler_end_cm": 7
+        "ruler_start_cm": 0,
+        "ruler_end_cm": 13
        },
-       "prompt": "The gap starts at 1 cm and ends at 7 cm on the ruler. How long is the gap?",
-       "answer": 6
+       "prompt": "The gap starts at 0 cm and ends at 13 cm on the ruler. How long is the gap?",
+       "answer": 13
       }
      ]
     }
@@ -683,43 +715,43 @@
      "examples": [
       {
        "params": {
-        "tens": 4,
-        "ones": 2
-       },
-       "prompt": "Wala has 4 ten-planks and 2 one-planks. How long is her bridge?",
-       "answer": 42
-      },
-      {
-       "params": {
-        "tens": 8,
-        "ones": 7
-       },
-       "prompt": "Wala has 8 ten-planks and 7 one-planks. How long is her bridge?",
-       "answer": 87
-      },
-      {
-       "params": {
-        "tens": 1,
-        "ones": 1
-       },
-       "prompt": "Wala has 1 ten-plank and 1 one-plank. How long is her bridge?",
-       "answer": 11
-      },
-      {
-       "params": {
-        "tens": 4,
+        "tens": 7,
         "ones": 0
        },
-       "prompt": "Wala has 4 ten-planks and 0 one-planks. How long is her bridge?",
-       "answer": 40
+       "prompt": "Wala has 7 ten-planks and 0 one-planks. How long is her bridge?",
+       "answer": 70
       },
       {
        "params": {
-        "tens": 8,
+        "tens": 7,
+        "ones": 3
+       },
+       "prompt": "Wala has 7 ten-planks and 3 one-planks. How long is her bridge?",
+       "answer": 73
+      },
+      {
+       "params": {
+        "tens": 6,
+        "ones": 1
+       },
+       "prompt": "Wala has 6 ten-planks and 1 one-plank. How long is her bridge?",
+       "answer": 61
+      },
+      {
+       "params": {
+        "tens": 2,
+        "ones": 3
+       },
+       "prompt": "Wala has 2 ten-planks and 3 one-planks. How long is her bridge?",
+       "answer": 23
+      },
+      {
+       "params": {
+        "tens": 6,
         "ones": 2
        },
-       "prompt": "Wala has 8 ten-planks and 2 one-planks. How long is her bridge?",
-       "answer": 82
+       "prompt": "Wala has 6 ten-planks and 2 one-planks. How long is her bridge?",
+       "answer": 62
       }
      ]
     },
@@ -734,27 +766,40 @@
      "examples": [
       {
        "params": {
-        "gap": 88
+        "gap": 33
        },
-       "prompt": "The gap is 88 units long. Use ten-planks and one-planks to fill it.",
+       "prompt": "The gap is 33 units long. Use ten-planks and one-planks to fill it.",
        "answer": {
         "rule": "any number of 10-planks and 1-planks whose total is the gap",
         "fewest": {
-         "tens": 8,
-         "ones": 8
+         "tens": 3,
+         "ones": 3
         }
        }
       },
       {
        "params": {
-        "gap": 56
+        "gap": 90
        },
-       "prompt": "The gap is 56 units long. Use ten-planks and one-planks to fill it.",
+       "prompt": "The gap is 90 units long. Use ten-planks and one-planks to fill it.",
        "answer": {
         "rule": "any number of 10-planks and 1-planks whose total is the gap",
         "fewest": {
-         "tens": 5,
-         "ones": 6
+         "tens": 9,
+         "ones": 0
+        }
+       }
+      },
+      {
+       "params": {
+        "gap": 68
+       },
+       "prompt": "The gap is 68 units long. Use ten-planks and one-planks to fill it.",
+       "answer": {
+        "rule": "any number of 10-planks and 1-planks whose total is the gap",
+        "fewest": {
+         "tens": 6,
+         "ones": 8
         }
        }
       },
@@ -773,27 +818,14 @@
       },
       {
        "params": {
-        "gap": 54
+        "gap": 28
        },
-       "prompt": "The gap is 54 units long. Use ten-planks and one-planks to fill it.",
+       "prompt": "The gap is 28 units long. Use ten-planks and one-planks to fill it.",
        "answer": {
         "rule": "any number of 10-planks and 1-planks whose total is the gap",
         "fewest": {
-         "tens": 5,
-         "ones": 4
-        }
-       }
-      },
-      {
-       "params": {
-        "gap": 84
-       },
-       "prompt": "The gap is 84 units long. Use ten-planks and one-planks to fill it.",
-       "answer": {
-        "rule": "any number of 10-planks and 1-planks whose total is the gap",
-        "fewest": {
-         "tens": 8,
-         "ones": 4
+         "tens": 2,
+         "ones": 8
         }
        }
       }
@@ -854,7 +886,7 @@
     "Hooray! Chowdie is waving at us! Next river!"
    ],
    "river_retry": [
-    "We built {right} out of 6 gaps. Let's build 5 to cross. Try again with me!"
+    "We got {points} points. 5 points cross the river! Try again with me!"
    ]
   },
   "chowdie": {

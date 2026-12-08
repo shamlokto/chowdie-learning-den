@@ -10,12 +10,10 @@ for rv in c["rivers"]:
         for e in t["examples"]:
             n += 1; q, a, ty, p = e["prompt"], e["answer"], t["type"], e["params"]
             try:
-                if ty == "bond":
-                    gap = nums(q)[0]; tray = p["tray"]
-                    ok = sorted({tuple(sorted(x)) for x in combinations(tray, 2) if sum(x) == gap})
-                    assert ok and ok == [tuple(x) for x in a["pairs_in_tray"]] and sum(e["example_answer"]) == gap
-                elif ty == "fill_three":
-                    gap = nums(q)[0]; assert any(sum(x) == gap for x in combinations(p["tray"], 3)) and sum(e["example_answer"]) == gap
+                if ty in ("bond", "fill_three"):
+                    gap = nums(q)[0]; k = 2 if ty == "bond" else 3
+                    sets = [sorted(x) for x in combinations(p["tray"], k) if sum(x) == gap]
+                    assert len(p["tray"]) == (8 if k == 2 else 7) and len(sets) == 1 and sets[0] == sorted(e["example_answer"])
                 elif ty == "equal_planks": g_, k_ = nums(q)[:2]; assert a == g_ * k_
                 elif ty == "add_three": assert a == sum(nums(q)[:3]) <= 20
                 elif ty == "measure_units": assert a == p["length"]
