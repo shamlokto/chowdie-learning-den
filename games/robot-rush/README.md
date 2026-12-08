@@ -7,7 +7,7 @@ A maths game for the Den (design: `docs/superpowers/specs/2026-12-08-den-maths-g
 | `questions.js` | software | Pure generators, checks and hints for the 5 stages (rules table at the top, ported from the story team's `content.json`). |
 | `content.json`, `CONTENT.md`, `tools/` | story | Baddie's and Chowdie's lines, hint lines, and the rules with 90 worked examples. |
 | `content.js` | generated | `node games/shared/tools/content-js.mjs games/robot-rush ROBOT_CONTENT` after `content.json` changes. |
-| `ART.md`, `art/` | artwork | `path`, `title`, `robot-1`…`robot-4`, `robot-boss`, `robot-sleep`, `shield`. Until they arrive the robots are drawn in code. |
+| `ART.md`, `art/` | artwork | `path`, `title`, `robot-1`…`robot-4`, `robot-boss`, `robot-sleep`, `shield`. Each is used once it loads (a missing file falls back to the robots drawn in code). The sum sits on each robot's chest panel; `PANEL` in `game.js` gives the panel's box per picture, so a redrawn robot needs its box measured again. |
 | `game.js`, `index.html`, `style.css` | software | The game screens. |
 
 **Stages:** 1 × and ÷ by 2, 5, 10 · 2 by 3, 4 · 3 by 6, 7 with missing numbers · 4 by 8, 9 with missing numbers · 5 all tables (6–9 twice as often). Each stage ends with a boss robot: a two-step word problem.
