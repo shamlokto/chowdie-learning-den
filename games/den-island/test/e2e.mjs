@@ -1109,6 +1109,84 @@ try {
     check('no console errors', o.errors.length === 0, o.errors.join(' | '));
     await o.context.close();
   }
+  // ---------- 23. Den Island 2: selling to Flame (smoke) ----------
+  if (want(23)) {
+    const BR = { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false };
+    const { context, page, errors } = await open('Trader: Willis sells stone', { storage: { denUser: 'willis', 'denIsland:willis': v2Save({ counts: { stone: 30 }, unlocks: BR }) } });
+    await den(page, () => __den.teleport(29.5, 65)); await wait(800);
+    await page.locator('#talk button', { hasText: 'Sell' }).click(); await wait(300);
+    check('Sell opens the trade panel', await page.locator('#tradePanel').isVisible() && await page.locator('#talk').isHidden());
+    const row = (await den(page, () => __den.trade.rows)).find(r => r.type === 'stone');
+    check('the stone row starts at the 3 spare (30 - 27)', row && row.n === 3 && row.spare === 3, JSON.stringify(row));
+    await den(page, () => __den.tradeAct('speed', 10));   // headless frames starve the 50 ms count timer
+    await page.locator('#tradePanel .mk-row[data-type="stone"] .mk-go').click();
+    await page.waitForFunction(() => /You get/.test(__den.trade.result), null, { timeout: 20000 }).catch(() => {});
+    check('the count ends on 30¢', /You get 30¢/.test(await page.locator('#tradePanel .mk-result').innerText()), await page.locator('#tradePanel .mk-result').innerText());
+    check('the pill reads 30¢', (await page.locator('#coins').innerText()) === '30¢');
+    for (let k = 0; k < 8; k++) await den(page, () => __den.tradeAct('plus', 'stone'));
+    const n8 = (await den(page, () => __den.trade.rows)).find(r => r.type === 'stone').n;
+    await den(page, () => __den.tradeAct('sell', 'stone')); await den(page, () => __den.teleport(24.5, 52)); await wait(500);
+    check('walking away mid-count hides the panel and pays exactly once', await page.locator('#tradePanel').isHidden() && await den(page, () => __den.coins) === 30 + n8 * 10, `n ${n8} coins ${await den(page, () => __den.coins)}`);
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 }).catch(() => {}); await wait(800);
+    check('a reload keeps the coins', await den(page, () => __den.coins) === 30 + n8 * 10);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    const o = await open('Trader: Megan on a phone', { device: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, storage: { denUser: 'megan', 'denIsland:megan': v2Save({ counts: { plank: 5 }, unlocks: BR }).replace('"p1"', '"p3"').replace('"wala"', '"flamecharge"') } });
+    await den(o.page, () => __den.teleport(29.5, 65)); await wait(800);
+    await den(o.page, () => __den.talkAct('sell')); await wait(300);
+    for (let k = 0; k < 5; k++) await den(o.page, () => __den.tradeAct('plus', 'plank'));
+    const line = await o.page.locator('#tradePanel .mk-row[data-type="plank"] .mk-line').innerText();
+    check('Megan sees 5 planks × 20¢ = $1.00', line === '5 planks × 20¢ = $1.00', line);
+    const pb = await o.page.locator('#tradePanel').boundingBox();
+    const others = await o.page.evaluate(() => ['#dock', '#stick'].map(q => document.querySelector(q)).filter(e => e && e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
+    check('the panel fits the phone and clears the hotbar and stick', pb.x >= 0 && pb.x + pb.width <= 390 && pb.y >= 0 && pb.y + pb.height <= 844 && !others.some(b => overlap(pb, b)), JSON.stringify({ pb, others }));
+    const small = await o.page.evaluate(() => [...document.querySelectorAll('#tradePanel button')].map(b => b.getBoundingClientRect()).filter(r => r.width < 44 || r.height < 44).length);
+    check('every trade control is at least 44 px', small === 0, `${small} small`);
+    await o.page.screenshot({ path: path.join(shots, 'trade-phone.png') });
+    check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+  }
+  // ---------- 24. Den Island 2: buying from Mommy (smoke) ----------
+  if (want(24)) {
+    const BR = { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false };
+    const DONE = { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: ['cottage'] };
+    const w = JSON.parse(v2Save({ unlocks: BR, house: DONE })); w.coins = 600;
+    const { context, page, errors } = await open('Shop: Willis pays with pieces', { storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(w) } });
+    await den(page, () => __den.teleport(22.5, 65)); await wait(800);
+    await page.locator('#talk button', { hasText: 'Shop' }).click(); await wait(300);
+    const items = (await den(page, () => __den.shop.items)).map(i => i.id);
+    check('the shop lists 4 packs and the plan, and a coming-soon sign', items.length === 5 && items.includes('plan-tall') && await page.locator('#shopPanel .mk-soon').isVisible(), items.join(','));
+    await den(page, () => { __den.shopAct('buy', 'roof5'); __den.shopAct('piece', 50); __den.shopAct('piece', 20); __den.shopAct('pay'); }); await wait(300);
+    check('70¢ for $1 is wrong: a hint, nothing charged', await den(page, () => __den.coins) === 600 && (await den(page, () => __den.hintVisible) || await page.locator('#toast').isVisible()));
+    await den(page, () => { __den.shopAct('piece', 20); __den.shopAct('piece', 10); __den.shopAct('pay'); }); await wait(300);
+    check('the right pieces buy 5 roof tiles', await den(page, () => __den.coins) === 500 && await den(page, () => __den.save.counts.roof) === 5);
+    await den(page, () => { __den.shopAct('close'); __den.shopAct('open'); __den.shopAct('buy', 'flower3'); __den.shopAct('piece', 20); });
+    await den(page, () => __den.teleport(24.5, 52)); await wait(500);
+    check('walking away mid-pay closes the shop and charges nothing', await page.locator('#shopPanel').isHidden() && await den(page, () => __den.coins) === 500);
+    await den(page, () => __den.teleport(22.5, 65)); await wait(600); await den(page, () => __den.talkAct('shop'));
+    check('it reopens on the list', (await den(page, () => __den.shop.view)) === 'list');
+    await den(page, () => { __den.shopAct('buy', 'plan-tall'); __den.shopAct('piece', 200); __den.shopAct('piece', 100); __den.shopAct('pay'); }); await wait(500);
+    check('buying the plan makes the tall house current with its ghost on the plot', await den(page, () => __den.save.house.current) === 'tall' && (await den(page, () => __den.ghosts('house'))).length > 60, String(await den(page, () => __den.save.house.current)));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    const m = JSON.parse(v2Save({ unlocks: BR })); m.coins = 100; m.level = 'p3'; m.hero = 'flamecharge';
+    const o = await open('Shop: Megan gives change on a phone', { device: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, storage: { denUser: 'megan', 'denIsland:megan': JSON.stringify(m) } });
+    await den(o.page, () => __den.teleport(22.5, 65)); await wait(800);
+    await den(o.page, () => { __den.talkAct('shop'); __den.shopAct('buy', 'glass2'); });
+    check('the prompt names a $2 note', /\$2 note/.test(await den(o.page, () => __den.shop.q.prompt)));
+    await den(o.page, () => { for (const k of '130') __den.shopAct('key', k); __den.shopAct('pay'); }); await wait(300);
+    const hintText = await o.page.evaluate(() => [document.getElementById('hint'), document.getElementById('toast'), document.getElementById('shopPanel')].map(e => e && !e.hidden ? e.innerText : '').join(' '));
+    check('a wrong change gets a hint that never shows $1.35', await den(o.page, () => __den.coins) === 100 && !hintText.includes('$1.35'), hintText.slice(0, 200));
+    await o.page.screenshot({ path: path.join(shots, 'shop-pay-phone.png') });
+    const pb = await o.page.locator('#shopPanel').boundingBox();
+    const others = await o.page.evaluate(() => ['#dock', '#stick'].map(q => document.querySelector(q)).filter(e => e && e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
+    const small = await o.page.evaluate(() => [...document.querySelectorAll('#shopPanel button')].map(b => b.getBoundingClientRect()).filter(r => r.width < 44 || r.height < 44).length);
+    check('the pay view fits the phone, clear of the hotbar and stick, keys 44 px', pb.y + pb.height <= 844 && !others.some(b => overlap(pb, b)) && small === 0, JSON.stringify({ pb, small }));
+    await den(o.page, () => { for (let k = 0; k < 4; k++) __den.shopAct('key', 'back'); for (const k of '135') __den.shopAct('key', k); __den.shopAct('pay'); }); await wait(300);
+    check('$1.35 change is right: coins 35, glass 2', await den(o.page, () => __den.coins) === 35 && await den(o.page, () => __den.save.counts.glass) === 2);
+    check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));
