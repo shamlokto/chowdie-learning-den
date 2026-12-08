@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { rng } from './blocks.js';
 import { PLOT } from './state.js';
-import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE, MINE, MINE_ROOMS, MINE_LEDGE, WORKSHOP } from './layout.js';
+import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE, MINE, MINE_ROOMS, MINE_LEDGE, WORKSHOP, ARENA } from './layout.js';
 import { mineCells, isDug } from './mine.js';
 
 export { N };
@@ -245,6 +245,7 @@ function addMainland(world, hm) {
     { x0: HEDGE.x0 - 2, x1: HEDGE.x1 + 3, z0: HEDGE.z0 - 2, z1: HEDGE.z1 + 2 },
     { x0: 48, x1: MESA.x0 - 1, z0: 60, z1: 72 },                     // the approach to the boulder
     { x0: WORKSHOP.x0 - 2, x1: WORKSHOP.x1 + 2, z0: WORKSHOP.z0 - 2, z1: WORKSHOP.z1 + 2 },   // Baddie Daddy's workshop
+    { x0: Math.floor(ARENA.x - ARENA.r - 1), x1: Math.ceil(ARENA.x + ARENA.r + 1), z0: Math.floor(ARENA.z - ARENA.r - 1), z1: Math.ceil(ARENA.z + ARENA.r + 1) },   // wave 3: Robo-Daddy's arena
   ];
   const kind = new Uint8Array(N * N);   // 0 sea, 1 land, 2 mesa, 3 beach
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
@@ -347,7 +348,7 @@ function addMainland(world, hm) {
   // trees on the wild ground (not in the village, the garden, the hills or by the bridge)
   const r = rng(2025);
   const trees = [];
-  const keepClear = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 24 || inRect(x, z, SQUARE, 2) || inRect(x, z, HEDGE, 3) || inRect(x, z, MESA, 2) || inRect(x, z, flatAreas[2], 1) || inRect(x, z, WORKSHOP, 3);
+  const keepClear = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 24 || inRect(x, z, SQUARE, 2) || inRect(x, z, HEDGE, 3) || inRect(x, z, MESA, 2) || inRect(x, z, flatAreas[2], 1) || inRect(x, z, WORKSHOP, 3) || inRect(x, z, flatAreas[4], 2);
   for (let i = 0; i < 3000 && trees.length < 30; i++) {
     const x = (r() * N) | 0, z = (r() * N) | 0;
     if (!isMain(x, z) || kind[at(x, z)] !== 1 || keepClear(x, z) || x < 3 || z < 3 || x > N - 4 || z > N - 4) continue;

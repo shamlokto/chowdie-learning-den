@@ -23,6 +23,10 @@ import { createRobotPath } from './places/robot-path.js';
 import { createHawker } from './places/hawker.js';
 import { createRiver } from './places/river.js';
 import { createVoice } from './voice.js';
+import { createRobots } from './robots.js';
+import { robotStage, markSeen as markKindSeen, markSaid, saidOnce, lineText, LINES as QUEST_LINES } from './quest.js';
+import { freshBounces, bounce, knockedOut, refill, BOUNCES, CONTACT } from './fight.js';
+import { VILLAGE } from './layout.js';
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -453,6 +457,8 @@ function tapAt(cx, cy) {
   const sign = ray.intersectObject(signpost, true)[0];
   /* Chowdie, tapped: where to get the next missing block (free, as often as the child likes) */
   if (village.tap(ray)) return;
+  const rt = robots.tap(ray);   // a gift walks there; a robot: Task 6 and 7 act on it
+  if (rt) { if (!rt.startsWith('gift:')) tapRobot(rt); return; }
   const buddy = ray.intersectObject(chowdie.root, true)[0];
   if (buddy && (!near || buddy.distance < near.distance)) { hud.toast(chowdieLine(save), 5); return; }
   /* a ghost cell (house plan, bridge) in build mode: fill it, never through a wall */
@@ -857,9 +863,64 @@ ctx.registerPlace(createRobotPath(ctx));
 ctx.registerPlace(createHawker(ctx));
 ctx.registerPlace(createRiver(ctx));
 
+// ---------- wave 3: the runaway robots (only once the quest has started) ----------
+ctx.paused = false;
+let bounces = freshBounces(), haywireNear = false, knocking = false;
+const giftMats = {};
+const robots = createRobots({
+  THREE, scene, camera, player, reduceMotion, rng: Math.random,
+  floorAt: (x, z, feet) => floorAt(x, z, feet),
+  getSave: () => save,
+  active: () => !active && ['robots', 'boss', 'done'].includes(robotStage(save)),
+  giftMaterial: type => giftMats[type] || (giftMats[type] = new THREE.MeshLambertMaterial({ map: textures[BLOCK_TEX[type]] })),
+  walkTo: (x, z) => controls.walkTo(x, z),
+  onGift(type, pos) { state.commit(award(save, type, 1), { pop: type }); burst(pos.clone(), 12); },
+  onNear(r) {
+    if (r.haywire) { if (!save.bestiary.seen.includes(r.kind)) state.commit(markKindSeen(save, r.kind)); sayOnceQ('haywire.first'); }
+    else sayOnceQ(['friendly.robot', 'friendly.chowdie']);
+  },
+  onHaywireNear(on) { haywireNear = on; },
+  onContact(r) { if (!knocking && !ctx.paused) bump(r); },
+});
+ctx.robots = robots;
+function bump(r) {
+  bounces = bounce(bounces, time);
+  hud.setBounces(bounces.left, BOUNCES); hud.boing();
+  burst(new THREE.Vector3(player.x, player.y + 1.4, player.z), 10);
+  // pushed CONTACT.push away from the robot, a little at a time so a wall stops it
+  const dx = player.x - r.x, dz = player.z - r.z, d = Math.hypot(dx, dz) || 1, n = 10;
+  for (let i = 0; i < n; i++) { tryMove(player, dx / d * CONTACT.push / n, 0); tryMove(player, 0, dz / d * CONTACT.push / n); }
+  controls.clearWalk();
+  if (knockedOut(bounces)) knockBack(r.zone);
+}
+/* three bumps: a white fade, back to the village with Chowdie, bounces refilled, that zone's robots reset. The save is not written. */
+function knockBack(zoneId) {
+  knocking = true; ctx.paused = true; hud.fade(true);
+  setTimeout(() => {
+    player.x = VILLAGE.x + 0.5; player.z = VILLAGE.z + 0.5; player.y = floorAt(player.x, player.z, 30) ?? player.y; player.vy = 0;
+    compS.x = player.x - 1.2; compS.z = player.z; compS.y = player.y; crumbs.length = 0;
+    controls.clearWalk(); controls.snap(player);
+    bounces = freshBounces(); hud.setBounces(null);
+    robots.resetZone(zoneId);
+    hud.fade(false); ctx.paused = false; knocking = false;
+    sayQuest('knockback');
+  }, reduceMotion ? 150 : 600);
+}
+let robotK = 1;   // test only: __den.robotSpeed
+function tapRobot(id) { const r = robots.get(id); if (r) controls.walkTo(r.x, r.z); }
+function updateRobots(dt, t) {
+  robots.update(dt * robotK, t);
+  bounces = refill(bounces, t, haywireNear);
+  if (haywireNear || bounces.left < BOUNCES) hud.setBounces(bounces.left, BOUNCES);
+  else if (hud.bouncesShown) hud.setBounces(null);
+}
+
 // ---------- story: Chowdie's lines, through the toast, one after another (never a live value voiced: the game has no voice) ----------
 const speech = [];
-const say = (text, secs = 4.5) => { if (text) speech.push({ text, secs }); };
+const say = (text, secs = 4.5, id = null) => { if (text) speech.push({ text, secs, id }); };
+/* a wave 3 quest line: its text through the toast queue, and its clip (if there is one) when it shows */
+const sayQuest = (id, secs = 4.5) => say(lineText(id, save.hero), secs, id);
+function sayOnceQ(ids) { const first = [].concat(ids)[0]; if (saidOnce(save, first)) return false; state.commit(markSaid(save, first)); [].concat(ids).forEach(i => sayQuest(i)); return true; }
 function moment(key, arg) { const r = momentLine(save, key, arg); if (r) { state.commit(r.save); say(r.line.text); } }
 let storyStarted = false;
 function updateStory() {
@@ -878,7 +939,7 @@ function updateStory() {
     state.commit(markSeen(save, 'nearBoulder'));
     if (pickTier(save) < 1 && !save.unlocks.boulder) say(mineSay(LINES.boulderNoPick));
   }
-  if (speech.length && !hud.toastVisible) { const n = speech.shift(); hud.toast(n.text, n.secs); }
+  if (speech.length && !hud.toastVisible) { const n = speech.shift(); hud.toast(n.text, n.secs); if (n.id) sayLine(n.id); }
 }
 document.querySelector('.back').addEventListener('click', e => {   // the save is written on every change; say so on the way out
   const href = e.currentTarget.href; e.preventDefault();
@@ -940,8 +1001,11 @@ let time = 0, ready = false;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   time += dt;
-  updatePlayer(dt);
-  updateCompanion(dt);
+  if (!ctx.paused) {
+    updatePlayer(dt);
+    updateCompanion(dt);
+    updateRobots(dt, time);
+  }
   updateRobot(dt, time);
   updateQuiz(dt, time);
   updatePlaces(dt, time);
@@ -1086,5 +1150,17 @@ window.__den = {
   get voiceLog() { return voice.log; },
   get voiceOn() { return voice.enabled; },
   sayLine(id) { return sayLine(id); },
+  get robots() { return robots.list(); },
+  get bounces() { return { left: bounces.left, shown: hud.bouncesShown }; },
+  get gifts() { return robots.gifts; },
+  get robotsShown() { return robots.shown; },
+  get paused() { return !!ctx.paused; },
+  pause(on) { ctx.paused = !!on; return ctx.paused; },
+  /* test only: set robot fields (speed up, move one next to the hero), run the gift clock, drop a gift */
+  robotSpeed(k) { robotK = k; return robotK; },
+  robotSet(id, fields) { return robots.set(id, fields); },
+  giftClock(s) { robots.giftClock(s); },
+  dropGift(type, x, z) { robots.drop(type, x, z); return robots.gifts.length; },
+  rebootRobot(id) { return robots.reboot(id); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };

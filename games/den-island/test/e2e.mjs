@@ -1545,6 +1545,50 @@ try {
       await context.close();
     }
   }
+  // ---------- 34. wave 3: robots in the wild (smoke) ----------
+  if (want(34)) {
+    const lk = await open('Wave 3: no robots before the quest starts (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': w3Save({ robotQuest: { started: false } }) } });
+    await den(lk.page, () => __den.teleport(60.5, 49.5)); await wait(800);
+    check('quest not started: the robots are hidden', (await den(lk.page, () => __den.robotsShown)) === false);
+    const calls0 = (await den(lk.page, () => __den.renderInfo)).calls;
+    await lk.context.close();
+    const { context, page, errors } = await open('Wave 3: robots, bounces, knock-back and gifts (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': w3Save({ counts: { stone: 1 } }) } });
+    await den(page, () => __den.teleport(60.5, 49.5)); await wait(1200);
+    const rs = await den(page, () => __den.robots);
+    check('17 robots, 12 haywire, shown near the east zone', rs.length === 17 && rs.filter(r => r.haywire).length === 12 && await den(page, () => __den.robotsShown), JSON.stringify(rs.length));
+    await den(page, () => { __den.teleport(64.5, 47.5); __den.setCam(Math.PI * 0.75, 1.0, 13); }); await wait(1200);
+    await page.screenshot({ path: path.join(shots, 'w3-robots-east.png') });
+    await den(page, () => __den.teleport(60.5, 49.5)); await wait(500);
+    const calls = (await den(page, () => __den.renderInfo)).calls;
+    check('the fleet is cheap: at most 6 more draw calls than with no robots', calls - calls0 <= 6, calls0 + ' -> ' + calls);
+    const hit = async () => { await den(page, () => { const p = __den.player; __den.robotSet('frost-1', { x: p.x + 0.4, z: p.z, lastHit: -Infinity, stunned: 0 }); }); await wait(400); };
+    await den(page, () => __den.pause(true)); await hit();
+    check('paused: a robot on the hero bumps nothing', (await den(page, () => __den.bounces)).left === 3);
+    await den(page, () => __den.robotSet('frost-1', { x: 68, z: 49 })); await den(page, () => __den.pause(false));
+    const p0 = await den(page, () => __den.player);
+    await hit();
+    const b1 = await den(page, () => __den.bounces), p1 = await den(page, () => __den.player);
+    check('a bump takes one bounce, shows the pips and pushes the hero away', b1.left === 2 && b1.shown && Math.hypot(p1.x - p0.x, p1.z - p0.z) > 0.5, JSON.stringify([b1, p0, p1]));
+    check('the first haywire robot near: marked seen', (await den(page, () => __den.save)).bestiary.seen.length > 0);
+    await hit(); await wait(1500);
+    const before = await page.evaluate(() => localStorage.getItem('denIsland:willis'));
+    await hit(); await wait(1500);
+    const p3 = await den(page, () => __den.player), after = await page.evaluate(() => localStorage.getItem('denIsland:willis'));
+    check('three bumps: back in the village, bounces refilled', Math.hypot(p3.x - 26.5, p3.z - 62.5) < 2 && (await den(page, () => __den.bounces)).left === 3, JSON.stringify(p3));
+    check('the knock-back writes nothing to the save (byte-equal)', before === after);
+    const heard = await den(page, () => __den.speech);
+    const tx = await page.locator('#toast').innerText().catch(() => '');
+    check('Chowdie says the knock-back line', /back to the village/.test(tx) || heard.some(h => /back to the village/.test(h)), tx + '|' + heard.join('|'));
+    check('frost-1 went home with full bars', (await den(page, () => __den.robots.find(r => r.id === 'frost-1'))).bars === 2);
+    await den(page, () => __den.teleport(60.5, 49.5)); await wait(500);
+    const pl = await den(page, () => __den.player);
+    await den(page, p => __den.dropGift('stone', p.x, p.z), pl);
+    const g = (await den(page, () => __den.gifts))[0];
+    await den(page, g => __den.walkTo(g.x, g.z), g); await wait(2500);
+    check('a gift block: walk onto it and stop, and it is yours', (await den(page, () => __den.save)).counts.stone === 2 && (await den(page, () => __den.gifts)).length === 0, JSON.stringify(await den(page, () => __den.gifts)));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // (wave 3 sections continue here)
 } catch (e) {
   failed++;

@@ -199,7 +199,23 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     if (shakeTimer > 0) { shakeTimer -= dt; if (shakeTimer <= 0) hotbar.classList.remove('shake'); }
   }
 
+  /* wave 3: the bounce pips and the white fade of a knock-back */
+  const bouncesEl = $('bounces'), fadeEl = $('fade');
+  let bouncesLeft = null;
+  function setBounces(left, max) {
+    if (!bouncesEl) return;
+    if (left == null) { bouncesEl.hidden = true; bouncesLeft = null; return; }
+    bouncesEl.hidden = false;
+    if (bouncesEl.children.length !== max) bouncesEl.replaceChildren(...Array.from({ length: max }, () => document.createElement('i')));
+    [...bouncesEl.children].forEach((p, i) => p.classList.toggle('gone', i >= left));
+    bouncesEl.setAttribute('aria-label', `${left} bounces left`);
+    bouncesLeft = left;
+  }
+  function boing() { if (!bouncesEl) return; bouncesEl.classList.remove('boing'); void bouncesEl.offsetWidth; bouncesEl.classList.add('boing'); }
+  function fade(on) { if (fadeEl) fadeEl.classList.toggle('on', !!on); }
+
   return {
+    setBounces, boing, fade, get bounces() { return bouncesLeft; }, get bouncesShown() { return !!bouncesEl && !bouncesEl.hidden; },
     on(name, fn) { (subs[name] || (subs[name] = [])).push(fn); return () => { subs[name] = subs[name].filter(f => f !== fn); }; },
     setCounts(c, popType = null) {
       counts = { ...c };

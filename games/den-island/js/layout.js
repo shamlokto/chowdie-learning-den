@@ -87,3 +87,31 @@ export const VILLAGERS = [
 /* chunks whose nearest point is further than CULL_FAR from the camera are hidden; the fog ends before that, so nothing pops */
 export const CULL_FAR = 52;
 export const FOG = { near: 32, far: 52 };
+
+/* ---------- wave 3: the runaway robots ----------
+   Four wild zones on the mainland's far edges, away from home, the village and the lookout (world.test pins the rules).
+   Robots wander inside r and never leave r + HAYWIRE_MOVE.leash. The first zone (nearest the village) holds one of each
+   haywire kind. */
+export const ROBOT_ZONES = [
+  { id: 'east', x: 68, z: 49, r: 7 },
+  { id: 'north', x: 72, z: 24, r: 7 },
+  { id: 'cape', x: 84, z: 10, r: 7 },
+  { id: 'shore', x: 88, z: 72, r: 5 },
+];
+export const ROBOT_SPAWNS = [
+  { id: 'frost-1', kind: 'frostbot', zone: 'east' }, { id: 'spark-1', kind: 'sparkbot', zone: 'east' },
+  { id: 'clunk-1', kind: 'clunkbot', zone: 'east' }, { id: 'wobble-1', kind: 'wobblebot', zone: 'east' },
+  { id: 'tidy-1', kind: 'tidybot', zone: 'east' },
+  { id: 'frost-2', kind: 'frostbot', zone: 'north' }, { id: 'spark-2', kind: 'sparkbot', zone: 'north' },
+  { id: 'beep-1', kind: 'beepbeep', zone: 'north' }, { id: 'tidy-2', kind: 'tidybot', zone: 'north' },
+  { id: 'clunk-2', kind: 'clunkbot', zone: 'cape' }, { id: 'wobble-2', kind: 'wobblebot', zone: 'cape' },
+  { id: 'frost-3', kind: 'frostbot', zone: 'cape' }, { id: 'beep-2', kind: 'beepbeep', zone: 'cape' },
+  { id: 'spark-3', kind: 'sparkbot', zone: 'shore' }, { id: 'clunk-3', kind: 'clunkbot', zone: 'shore' },
+  { id: 'wobble-3', kind: 'wobblebot', zone: 'shore' }, { id: 'tidy-3', kind: 'tidybot', zone: 'shore' },
+];
+/* Robo-Daddy's arena: a flat yard west of Baddie Daddy's workshop (WORKSHOP, wave 2) */
+export const ARENA = { x: 43.5, z: 79.5, r: 6 };
+/* in the village square: Immortal Dash (staffs), and where Baddie and Baddie Daddy stand once they arrive */
+export const DASH_SPOT = { x: 21.5, z: 58.5 };
+export const BADDIE_SPOT = { x: 24.5, z: 72.2 };
+export const DADDY_SPOT = { x: 28.5, z: 72.2 };
