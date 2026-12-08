@@ -287,7 +287,7 @@ const span2=(h1,m1,h2,m2)=>clock(170,185,68,h1,m1)+clock(470,185,68,h2,m2)+arrow
   +T(170,92,'start','lab mid mut')+T(470,92,'finish','lab mid mut')+T(170,288,tm(h1,m1),'h mid')+T(470,288,tm(h2,m2),'h mid')+T(320,365,'How long?','h mid acc');
 
 /* try 1: what time is it? [hour, minutes, same hour wrong minutes, swapped hands] */
-const R1=[[10,15,'10:45','3:50'],[2,35,'2:25','7:10'],[11,50,'11:20','10:55'],[9,5,'9:25','1:45']].map(([h,m,w1,w2])=>({
+const R1=[[10,15,'10:45','3:50'],[2,35,'2:25','7:10'],[10,50,'10:20','5:10'],[9,5,'9:25','1:45']].map(([h,m,w1,w2])=>({
   draw:()=>clock(320,215,130,h,m),say:'What time does the clock show?',opts:[tm(h,m),w1,w2],ans:tm(h,m),
   ok:`The short hand shows ${h} for the hour. The long hand points to ${m/5}, which is ${m} minutes. The time is ${tm(h,m)}.`,
   hint:'The short hand shows the hour. The long hand shows the minutes. Count in fives from 12.'}));
@@ -295,9 +295,9 @@ const R1=[[10,15,'10:45','3:50'],[2,35,'2:25','7:10'],[11,50,'11:20','10:55'],[9
 const R2=[
  {kind:'morning',t:'7:15',say:'Hana has breakfast in the morning at 7:15. Is it a.m. or p.m.?',ans:'a.m.',ok:'Morning is before noon, so Hana has breakfast at 7:15 a.m.'},
  {kind:'afternoon',t:'2:30',say:'Zack goes home from school in the afternoon at 2:30. Is it a.m. or p.m.?',ans:'p.m.',ok:'Afternoon is after noon, so Zack goes home at 2:30 p.m.'},
- {kind:'night',t:'8:45',say:'Mei goes to bed at night at 8:45. Is it a.m. or p.m.?',ans:'p.m.',ok:'Night is after noon, so Mei goes to bed at 8:45 p.m.'},
+ {kind:'night',t:'8:45',say:'Mei goes to bed in the evening at 8:45. Is it a.m. or p.m.?',ans:'p.m.',ok:'Evening is after noon, so Mei goes to bed at 8:45 p.m.'},
  {kind:'morning',t:'6:30',say:'Arjun wakes up in the morning at 6:30. Is it a.m. or p.m.?',ans:'a.m.',ok:'Morning is before noon, so Arjun wakes up at 6:30 a.m.'}
-].map(q=>({draw:()=>sky(q.kind,q.t),say:q.say,opts:['a.m.','p.m.'],ans:q.ans,ok:q.ok,hint:'Morning is before noon. Afternoon, evening and night are after noon.'}));
+].map(q=>({draw:()=>sky(q.kind,q.t),say:q.say,opts:['a.m.','p.m.'],ans:q.ans,ok:q.ok,hint:'Morning is before noon. The afternoon and the evening are after noon.'}));
 /* try 3: how long? */
 const R3=[[9,0,10,0,'1 h','1 hour'],[5,0,5,30,'30 min','30 minutes'],[11,30,12,30,'1 h','1 hour'],[6,30,7,0,'30 min','30 minutes']].map(([h1,m1,h2,m2,ans,word])=>({
   draw:()=>span2(h1,m1,h2,m2),say:`Wala starts at ${tm(h1,m1)} and finishes at ${tm(h2,m2)}. How long is that?`,opts:['1 h','30 min','2 h'],ans,
@@ -319,12 +319,12 @@ const S=[
 {part:'learn',title:'Reading the time',say:'Look at the short hand first. It is just before 9, so the hour is <b>8</b>. Then look at the long hand. It points to 9. Count in fives: 5, 10, 15, 20, 25, 30, 35, 40, 45. So it is <b>8:45</b>.',
  draw:()=>clock(205,205,115,8,45,{d:.1,mins:true})+G(T(510,95,'Short hand','lab mid acc')+T(510,122,'just before 9','sm mid')+T(510,148,'so the hour is 8','sm mid')+T(510,200,'Long hand on 9','lab mid acc')+T(510,227,'45 minutes','sm mid')+dig(510,320,'8:45'),'a-fade',1)},
 
-{part:'learn',title:'a.m. and p.m.',say:'A day has two halves. From midnight to noon is the morning. We write <b>a.m.</b> after those times. From noon to midnight is the afternoon, evening and night. We write <b>p.m.</b> after those times. Breakfast at 7:00 a.m. Bedtime at 8:00 p.m.',
+{part:'learn',title:'a.m. and p.m.',say:'A day has two halves. From midnight to noon is the morning. We write <b>a.m.</b> after those times. From noon until the evening is the afternoon and evening. We write <b>p.m.</b> after those times. Breakfast at 7:00 a.m. Bedtime at 8:00 p.m.',
  draw:()=>box(40,100,280,56,'#CDEBFA',10)+box(320,100,280,56,'#FFD9A8',10)+T(40,88,'midnight','sm')+T(320,88,'noon','sm mid')+T(600,88,'midnight','sm end')
-  +G(T(180,140,'a.m.','h mid')+T(460,140,'p.m.','h mid'),'a-fade',.3)+G(T(180,190,'morning','lab mid mut')+T(460,190,'afternoon, evening and night','lab mid mut'),'a-fade',.6)
+  +G(T(180,140,'a.m.','h mid')+T(460,140,'p.m.','h mid'),'a-fade',.3)+G(T(180,190,'morning','lab mid mut')+T(460,190,'afternoon and evening','lab mid mut'),'a-fade',.6)
   +G(T(180,250,'7:00 a.m.','h mid acc')+T(180,280,'breakfast','lab mid')+T(460,250,'8:00 p.m.','h mid acc')+T(460,280,'bedtime','lab mid'),'a-fade',1)},
 
-{part:'learn',title:'Hours and minutes',say:'The minute hand goes all the way round in <b>1 hour</b>. That is <b>60 minutes</b>. It goes half way round in <b>half an hour</b>. That is <b>30 minutes</b>. The letter <b>h</b> stands for hours. The other short sign in the picture stands for minutes.',
+{part:'learn',title:'Hours and minutes',say:'The minute hand goes all the way round in <b>1 hour</b>. That is <b>60 minutes</b>. It goes half way round in <b>half an hour</b>. That is <b>30 minutes</b>. The letter <b>h</b> stands for hours. The letters m, i, n stand for minutes.',
  draw:()=>clock(160,170,90,3,0,{d:.1})+sweep(160,170,106,2,352,.6)+clock(480,170,90,3,30,{d:.1})+sweep(480,170,106,2,178,.6)
   +G(T(160,320,'1 hour','h mid acc')+T(160,355,'1 h = 60 min','lab mid')+T(480,320,'half an hour','h mid acc')+T(480,355,'30 min','lab mid'),'a-fade',1.2)},
 

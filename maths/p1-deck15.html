@@ -317,16 +317,16 @@ const S=[
 {part:'try',title:'Pay the exact amount',say:'',plan:R3.map(q=>q.tries.map(t=>['Start again',...t.map(v=>lab3(q,v))])),draw:()=>`<g class="play"></g>`,
  mount:a=>{let g=0,items;
   const draw=()=>{const q=R3[g],n=items.length,sp=q.sym==='¢'?66:72;
-    a.q('.play').innerHTML=T(320,28,`${g+1} of ${R3.length}`,'sm mid mut')+T(320,80,`Pay ${lab3(q,q.target)}`,'big mid acc')+box(40,130,560,150,'#fff',16)
+    a.q('.play').innerHTML=T(320,28,`${g+1} of ${R3.length}`,'sm mid mut')+T(600,28,`Total ${lab3(q,sum(items))}`,'sm end')+T(320,80,`Pay ${lab3(q,q.target)}`,'big mid acc')+box(40,130,560,150,'#fff',16)
       +items.map((v,k)=>{const x=320-(n-1)*sp/2+k*sp;return q.sym==='¢'?coin(x,205,v,{r:27}):note(x,205,v,{w:66})}).join('')+T(320,320,'your tray','sm mid mut')};
   const start=()=>{const q=R3[g];items=[];draw();a.say(`Pay exactly <b>${q.target} ${q.unit}</b>. Tap the money to put it in the tray. Then tap Check.`)};
-  const mk=()=>{a.ui.innerHTML='';const q=R3[g];q.btn.forEach(v=>a.btn(lab3(q,v),()=>{if(items.length<7){items.push(v);draw()}},'go'));
+  const mk=()=>{a.ui.innerHTML='';const q=R3[g];q.btn.forEach(v=>a.btn(lab3(q,v),()=>{if(items.length<7&&sum(items)+v<=100){items.push(v);draw()}},'go'));
     a.btn('Start again',start);
     a.btn('Check',()=>{const t=sum(items);
       if(t===q.target){g++;
         if(g<R3.length){a.confetti();a.say(`<b>Yes!</b> You paid exactly ${q.target} ${q.unit}.`);a.later(()=>{mk();start()},2300)}
         else{[...a.ui.children].forEach(b=>b.disabled=true);a.win(`<b>Well paid!</b> You paid exactly ${q.target} ${q.unit}.`)}}
-      else a.say(`<b>Not quite.</b> You have ${t} ${q.unit}. That is ${t<q.target?'smaller':'greater'} than ${q.target} ${q.unit}. ${t<q.target?'Add more money.':'Tap Start again and try fewer.'}`)})};
+      else a.say(t<q.target?'<b>Not quite.</b> That is not enough yet. Add more.':'<b>Not quite.</b> That is too much money. Tap Start again.')})};
   mk();start()}},
 
 {part:'check',title:'Star check 1',say:'How much money is this?',
@@ -343,7 +343,7 @@ const S=[
 
 {part:'check',title:'Star check 4',say:'A toy costs 60 cents. Which coins make exactly 60 cents?',
  draw:()=>G(box(220,100,200,150,'#FFF4D6',16)+T(320,150,'A toy costs','lab mid')+T(320,220,'60¢','big mid acc'),'a-pop',.1),
- quiz:{options:['50¢ and 10¢','20¢ and 20¢','50¢ and 5¢'],answer:'50¢ and 10¢',why:'Count on from the bigger coin: 50, 60. The 50 cent coin and the 10 cent coin make <b>60 cents</b>.',hint:'For each pair, start with the bigger coin and count on.'}},
+ quiz:{options:['50¢ and 10¢','20¢ and 20¢','50¢ and 5¢'],answer:'50¢ and 10¢',why:'Count on from the coin worth more: 50, 60. The 50 cent coin and the 10 cent coin make <b>60 cents</b>.',hint:'For each pair, start with the coin worth more and count on.'}},
 
 {part:'check',title:'Star check 5',say:'How many 20 cent coins make 1 dollar?',
  draw:()=>coin(165,190,100,{r:52})+G(T(305,198,'same as','lab mid'),'a-fade',.5)+coin(430,190,20,{r:42,d:.6})+G(T(540,205,'?','big mid acc'),'a-fade',.9),

@@ -359,7 +359,7 @@ function boss(title,{lines,claim,options,answer,why,taunt,hint,hints={},art=''})
    },'lie'))}};
 }
 const coin=(x,y,v,{r=25}={})=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#DDE3E8" stroke="${C.ink}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r-5}" fill="none" stroke="#A9B4BC" stroke-width="2"/>`+T(x,+(y+r*.26).toFixed(1),v+'¢','mid',`style="font-size:${(r*.72).toFixed(1)}px"`);
-/* Beat Baddie: P1 Maths boss level. Baddie Vampire always lies. One lie each from decks 02, 04, 07, 09, 11, 13, 14 and 15. */
+/* Beat Baddie: P1 Maths boss level. Baddie Vampire always lies. One lie each from decks 02, 07, 09, 11, 12, 13, 14 and 15. */
 PARTS.learn='How to play';
 document.querySelectorAll('.parts button').forEach(b=>{if(b.dataset.part==='learn')b.textContent=PARTS.learn});
 const colSum=(x,y,a,b,op,res)=>`<g transform="translate(${x} ${y})">${box(0,0,150,150,'#fff',14)}${T(120,44,a,'h end')}${T(120,84,b,'h end')}${T(26,84,op,'h mid')}<line x1="16" y1="98" x2="132" y2="98" stroke="${C.ink}" stroke-width="3"/>${T(120,134,res,'h end','style="fill:'+C.bad+'"')}</g>`;
@@ -368,8 +368,8 @@ const dot=(x,y,col,r=14)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" st
 const cross=(x,y)=>`<path d="M${x-13} ${y-13} l26 26 M${x+13} ${y-13} l-26 26" stroke="${C.bad}" stroke-width="4" stroke-linecap="round"/>`;
 /* lie 1: a ten frame, 6 counters in it */
 const tenFrame=Array.from({length:10},(_,k)=>{const x=350+(k%5)*40,y=215+Math.floor(k/5)*40;return `<rect x="${x}" y="${y}" width="40" height="40" fill="#fff" stroke="${C.ink}" stroke-width="2.5"/>`+(k<6?dot(x+20,y+20,C.berry,13):'')}).join('')+T(450,325,'10 spaces, 6 counters','lab mid mut');
-/* lie 2: 9 counters, the last 4 taken away */
-const nine=Array.from({length:9},(_,k)=>dot(300+k*34,270,C.sun)+(k>4?cross(300+k*34,270):'')).join('')+T(436,325,'9 counters, 4 taken away','lab mid mut');
+/* lie 2: 3 groups of 4 counters */
+const groups=Array.from({length:3},(_,k)=>box(310+k*100,200,90,90,'#fff',12)+[0,1,2,3].map(c=>dot(335+k*100+(c%2)*40,225+Math.floor(c/2)*40,C.grape,13)).join('')).join('')+T(450,325,'3 groups, 4 in each','lab mid mut');
 /* lie 3: 1 ten rod and 4 loose ones */
 const tenRod=`<rect x="380" y="190" width="14" height="140" fill="${C.sky}" stroke="${C.ink}" stroke-width="2"/>`+Array.from({length:9},(_,k)=>`<line x1="380" y1="${204+k*14}" x2="394" y2="${204+k*14}" stroke="${C.ink}" stroke-width="1"/>`).join('')
   +Array.from({length:4},(_,k)=>`<rect x="${440+k*16}" y="316" width="14" height="14" fill="${C.sun}" stroke="${C.ink}" stroke-width="2"/>`).join('')+T(387,170,'1 ten','lab mid')+T(472,170,'ones','lab mid');
@@ -384,9 +384,9 @@ const S=[
 boss('Lie 1 · Number bonds',{lines:['6 and 3 make 10!','Bonds are easy!'],claim:'Six and three make ten!',options:['6 and 4 make 10','6 and 3 make 10','6 and 5 make 10'],answer:'6 and 4 make 10',
  why:'6 and <b>4</b> make 10. 6 and 3 only make 9. Look at the empty spaces in the ten frame!',taunt:'Mwahaha! Nine, ten, close enough!',hint:'Count the empty spaces in the ten frame.',
  hints:{'6 and 3 make 10':'That is Baddie\'s number bond. Count the empty spaces in the ten frame.','6 and 5 make 10':'That is too many. The ten frame has fewer empty spaces than that.'},art:tenFrame}),
-boss('Lie 2 · Subtracting',{lines:['9 − 4 = 6!','I counted back!'],claim:'Nine take away four is six!',options:['9 − 4 = 5','9 − 4 = 6','9 − 4 = 13'],answer:'9 − 4 = 5',
- why:'Count back 4 from 9: 8, 7, 6, <b>5</b>. Baddie stopped one step too early!',taunt:'Hehehe! Taking away is hard work!',hint:'Count back 4 from 9, one step at a time.',
- hints:{'9 − 4 = 6':'That is Baddie\'s answer. Count back 4 steps from 9, not 3.','9 − 4 = 13':'That is adding! Taking away makes the number smaller.'},art:nine}),
+boss('Lie 2 · Equal groups',{lines:['3 groups of 4,','so 3 + 4 make 7!'],claim:'Three groups of 4 make 7!',options:['3 groups of 4 make 12','3 groups of 4 make 7','3 groups of 4 make 16'],answer:'3 groups of 4 make 12',
+ why:'Add 4 for each group: 4 + 4 + 4 makes <b>12</b>. Baddie added the 3 groups to the 4 instead!',taunt:'Hehehe! Groups are too much work!',hint:'Count the counters in each group. Then count all the groups.',
+ hints:{'3 groups of 4 make 7':'That is Baddie\'s answer. Count every counter in all 3 groups.','3 groups of 4 make 16':'That is too many. Count the groups again.'},art:groups}),
 boss('Lie 3 · Tens and ones',{lines:['14 is 1 ten','and 5 ones!'],claim:'Fourteen is one ten and five ones!',options:['1 ten and 4 ones','1 ten and 5 ones','4 tens and 1 one'],answer:'1 ten and 4 ones',
  why:'14 is 1 ten and <b>4 ones</b>. There are only 4 loose ones in the picture.',taunt:'Mwahaha! One more is no problem!',hint:'Count the loose ones in the picture.',
  hints:{'1 ten and 5 ones':'That is Baddie\'s answer. Count the loose ones again.','4 tens and 1 one':'There is only 1 ten rod in the picture.'},art:tenRod}),
@@ -398,14 +398,14 @@ boss('Lie 5 · Adding with regrouping',{lines:['35 + 28 = 53!','No new ten neede
  hints:{'35 + 28 = 53':'That is Baddie\'s answer. He forgot to make a new ten from the 13 ones.','35 + 28 = 67':'Check the ones: 5 + 8 = 13, so the answer ends in 3.'},art:colSum(370,212,'35','28','+','53')}),
 boss('Lie 6 · Telling time',{lines:['The long hand is on 6,','so it is 6 minutes!'],claim:'The long hand points to 6, so it is 6 minutes past 4!',options:['4:30','4:06','6:04'],answer:'4:30',
  why:'The long hand on 6 means 30 minutes. Count in fives: 5, 10, 15, 20, 25, 30. The time is <b>4:30</b>, half past 4.',taunt:'Hehehe! A 6 is a 6!',hint:'Each number the long hand passes is 5 more minutes. Count in fives.',
- hints:{'4:06':'That is Baddie\'s answer. Count in fives to find the minutes.','6:04':'The short hand shows the hour. Which number is it near?'},art:clk(450,285,4,30,1.9)}),
+ hints:{'4:06':'That is Baddie\'s answer. Count in fives to find the minutes.','6:04':'The short hand has gone past 4. What is the hour?'},art:clk(450,285,4,30,1.9)}),
 boss('Lie 7 · Picture graphs',{lines:['The banana row is longer,','so fewer chose bananas!'],claim:'The banana row is longer, so fewer children chose bananas!',options:['More children chose bananas.','Fewer children chose bananas.','The same number chose each fruit.'],answer:'More children chose bananas.',
  why:'Each picture is 1 child. The banana row has 6 pictures and the apple row has 3. A longer row has <b>more</b> pictures, so <b>more</b> children chose bananas.',taunt:'Mwahaha! Long rows are boring!',hint:'Count the pictures in each row. Each picture is 1 child.',
  hints:{'Fewer children chose bananas.':'That is Baddie\'s claim. Count the pictures in each row. Which row has more?','The same number chose each fruit.':'Count the pictures in each row. Are they the same?'},art:grid}),
 boss('Lie 8 · Money',{lines:['A 50¢ coin and a 20¢ coin','make 60 cents!'],claim:'A 50 cent coin and a 20 cent coin make 60 cents!',options:['70 cents','60 cents','30 cents'],answer:'70 cents',
- why:'Count on from the bigger coin: 50, 70. The two coins make <b>70 cents</b>. Baddie counted on by 10 instead of 20!',taunt:'Hehehe! Cents are all the same!',hint:'Start at 50 and count on the value of the second coin.',
+ why:'Count on from the coin worth more: 50, 70. The two coins make <b>70 cents</b>. Baddie counted on by 10 instead of 20!',taunt:'Hehehe! Cents are all the same!',hint:'Start at 50 and count on the value of the second coin.',
  hints:{'60 cents':'That is Baddie\'s answer. The second coin is worth 20 cents. Count on 20 from 50.','30 cents':'That takes away! Put the two coins together.'},art:G(coin(400,255,50,{r:36}),'a-pop',.8)+G(coin(486,255,20,{r:36}),'a-pop',1)}),
-{part:'boss',_door:true,title:'Baddie is beaten!',who:'otter',say:CH+'You caught <b>all 8 lies</b>! Baddie\'s tricks: stopping one step too early, forgetting the new ten, and mixing up the clock hands.',
+{part:'boss',_door:true,title:'Baddie is beaten!',who:'otter',say:CH+'You caught <b>all 8 lies</b>! Baddie\'s tricks: adding the numbers instead of counting equal groups, forgetting the new ten, and counting minutes in ones instead of fives.',
  draw:()=>G(baddie(320,388,1.2,{busted:true}),'a-pop',.1)+G(otter(110,388,1.3,{wave:true})+wala(530,388,1.3,{wave:true}),'a-pop',.4)+G(star(320,70,40),'a-pop',.8)+T(320,150,'Maths champion!','h mid acc'),
  mount:a=>a.later(()=>a.win(),600)}];
 
