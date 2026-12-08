@@ -271,11 +271,11 @@ const flow=(a,y,d0=0)=>a.map((t,k)=>G(rect(30+k*210,y,160,60,k===2?'#FFF4D6':'#f
 const UW={km:['kilometre','kilometres'],m:['metre','metres'],cm:['centimetre','centimetres'],kg:['kilogram','kilograms'],g:['gram','grams'],'ℓ':['litre','litres'],'mℓ':['millilitre','millilitres']};
 const uw=(u,n)=>n+' '+UW[u][n===1?0:1];
 const cs=(a,u,b,v)=>uw(u,a)+' '+uw(v,b);
-const sh=(a,u,b,v)=>`${a} ${u} ${b} ${v}`;
 /* a sum or difference of two compound amounts in a column (hide: result shown as ?) */
 function cpd(a,b,op,u,v,base,o={}){const A=a[0]*base+a[1],B=b[0]*base+b[1],R=op==='+'?A+B:A-B,r=[Math.floor(R/base),R%base];
-  let s=T(320,50,sh(a[0],u,a[1],v),'big mid')+T(320,125,op+' '+sh(b[0],u,b[1],v),'big mid')+`<line x1="140" y1="148" x2="500" y2="148" stroke="${C.ink}" stroke-width="4" stroke-linecap="round"/>`;
-  s+=o.hide?T(320,215,`? ${u} ? ${v}`,'big mid acc'):G(T(320,215,sh(r[0],u,r[1],v),'big mid acc'),'a-pop',.8);
+  const ln=(y,p,q,pre='')=>T(110,y,pre,'big mid')+T(250,y,p,'big end')+T(262,y,u,'big')+T(450,y,q,'big end')+T(462,y,v,'big');
+  let s=ln(50,a[0],a[1])+ln(125,b[0],b[1],op)+`<line x1="80" y1="148" x2="520" y2="148" stroke="${C.ink}" stroke-width="4" stroke-linecap="round"/>`;
+  s+=o.hide?T(250,215,'?','big end acc')+T(262,215,u,'big acc')+T(450,215,'?','big end acc')+T(462,215,v,'big acc'):G(T(250,215,r[0],'big end acc')+T(262,215,u,'big acc')+T(450,215,r[1],'big end acc')+T(462,215,v,'big acc'),'a-pop',.8);
   return `<g transform="translate(0 ${o.ty??40})">${s}</g>`}
 const DENROLE={};
 const S=[
@@ -312,14 +312,14 @@ const S=[
 
 {part:'try',title:'Add and subtract',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>{const AD=['Add the smaller units first. If they make 1000 or more, regroup them as 1 of the larger unit.','Add the smaller units first. If they make 100 or more, regroup them as 1 of the larger unit.'],SB='If you cannot take away the smaller unit, regroup 1 of the larger unit.';
-  const P=[[[1,400],[2,300],'+','km','m',1000,['3 km 700 m','3 km 100 m','4 km 700 m'],AD[0]],[[2,600],[1,700],'+','kg','g',1000,['4 kg 300 g','3 kg 300 g','3 kg 1300 g'],AD[0]],
-   [[5,200],[2,800],'−','ℓ','mℓ',1000,['2 ℓ 400 mℓ','3 ℓ 400 mℓ','2 ℓ 600 mℓ'],SB],[[4,30],[1,80],'−','m','cm',100,['2 m 50 cm','3 m 50 cm','2 m 150 cm'],SB]];
+  const P=[[[1,400],[2,300],'+','km','m',1000,['3 km 700 m','3 km 100 m','4 km 700 m'],AD[0]],[[2,600],[1,700],'+','kg','g',1000,['4 kg 300 g','3 kg 300 g','4 kg 700 g'],AD[0]],
+   [[5,200],[2,800],'−','ℓ','mℓ',1000,['2 ℓ 400 mℓ','3 ℓ 400 mℓ','2 ℓ 600 mℓ'],SB],[[4,30],[1,80],'−','m','cm',100,['2 m 50 cm','3 m 50 cm','3 m 10 cm'],SB]];
   mcTry(a,P.map(([x,y,op,u,v,b,o,h])=>({draw:()=>cpd(x,y,op,u,v,b,{hide:true}),say:op==='+'?`Add ${cs(x[0],u,x[1],v)} and ${cs(y[0],u,y[1],v)}.`:`Subtract ${cs(y[0],u,y[1],v)} from ${cs(x[0],u,x[1],v)}.`,opts:o,ans:o[0],ok:`The answer is ${o[0].replace(/(\d+) (\S+) (\d+) (\S+)/,(m,p,q,r,s)=>cs(+p,q,+r,s))}.`,hint:h})))}},
 
 {part:'try',title:'Word problems',say:'',draw:()=>`<g class="play"></g>`,
- mount:a=>{const P=[[['Mei\'s rope is 2 m 50 cm.','Ali\'s rope is 1 m 70 cm.','How long are the two ropes together?'],'Mei\'s rope is 2 metres 50 centimetres long. Ali\'s rope is 1 metre 70 centimetres long. How long are the two ropes together?',['4 m 20 cm','3 m 20 cm','4 m 120 cm'],'Put the two lengths together. Regroup 100 centimetres as 1 metre.','Together the ropes are 4 metres 20 centimetres long.'],
+ mount:a=>{const P=[[['Mei\'s rope is 2 m 50 cm.','Zack\'s rope is 1 m 70 cm.','How long are the two ropes together?'],'Mei\'s rope is 2 metres 50 centimetres long. Zack\'s rope is 1 metre 70 centimetres long. How long are the two ropes together?',['4 m 20 cm','3 m 20 cm','5 m 20 cm'],'Put the two lengths together. Regroup 100 centimetres as 1 metre.','Together the ropes are 4 metres 20 centimetres long.'],
   [['A bag of rice has a mass of 5 kg.','Mum uses 1 kg 250 g.','How much rice is left?'],'A bag of rice has a mass of 5 kilograms. Mum uses 1 kilogram 250 grams. How much rice is left?',['3 kg 750 g','4 kg 250 g','3 kg 850 g'],'Find the rice left after Mum uses some. Regroup 1 kilogram as 1000 grams.','There are 3 kilograms 750 grams of rice left.'],
-  [['A jug holds 2 ℓ of water.','Zack pours out 750 mℓ.','How much water is left?'],'A jug holds 2 litres of water. Zack pours out 750 millilitres. How much water is left?',['1 ℓ 250 mℓ','1 ℓ 750 mℓ','1 ℓ 350 mℓ'],'Find the water left after Zack pours some out. Regroup 1 litre as 1000 millilitres.','There are 1 litre 250 millilitres of water left.'],
+  [['A jug holds 2 ℓ of water.','Zack pours out 750 mℓ.','How much water is left?'],'A jug holds 2 litres of water. Zack pours out 750 millilitres. How much water is left?',['1 ℓ 250 mℓ','1 ℓ 750 mℓ','1 ℓ 350 mℓ'],'Find the water left after Zack pours some out. Regroup 1 litre as 1000 millilitres.','There is 1 litre 250 millilitres of water left.'],
   [['Hana walks 1 km 250 m to school.','She walks the same way back home.','How far does she walk in all?'],'Hana walks 1 kilometre 250 metres to school. She walks the same distance back home. How far does she walk in all?',['2 km 500 m','2 km 250 m','1 km 500 m'],'She walks the same distance there and back, so put the two trips together.','She walks 2 kilometres 500 metres in all.']];
   mcTry(a,P.map(([ls,s,o,h,w])=>({draw:()=>lines(ls,320,120,36),say:s,opts:o,ans:o[0],ok:w,hint:h})))}},
 
@@ -327,9 +327,9 @@ const S=[
  draw:()=>G(rect(110,100,420,110,'#fff',18)+T(320,172,'5 km 60 m = ? m','h mid acc'),'a-pop',.1),
  quiz:{options:['5060 m','5600 m','560 m'],answer:'5060 m',why:'5 kilometres is 5000 metres. Add the 60 metres, and we get <b>5060 metres</b>.',hint:'1 kilometre is 1000 metres. Change the kilometres first, then add the metres.'}},
 
-{part:'check',title:'Star check 2',say:'Change <b>7050 grams</b> into kilograms and grams.',
- draw:()=>G(rect(110,100,420,110,'#fff',18)+T(320,172,'7050 g = ? kg ? g','h mid acc'),'a-pop',.1),
- quiz:{options:['7 kg 50 g','7 kg 500 g','7 kg 5 g'],answer:'7 kg 50 g',why:'There are 7 whole thousands, so 7 kilograms. 50 grams are left. So it is <b>7 kilograms 50 grams</b>.',hint:'How many whole thousands are in 7050? What is left over?'}},
+{part:'check',title:'Star check 2',say:'Change <b>6030 grams</b> into kilograms and grams.',
+ draw:()=>G(rect(110,100,420,110,'#fff',18)+T(320,172,'6030 g = ? kg ? g','h mid acc'),'a-pop',.1),
+ quiz:{options:['6 kg 30 g','6 kg 300 g','6 kg 3 g'],answer:'6 kg 30 g',why:'There are 6 whole thousands, so 6 kilograms. 30 grams are left. So it is <b>6 kilograms 30 grams</b>.',hint:'How many whole thousands are in 6030? What is left over?'}},
 
 {part:'check',title:'Star check 3',say:'Which unit is best for measuring the milk in a small carton?',
  draw:()=>G(rect(250,60,140,200,'#fff',12)+rect(250,60,140,60,C.sky,12)+T(320,200,'Milk','h mid'),'a-pop',.1),
@@ -337,9 +337,9 @@ const S=[
 
 {part:'check',title:'Star check 4',say:'Add 3 kilometres 800 metres and 1 kilometre 500 metres.',
  draw:()=>cpd([3,800],[1,500],'+','km','m',1000,{hide:true}),
- quiz:{options:['5 km 300 m','4 km 300 m','4 km 1300 m'],answer:'5 km 300 m',why:'Metres: 800 + 500 = 1300 metres, which is 1 kilometre 300 metres. Kilometres: 3 + 1 + 1 = 5. The answer is <b>5 kilometres 300 metres</b>.',hint:'Add the metres first. If they make 1000 or more, regroup 1000 metres as 1 kilometre.'}},
+ quiz:{options:['5 km 300 m','4 km 300 m','4 km 800 m'],answer:'5 km 300 m',why:'Metres: 800 + 500 = 1300 metres, which is 1 kilometre 300 metres. Kilometres: 3 + 1 + 1 = 5. The answer is <b>5 kilometres 300 metres</b>.',hint:'Add the metres first. If they make 1000 or more, regroup 1000 metres as 1 kilometre.'}},
 
-{part:'check',title:'Star check 5',say:'A bottle has <b>1 litre 500 millilitres</b> of juice. Ali drinks <b>600 millilitres</b>. How much juice is left?',
+{part:'check',title:'Star check 5',say:'A bottle has <b>1 litre 500 millilitres</b> of juice. Zack drinks <b>600 millilitres</b>. How much juice is left?',
  draw:()=>row(100,60,.25,[[600,'drank 600',C.sun],[900,'left ?',C.leaf]],.1)+brace(100,100+1500*.25,116,'1 ℓ 500 mℓ',1),
  quiz:{options:['900 mℓ','1 ℓ 100 mℓ','2 ℓ 100 mℓ'],answer:'900 mℓ',why:'1 litre 500 millilitres is 1500 millilitres. Then 1500 − 600 = 900. There are <b>900 millilitres</b> left.',hint:'Change the juice into millilitres first. Then take away what Ali drinks.'}},
 

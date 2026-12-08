@@ -291,14 +291,14 @@ const GR=[[14,4],[22,5],[19,6],[26,7]];
 const DENROLE={'Make a group':'step','Start again':'reset','Check':'check'};
 const card=(txt,cls='big')=>G(rect(130,100,380,110,'#fff',18)+T(320,178,txt,cls+' mid acc'),'a-pop',.1);
 const S=[
-{part:'learn',title:'Maths around us',say:'Mei has <b>17 cookies</b>. She puts <b>5 cookies</b> in each bag. She fills <b>3 bags</b> and has <b>2 cookies</b> left over. We write <b>17 ÷ 5 = 3 remainder 2</b>. In this deck we divide bigger numbers and find the remainder.',
- draw:()=>G(rect(40,24,560,330,'#EAF5EF',18),'a-pop',0)+T(320,66,'Cookie bags','h mid')+groupsPic(3,5,2,66,120)+T(190,200,'3 full bags','lab mid')+T(500,200,'2 left over','lab mid')+eqn('17 ÷ 5 = 3 R 2',320,300,.9,'big','acc')},
+{part:'learn',title:'Maths around us',say:'Mei has <b>17 cookies</b>. She puts <b>5 cookies</b> in each bag. She fills <b>3 bags</b> and has <b>2 cookies</b> left over. We write <b>17 ÷ 5 = 3 remainder 2</b>. In this deck we divide greater numbers and find the remainder.',
+ draw:()=>G(rect(40,24,560,330,'#EAF5EF',18),'a-pop',0)+T(320,66,'Cookie bags','h mid')+groupsPic(3,5,2,66,120)+T(240,200,'3 full bags','lab mid')+T(450,200,'2 left over','lab mid')+eqn('17 ÷ 5 = 3 R 2',320,300,.9,'big','acc')},
 
 {part:'learn',title:'Quotient and remainder',say:'Divide <b>23 ÷ 5</b>. Make groups of 5. We can make <b>4 groups</b>, and <b>3</b> are left over. The number of groups, <b>4</b>, is the <b>quotient</b>. The number left over, <b>3</b>, is the <b>remainder</b>. So 23 ÷ 5 = 4 remainder 3.',
- draw:()=>groupsPic(4,5,3,20,70)+G(T(250,160,'quotient: 4','lab mid acc')+T(550,160,'remainder: 3','lab mid acc'),'a-fade',1.9)+eqn('23 ÷ 5 = 4 R 3',320,290,2.2,'big','acc')},
+ draw:()=>groupsPic(4,5,3,20,70)+G(T(250,160,'quotient: 4','lab mid acc')+T(535,160,'remainder: 3','lab mid acc'),'a-fade',1.9)+eqn('23 ÷ 5 = 4 R 3',320,290,2.2,'big','acc')},
 
 {part:'learn',title:'The remainder is smaller',say:'Look at <b>11 ÷ 3</b>. Make groups of 3. After 3 groups there are 2 left over. 2 is smaller than 3, so we cannot make another group. If the remainder were 3 or greater, we could make one more group. A remainder is always smaller than the number we divide by.',
- draw:()=>groupsPic(3,3,2,60,70)+G(T(170,160,'3 groups of 3','lab mid')+T(500,160,'2 left over','lab mid acc'),'a-fade',1.4)+eqn('11 ÷ 3 = 3 R 2',320,250,1.8,'big','acc')+eqn('2 is smaller than 3',320,310,2.2,'lab')},
+ draw:()=>groupsPic(3,3,2,60,70)+G(T(180,160,'3 groups of 3','lab mid')+T(340,160,'2 left over','lab mid acc'),'a-fade',1.4)+eqn('11 ÷ 3 = 3 R 2',320,250,1.8,'big','acc')+eqn('2 is smaller than 3',320,310,2.2,'lab')},
 
 {part:'learn',title:'Check by multiplying',say:'We can check a division. Multiply the quotient by the number we divided by. Then add the remainder. For 23 ÷ 5, the answer is 4 remainder 3. Check: 5 × 4 = 20. Then 20 + 3 = 23. We get back to 23, so the answer is right.',
  draw:()=>eqn('23 ÷ 5 = 4 R 3',320,70,.1,'big','acc')+eqn('5 × 4 = 20',320,150,.8,'big')+eqn('20 + 3 = 23',320,230,1.6,'big')+G(T(320,300,'We are back at 23. The answer is right!','lab mid acc'),'a-fade',2.4)},
@@ -312,23 +312,23 @@ const S=[
 {part:'learn',title:'3-digit numbers',say:'Divide <b>458 ÷ 3</b>. Hundreds: 4 hundreds ÷ 3 = 1 hundred, with 1 hundred left. Bring down the 5 tens to make 15 tens. Tens: 15 tens ÷ 3 = 5 tens, with none left. Bring down the 8 ones. Ones: 8 ÷ 3 = 2, with 2 left. So 458 ÷ 3 = 152 remainder 2.',
  draw:()=>ldiv(458,3,{ty:100,s:.82})},
 
-{part:'learn',title:'A zero in the answer',say:'Divide <b>815 ÷ 4</b>. Hundreds: 8 ÷ 4 = 2, with none left. Bring down 1 ten. 1 ten is smaller than 4, so we cannot make a group. Write <b>0</b> in the quotient. Now bring down the 5 ones to make 15. Ones: 15 ÷ 4 = 3, with 3 left. So 815 ÷ 4 = 203 remainder 3. Check: 4 × 203 = 812. Then 812 + 3 = 815.',
+{part:'learn',title:'A zero in the answer',say:'Divide <b>815 ÷ 4</b>. Hundreds: 8 ÷ 4 = 2, with none left. Bring down 1 ten. 1 ten cannot be shared among 4 groups of tens, so write <b>0</b> in the quotient. Regroup the 1 ten as 10 ones and add the 5 ones to make 15. Ones: 15 ÷ 4 = 3, with 3 left. So 815 ÷ 4 = 203 remainder 3. Check: 4 × 203 = 812. Then 812 + 3 = 815.',
  draw:()=>ldiv(815,4,{ty:100,s:.82})},
 
 {part:'try',title:'Make groups',say:'',draw:()=>`<g class="play"></g>`,
  plan:GR.map(([n,d])=>[[],Array(Math.floor(n/d)+1).fill('Make a group')]),
- mount:a=>{let g=0,pile=0,made=0,done=false;
+ mount:a=>{let g=0,pile=0,made=0,done=false,busy=false;
   const draw=()=>{const [n,d]=GR[g];let s=T(320,30,`${n} ÷ ${d}`,'h mid acc')+T(135,66,`counters left: ${pile}`,'lab mid mut')+dots(pile,30,92,10,22,8);
     for(let k=0;k<made;k++){const gx=300+(k%3)*110,gy=80+Math.floor(k/3)*100;s+=rect(gx,gy,100,84,'#fff',12)+dots(d,gx+14,gy+22,4,24,8,C.leaf)}
     s+=T(480,66,`groups made: ${made}`,'lab mid mut');a.q('.play').innerHTML=s};
-  const start=()=>{const [n,d]=GR[g];pile=n;made=0;draw();a.say(`Share <b>${n} counters</b> into groups of <b>${d}</b>. Tap <b>Make a group</b> to take ${d} counters, again and again. When there are not enough left for another group, tap Check.`)};
+  const start=()=>{const [n,d]=GR[g];busy=false;pile=n;made=0;draw();a.say(`Share <b>${n} counters</b> into groups of <b>${d}</b>. Tap <b>Make a group</b> to take ${d} counters, again and again. When there are not enough left for another group, tap Check.`)};
   start();
-  a.btn('Make a group',()=>{if(done)return;const [n,d]=GR[g];if(pile>=d){pile-=d;made++;draw()}else a.say('There are not enough counters left for another group. Tap Check!')},'go');
-  a.btn('Start again',()=>{if(!done)start()});
-  a.btn('Check',()=>{if(done)return;const [n,d]=GR[g];
+  a.btn('Make a group',()=>{if(done||busy)return;const [n,d]=GR[g];if(pile>=d){pile-=d;made++;draw()}else a.say('There are not enough counters left for another group. Tap Check!')},'go');
+  a.btn('Start again',()=>{if(!done&&!busy)start()});
+  a.btn('Check',()=>{if(done||busy)return;const [n,d]=GR[g];
     if(pile>=d){a.say('There are still enough counters to make another group. Keep making groups.');return}
-    const m=`${n} ÷ ${d} = ${made} remainder ${pile}. That is ${made} full groups and ${pile} left over.`;
-    g++;if(g<GR.length){a.confetti();a.say('<b>Yes!</b> '+m);a.later(start,2800)}else{done=true;a.win('<b>Great sharing!</b> '+m)}})}},
+    const q=Math.floor(n/d),r=n%d,m=`${n} ÷ ${d} = ${q} remainder ${r}. That is ${q} full groups and ${r} left over.`;
+    busy=true;g++;if(g<GR.length){a.confetti();a.say('<b>Yes!</b> '+m);a.later(start,2400)}else{done=true;a.win('<b>Great sharing!</b> '+m)}})}},
 
 {part:'try',title:'Quotient and remainder',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>{const P=[[38,5,['7 R 3','7 R 2','6 R 8'],'Think of the 5 times table. Find the greatest multiple of 5 that is not greater than 38. What is left is the remainder.'],
@@ -339,7 +339,7 @@ const S=[
 
 {part:'try',title:'Word problems',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>{const P=[[['30 sweets are packed into bags of 4.','How many full bags are made?'],'30 sweets are packed into bags of 4. How many full bags are made?',['7','8','2'],'Only complete bags count. Divide, and use the quotient.','7 full bags, with 2 sweets left over.'],
-  [['Mei has 52 beads. She makes bracelets','with 8 beads on each one.','How many beads are left over?'],'Mei has 52 beads. She makes bracelets with 8 beads on each one. How many beads are left over?',['4','6','7'],'The beads left over after making full bracelets are the remainder.','6 bracelets, with 4 beads left over.'],
+  [['Mei has 61 beads. She makes bracelets','with 8 beads on each one.','How many beads are left over?'],'Mei has 61 beads. She makes bracelets with 8 beads on each one. How many beads are left over?',['5','7','6'],'The beads left over after making full bracelets are the remainder.','7 bracelets, with 5 beads left over.'],
   [['A shop packs 125 eggs into boxes of 6.','How many full boxes can it make?'],'A shop packs 125 eggs into boxes of 6. How many full boxes can it make?',['20','21','5'],'Only full boxes count. Divide, and use the quotient.','20 full boxes, with 5 eggs left over.'],
   [['Zack has 100 stickers. He puts 7 on each page.','How many stickers are on the last page,','which is not full?'],'Zack has 100 stickers. He puts 7 on each page. How many stickers are on the last page, which is not full?',['2','14','15'],'The stickers that do not fill a whole page are the remainder.','14 full pages, with 2 stickers on the last page.']];
   mcTry(a,P.map(([ls,s,o,h,w])=>({draw:()=>lines(ls,320,130,34),say:s,opts:o,ans:o[0],ok:w,hint:h})))}},

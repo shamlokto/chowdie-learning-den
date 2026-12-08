@@ -322,8 +322,8 @@ const S=[
   mcTry(a,P.map(([x,y,op,o,h])=>({draw:()=>moneyCol(x,y,op,{hide:true,ty:120,s:.9}),say:op==='+'?`Find ${sp(x)}, plus ${sp(y)}. Line up the decimal points.`:`Find ${sp(x)}, take away ${sp(y)}. Line up the decimal points.`,opts:o,ans:o[0],ok:`The answer is ${sp(op==='+'?x+y:x-y)}.`,hint:h})))}},
 
 {part:'try',title:'Shopping problems',say:'',draw:()=>`<g class="play"></g>`,
- mount:a=>{const P=[[['Lee buys a ruler for $1.80','and a pencil for $0.65.','How much does he pay?'],`Lee buys a ruler for ${sp(180)} and a pencil for ${sp(65)}. How much does he pay?`,['$2.45','$1.15','$2.55'],'He buys both things, so put the two prices together.',`He pays ${sp(245)}.`],
-  [['A toy costs $8.50.','Ann pays with a $10 note.','How much change does she get?'],`A toy costs ${sp(850)}. Ann pays with a 10 dollar note. How much change does she get?`,['$1.50','$2.50','$1.40'],'Change is what is left from the note after paying for the toy.',`Her change is ${sp(150)}.`],
+ mount:a=>{const P=[[['Zack buys a ruler for $1.80','and a pencil for $0.65.','How much does he pay?'],`Zack buys a ruler for ${sp(180)} and a pencil for ${sp(65)}. How much does he pay?`,['$2.45','$1.15','$2.55'],'He buys both things, so put the two prices together.',`He pays ${sp(245)}.`],
+  [['A toy costs $8.50.','Hana pays with a $10 note.','How much change does she get?'],`A toy costs ${sp(850)}. Hana pays with a 10 dollar note. How much change does she get?`,['$1.50','$2.50','$1.40'],'Change is what is left from the note after paying for the toy.',`Her change is ${sp(150)}.`],
   [['Mei had $12.40.','She spent $4.75.','How much money does she have left?'],`Mei had ${sp(1240)}. She spent ${sp(475)}. How much money does she have left?`,['$7.65','$8.35','$7.75'],'She spent some of her money, so find what is left. Regroup 1 dollar as 100 cents if you need to.',`She has ${sp(765)} left.`],
   [['A bag costs $24.50.','A hat costs $9.80.','How much more does the bag cost than the hat?'],`A bag costs ${sp(2450)}. A hat costs ${sp(980)}. How much more does the bag cost than the hat?`,['$14.70','$34.30','$15.30'],'To find how much more, find the difference between the two prices.',`The bag costs ${sp(1470)} more.`]];
   mcTry(a,P.map(([ls,s,o,h,w])=>({draw:()=>lines(ls,320,120,36),say:s,opts:o,ans:o[0],ok:w,hint:h})))}},
@@ -336,9 +336,9 @@ const S=[
  draw:()=>T(320,170,'7 dollars and 8 cents','h mid'),
  quiz:{options:['$7.08','$7.80','$78'],answer:'$7.08',why:'The 2 numbers after the decimal point are the cents, so 8 cents is written <b>08</b>. The dollars come before the point, so the answer has 7, then the point, then 08.',hint:'Two numbers go after the decimal point for the cents. What do you put in front of a single cent digit?'}},
 
-{part:'check',title:'Star check 3',say:'Find 3 dollars and 85 cents, plus 2 dollars and 60 cents.',
- draw:()=>moneyCol(385,260,'+',{hide:true,ty:120,s:.9}),
- quiz:{options:['$6.45','$5.45','$6.35'],answer:'$6.45',why:'Cents: 85 + 60 = 145 cents, so write 45 and regroup 1 dollar. Dollars: 3 + 2 + 1 = 6. The total is <b>6 dollars and 45 cents</b>.',hint:'Add the cents first. If they make 100 or more, regroup 100 cents as 1 dollar.'}},
+{part:'check',title:'Star check 3',say:'Find 4 dollars and 70 cents, plus 3 dollars and 55 cents.',
+ draw:()=>moneyCol(470,355,'+',{hide:true,ty:120,s:.9}),
+ quiz:{options:['$8.25','$7.25','$8.15'],answer:'$8.25',why:'Cents: 70 + 55 = 125 cents, so write 25 and regroup 1 dollar. Dollars: 4 + 3 + 1 = 8. The total is <b>8 dollars and 25 cents</b>.',hint:'Add the cents first. If they make 100 or more, regroup 100 cents as 1 dollar.'}},
 
 {part:'check',title:'Star check 4',say:'Find 10 dollars, take away 4 dollars and 60 cents.',
  draw:()=>moneyCol(1000,460,'−',{hide:true,ty:120,s:.9}),
