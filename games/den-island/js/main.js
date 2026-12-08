@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
 import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor } from './world.js';
 import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter } from './characters.js';
-import { PLOT, loadSave, writeSave, setLevel, award, starLabel, plotCells } from './state.js';
+import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
 import { makeBuild } from './build.js';
@@ -242,9 +242,18 @@ let signGem = null;
 }
 
 // ---------- characters ----------
+/* The child plays the hero (Willis: Wala, Megan: Flamecharge, anyone else picks once); Chowdie is the gaming buddy who follows.
+   Until a guest or parent has chosen, Wala stands in. */
+const heroOf = s => (s.hero === 'flamecharge' ? 'flamecharge' : 'wala');
+let heroName = heroOf(save);
+let heroRig = heroName === 'flamecharge' ? makeFlamecharge() : makeWala(); scene.add(heroRig.root);
+function setHeroRig(name) {
+  if (name === heroName) return;
+  scene.remove(heroRig.root);
+  heroRig = name === 'flamecharge' ? makeFlamecharge() : makeWala(); scene.add(heroRig.root);
+  heroName = name;
+}
 const chowdie = makeChowdie(); scene.add(chowdie.root);
-const companionName = denUser === 'megan' ? 'flamecharge' : 'wala';  // Wala for Willis (and anyone else), Flamecharge for Megan
-const companion = companionName === 'flamecharge' ? makeFlamecharge() : makeWala(); scene.add(companion.root);
 const robot = makeRobot(); scene.add(robot.root);
 function blob(size) {
   const [c, ctx] = canvas(64, 64);
@@ -254,7 +263,7 @@ function blob(size) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.renderOrder = 1; scene.add(m); return m;
 }
-const chowBlob = blob(1.2), compBlob = blob(1.1), robotBlob = blob(1.0);
+const heroBlob = blob(1.2), chowBlob = blob(1.1), robotBlob = blob(1.0);
 
 const SPEED = 4.3;
 const player = { x: info.start.x, z: info.start.z, y: 6, vy: 0, face: Math.PI, speed01: 0 };
@@ -331,12 +340,20 @@ hud.on('level', lvl => {
   const changed = lvl !== save.level;
   state.commit(setLevel(save, lvl));
   if (changed) { hud.toast(lvl === 'p1' ? 'Primary 1 maths!' : 'Primary 3 maths!', 2.5); newQuestion(); }
+  if (save.hero === null) hud.openHero();   // a guest or parent picks a hero once, after the level
 });
+function chooseHero(h) {
+  state.commit(setHero(save, h));
+  setHeroRig(heroOf(save));
+  return save.hero;
+}
+hud.on('hero', h => chooseHero(h));
 
 const controls = makeControls({
   THREE, cv, camera, scene, touchy, reduceMotion, groundTop, waterY: WATER_Y,
   onTap: (x, y) => tapAt(x, y),
   onKey: k => {
+    if (hud.heroOpen) return;
     if (hud.levelOpen) { if (k === 'escape' && save.level) hud.closeLevel(); return; }
     if (k >= '1' && k <= '5') hud.selectSlot(+k - 1);
     else if (k === 'b') setBuild(!build.on);
@@ -347,7 +364,7 @@ controls.snap(player);
 
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function tapAt(cx, cy) {
-  if (hud.levelOpen) return;
+  if (hud.levelOpen || hud.heroOpen) return;
   const r = cv.getBoundingClientRect();
   ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -654,7 +671,9 @@ function adapt(dt) {
 const ctx = {
   THREE, scene, camera,
   world: { voxels: world, info, mats, textures, canvases, B, rebuildAround, floorAt, groundTop, top: (x, z) => world.top(x, z) },
-  player, companion: { name: companionName, state: compS, rig: companion },
+  player,
+  get hero() { return { name: heroName, rig: heroRig }; },
+  companion: { name: 'chowdie', state: compS, rig: chowdie },
   hud, state,
   get level() { return save.level || 'p1'; },
   rng: Math.random,
@@ -692,12 +711,12 @@ function frame() {
   updateQuiz(dt, time);
   updatePlaces(dt, time);
   build.update(dt);
-  chowdie.root.position.set(player.x, player.y, player.z); chowdie.root.rotation.y = player.face;
-  companion.root.position.set(compS.x, compS.y, compS.z); companion.root.rotation.y = compS.face;
-  animateCritter(chowdie, dt, player.speed01, reduceMotion, time);
-  animateCritter(companion, dt, compS.speed01, reduceMotion, time);
-  chowBlob.position.set(player.x, (floorAt(player.x, player.z, player.y + 0.2) ?? player.y) + 0.02, player.z);
-  compBlob.position.set(compS.x, (floorAt(compS.x, compS.z, compS.y + 0.2) ?? compS.y) + 0.02, compS.z);
+  heroRig.root.position.set(player.x, player.y, player.z); heroRig.root.rotation.y = player.face;
+  chowdie.root.position.set(compS.x, compS.y, compS.z); chowdie.root.rotation.y = compS.face;
+  animateCritter(heroRig, dt, player.speed01, reduceMotion, time);
+  animateCritter(chowdie, dt, compS.speed01, reduceMotion, time);
+  heroBlob.position.set(player.x, (floorAt(player.x, player.z, player.y + 0.2) ?? player.y) + 0.02, player.z);
+  chowBlob.position.set(compS.x, (floorAt(compS.x, compS.z, compS.y + 0.2) ?? compS.y) + 0.02, compS.z);
 
   const wspeed = reduceMotion ? 0.3 : 1;
   waterTex.offset.set((time * 0.012 * wspeed) % 1, (time * 0.02 * wspeed) % 1);
@@ -718,7 +737,7 @@ function frame() {
   controls.tick(dt);
   hud.tick(dt);
 
-  controls.updateCamera(dt, player, Math.sin(chowdie.phase) * 0.05 * player.speed01);
+  controls.updateCamera(dt, player, Math.sin(heroRig.phase) * 0.05 * player.speed01);
   sky.position.copy(camera.position);
   renderer.render(scene, camera);
   adapt(dt);
@@ -729,6 +748,7 @@ hud.setCounts(save.counts);
 hud.setBuild(false);
 document.getElementById('loading').classList.add('gone');
 if (!save.level) hud.openLevel(null);  // a guest or a parent picks P1 or P3 first
+else if (save.hero === null) hud.openHero();   // then a hero, once
 requestAnimationFrame(frame);
 
 export { ctx };
@@ -759,7 +779,9 @@ window.__den = {
   get ambientRobotHeld() { return robotHeld; },
   get ambientRobotVisible() { return robot.root.visible; },
   teleport(x, z) { player.x = x; player.z = z; player.y = floorAt(x, z, 30) ?? player.y; controls.clearWalk(); },
-  get companion() { return companionName; },
+  get companion() { return 'chowdie'; },
+  get hero() { return save.hero; },
+  chooseHero(h) { return chooseHero(h); },
   get companionPos() { return { x: compS.x, y: compS.y, z: compS.z }; },
   setLevel(l) { state.commit(setLevel(save, l)); newQuestion(); return save.level; },
   buildMode(on) { return setBuild(!!on); },

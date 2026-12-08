@@ -58,12 +58,14 @@ export function migrate(v1) {
   if (!isObj(v1) || v1.version !== 1 || !Array.isArray(v1.plot)) return null;
   const plot = v1.plot.filter(b => Array.isArray(b) && b.length === 4 && inPlot(b[0], b[1], b[2]))
     .map(b => [b[0] - PLOT.x0, b[1] - PLOT.y0, b[2] - PLOT.z0, b[3]]);
-  return { ...v1, version: 2, plot };
+  const out = emptySave(v1.level);
+  return { ...out, counts: v1.counts, places: v1.places, plot };
 }
 
 /* Salvage per field. Only an unrecoverable shape gives a whole empty save; otherwise keep whatever is valid. */
 function salvage(s, denUser) {
   if (!isObj(s) || s.version !== SAVE_VERSION || !Array.isArray(s.plot) || !isObj(s.counts) || !isObj(s.places)) return null;
+  // a missing or unknown hero falls back to the child's default (so Willis and Megan always have theirs; others pick once)
   const out = emptySave(LEVELS.includes(s.level) || s.level === null ? s.level : defaultLevel(denUser),
     HEROES.includes(s.hero) ? s.hero : defaultHero(denUser));
   if (isInt(s.coins) && s.coins > 0) out.coins = s.coins;
@@ -134,6 +136,7 @@ export function spendCoins(save, cents) {
   if (!posInt(cents) || save.coins < cents) return null;
   const s = clone(save); s.coins -= cents; return s;
 }
+/* n must be a whole number of at least 1: spending 0 is refused (null) like any other bad amount */
 export function spend(save, type, n) {
   if (!BLOCK_TYPES.includes(type) || !posInt(n) || !(save.counts[type] >= n)) return null;
   const s = clone(save); s.counts[type] -= n; return s;

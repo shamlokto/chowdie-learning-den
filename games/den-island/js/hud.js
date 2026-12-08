@@ -98,6 +98,14 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   function closeLevel() { dialog.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   dialog.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { closeLevel(); emit('level', b.dataset.level); }));
   dialogClose.addEventListener('click', closeLevel);
+
+  /* the hero: Wala or Flamecharge, chosen once (no close button) */
+  const heroDialog = $('heroDialog');
+  function openHero() {
+    heroDialog.hidden = false;
+    heroDialog.querySelector('[data-hero]').focus();
+  }
+  heroDialog.querySelectorAll('[data-hero]').forEach(b => b.addEventListener('click', () => { heroDialog.hidden = true; emit('hero', b.dataset.hero); }));
   $('signBtn').addEventListener('click', () => emit('openLevel'));
 
   function tick(dt) {
@@ -121,5 +129,6 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     toast, hideToast() { toastEl.hidden = true; toastTimer = 0; }, shake, showHint, hideHint, tick, openLevel, closeLevel,
     get hintVisible() { return !hintEl.hidden; },
     get levelOpen() { return !dialog.hidden; },
+    openHero, get heroOpen() { return !heroDialog.hidden; },
   };
 }

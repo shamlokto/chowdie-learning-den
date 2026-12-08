@@ -78,8 +78,10 @@ try {
   if (want(1)) {
     const { context, page, errors } = await open('Desktop 1280x800, Willis', { storage: { denUser: 'willis' } });
     check('level is p1', await den(page, () => __den.level) === 'p1');
-    check('Wala is the companion', await den(page, () => __den.companion) === 'wala');
+    check('Willis plays as Wala', await den(page, () => __den.hero) === 'wala');
+    check('Chowdie is the companion', await den(page, () => __den.companion) === 'chowdie');
     check('no level dialog for Willis', await page.locator('#levelDialog').isHidden());
+    check('no hero dialog for Willis', await page.locator('#heroDialog').isHidden());
     // earn a star block from the sample question by walking into the right answer
     const q = await den(page, () => __den.quiz);
     const ri = q.answers.findIndex(a => a.n === q.ans), right = q.answers[ri];
@@ -161,7 +163,9 @@ try {
   if (want(3)) {
     const { context, page, errors } = await open('iPad (gen 7), Megan', { device: devices['iPad (gen 7)'], storage: { denUser: 'megan' } });
     check('level is p3', await den(page, () => __den.level) === 'p3');
-    check('Flamecharge is the companion', await den(page, () => __den.companion) === 'flamecharge');
+    check('Megan plays as Flamecharge', await den(page, () => __den.hero) === 'flamecharge');
+    check('Chowdie is the companion', await den(page, () => __den.companion) === 'chowdie');
+    check('no hero dialog for Megan', await page.locator('#heroDialog').isHidden());
     check('the thumb-stick shows', await page.locator('#stick').isVisible());
     const before = await den(page, () => __den.player);
     const box = await page.locator('#stick').boundingBox();
@@ -177,7 +181,7 @@ try {
     await wait(1500);
     const comp = await den(page, () => __den.companionPos);
     const gap = Math.hypot(comp.x - after.x, comp.z - after.z);
-    check('Flamecharge follows', gap < 3.5, `gap ${gap.toFixed(2)}`);
+    check('Chowdie follows', gap < 3.5, `gap ${gap.toFixed(2)}`);
     await page.screenshot({ path: path.join(shots, 'ipad.png') });
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
@@ -194,6 +198,21 @@ try {
     check('the dialog closes', await page.locator('#levelDialog').isHidden());
     const saved = await den(page, () => JSON.parse(localStorage.getItem('denIsland:guest') || 'null'));
     check('denIsland:guest is written', saved && saved.level === 'p3');
+    check('then the hero dialog asks Wala or Flamecharge', await page.locator('#heroDialog').isVisible()
+      && await page.locator('#heroDialog [data-hero]').count() === 2);
+    const hb = await page.locator('#heroDialog [data-hero]').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
+    check('each hero button is at least 44 px', hb.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(hb));
+    check('each hero button shows the crew picture', await page.locator('#heroDialog [data-hero="wala"] img[src*="img/crew/wala.webp"]').count() === 1
+      && await page.locator('#heroDialog [data-hero="flamecharge"] img[src*="img/crew/flamecharge.webp"]').count() === 1);
+    check('the hero dialog has no close button', await page.locator('#heroDialog button:not([data-hero])').count() === 0);
+    await page.screenshot({ path: path.join(shots, 'guest-hero.png') });
+    await page.locator('#heroDialog [data-hero="flamecharge"]').click();
+    check('choosing writes hero: flamecharge', JSON.parse(await den(page, () => localStorage.getItem('denIsland:guest'))).hero === 'flamecharge');
+    check('the hero dialog closes', await page.locator('#heroDialog').isHidden());
+    check('the guest now plays as Flamecharge', await den(page, () => __den.hero) === 'flamecharge');
+    await page.reload();
+    await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
+    check('after a reload: no hero dialog, still Flamecharge', await page.locator('#heroDialog').isHidden() && await den(page, () => __den.hero) === 'flamecharge');
     await page.locator('#signBtn').click();
     await page.locator('#levelDialog [data-level="p1"]').click();
     check('switching level keeps progress', await den(page, () => __den.level) === 'p1' && JSON.parse(await den(page, () => localStorage.getItem('denIsland:guest'))).level === 'p1');
@@ -203,6 +222,13 @@ try {
   if (want(4)) for (const who of ['daddy', 'mommy']) {
     const { context, page, errors } = await open(`Parent (${who})`, { storage: { denUser: who } });
     check('gets a level choice', await page.locator('#levelDialog').isVisible());
+    check('no hero dialog before the level is chosen', await page.locator('#heroDialog').isHidden());
+    await page.locator('#levelDialog [data-level="p1"]').click();
+    check('then picks a hero', await page.locator('#heroDialog').isVisible());
+    await page.locator('#heroDialog [data-hero="wala"]').click();
+    check('the hero is saved', JSON.parse(await den(page, k => localStorage.getItem(k), `denIsland:${who}`)).hero === 'wala');
+    check('a level switch keeps the hero', await den(page, () => __den.setLevel('p3')) === 'p3' && await den(page, () => __den.hero) === 'wala'
+      && JSON.parse(await den(page, k => localStorage.getItem(k), `denIsland:${who}`)).hero === 'wala');
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
@@ -368,7 +394,7 @@ try {
     const ph = await den(page, () => __den.place);
     check('Megan starts at her stage 1 (RobotQ stage 3)', ph.stage === 1 && ph.storeStage === 5);
     check('the first question is a times-table fact', /×|÷/.test(ph.prompt), ph.prompt);
-    check('Flamecharge is still her companion', await den(page, () => __den.companion) === 'flamecharge');
+    check('Flamecharge is still her hero', await den(page, () => __den.hero) === 'flamecharge');
     await den(page, () => __den.setCam(0.3, 0.7, 9));
     await wait(400);
     await page.screenshot({ path: path.join(shots, 'robot-path-ipad.png') });
@@ -581,7 +607,7 @@ try {
     await askingH(page, 0);
     let ph = await den(page, () => __den.place);
     check('Megan is on P3 stage 4 (stored as 8): Bills and change', ph.mode === 'p3' && ph.stage === 4 && ph.storeStage === 8);
-    check('Flamecharge is her companion', await den(page, () => __den.companion) === 'flamecharge');
+    check('Flamecharge is her hero', await den(page, () => __den.hero) === 'flamecharge');
     check('P3 has number blocks, a take-back and a bell', ph.keys.length === 12 && ['0', '9', 'back', 'bell'].every(k => ph.keys.some(x => x.key === k)));
     await den(page, () => __den.placeAct('speed', 8));
     for (let q = 0; q < 4; q++) { await askingH(page, q); await den(page, () => __den.placeAct('answer', 'right')); }
@@ -849,6 +875,25 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 17. Den Island 2: the hero dialog on a phone ----------
+  if (want(17)) {
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const { context, page, errors } = await open('Phone 390x844, a guest picks a hero', { device: phone, storage: {} });
+    await page.locator('#levelDialog [data-level="p1"]').click();
+    check('the hero dialog shows', await page.locator('#heroDialog').isVisible());
+    const card = await page.locator('#heroDialog .level-card').boundingBox();
+    const bar = await page.locator('#hotbar').boundingBox();
+    check('the hero card fits on the screen', card && card.x >= 0 && card.y >= 0 && card.x + card.width <= 390 && card.y + card.height <= 844, JSON.stringify(card));
+    check('the hero card does not cover the hotbar', !overlap(card, bar), JSON.stringify({ card, bar }));
+    const hb = await page.locator('#heroDialog [data-hero]').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
+    check('each hero button is at least 44 px', hb.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(hb));
+    await page.screenshot({ path: path.join(shots, 'phone-hero.png') });
+    await page.locator('#heroDialog [data-hero="wala"]').tap();
+    check('tapping a hero chooses it', await den(page, () => __den.hero) === 'wala' && await page.locator('#heroDialog').isHidden());
+    await page.screenshot({ path: path.join(shots, 'phone-hero-start.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));
@@ -856,6 +901,7 @@ try {
   await browser.close();
   server.kill();
 }
+if (ONLY.length && passed + failed === 0) { failed++; console.log(`  FAIL DEN_ONLY=${ONLY.join(',')} matched no section`); }
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
 }  // !SKIP

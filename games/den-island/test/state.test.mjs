@@ -189,6 +189,10 @@ test('v1 migrates to v2 with nothing lost', () => {
 test('migrate converts a v1 save directly, and refuses a non-v1 shape', () => {
   const m = S.migrate(V1);
   assert.equal(m.version, 2); assert.deepEqual(m.plot, [[1, 0, 1, 'brick']]);
+  // a direct migrate is a whole v2 save: every v2 field, with the v2 defaults (hero is left to loadSave, which knows the child)
+  const want = { ...S.emptySave('p3'), counts: V1.counts, places: V1.places, plot: [[1, 0, 1, 'brick']] };
+  assert.deepEqual(m, want);
+  assert.doesNotThrow(() => S.addCoins(m, 5));
   assert.equal(S.migrate({ version: 2 }), null); assert.equal(S.migrate(null), null);
 });
 test('a parent or guest migrates with hero null', () => {
