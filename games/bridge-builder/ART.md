@@ -14,7 +14,7 @@ Plank lengths, numbers, the ruler and the number line are drawn by code, so they
 
 | file to use | from | notes |
 |---|---|---|
-| wala.webp | `img/crew/wala.webp` | Wala the koala (with her leaf), transparent; the default until W7–W9 land |
+| wala.webp | `img/crew/wala.webp` | Wala the koala (with her leaf), transparent; used for every Wala pose: the game moves it in code (walk bob, wobble, cheer hop) |
 | chowdie.webp | `img/crew/chowdie.webp` | Chowdie waiting on the far bank, transparent |
 
 ## To paint (Pod B Studio)
@@ -29,9 +29,9 @@ One river scene per river (the game has 5 rivers), each with a left bank, a righ
 | W4 | river-4.webp | scene 1280x720 | A rocky mountain stream with flat rock ledges on the left and right at the same height and clear water rushing gently between, wooden posts on each ledge, pine trees. | 3 | river 4 (measuring) |
 | W5 | river-5.webp | scene 1280x720 | A wide river at golden sunset with sandy banks left and right at the same height, wooden posts on each bank edge, fireflies starting to glow. | 3 | river 5 (tens and ones to 100) |
 | W6 | plank.webp | object, wide | One plain light wooden plank seen from the side, long and straight, with soft wood grain and rounded ends, evenly lit. | 3 | stretched or tiled by code to each length; numbers drawn by code |
-| W7 | wala-walk.webp | object | Wala, the Den's little grey koala with a pink bow and a green leaf (match `img/crew/wala.webp`), walking happily to the right, full body. | 2 | crossing the bridge |
-| W8 | wala-wobble.webp | object | The same little koala with arms out wide, balancing and wobbling, a surprised "oops" face but smiling, full body. | 2 | a wrong plank falls |
-| W9 | wala-cheer.webp | object | The same little koala jumping with joy, both arms up, full body. | 2 | river crossed |
+| W7 | ~~wala-walk.webp~~ | — | Dropped: Wala's poses are animated in code from `img/crew/wala.webp`, so she always matches the Den crew. | — | |
+| W8 | ~~wala-wobble.webp~~ | — | Dropped: Wala's poses are animated in code from `img/crew/wala.webp`, so she always matches the Den crew. | — | |
+| W9 | ~~wala-cheer.webp~~ | — | Dropped: Wala's poses are animated in code from `img/crew/wala.webp`, so she always matches the Den crew. | — | |
 | W10 | splash.webp | object | A small friendly water splash with round droplets, light blue. | 2 | when a wrong plank falls in the water |
 
 ## One-line job list for Pod B Studio
@@ -45,8 +45,8 @@ W3 | games/bridge-builder/art/river-3.webp (1280x720, opaque) | Warm children's 
 W4 | games/bridge-builder/art/river-4.webp (1280x720, opaque) | Warm children's picture-book gouache, soft brush texture, gentle colours. A rocky mountain stream with flat rock ledges on the left and right at the same height, clear water rushing gently between, wooden posts on each ledge, pine trees. No text, no letters, no numbers, no logos, no people. | 3 | river 4
 W5 | games/bridge-builder/art/river-5.webp (1280x720, opaque) | Warm children's picture-book gouache, soft brush texture, gentle colours. A wide river at golden sunset with sandy banks left and right at the same height, wooden posts on each bank edge, fireflies starting to glow. No text, no letters, no numbers, no logos, no people. | 3 | river 5
 W6 | games/bridge-builder/art/plank.webp (wide, cut out) | Warm children's picture-book gouache, soft brush texture. One plain light wooden plank seen from the side, long and straight, soft wood grain, rounded ends, evenly lit, centred on a plain flat pale cream background. No text, no letters, no numbers, no markings. | 3 | stretched to each length by code
-W7 | games/bridge-builder/art/wala-walk.webp (tall, cut out) | Warm children's picture-book gouache, soft brush texture. A little grey koala with a pink bow and a green leaf walking happily to the right, full body, centred on a plain flat pale cream background. No text, no letters, no numbers. | 2 | match img/crew/wala.webp
-W8 | games/bridge-builder/art/wala-wobble.webp (tall, cut out) | Warm children's picture-book gouache, soft brush texture. The same little grey koala with a pink bow, arms out wide, balancing and wobbling, surprised but smiling, full body, centred on a plain flat pale cream background. No text, no letters, no numbers. | 2 | wrong plank
-W9 | games/bridge-builder/art/wala-cheer.webp (tall, cut out) | Warm children's picture-book gouache, soft brush texture. The same little grey koala with a pink bow jumping with joy, both arms up, full body, centred on a plain flat pale cream background. No text, no letters, no numbers. | 2 | river crossed
+W7 | ~~games/bridge-builder/art/wala-walk.webp~~ | Dropped (animated in code). | — |
+W8 | ~~games/bridge-builder/art/wala-wobble.webp~~ | Dropped (animated in code). | — |
+W9 | ~~games/bridge-builder/art/wala-cheer.webp~~ | Dropped (animated in code). | — |
 W10 | games/bridge-builder/art/splash.webp (square, cut out) | Warm children's picture-book gouache, soft brush texture. A small friendly light-blue water splash with round droplets, centred on a plain flat pale cream background. No text, no letters, no numbers. | 2 | wrong plank falls in
 ```
