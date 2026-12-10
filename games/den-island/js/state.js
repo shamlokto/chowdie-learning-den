@@ -72,6 +72,7 @@ export function emptySave(level, hero = null) {
     deep: deepDefault(),   // the Deep Mine (deepsave.js)
     battle: battleDefault(),   // big fights: the Robot Rumble and spell stars (battle-save.js)
     board: null,   // more-to-do M3: today's quest board { date, picks, progress, paid } (questboard.js)
+    critterNaps: {},   // debug round: critter id -> when it last gave a gift (ms since 1970), so a nap survives a reload
     ...lifeEmpty(),   // island life (lifesave.js)
   };
 }
@@ -98,6 +99,7 @@ const clone = s => ({
   deep: cloneDeep(s.deep),
   battle: cloneBattle(s.battle),
   board: s.board ? { date: s.board.date, picks: s.board.picks.slice(), progress: s.board.progress.slice(), paid: s.board.paid.slice() } : null,
+  critterNaps: { ...(s.critterNaps || {}) },
   ...lifeClone(s),
 });
 export const cloneSave = s => clone(s);
@@ -193,6 +195,7 @@ function salvage(s, denUser) {
   if (isObj(s.robotQuest)) {
     for (const k of ['started', 'bumped', 'bossDone']) out.robotQuest[k] = s.robotQuest[k] === true;
     out.robotQuest.said = strs(s.robotQuest.said);
+    if (isInt(s.robotQuest.bossPhase) && s.robotQuest.bossPhase > 0 && s.robotQuest.bossPhase < 3) out.robotQuest.bossPhase = s.robotQuest.bossPhase;
   }
   out.deep = salvageDeep(s.deep);
   out.battle = salvageBattle(s.battle);
@@ -201,21 +204,52 @@ function salvage(s, denUser) {
     && bd.picks.every(v => typeof v === 'string') && Array.isArray(bd.progress) && bd.progress.length === bd.picks.length && bd.progress.every(n => isInt(n) && n >= 0)
     && Array.isArray(bd.paid) && bd.paid.length === bd.picks.length && bd.paid.every(v => typeof v === 'boolean'))
     out.board = { date: bd.date, picks: bd.picks.slice(), progress: bd.progress.slice(), paid: bd.paid.slice() };
+  if (isObj(s.critterNaps)) for (const [id, ms] of Object.entries(s.critterNaps)) if (/^[a-z]+$/.test(id) && isInt(ms) && ms > 0) out.critterNaps[id] = ms;
   Object.assign(out, lifeSalvage(s));   // island life: each field on its own
   return out;
 }
 
+/* Guards (debug round): an older build left open in a tab must not wreck a newer save, and this build must not wreck a
+   save from a newer one. Every write also keeps a copy under KEEP_SUFFIX; a write over a newer version is skipped. On load,
+   a version 1 save where the kept copy is version 2 means an old build wrote over it: the kept copy comes back, and any
+   block count the old build added is kept too (nothing the child earned is lost). */
+export const KEEP_SUFFIX = ':keep';
+const versionOf = raw => { const m = typeof raw === 'string' && /"version"\s*:\s*(\d+)/.exec(raw); return m ? +m[1] : 0; };
 export function loadSave(storage, denUser) {
   const fresh = () => emptySave(defaultLevel(denUser), defaultHero(denUser));
   try {
     const raw = storage.getItem(childKey(denUser));
     if (raw == null) return fresh();
     const parsed = JSON.parse(raw);
+    if (isObj(parsed) && parsed.version === 1) {
+      let kept = null;
+      try { kept = salvage(JSON.parse(storage.getItem(childKey(denUser) + KEEP_SUFFIX)), denUser); } catch (e) { kept = null; }
+      if (kept) {
+        if (isObj(parsed.counts)) for (const t of BLOCK_TYPES) if (isInt(parsed.counts[t]) && parsed.counts[t] > kept.counts[t]) kept.counts[t] = parsed.counts[t];
+        return kept;
+      }
+    }
     return salvage(isObj(parsed) && parsed.version === 1 ? migrate(parsed) : parsed, denUser) || fresh();
   } catch (e) { return fresh(); }
 }
 export function writeSave(storage, denUser, save) {
-  try { storage.setItem(childKey(denUser), JSON.stringify(save)); } catch (e) { /* storage full or blocked: play on */ }
+  try {
+    const key = childKey(denUser);
+    if (versionOf(storage.getItem(key)) > SAVE_VERSION) return;   // a newer build's save: leave it alone
+    const raw = JSON.stringify(save);
+    storage.setItem(key, raw);
+    storage.setItem(key + KEEP_SUFFIX, raw);
+  } catch (e) { /* storage full or blocked: play on */ }
+}
+
+/* debug round: a critter's nap, kept across a reload */
+export function setCritterNap(save, id, ms) {
+  const s = clone(save); if (/^[a-z]+$/.test(id) && isInt(ms) && ms > 0) s.critterNaps[id] = ms; return s;
+}
+
+/* debug round: the Robo-Daddy phase reached (0..2), so a reload mid-fight starts that phase again, not the first */
+export function setBossPhase(save, phase) {
+  const s = clone(save); if (isInt(phase) && phase >= 0 && phase < 3) s.robotQuest.bossPhase = phase; return s;
 }
 
 /* the hero is chosen once: only while it is still null, and only one of HEROES */

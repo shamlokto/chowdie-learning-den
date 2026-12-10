@@ -37,12 +37,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 }
 
 .toast {
-  position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); max-width: min(92vw, 520px);
+  position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); max-width: min(92vw, 520px); width: max-content;
   padding: 10px 18px; background: var(--cream); border: 3px solid var(--wood-d); border-radius: 16px; z-index: 5;
   box-shadow: 0 5px 0 var(--wood-d); font-weight: 800; font-size: 18px; text-align: center; pointer-events: none;
   animation: drop .35s cubic-bezier(.3, 1.6, .5, 1);
 }
 @keyframes drop { from { transform: translate(-50%, -30px); opacity: 0; } }
+@keyframes dropPhone { from { transform: translateY(-30px); opacity: 0; } }
 
 .question-bar {
   position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 62px); left: 50%; transform: translateX(-50%); width: min(92vw, 560px); margin: 0; z-index: 3;
@@ -216,6 +217,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   background: var(--cream); border: 3px solid var(--wood-d); border-radius: 16px; box-shadow: 0 4px 0 var(--wood-d);
 }
 .talk[hidden] { display: none; }
+@media (min-width: 601px) { .talk { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 172px); } }   /* clear of the tool belt (debug round) */
 .talk-name { margin: 0; font-weight: 900; font-size: 15px; color: #8e3b1f; }
 .talk-say { margin: 2px 0 0; font-weight: 800; font-size: 17px; line-height: 1.25; white-space: pre-line; }
 .talk-acts { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
@@ -243,6 +245,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   .stick { width: 120px; height: 120px; left: max(14px, env(safe-area-inset-left)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 84px); }
   .stick .knob { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
   .toast { top: calc(max(12px, env(safe-area-inset-top)) + 60px); font-size: 16px; }
+  .toast { left: 112px; right: 70px; transform: none; max-width: none; width: auto; padding: 8px 10px; animation-name: dropPhone; }   /* between the coins pill and the house button (debug round) */
   .talk { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 216px); }
   .checklist { width: 150px; padding: 4px 6px; max-height: calc(100% - 360px); }
   .checklist li { grid-template-columns: 24px 1fr 44px; gap: 4px; }
