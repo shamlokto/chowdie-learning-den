@@ -12,6 +12,12 @@ import { stickerPages, markLooked, freshCount } from './stickers.js';
 import { setTalkExtra } from './village.js';
 import { blockWords } from './economy.js';
 import { makeLifePanel, makeBookButton } from './lifepanel.js';
+import { addMark } from './minimap-rules.js';
+
+/* on the map: the farm and the pier (across the bridge) */
+const across = s => !!s && !!s.unlocks && s.unlocks.bridge.length >= 6;
+addMark({ id: 'farm', name: 'Farm', icon: '🥕', x: FARM.cx, z: FARM.cz, open: across });
+addMark({ id: 'pier', name: 'Fishing pier', icon: '🎣', x: CAST_SPOT.x, z: PIER.z0 + 1, open: across });
 
 export const BUILD_R = 34;
 const BED_R = 1.9, SPROUT_R = 2.3;
