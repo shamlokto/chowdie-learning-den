@@ -170,13 +170,13 @@ test('workshop: Digby says the workshop line after the welcome; the beeping beat
 import { present } from '../js/village.js';
 import { BANNED } from '../js/quest.js';
 import { DASH_SPOT } from '../js/layout.js';
-test('wave 3: Immortal Dash is absent while locked or waiting and sells staffs once the quest has started', () => {
+test('wave 3: Immortal Dash is absent while locked or waiting and gives the spell tip once the quest has started', () => {
   const locked = emptySave('p1'), waiting = emptySave('p1'); waiting.unlocks.boulder = true;
   const on = emptySave('p1'); on.unlocks.boulder = true; on.robotQuest.started = true; on.inventory.tools = ['staff-ice'];   // M1: with no staff yet, Dash offers a free one
   assert.equal(present('dash', locked), false); assert.equal(present('dash', waiting), false); assert.equal(present('dash', on), true);
   assert.equal(present('mommy', locked), true);
   const l = lineFor('dash', on, 'p1');
-  assert.equal(l.name, 'Immortal Dash'); assert.deepEqual(l.actions.map(a => a.id), ['staffs']);
+  assert.equal(l.name, 'Immortal Dash'); assert.deepEqual(l.actions, []);
   const text = [l.name, l.say, ...l.actions.map(x => x.label)].join(' ');
   assert.ok((text.match(/=/g) || []).length === 0); assert.doesNotMatch(text, BANNED);
   assert.ok(Number.isFinite(DASH_SPOT.x) && Number.isFinite(DASH_SPOT.z));

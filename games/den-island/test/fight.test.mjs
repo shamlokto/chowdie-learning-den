@@ -70,3 +70,17 @@ test('a guesser finishes a boss phase no more often than a normal robot fight al
   for (const options of [3, 4]) assert.ok(wc({ bars: BB, options, pRight: 1 / options, guess: true }) <= wc({ options, pRight: 1 / options, guess: true }) + 1e-12);
   assert.ok(wc({ bars: BB, options: 3, pRight: 0.85 }) > 0.95);
 });
+
+import { spellFor, standOff } from '../js/fight.js';
+test('simple spells: each robot gets the spell it needs; a Wobblebot takes turns', () => {
+  assert.equal(spellFor('frostbot'), 'fire');
+  assert.equal(spellFor('sparkbot'), 'ice');
+  assert.equal(spellFor('clunkbot'), 'earth');
+  assert.deepEqual([0, 1, 2, 3].map(t => spellFor('wobblebot', t)), ['ice', 'fire', 'earth', 'ice']);
+  assert.equal(spellFor('tidybot'), null);
+});
+test('simple spells: walking up stops short of the robot, on the hero side', () => {
+  const p = standOff({ x: 0, z: 0 }, { x: 10, z: 0 }, 5);
+  assert.deepEqual(p, { x: 5, z: 0 });
+  assert.deepEqual(standOff({ x: 8, z: 0 }, { x: 10, z: 0 }, 5), { x: 8, z: 0 });
+});

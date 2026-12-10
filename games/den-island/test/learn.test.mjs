@@ -44,10 +44,10 @@ test('host lines never name Minecraft things', async () => {
   const { BANNED } = await import('../js/quest.js');
   for (const l of L.LEARN) { assert.ok(L.hostLine(l.id).length > 10); assert.ok(!BANNED.test(L.hostLine(l.id))); }
 });
-test('village lines: Dash offers the free pick while no staff is owned; each host offers Play', async () => {
+test('village lines: Dash only gives the spell tip (simple spells: no staffs); each host offers Play', async () => {
   const { lineFor } = await import('../js/village.js');
   const s = bridged(); s.robotQuest.started = true;
-  assert.deepEqual(lineFor('dash', s, 'p1').actions.map(a => a.id), ['free-ice', 'free-fire', 'free-earth']);
-  assert.deepEqual(lineFor('dash', L.claimFreeStaff(s, 'fire'), 'p1').actions.map(a => a.id), ['staffs']);
+  assert.deepEqual(lineFor('dash', s, 'p1').actions, []);
+  assert.match(lineFor('dash', s, 'p1').say, /Tap a runaway robot/);
   for (const l of L.LEARN) { const t = lineFor(l.host, s, 'p1'); assert.equal(t.name, L.HOST_NAMES[l.host]); assert.deepEqual(t.actions.map(a => a.id), ['learn']); }
 });

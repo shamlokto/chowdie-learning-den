@@ -93,7 +93,7 @@ export function createRumble(ctx, ex) {
   const rng = ctx.rng || Math.random;
   const floorAt = (x, z, f) => ctx.world.floorAt(x, z, f);
   const toast = (m, s = 3) => ctx.toast(m, s);
-  const owned = () => R.ELEMENTS.filter(e => save().inventory.tools.includes('staff-' + e));
+  const owned = () => R.ELEMENTS.slice();   // simple spells: every child has all three spells (no staffs to own)
   const lv = el => R.spellLevel(save().battle.stars[el]);
   const money = c => moneyText(c, save().level === 'p3' ? 'p3' : 'p1');
 
@@ -227,7 +227,6 @@ export function createRumble(ctx, ex) {
   function startRun(n) {
     const own = owned();
     if (!own.length) { mode = 'nostaff'; paint(); return false; }
-    if (!R.ELEMENTS.some(e => ctx.hud.tool === 'staff-' + e) && ex.selectTool) ex.selectTool('staff-' + own[0]);
     for (const b of bots) b.leaving = true;
     round = n; guard = R.freshGuard(save().inventory.tools); sub = '';
     const plan = R.roundPlan(n, own, rng);
@@ -261,10 +260,12 @@ export function createRumble(ctx, ex) {
     if (!b || !b.haywire || b.leaving || mode !== 'fight' || ctx.paused) return 'none';
     const own = owned();
     if (!own.length) { toast('You need a staff to cast spells.', 3); return 'nostaff'; }
-    let el = R.ELEMENTS.find(e => ctx.hud.tool === 'staff-' + e);
-    if (!el) { el = own.find(e => R.weakNow(b).includes(e)) || own[0]; if (ex.selectTool) ex.selectTool('staff-' + el); }
+    const el = R.weakNow(b)[0] || own[0];   // simple spells: always the spell this robot needs right now
     if (b.hidden) { toast('It is hiding in its box! Wait for it to peek out.', 2.5); return 'hidden'; }
-    if (!near(b, player.x, player.z, A.castR)) { toast('Walk closer first.', 2.5); if (ex.walkTo) ex.walkTo(b.x, b.z); return 'far'; }
+    if (!near(b, player.x, player.z, A.castR)) {   // walk up and stop short (never into the robot), then tap again
+      const dx = player.x - b.x, dz = player.z - b.z, d = Math.hypot(dx, dz) || 1, k = (A.castR - 3) / d;
+      toast('Walking closer… tap again to cast.', 2.5); if (ex.walkTo) ex.walkTo(b.x + dx * k, b.z + dz * k); return 'far';
+    }
     const ok = ex.spell.open({ element: el, title: title(el, true), onDone: res => castDone(id, el, res) });
     return ok ? 'open' : 'none';
   }
