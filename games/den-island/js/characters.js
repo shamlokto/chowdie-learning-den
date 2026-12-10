@@ -13,8 +13,24 @@ function fur(base, dark, light, seed, draw) {
   if (draw) draw(ctx, r);
   return c;
 }
+/* one draw call per run of faces that share a material, not one per face: faces are drawn in the order
+   +x, -x, +y, -y, -z, +z, and the front (+z, slot 4, where blink swaps the face) always stays its own group */
+function packFaces(g, mats) {
+  const idx = g.index.array, old = Array.from(idx);
+  g.clearGroups();
+  let at = 0;
+  for (const f of [0, 1, 2, 3, 5, 4]) {
+    idx.set(old.slice(f * 6, f * 6 + 6), at);
+    const last = g.groups[g.groups.length - 1];
+    if (last && f !== 4 && last.materialIndex !== 4 && mats[last.materialIndex] === mats[f]) last.count += 6;
+    else g.addGroup(at, 6, f);
+    at += 6;
+  }
+}
 function box(w, h, d, mats) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
+  const geo = new THREE.BoxGeometry(w, h, d);
+  if (Array.isArray(mats)) packFaces(geo, mats);
+  const m = new THREE.Mesh(geo, mats);
   m.castShadow = true; m.receiveShadow = false;
   return m;
 }

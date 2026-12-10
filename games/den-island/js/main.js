@@ -7,7 +7,7 @@ import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOM
 import { createBoss } from './boss.js';
 import { portraitFor } from './portraits.js';
 import { createVillage, lineFor } from './village.js';
-import { momentLine, startLines, snackDue, markSeen, heroLine } from './story.js';
+import { momentLine, startLines, snackDueOn, markSnack, markSeen, heroLine } from './story.js';
 import { moneyText } from './economy.js';
 import { makeTrade, makeShop } from './market.js';
 import { VILLAGERS, BOULDER, CHEST, BOARD, CRITTERS } from './layout.js';
@@ -16,6 +16,7 @@ import { createDigging } from './digging.js';
 import { createDeepMine, deepLoad } from './deepmine.js';
 import { POTIONS, drink, tick as potionTick, mods as potionMods, FIZZ_LINE, GLOW_LINE } from './potions.js';
 import { MINE_ROOMS } from './layout.js';
+import { setCritterNap, setBossPhase } from './state.js';
 import { PLOT, PLOTS, ORIGIN, plotOpen, allPlotCells, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells, markPassed, dropPotion } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
@@ -78,7 +79,7 @@ const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
 
 // ---------- sky ----------
 const sunDir = new THREE.Vector3(0.55, 0.62, 0.42).normalize();
-const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({
+const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 16, 8), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: { top: { value: new THREE.Vector3(0.30, 0.62, 0.98) }, horizon: { value: new THREE.Vector3(...HORIZON) }, sea: { value: new THREE.Vector3(0.45, 0.78, 0.9) }, sun: { value: sunDir } },
   vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -270,8 +271,10 @@ function fenceRing(P, side) {
     if (has(x + 1, z)) rails.push([x + 1, z + 0.5, false]);
     if (has(x, z + 1)) rails.push([x + 0.5, z + 1, true]);
   }
-  const postI = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 1.0, 0.2), woodM, posts.length);
-  const railI = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.12, 0.08), woodM, rails.length * 2);
+  /* only the faces anyone sees (fewer triangles in the village view): a post has no bottom; a rail has no ends or bottom */
+  const keepFaces = (g, faces) => { const old = Array.from(g.index.array); g.setIndex(faces.flatMap(f => old.slice(f * 6, f * 6 + 6))); g.clearGroups(); return g; };
+  const postI = new THREE.InstancedMesh(keepFaces(new THREE.BoxGeometry(0.2, 1.0, 0.2), [0, 1, 2, 4, 5]), woodM, posts.length);
+  const railI = new THREE.InstancedMesh(keepFaces(new THREE.BoxGeometry(1.0, 0.12, 0.08), [2, 4, 5]), woodM, rails.length * 2);
   const m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
   const flat = new THREE.Quaternion(), turned = new THREE.Quaternion().setFromAxisAngle(up, Math.PI / 2);
   posts.forEach(([x, z], i) => postI.setMatrixAt(i, m4.compose(new THREE.Vector3(x + 0.5, y + 0.5, z + 0.5), flat, one)));
@@ -1059,7 +1062,8 @@ const CRITTER_FAR = 30;
 const critters = CRITTERS.map(c => {
   const rig = makeVillager(c.look); rig.root.scale.setScalar(0.6); scene.add(rig.root);
   const y = floorAt(c.x, c.z, 12) ?? 6;
-  return { ...c, rig, home: { x: c.x, z: c.z }, x: c.x, z: c.z, y, tx: c.x, tz: c.z, rest: 1 + Math.random() * 3, face: 0, speed01: 0, last: null, hop: 0 };
+  const napAge = save.critterNaps[c.id] ? (Date.now() - save.critterNaps[c.id]) / 1000 : -1;   // a saved nap carries on (the game clock starts at 0)
+  return { ...c, rig, home: { x: c.x, z: c.z }, x: c.x, z: c.z, y, tx: c.x, tz: c.z, rest: 1 + Math.random() * 3, face: 0, speed01: 0, last: napAge >= 0 ? -napAge : null, hop: 0 };
 });
 function updateCritters(dt) {
   for (const c of critters) {
@@ -1097,7 +1101,7 @@ function tapCritter(c) {
   const g = critterGift(c.last, time);
   if (!g) { hud.toast(`${c.name} is napping. Come back a bit later!`, 3); return 'nap'; }
   c.last = time; c.hop = 0.6;
-  state.commit(award(save, g, 1), { pop: g });
+  state.commit(setCritterNap(award(save, g, 1), c.id, Date.now()), { pop: g });
   burst(new THREE.Vector3(c.x, c.y + 1, c.z), 16);
   hud.toast(`${c.name} found you a ${BLOCK_NAMES[g].toLowerCase()} block!`, 3);
   quest('critter');
@@ -1206,6 +1210,7 @@ const boss = createBoss({
     return true;
   },
 });
+if (save.robotQuest.bossPhase && !save.robotQuest.bossDone) { boss.setState({ phase: save.robotQuest.bossPhase, bars: 0 }); boss.resetPhase(); }   // a reload mid-fight: the phase reached
 function tapBoss() {
   const st = robotStage(save);
   if (st === 'done') { hud.toast('Beep! I am a helper now.', 3); return 'helper'; }
@@ -1233,7 +1238,7 @@ function bossCast(el, res) {
       if (first) ctx.bankBonus('robo-daddy', 'Den Island · Robo-Daddy rebooted');
       burst(new THREE.Vector3(p.x, p.y + 2, p.z), 40);
     });
-  } else if (r.phaseDone) hud.toast(`Phase done! Now ${BOSS_PHASES[r.state.phase]}.`, 3);
+  } else if (r.phaseDone) { state.commit(setBossPhase(save, r.state.phase)); hud.toast(`Phase done! Now ${BOSS_PHASES[r.state.phase]}.`, 3); }
 }
 function updateArrival(dt) {
   boss.update(dt);
@@ -1376,10 +1381,11 @@ function updateStory() {
     storyStarted = true;
     const r = startLines(save);
     if (r.save !== save) state.commit(r.save);
-    r.lines.forEach(l => say(l.text));
+    // first play: two opening lines only, the hero's name and the first quest (five toasts in a row was too many)
+    r.lines.filter((l, i) => r.kind !== 'opening' || i === 1 || i === r.lines.length - 1).forEach(l => say(l.text));
     if (r.kind === 'welcome') say(chowdieLine(save), 5);
   }
-  if (snackDue(time * 1000, save.story.seen)) { state.commit(markSeen(save, 'snack')); say(heroLine('snack', save.hero).text); }
+  if (snackDueOn(time * 1000, save.story, day())) { state.commit(markSnack(save, day())); say(heroLine('snack', save.hero).text); }
   if (!save.story.seen.includes('bridgeArrival') && !siteDone(save, 'bridge') && Math.hypot(player.x - 24.5, player.z - 42) < 4) moment('bridgeArrival');
   if (!save.story.seen.includes('nearBoulder') && Math.hypot(player.x - BOULDER.sign.x, player.z - BOULDER.sign.z) < 4) {
     // wave 1's line said pickaxes were coming soon; now Mommy sells them, so say that (or nothing once a pick is owned)

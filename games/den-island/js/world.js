@@ -667,8 +667,7 @@ export function buildDecor(decor, atlas) {
       pos.push(cx - hx, y, cz - hz, cx + hx, y, cz + hz, cx - hx, y + s, cz - hz, cx + hx, y + s, cz + hz);
       uv.push(u0, 0, u1, 0, u0, 1, u1, 1);
       for (let k = 0; k < 4; k++) nor.push(0, 1, 0);
-      idx.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
-      idx.push(base, base + 2, base + 1, base + 2, base + 3, base + 1);
+      idx.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);   // one side only: the material is double-sided
     }
   }
   const g = new THREE.BufferGeometry();
@@ -676,7 +675,7 @@ export function buildDecor(decor, atlas) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: atlas, alphaTest: 0.5 }));
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: atlas, alphaTest: 0.5, side: THREE.DoubleSide }));
   m.castShadow = false; m.receiveShadow = true;
   return m;
 }

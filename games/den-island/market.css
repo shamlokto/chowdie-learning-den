@@ -2,7 +2,7 @@
    The panels sit between the top buttons and the hotbar/stick, so on a 390 x 844 phone they overlap neither. */
 .mk-panel {
   position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); width: min(calc(100vw - 24px), 400px);
-  top: calc(max(12px, env(safe-area-inset-top)) + 58px); max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 58px - 150px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 84px); max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 84px - 150px);   /* below a two-line toast */
   overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px 12px;
   background: var(--cream, #fff6e6); color: var(--ink, #3b2414); border: 3px solid var(--wood-d, #8e5a2c); border-radius: 18px;
   box-shadow: 0 6px 0 var(--wood-d, #8e5a2c), 0 14px 30px rgba(60, 30, 0, .3); font-weight: 800; -webkit-user-select: none; user-select: none;
@@ -49,4 +49,18 @@
 .mk-soon-t { margin-top: 2px; font-size: 15px; color: #5b3d22; }
 /* phones: the stick (120 px tall, 84 px above the bottom) and the hotbar sit under the panel, so the panel ends above both */
 @media (max-width: 600px) { .mk-panel { max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 58px - max(10px, env(safe-area-inset-bottom)) - 84px - 120px - 12px); } }
-@media (max-height: 520px) { .mk-panel { max-height: calc(100dvh - 70px - 12px); } }
+/* phones (debug round): start below the coins pill, the pick badge and the house button; shorter rows; the "you need"
+   note only on the first row you cannot buy yet; things you own shrink to one line at the end */
+@media (max-width: 600px) {
+  .mk-panel { top: calc(max(12px, env(safe-area-inset-top)) + 156px);
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 156px - max(10px, env(safe-area-inset-bottom)) - 84px - 120px - 12px); }
+  .mk-row { padding: 3px 0; }
+  .mk-title { font-size: 18px; }
+  .mk-have { font-size: 14px; } .mk-price { font-size: 15px; }
+  .mk-go { min-width: 64px; min-height: 44px; font-size: 16px; }
+  .mk-item.off ~ .mk-item.off .mk-warn { display: none; }
+  .mk-item.have .mk-price, .mk-item.have .mk-line { display: none; }
+  .mk-item.have .mk-icon { width: 32px; height: 32px; }
+  .mk-item.have .mk-have::after { content: ' (yours)'; font-weight: 700; opacity: .7; }
+}
+@media (max-height: 520px) { .mk-panel { max-height: calc(100dvh - 96px - 12px); } }
