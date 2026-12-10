@@ -11,8 +11,11 @@ import { makeRoboDaddy, animateCritter } from '../characters.js';
 import { moneyText } from '../economy.js';
 import { BLOCK_NAMES } from '../blocks.js';
 import { VILLAGE } from '../layout.js';
+import { addMark } from '../minimap-rules.js';
+import { questOpen } from '../quest.js';
 
 const A = R.RUMBLE;
+addMark({ id: 'rumble', name: 'Robot Rumble', icon: '⚡', x: A.x + 3, z: A.z, open: questOpen });
 export const BUILD_R = 30;
 export const RING_BOX = { x0: 91, x1: 110, z0: 82, z1: 99 };
 /* the ring in blocks (it culls with its chunks: no extra draw calls): the box cleared to flat grass, a sand floor, a tile
