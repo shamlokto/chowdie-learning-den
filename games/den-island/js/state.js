@@ -1,6 +1,7 @@
 /* Den Island game state: pure (no DOM, no three.js). Saves, level, block counts, the building plot, stage results.
    Every function returns new objects and never mutates its input. */
 import { STORY_DEFAULT, salvageStory } from './story.js';
+import { deepDefault, cloneDeep, salvageDeep } from './deepsave.js';
 import { battleDefault, salvageBattle, cloneBattle } from './battle-save.js';
 
 export const SAVE_VERSION = 2;
@@ -25,10 +26,13 @@ export const PLOT_IDS = Object.keys(PLOTS);
 /* the land blocks (more-to-do M2): at most LAND_CAP made columns; a land column may hold blocks up to LAND_H high */
 export const LAND_CAP = 400;
 export const LAND_H = 8;
-export const BLOCK_TYPES = ['brick', 'glass', 'roof', 'plank', 'stone', 'lantern', 'flower', 'star', 'sunstone', 'moongem', 'red', 'blue', 'yellow', 'white', 'land'];   // append only (more-to-do M1: the colour blocks; M2: land)
+export const BLOCK_TYPES = ['brick', 'glass', 'roof', 'plank', 'stone', 'lantern', 'flower', 'star', 'sunstone', 'moongem', 'red', 'blue', 'yellow', 'white', 'land',
+  /* the Deep Mine: finds, bars, and the making bench's furniture */
+  'copper', 'silver', 'gold', 'crystal', 'opal', 'fossil', 'copperbar', 'silverbar', 'goldbar',
+  'door', 'porthole', 'bed', 'table', 'chair', 'lamp', 'fence', 'bookshelf', 'flowerpot', 'toybox', 'clock', 'cushion'];   // append only (more-to-do M1: the colour blocks; M2: land)
 /* the places pay out only these (frozen: rewardFor must never change for a place and stage) */
 export const REWARD_TYPES = Object.freeze(BLOCK_TYPES.slice(0, 8));
-export const TOOL_IDS = ['twig', 'pebble', 'shiny', 'sword-foam', 'sword-bamboo', 'sword-star', 'staff-ice', 'staff-fire', 'staff-earth', 'gear-pillow', 'gear-shield'];   // append only (wave 3: swords, staffs; big fights: gear)
+export const TOOL_IDS = ['twig', 'pebble', 'shiny', 'sword-foam', 'sword-bamboo', 'sword-star', 'staff-ice', 'staff-fire', 'staff-earth', 'goldpick', 'starpick', 'gear-pillow', 'gear-shield'];   // append only (wave 3: swords, staffs; the Deep Mine's bench picks; big fights: gear)
 /* wave 3: the robot kinds (bestiary) */
 export const KIND_IDS = ['tidybot', 'beepbeep', 'frostbot', 'sparkbot', 'clunkbot', 'wobblebot', 'foambot', 'splitbot', 'bitbot', 'peekabot', 'mixbot', 'chonkbot'];   // append only (big fights: the Rumble's kinds)
 export const POTION_IDS = ['zoom', 'bouncy', 'glow'];
@@ -64,6 +68,7 @@ export function emptySave(level, hero = null) {
     robots: { rebooted: [] },
     bestiary: { seen: [], fixed: [] },
     robotQuest: { started: false, bumped: false, bossDone: false, said: [] },
+    deep: deepDefault(),   // the Deep Mine (deepsave.js)
     battle: battleDefault(),   // big fights: the Robot Rumble and spell stars (battle-save.js)
     board: null,   // more-to-do M3: today's quest board { date, picks, progress, paid } (questboard.js)
   };
@@ -88,6 +93,7 @@ const clone = s => ({
   robots: { rebooted: s.robots ? s.robots.rebooted.slice() : [] },
   bestiary: s.bestiary ? { seen: s.bestiary.seen.slice(), fixed: s.bestiary.fixed.slice() } : { seen: [], fixed: [] },
   robotQuest: s.robotQuest ? { ...s.robotQuest, said: s.robotQuest.said.slice() } : { started: false, bumped: false, bossDone: false, said: [] },
+  deep: cloneDeep(s.deep),
   battle: cloneBattle(s.battle),
   board: s.board ? { date: s.board.date, picks: s.board.picks.slice(), progress: s.board.progress.slice(), paid: s.board.paid.slice() } : null,
 });
@@ -185,6 +191,7 @@ function salvage(s, denUser) {
     for (const k of ['started', 'bumped', 'bossDone']) out.robotQuest[k] = s.robotQuest[k] === true;
     out.robotQuest.said = strs(s.robotQuest.said);
   }
+  out.deep = salvageDeep(s.deep);
   out.battle = salvageBattle(s.battle);
   const bd = s.board;   // a damaged board is dropped: questboard.js picks today's again (nothing the child owns lives here)
   if (isObj(bd) && typeof bd.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(bd.date) && Array.isArray(bd.picks) && bd.picks.length <= 3

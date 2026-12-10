@@ -23,15 +23,21 @@ const WORDS = {
   brick: ['brick', 'bricks'], plank: ['plank', 'planks'], stone: ['stone block', 'stone blocks'], star: ['star block', 'star blocks'],
   glass: ['glass block', 'glass blocks'], roof: ['roof tile', 'roof tiles'], lantern: ['lantern', 'lanterns'], flower: ['flower bush', 'flower bushes'],
   sunstone: ['sun-stone', 'sun-stones'], moongem: ['moon gem', 'moon gems'],
+  copper: ['copper pebble', 'copper pebbles'], silver: ['silver lump', 'silver lumps'], gold: ['gold nugget', 'gold nuggets'],
+  crystal: ['star crystal', 'star crystals'], opal: ['sky opal', 'sky opals'], fossil: ['fossil', 'fossils'],
+  copperbar: ['copper bar', 'copper bars'], silverbar: ['silver bar', 'silver bars'], goldbar: ['gold bar', 'gold bars'],
   land: ['land block', 'land blocks'], red: ['red block', 'red blocks'], blue: ['blue block', 'blue blocks'], yellow: ['yellow block', 'yellow blocks'], white: ['white block', 'white blocks'],
 };
 export const blockWords = (type, n) => { const w = WORDS[type] || [type + ' block', type + ' blocks']; return `${n} ${n === 1 ? w[0] : w[1]}`; };
 
 /* ---------- selling ---------- */
-export const SELLABLE = ['stone', 'plank', 'brick', 'star', 'sunstone', 'moongem', 'red', 'blue', 'yellow', 'white'];
+export const SELLABLE = ['stone', 'plank', 'brick', 'star', 'sunstone', 'moongem', 'red', 'blue', 'yellow', 'white',
+  'copper', 'silver', 'gold', 'crystal', 'opal', 'fossil', 'copperbar', 'silverbar', 'goldbar'];   // the Deep Mine's finds and bars
 export const SELL_PRICE = {
-  p1: { stone: 10, plank: 10, brick: 10, star: 10, sunstone: 20, moongem: 50, red: 5, blue: 5, yellow: 5, white: 5 },
-  p3: { stone: 10, plank: 20, brick: 20, star: 50, sunstone: 25, moongem: 80, red: 15, blue: 15, yellow: 15, white: 15 },
+  p1: { stone: 10, plank: 10, brick: 10, star: 10, sunstone: 20, moongem: 50, red: 5, blue: 5, yellow: 5, white: 5,
+    copper: 10, silver: 20, gold: 50, crystal: 100, opal: 100, fossil: 100, copperbar: 50, silverbar: 100, goldbar: 200 },
+  p3: { stone: 10, plank: 20, brick: 20, star: 50, sunstone: 25, moongem: 80, red: 15, blue: 15, yellow: 15, white: 15,
+    copper: 15, silver: 30, gold: 55, crystal: 120, opal: 150, fossil: 140, copperbar: 55, silverbar: 110, goldbar: 210 },
 };
 const sellable = t => SELLABLE.includes(t);
 const eachOf = (level, type) => SELL_PRICE[lv(level)][type];

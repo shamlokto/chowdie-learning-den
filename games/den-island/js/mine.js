@@ -14,6 +14,8 @@ export const PICKS = [
   { id: 'twig', name: 'Twig Pick', tier: 1 },
   { id: 'pebble', name: 'Pebble Pick', tier: 2 },
   { id: 'shiny', name: 'Shiny Pick', tier: 3 },
+  { id: 'goldpick', name: 'Gold Pick', tier: 4 },   // the Deep Mine: made at the making bench, never sold
+  { id: 'starpick', name: 'Star Pick', tier: 5 },
 ];
 export const pickTier = save => PICKS.reduce((t, p) => (save.inventory.tools.includes(p.id) ? Math.max(t, p.tier) : t), 0);
 export const nextPick = save => PICKS.find(p => p.tier === pickTier(save) + 1) || null;
