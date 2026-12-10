@@ -1,7 +1,7 @@
 // Den Island 2 map layout: pure constants (no three.js, no DOM). The home island (Den Island 1) keeps its exact
 // coordinates inside HOME x HOME; the mainland grows east and south of it across a strait. Tests read these constants.
 
-export const N = 96;          // the whole map is N x N columns
+export const N = 128;         // the whole map is N x N columns (more-to-do M3: grew from 96, east and south; every old coordinate stays)
 export const HOME = 48;       // the home island's generation stays inside x, z < HOME
 
 /* The broken bridge: a 3-cell strait between the home south bank (a plank stub at z 43, top y 6) and the southern
@@ -129,4 +129,21 @@ export const LEARN = [
     x0: 42, x1: 48, z0: 59, z1: 65, hx: 40.8, hz: 62.5, sx: 40.8, sz: 60.1 },
   { id: 'bugs', name: 'Bug Garden', subject: 'Science', element: 'earth', pays: 'glass', host: 'mossy',
     x0: 4, x1: 10, z0: 58, z1: 64, hx: 11.8, hz: 61.5, sx: 11.8, sz: 59.1 },
+];
+
+/* ---------- more-to-do M3: the bigger island ----------
+   The quest board stands on the square; friendly critters wander the new land east and south; paths join it all up. */
+export const BOARD = { x: 31.2, z: 62.5, rot: -Math.PI / 2 };   // on the plaza's east edge, its face to the west (the plaza)
+export const CRITTERS = [
+  { id: 'bun', name: 'Button', look: 'toffee', x: 104.5, z: 60.5 },
+  { id: 'pip', name: 'Pip', look: 'mango', x: 72.5, z: 106.5 },
+  { id: 'dot', name: 'Dot', look: 'fizz', x: 108.5, z: 104.5 },
+  { id: 'shelly', name: 'Shelly', look: 'pebble', x: 38.5, z: 104.5 },
+];
+/* tiled paths over the new land: [x0, z0, x1, z1] strips two wide */
+export const PATHS = [
+  [36, 75, 37, 112],      // south from the square, between the meadow and the arena
+  [36, 111, 112, 112],    // along the south
+  [111, 40, 112, 112],    // up the east
+  [41, 61, 112, 62],      // east from the square, south of the mesa's north edge (cut where the mesa stands)
 ];

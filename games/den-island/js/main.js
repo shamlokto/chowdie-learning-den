@@ -10,7 +10,7 @@ import { createVillage, lineFor } from './village.js';
 import { momentLine, startLines, snackDue, markSeen, heroLine } from './story.js';
 import { moneyText } from './economy.js';
 import { makeTrade, makeShop } from './market.js';
-import { VILLAGERS, BOULDER, CHEST } from './layout.js';
+import { VILLAGERS, BOULDER, CHEST, BOARD, CRITTERS } from './layout.js';
 import { inMine, inRoom, pickTier, breakBoulder, LINES, say as mineSay, beat, mineCells, isDug } from './mine.js';
 import { createDigging } from './digging.js';
 import { POTIONS, drink, tick as potionTick, mods as potionMods, FIZZ_LINE, GLOW_LINE } from './potions.js';
@@ -37,6 +37,8 @@ import { BADDIE_SPOT, DADDY_SPOT, TOFFEE_BUMP } from './layout.js';
 import { createSpellPanel } from './spellpanel.js';
 import { elementFor } from './spells/spells.js';
 import { applyCast, chowdieHelp, HELP_COOLDOWN } from './fight.js';
+import { noteEvent, boardToday, boardLines, questText, today, QUEST_PAY } from './questboard.js';
+import { critterGift, napLeft, wanderTarget, CRITTER_REACH } from './critters.js';
 import { LEARN, learnPlace, newRound, scoreAnswer, roundBonus, ROUND_N, claimFreeStaff } from './learn.js';
 
 const params = new URLSearchParams(location.search);
@@ -436,8 +438,10 @@ const build = makeBuild({
   THREE, scene, world, mats, hud, reduceMotion, burst, rebuildAround,
   blockId: t => BLOCK_ID[t], texOf: t => BLOCK_TEX[t],
   getSave: () => save, commit: s => state.commit(s),
-  occupied: (x, y, z) => covers(player, x, y, z) || covers(compS, x, y, z) || (x === Math.floor(CHEST.x) && y === 8 && z === Math.floor(CHEST.z)),   // the lookout chest sits in the garden plot
-  onLand(x, z, on) { if (on) applyLand(world, save); else clearLand(world, x, z); rebuildAround(x, z); },
+  occupied: (x, y, z) => covers(player, x, y, z) || covers(compS, x, y, z) || (x === Math.floor(CHEST.x) && y === 8 && z === Math.floor(CHEST.z))
+    || VILLAGERS.some(v => x === Math.floor(v.x) && z === Math.floor(v.z) && y <= 8),   // the lookout chest sits in the garden plot; M3: no block on a villager's spot (Pebble stands on the meadow's west edge)
+  onLand(x, z, on) { if (on) applyLand(world, save); else clearLand(world, x, z); rebuildAround(x, z); if (on) quest('land'); },
+  onPlaced: () => quest('place'),
   names: BLOCK_NAMES, sites: SITES, hero: () => player,
   onFill(siteId, i, next) {
     if (siteId === 'house' && siteDone(next, 'house')) {
@@ -516,6 +520,7 @@ function tapAt(cx, cy) {
   const sign = ray.intersectObject(signpost, true)[0];
   /* Chowdie, tapped: where to get the next missing block (free, as often as the child likes) */
   if (village.tap(ray)) return;
+  if (!build.on) { const ct = critterAt(ray); if (ct && (!near || ct.d < near.distance + 0.5)) { tapCritter(ct.c); return; } }
   if (boss.tap(ray)) { tapBoss(); return; }
   const rt = robots.tap(ray);   // a gift walks there; a robot: Task 6 and 7 act on it
   if (rt && (!build.on || rt.startsWith('gift:'))) { if (!rt.startsWith('gift:')) tapRobot(rt); return; }
@@ -870,7 +875,7 @@ var arriving = false;
 const WIRED = new Set(['sell', 'shop', 'give', 'potions', 'staffs', 'learn', 'free-ice', 'free-fire', 'free-earth']);
 const trade = makeTrade({
   hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 16) },
-  getSave: () => save, commit: s => { const sold = s.coins > save.coins; state.commit(s); if (sold) moment('firstSale'); }, level: () => save.level, iconFor, needsOf: allNeeds,
+  getSave: () => save, commit: s => { const sold = s.coins > save.coins, n = blockTotal(save) - blockTotal(s); state.commit(s); if (sold) { moment('firstSale'); if (n > 0) quest('sell', n); } }, level: () => save.level, iconFor, needsOf: allNeeds,
 });
 /* after a pick is bought: Mommy's line for the first, then Chowdie's (story section 3), through the speech queue */
 const PICK_LINES = { 'pick-twig': [LINES.pickTwig, LINES.pickFirst], 'pick-pebble': [LINES.pickPebble], 'pick-shiny': [LINES.pickShiny] };
@@ -950,6 +955,7 @@ function askNext() {
 }
 function learnDone(res) {
   if (!round) return;
+  questRight(res);
   const r = scoreAnswer(round, save, res);
   round = r.round;
   if (r.paid) { state.commit(r.save, { pop: r.paid }); burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 12); hud.toast(`Right! +1 ${BLOCK_NAMES[r.paid].toLowerCase()}.`, 1.6); }
@@ -992,6 +998,96 @@ for (const l of LEARN) {
   const board = addMesh(scene, new THREE.BoxGeometry(2.2, 1.1, 0.1), [woodM, woodM, woodM, woodM, face, woodM], l.sx, y + 2.1, l.sz);
   board.rotation.y = l.id === 'bugs' ? Math.PI / 2 : -Math.PI / 2;   // facing the square
   learnSigns.push(post, board);
+}
+/* ---------- more-to-do M3: the quest board (three small quests a day, paid in coins) ---------- */
+let boardDate = null;   // test only: __den.boardDay
+const day = () => boardDate || today();
+const blockTotal = s => Object.values(s.counts).reduce((a, n) => a + n, 0);
+function quest(ev, n = 1) {
+  const r = noteEvent(save, day(), ev, n);
+  if (r.save === save) return;
+  state.commit(r.save);
+  if (r.done.length) {
+    burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 30);
+    hud.toast(`Quest done! ${r.done.map(questText).join(', ')}. +${moneyText(r.paid, save.level === 'p3' ? 'p3' : 'p1')}`, 4);   // shown, never voiced
+  }
+}
+const questRight = res => { if (res && !res.cancelled && (res.firstRight || res.retryRight) && res.element) quest('right:' + res.element); };
+function boardTexture() {
+  const [c, g] = canvas(256, 192);
+  g.imageSmoothingEnabled = true;
+  g.fillStyle = '#8e5a2c'; g.fillRect(0, 0, 256, 192); g.fillStyle = '#f3e2bd'; g.fillRect(10, 10, 236, 172);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3b2414';
+  g.font = '900 30px "Trebuchet MS", system-ui, sans-serif'; g.fillText('Quest Board', 128, 44, 220);
+  const notes = ['#ffd166', '#8fd3ff', '#b5e48c'];
+  notes.forEach((col, i) => { g.fillStyle = col; g.fillRect(28 + i * 72, 82, 56, 74); g.fillStyle = '#e6494f'; g.beginPath(); g.arc(56 + i * 72, 88, 6, 0, 7); g.fill();
+    g.fillStyle = '#6b4423'; for (let k = 0; k < 3; k++) g.fillRect(36 + i * 72, 106 + k * 14, 40, 5); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+{
+  const y = floorAt(BOARD.x, BOARD.z, 9) ?? 6, face = new THREE.MeshLambertMaterial({ map: boardTexture(), emissive: 0xffffff, emissiveIntensity: 0.15 });
+  const fx = Math.sin(BOARD.rot), fz = Math.cos(BOARD.rot);   // the way the face looks
+  for (const k of [-0.9, 0.9]) farProps.push({ o: addMesh(scene, new THREE.BoxGeometry(0.16, 2.4, 0.16), woodM, BOARD.x + fz * k, y + 1.2, BOARD.z - fx * k), x: BOARD.x, z: BOARD.z, r: 1 });
+  const b = addMesh(scene, new THREE.BoxGeometry(2.2, 1.65, 0.12), [woodM, woodM, woodM, woodM, face, woodM], BOARD.x, y + 1.75, BOARD.z);
+  b.rotation.y = BOARD.rot;
+  farProps.push({ o: b, x: BOARD.x, z: BOARD.z, r: 1 });
+}
+const BOARD_R = 2.4;
+let boardShown = null;
+function updateBoard() {
+  const near = Math.hypot(player.x - (BOARD.x + Math.sin(BOARD.rot) * 0.8), player.z - (BOARD.z + Math.cos(BOARD.rot) * 0.8)) <= BOARD_R && !village.talking && !panels.some(p => p.snapshot().open);
+  if (!near) { if (boardShown !== null) { boardShown = null; hud.hideTalk(); } return; }
+  const today = boardToday(save, day()); if (today !== save) state.commit(today);   // the day's picks are kept from the first look
+  const say = boardLines(save, day(), moneyText(QUEST_PAY[save.level === 'p3' ? 'p3' : 'p1'], save.level === 'p3' ? 'p3' : 'p1')).join('\n');
+  if (say !== boardShown || !hud.talkOpen) { boardShown = say; hud.showTalk({ name: 'Quest Board', say: 'Three quests today:\n' + say, actions: [] }); }
+}
+
+/* ---------- more-to-do M3: friendly critters out in the new land (tap one in reach: it finds you a block, then naps) ---------- */
+const CRITTER_FAR = 30;
+const critters = CRITTERS.map(c => {
+  const rig = makeVillager(c.look); rig.root.scale.setScalar(0.6); scene.add(rig.root);
+  const y = floorAt(c.x, c.z, 12) ?? 6;
+  return { ...c, rig, home: { x: c.x, z: c.z }, x: c.x, z: c.z, y, tx: c.x, tz: c.z, rest: 1 + Math.random() * 3, face: 0, speed01: 0, last: null, hop: 0 };
+});
+function updateCritters(dt) {
+  for (const c of critters) {
+    const vis = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) <= CRITTER_FAR;
+    c.rig.root.visible = vis;
+    if (!vis) continue;
+    const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz);
+    if (d < 0.15 || ctx.paused) {
+      c.speed01 = 0; c.rest -= dt;
+      if (c.rest <= 0) { const t = wanderTarget(c.home); if ((floorAt(t.x, t.z, c.y + 1) ?? -9) === c.y) { c.tx = t.x; c.tz = t.z; } c.rest = 2 + Math.random() * 4; }
+    } else {
+      const step = Math.min(d, 0.9 * dt), nx = c.x + dx / d * step, nz = c.z + dz / d * step;
+      if ((floorAt(nx, nz, c.y + 1) ?? -9) === c.y) { c.x = nx; c.z = nz; c.speed01 = 0.5; c.face = Math.atan2(dx, dz); } else { c.tx = c.x; c.tz = c.z; }
+    }
+    c.hop = Math.max(0, c.hop - dt);
+    c.rig.root.position.set(c.x, c.y + (c.hop > 0 ? Math.sin((1 - c.hop / 0.6) * Math.PI) * 0.5 : 0), c.z);
+    c.rig.root.rotation.y = c.face;
+    animateCritter(c.rig, dt, c.speed01, reduceMotion, time);
+  }
+}
+function critterAt(ray) {
+  let best = null;
+  for (const c of critters) {
+    if (!c.rig.root.visible) continue;
+    const h = ray.intersectObject(c.rig.root, true)[0];
+    if (h && (!best || h.distance < best.d)) best = { c, d: h.distance };
+  }
+  return best;
+}
+function tapCritter(c) {
+  if (Math.hypot(player.x - c.x, player.z - c.z) > CRITTER_REACH) { controls.walkTo(c.x + 1, c.z); return 'walk'; }
+  c.face = Math.atan2(player.x - c.x, player.z - c.z); c.tx = c.x; c.tz = c.z; c.rest = 3;
+  const g = critterGift(c.last, time);
+  if (!g) { hud.toast(`${c.name} is napping. Come back a bit later!`, 3); return 'nap'; }
+  c.last = time; c.hop = 0.6;
+  state.commit(award(save, g, 1), { pop: g });
+  burst(new THREE.Vector3(c.x, c.y + 1, c.z), 16);
+  hud.toast(`${c.name} found you a ${BLOCK_NAMES[g].toLowerCase()} block!`, 3);
+  quest('critter');
+  return g;
 }
 hud.on('talkAction', id => village.act(id));
 var digging = createDigging({
@@ -1063,7 +1159,7 @@ const BONK_REACH = 2.2;
 /* a robot rebooted (a sword or a spell): it spins and turns green, drops its gifts, and the save remembers it */
 function rebooted(r) {
   if (!robots.reboot(r.id)) return;
-  state.commit(markFixed(save, r.id, r.kind));
+  state.commit(markFixed(save, r.id, r.kind)); quest('reboot');
   sayQuest('spell.reboot'); sayQuest('spell.fixed');
   if (bumpDue(save)) bumpToffee();
 }
@@ -1106,6 +1202,7 @@ function tapBoss() {
   return spell.open({ element: el, onDone: res => bossCast(el, res) }) ? 'open' : 'none';
 }
 function bossCast(el, res) {
+  questRight(res);
   if (!res || res.cancelled || robotStage(save) !== 'boss') return;
   const r = bossStep(boss.state, el, res.outcome), p = boss.pos || player;
   if (r.bounced) { hud.toast("That spell bounced off. Look at his hat band's colour.", 4); return; }
@@ -1171,6 +1268,7 @@ function cast(id) {
   return ok ? 'open' : 'none';
 }
 function castDone(id, el, res) {
+  questRight(res);
   if (!res || res.cancelled) return;
   const r = robots.get(id); if (!r || !r.haywire) return;
   const out = applyCast(r, el, res.outcome);
@@ -1327,6 +1425,7 @@ function frame() {
   updatePlaces(dt, time);
   build.update(dt);
   village.update(dt, time);
+  updateBoard(); updateCritters(dt);
   updateStory();
   if (typeof updateArrival === 'function') updateArrival(dt);
   heroRig.root.position.set(player.x, player.y, player.z); heroRig.root.rotation.y = player.face;
@@ -1497,5 +1596,12 @@ window.__den = {
   get round() { return round ? { ...round } : null; },
   learn(hostId) { return startRound(hostId); },
   freeStaff(el) { return freeStaff(el); },
+  boardDay(d) { boardDate = d || null; return day(); },
+  get board() { return save.board ? JSON.parse(JSON.stringify(save.board)) : null; },
+  get boardShown() { return boardShown; },
+  noteQuest(ev, n) { quest(ev, n); return save.board; },
+  critters() { return critters.map(c => ({ id: c.id, name: c.name, x: c.x, z: c.z, visible: c.rig.root.visible })); },
+  critterTap(id) { const c = critters.find(k => k.id === id); return c ? tapCritter(c) : null; },
+  critterNap(id) { const c = critters.find(k => k.id === id); return c ? napLeft(c.last, time) : null; },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };

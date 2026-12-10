@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { rng } from './blocks.js';
 import { PLOT, PLOTS } from './state.js';
-import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE, MINE, MINE_ROOMS, MINE_LEDGE, WORKSHOP, ARENA, LEARN } from './layout.js';
+import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE, MINE, MINE_ROOMS, MINE_LEDGE, WORKSHOP, ARENA, LEARN, PATHS } from './layout.js';
 import { mineCells, isDug } from './mine.js';
 
 export { N };
@@ -266,7 +266,7 @@ function addMainland(world, hm) {
     const d = Math.min(inner, outer);
     let h;
     if (d < 0) h = 0;
-    else if (d === 0) { h = SEA + 1; kind[at(x, z)] = 3; }
+    else if (d === 0 || (outer <= 2 && outer < inner && (x > 92 || z > 90))) { h = SEA + 1; kind[at(x, z)] = 3; }   // M3: a wider beach on the new coast
     else { h = fbm(x * 0.08, z * 0.08, 27) > 0.6 ? 7 : 6; kind[at(x, z)] = 1; }   // mostly flat: few side faces to draw
     if (flatAreas.some(r => inRect(x, z, r))) { h = 6; kind[at(x, z)] = 1; }
     if (inRect(x, z, beachP)) { h = 6; kind[at(x, z)] = 3; }   // M2: the beach plot: flat sand at ground level
@@ -292,6 +292,11 @@ function addMainland(world, hm) {
       else b = y === h - 1 ? B.GRASS : y >= h - 3 ? B.DIRT : B.STONE;
       world.set(x, y, z, b);
     }
+  }
+  // more-to-do M3: tiled paths over the new land (never through the hills, the plots or the learning places)
+  for (const [x0, z0, x1, z1] of PATHS) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    if (x >= N || z >= N || kind[at(x, z)] !== 1 || hm[at(x, z)] !== 6 || inRect(x, z, MESA, 1) || inRect(x, z, flatAreas[flatAreas.length - 1]) || LEARN.some(l => inRect(x, z, l, 1))) continue;
+    world.set(x, 5, z, B.TILE);
   }
   // a tiled path from the bridge to the middle of the square
   for (let z = STRAIT.mainlandZ; z <= VILLAGE.z; z++) for (const x of [24, 25]) world.set(x, 5, z, B.TILE);
@@ -360,10 +365,11 @@ function addMainland(world, hm) {
   const r = rng(2025);
   const trees = [];
   const keepClear = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 24 || inRect(x, z, SQUARE, 2) || inRect(x, z, HEDGE, 3) || inRect(x, z, MESA, 2) || inRect(x, z, flatAreas[2], 1) || inRect(x, z, WORKSHOP, 3) || inRect(x, z, flatAreas[4], 2) || LEARN.some(l => inRect(x, z, l, 3)) || inRect(x, z, flatAreas[flatAreas.length - 1], 3) || inRect(x, z, beachP, 3);
-  for (let i = 0; i < 3000 && trees.length < 30; i++) {
+  for (let i = 0; i < 6000 && trees.length < (N > 96 ? 64 : 30); i++) {   // M3: more trees for the new land
     const x = (r() * N) | 0, z = (r() * N) | 0;
     if (!isMain(x, z) || kind[at(x, z)] !== 1 || keepClear(x, z) || x < 3 || z < 3 || x > N - 4 || z > N - 4) continue;
     if (trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 4.2)) continue;
+    if (PATHS.some(([a, b, c, e]) => x >= a - 2 && x <= c + 2 && z >= b - 2 && z <= e + 2)) continue;   // M3: keep the paths clear
     roundTree(world, x, hm[at(x, z)], z, r);
     trees.push([x, z]);
   }

@@ -16,7 +16,7 @@ export const ORIGIN = Object.freeze({ x: 20, y: 6, z: 29 });
 export const PLOT = { x0: 18, z0: 26, y0: 6, w: 12, d: 12, h: 10 };
 /* more-to-do M2: the free-build plots. Cells are stored relative to each plot's (x0, y0, z0). open: what unlocks it. */
 export const PLOTS = {
-  meadow: { x0: 20, z0: 76, y0: 6, w: 15, d: 14, h: 10, name: 'Meadow plot' },
+  meadow: { x0: 20, z0: 76, y0: 6, w: 15, d: 16, h: 10, name: 'Meadow plot' },   // M3: 16 deep now the south coast moved
   garden: { x0: 7, z0: 75, y0: 6, w: 11, d: 11, h: 8, name: 'Garden plot' },
   beach: { x0: 50, z0: 30, y0: 6, w: 12, d: 12, h: 8, name: 'Beach plot' },
 };
@@ -63,6 +63,7 @@ export function emptySave(level, hero = null) {
     robots: { rebooted: [] },
     bestiary: { seen: [], fixed: [] },
     robotQuest: { started: false, bumped: false, bossDone: false, said: [] },
+    board: null,   // more-to-do M3: today's quest board { date, picks, progress, paid } (questboard.js)
   };
 }
 
@@ -85,6 +86,7 @@ const clone = s => ({
   robots: { rebooted: s.robots ? s.robots.rebooted.slice() : [] },
   bestiary: s.bestiary ? { seen: s.bestiary.seen.slice(), fixed: s.bestiary.fixed.slice() } : { seen: [], fixed: [] },
   robotQuest: s.robotQuest ? { ...s.robotQuest, said: s.robotQuest.said.slice() } : { started: false, bumped: false, bossDone: false, said: [] },
+  board: s.board ? { date: s.board.date, picks: s.board.picks.slice(), progress: s.board.progress.slice(), paid: s.board.paid.slice() } : null,
 });
 export const cloneSave = s => clone(s);
 
@@ -180,6 +182,11 @@ function salvage(s, denUser) {
     for (const k of ['started', 'bumped', 'bossDone']) out.robotQuest[k] = s.robotQuest[k] === true;
     out.robotQuest.said = strs(s.robotQuest.said);
   }
+  const bd = s.board;   // a damaged board is dropped: questboard.js picks today's again (nothing the child owns lives here)
+  if (isObj(bd) && typeof bd.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(bd.date) && Array.isArray(bd.picks) && bd.picks.length <= 3
+    && bd.picks.every(v => typeof v === 'string') && Array.isArray(bd.progress) && bd.progress.length === bd.picks.length && bd.progress.every(n => isInt(n) && n >= 0)
+    && Array.isArray(bd.paid) && bd.paid.length === bd.picks.length && bd.paid.every(v => typeof v === 'boolean'))
+    out.board = { date: bd.date, picks: bd.picks.slice(), progress: bd.progress.slice(), paid: bd.paid.slice() };
   return out;
 }
 
