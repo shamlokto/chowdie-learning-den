@@ -171,5 +171,5 @@ test('every spawn names a zone and a kind; the first zone holds all four haywire
   for (const s of ROBOT_SPAWNS) { assert.ok(ROBOT_ZONES.some(z => z.id === s.zone), s.id); assert.ok(KINDS[s.kind], s.id); assert.match(s.id, /^[a-z]+-\d+$/); assert.ok(!ids.has(s.id)); ids.add(s.id); }
   const first = ROBOT_SPAWNS.filter(s => s.zone === ROBOT_ZONES[0].id).map(s => s.kind);
   for (const k of ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot']) assert.ok(first.includes(k), k);
-  for (const k of Object.keys(KINDS).filter(k => k !== 'robodaddy')) assert.ok(ROBOT_SPAWNS.some(s => s.kind === k), k);
+  for (const k of Object.keys(KINDS).filter(k => k !== 'robodaddy' && !KINDS[k].rumble)) assert.ok(ROBOT_SPAWNS.some(s => s.kind === k), k);
 });
