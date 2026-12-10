@@ -2060,6 +2060,63 @@ try {
     check('no console errors', ph.errors.length === 0, ph.errors.join(' | '));
     await ph.context.close();
   }
+  // ---------- 61. big fights: Rumble gear, the subject bosses' tricks and the Robo-Daddy rematch ----------
+  if (want(61)) {
+    const STAFFS3 = { tools: ['twig', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] };
+    const sv = JSON.parse(w3Save({ inventory: STAFFS3 })); sv.coins = 1000;
+    const { context, page, errors } = await open('Big fights: gear, bosses and the rematch (P1, q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(sv) } });
+    const rb = () => den(page, () => __den.rumble);
+    const answer = () => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+    const wrongRight = () => den(page, () => { const s = __den.spell; __den.spellAct('choose', s.options.findIndex(o => o !== s.answer)); return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+    const round = async n => {
+      await den(page, () => __den.teleport(100.5, 74.5)); await wait(500); await den(page, () => __den.teleport(100.5, 95.5)); await wait(500);
+      await den(page, n => __den.rumbleAct('start', n), n); await den(page, () => __den.rumbleAct('speed', 0)); await wait(1200);
+      return rb();
+    };
+    const closeBy = (id, dx = 2) => den(page, ([id, dx]) => { const p = __den.player; __den.rumbleAct('place', { id, fields: { x: p.x + dx, z: p.z, goal: null, stunned: 0 } }); }, [id, dx]);
+    await den(page, () => __den.teleport(22.5, 64.6)); await wait(1200);
+    await den(page, () => { __den.talkAct('shop'); __den.shopAct('buy', 'gear-pillow'); for (const p of [100, 100, 100]) __den.shopAct('piece', p); __den.shopAct('pay'); __den.shopAct('buy', 'gear-shield'); for (const p of [100, 100, 100, 100]) __den.shopAct('piece', p); __den.shopAct('pay'); __den.shopAct('close'); }); await wait(300);
+    const tools = (await den(page, () => __den.save)).inventory.tools;
+    check('Mommy sells Pillow Armour and the Pot-Lid Shield', tools.includes('gear-pillow') && tools.includes('gear-shield') && (await den(page, () => __den.coins)) === 300, JSON.stringify(tools));
+    let s = await round(10);
+    check('gear in the ring: four bounces and a shield', s.guard.max === 4 && s.guard.left === 4 && s.guard.shield, JSON.stringify(s.guard));
+    const ink = s.bots.find(b => b.boss === 'inkblot');
+    check('round 10 is Captain Inkblot (fire)', !!ink && ink.weak[0] === 'fire');
+    await den(page, () => __den.selectTool('staff-fire')); await closeBy(ink.id, 3);
+    await den(page, id => __den.rumbleAct('cast', id), ink.id);
+    check('his umbrella: wrong then right does nothing to him; the shield catches the bounce', (await wrongRight()) === 'stun' && (await rb()).bots.find(b => b.id === ink.id).stunned === 0 && (await rb()).guard.left === 4 && !(await rb()).guard.shield);
+    await den(page, () => __den.setCam(Math.PI * 0.5, 0.8, 11)); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'f-boss-inkblot.png') });
+    s = await round(15);
+    const mag = s.bots.find(b => b.boss === 'magnet');
+    check('round 15 is Professor Magnet (earth)', !!mag && mag.weak[0] === 'earth');
+    await closeBy(mag.id, 5); await den(page, () => __den.rumbleAct('speed', 1));
+    const d0 = await den(page, id => { const b = __den.rumble.bots.find(x => x.id === id), p = __den.player; return Math.hypot(b.x - p.x, b.z - p.z); }, mag.id); await wait(2500);
+    const d1 = await den(page, id => { const b = __den.rumble.bots.find(x => x.id === id), p = __den.player; return Math.hypot(b.x - p.x, b.z - p.z); }, mag.id);
+    check('his magnet tugs the hero closer', d1 < d0 - 0.1, `${d0} -> ${d1}`);
+    await page.screenshot({ path: path.join(shots, 'f-boss-magnet.png') });
+    s = await round(20);
+    const rd = s.bots.find(b => b.boss === 'robodaddy2');
+    check('round 20 is the Robo-Daddy rematch, built as his own rig', !!rd && s.rig && rd.weak[0] === 'fire');
+    await den(page, () => __den.selectTool('staff-fire')); await closeBy(rd.id, 3);
+    for (let i = 0; i < 3; i++) { await den(page, id => __den.rumbleAct('cast', id), rd.id); await answer(); await den(page, id => __den.rumbleAct('place', { id, fields: { stunned: 0 } }), rd.id); }
+    s = await rb();
+    check('three fire zaps end his first phase: now ice, and a helper comes', s.bots.find(b => b.id === rd.id).weak[0] === 'ice' && s.bots.some(b => b.kind === 'bitbot' && b.haywire && b.weak[0] === 'ice'), JSON.stringify(s.bots));
+    await den(page, () => __den.setCam(Math.PI * 0.5, 0.8, 11)); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'f-boss-robodaddy.png') });
+    s = await round(7);
+    check('round 7: a Chonkbot with four bars', s.bots.some(b => b.kind === 'chonkbot' && b.max === 4), JSON.stringify(s.bots.map(b => b.kind)));
+    s = await round(6);
+    const mix = s.bots.find(b => b.kind === 'mixbot');
+    check('round 6 brings a Mixbot', !!mix);
+    await den(page, el => __den.selectTool('staff-' + el), mix.weak[0]); await closeBy(mix.id, 2);
+    await den(page, id => __den.rumbleAct('cast', id), mix.id); await answer();
+    check('a Mixbot wants a different spell next', (await rb()).bots.find(b => b.id === mix.id).weak[0] !== mix.weak[0]);
+    await den(page, () => __den.setCam(Math.PI * 0.75, 0.9, 12)); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'f-rumble-kinds.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // (wave 3 sections continue here)
   // ---------- 80. the minimap: the corner map, the big map and a guide (phone, iPad, laptop) ----------
   if (want(80)) {
