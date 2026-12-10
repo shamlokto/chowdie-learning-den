@@ -1948,6 +1948,31 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 41. more-to-do M2: a bigger home plot, three free-build plots, land blocks ----------
+  if (want(41)) {
+    const m2 = JSON.parse(w2Save({ unlocks: { ...BR2, gate: true, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] }, counts: { brick: 9, land: 4 } }));
+    m2.plot = [[0, 0, 0, 'brick'], [7, 5, 7, 'brick']]; m2.coins = 400;   // an old 8 x 8 x 6 plot's corners
+    const { context, page, errors } = await open('More to do M2: plots and land (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(m2) } });
+    check('old plot blocks stay where they were', (await den(page, () => [__den.blockAt(20, 6, 29), __den.blockAt(27, 11, 36)])).every(v => v > 0));
+    await den(page, () => { __den.teleport(24.5, 40.5); __den.buildMode(true); });
+    check('the home plot is 12 x 12 x 10', JSON.stringify(await den(page, () => [__den.placeAt(18, 6, 26, 'brick'), __den.placeAt(29, 15, 37, 'brick'), __den.placeAt(29, 16, 37, 'brick')])) === '[true,true,false]');
+    await den(page, () => { __den.buildMode(false); __den.teleport(27.5, 73.5); __den.buildMode(true); });
+    check('the meadow plot builds once the bridge is fixed', await den(page, () => __den.placeAt(22, 6, 78, 'brick')));
+    await den(page, () => { __den.buildMode(false); __den.teleport(15.5, 80.5); __den.buildMode(true); });
+    check('the garden plot builds once the gate is open', await den(page, () => __den.placeAt(9, 6, 77, 'brick')));
+    await den(page, () => { __den.buildMode(false); __den.teleport(64.5, 35.5); __den.buildMode(true); });
+    check('the beach plot waits for the deed', !(await den(page, () => __den.placeAt(55, 6, 35, 'brick'))));
+    await den(page, () => { __den.buildMode(false); __den.teleport(22.5, 64.6); }); await wait(1200);
+    await den(page, () => { __den.talkAct('shop'); __den.shopAct('buy', 'deed-beach'); for (const p of [100, 100, 100]) __den.shopAct('piece', p); __den.shopAct('pay'); __den.shopAct('close'); }); await wait(300);
+    await den(page, () => { __den.teleport(64.5, 35.5); __den.buildMode(true); });
+    check('with the deed the beach plot builds', await den(page, () => __den.placeAt(55, 6, 35, 'brick')));
+    check('a land block goes on the water next to land and is walkable', await den(page, () => __den.placeAt(48, 5, 35, 'land') && __den.top(48, 35) === 6));
+    check('a land block cannot strand land beyond it', await den(page, () => __den.placeAt(47, 5, 35, 'land') && !__den.removeAt(48, 5, 35) && __den.removeAt(47, 5, 35)));
+    await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready);
+    check('plots and land survive a reload', (await den(page, () => [__den.blockAt(22, 6, 78), __den.blockAt(9, 6, 77), __den.blockAt(55, 6, 35), __den.top(48, 35)])).every(v => v > 0));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // (wave 3 sections continue here)
 } catch (e) {
   failed++;

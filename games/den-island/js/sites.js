@@ -1,7 +1,7 @@
 /* Den Island ghost-build rules: pure (no DOM, no three.js). A "site" is a set of cells that children fill with blocks:
    the house (save.house.current), the bridge, and the two repairs. Every function returns new objects and never mutates its input.
    Site ids: 'house', 'bridge', 'repair:mango', 'repair:toffee'. A cell is {i, x, y, z, type} in world coordinates. */
-import { PLOT, BLOCK_TYPES, spend, addCoins, award } from './state.js';
+import { ORIGIN as PLOT, BLOCK_TYPES, spend, addCoins, award } from './state.js';   // the house plan sits at the home plot's ORIGIN
 import { BRIDGE, REPAIRS, GATE } from './layout.js';
 
 export const REPAIR_CENTS = 100;
@@ -46,7 +46,7 @@ const repairId = site => (typeof site === 'string' && site.startsWith('repair:')
 const SITES = ['house', 'bridge', 'repair:mango', 'repair:toffee'];
 
 export function siteCells(save, siteId) {
-  if (siteId === 'house') return BLUEPRINTS[houseId(save)].cells.map(([dx, dy, dz, type], i) => ({ i, x: dx + PLOT.x0, y: dy + PLOT.y0, z: dz + PLOT.z0, type }));
+  if (siteId === 'house') return BLUEPRINTS[houseId(save)].cells.map(([dx, dy, dz, type], i) => ({ i, x: dx + PLOT.x, y: dy + PLOT.y, z: dz + PLOT.z, type }));
   if (siteId === 'bridge') return BRIDGE.cells.map(([x, y, z], i) => ({ i, x, y, z, type: BRIDGE.type }));
   const r = repairId(siteId);
   return r ? REPAIRS[r].map(([x, y, z, type], i) => ({ i, x, y, z, type })) : [];
@@ -84,7 +84,7 @@ export function allNeeds(save) {
 }
 
 /* ---------- clashes and refusals ---------- */
-const plotBlockAt = (save, x, y, z) => save.plot.find(b => b[0] === x - PLOT.x0 && b[1] === y - PLOT.y0 && b[2] === z - PLOT.z0);
+const plotBlockAt = (save, x, y, z) => save.plot.find(b => b[0] === x - PLOT.x && b[1] === y - PLOT.y && b[2] === z - PLOT.z);
 export function clashes(save) {
   const f = new Set(filledOf(save, 'house')), out = [];
   for (const c of siteCells(save, 'house')) {
@@ -201,6 +201,7 @@ export const WHERE = {
   blue: 'Colour blocks are a bonus for a super round at the Story Tent, Lantern Pond or Bug Garden.',
   yellow: 'Colour blocks are a bonus for a super round at the Story Tent, Lantern Pond or Bug Garden.',
   white: 'Colour blocks are a bonus for a super round at the Story Tent, Lantern Pond or Bug Garden.',
+  land: 'Land blocks come from a super round, friendly robots, or a pack at the village shop.',
 };
 const PLURAL = { stone: 'stone', brick: 'bricks', plank: 'planks', glass: 'windows', roof: 'roof tiles' };
 const SINGULAR = { stone: 'stone', brick: 'brick', plank: 'plank', glass: 'window', roof: 'roof tile' };

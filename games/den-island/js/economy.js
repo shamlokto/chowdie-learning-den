@@ -23,7 +23,7 @@ const WORDS = {
   brick: ['brick', 'bricks'], plank: ['plank', 'planks'], stone: ['stone block', 'stone blocks'], star: ['star block', 'star blocks'],
   glass: ['glass block', 'glass blocks'], roof: ['roof tile', 'roof tiles'], lantern: ['lantern', 'lanterns'], flower: ['flower bush', 'flower bushes'],
   sunstone: ['sun-stone', 'sun-stones'], moongem: ['moon gem', 'moon gems'],
-  red: ['red block', 'red blocks'], blue: ['blue block', 'blue blocks'], yellow: ['yellow block', 'yellow blocks'], white: ['white block', 'white blocks'],
+  land: ['land block', 'land blocks'], red: ['red block', 'red blocks'], blue: ['blue block', 'blue blocks'], yellow: ['yellow block', 'yellow blocks'], white: ['white block', 'white blocks'],
 };
 export const blockWords = (type, n) => { const w = WORDS[type] || [type + ' block', type + ' blocks']; return `${n} ${n === 1 ? w[0] : w[1]}`; };
 
@@ -78,6 +78,9 @@ export const SHOP = [
   { id: 'staff-ice', gear: 'staff-ice', gives: {}, price: { p1: 200, p3: 185 }, stall: 'dash' },
   { id: 'staff-fire', gear: 'staff-fire', gives: {}, price: { p1: 200, p3: 185 }, stall: 'dash' },
   { id: 'staff-earth', gear: 'staff-earth', gives: {}, price: { p1: 200, p3: 185 }, stall: 'dash' },
+  /* more-to-do M2: a pack of land blocks, and the deed that opens the beach plot (once) */
+  { id: 'land5', gives: { type: 'land', n: 5 }, price: { p1: 50, p3: 55 }, stall: 'mommy' },
+  { id: 'deed-beach', deed: 'beach', gives: {}, price: { p1: 300, p3: 350 }, stall: 'mommy' },
 ];
 export const TOOL_SHOP = SHOP.filter(i => i.gear && i.stall === 'mommy');
 export const STAFF_SHOP = SHOP.filter(i => i.gear && i.stall === 'dash');
@@ -87,7 +90,7 @@ export const COMING_SOON = ['sword', 'staff'];
 /* the sign empties once swords and staffs are on sale */
 export const comingSoon = save => (save && questOn(save) ? [] : COMING_SOON.slice());
 const itemOf = item => (typeof item === 'string' ? SHOP.find(i => i.id === item) : item) || null;
-export const itemLabel = item => (item.gear ? TOOL_NAMES[item.gear] : item.potion ? POTIONS[item.potion].name : item.tool ? PICKS.find(p => p.id === item.tool).name : item.gives.plan ? 'Tall House plan' : blockWords(item.gives.type, item.gives.n));
+export const itemLabel = item => (item.deed ? 'Beach plot deed' : item.gear ? TOOL_NAMES[item.gear] : item.potion ? POTIONS[item.potion].name : item.tool ? PICKS.find(p => p.id === item.tool).name : item.gives.plan ? 'Tall House plan' : blockWords(item.gives.type, item.gives.n));
 /* the plan hides until its cottage is done */
 export const unlocked = (save, item) => !item.needs || save.house.done.includes(item.needs);
 /* 'hidden' (not for sale yet, or a pick already owned), 'have' (owned or carried), 'poor' (too few coins) or 'ok' */
@@ -98,6 +101,7 @@ export function itemState(save, level, item) {
   else if (it.tool) { const n = nextPick(save); if (!n || n.id !== it.tool) return 'hidden'; }
   else if (!unlocked(save, it)) return 'hidden';
   if (it.gives.plan && save.house.owned.includes(it.gives.plan)) return 'have';
+  if (it.deed && save.unlocks[it.deed]) return 'have';
   if (it.potion && save.inventory.potions.includes(it.potion)) return 'have';   // one of each potion at a time
   return save.coins >= it.price[lv(level)] ? 'ok' : 'poor';
 }
@@ -135,6 +139,7 @@ export function buy(save, level, itemId) {
   if (it.gear) return addTool(s, it.gear);
   if (it.tool) return addTool(s, it.tool);
   if (it.potion) return addPotion(s, it.potion);
+  if (it.deed) { s.unlocks[it.deed] = true; return s; }
   if (it.gives.plan) {
     s.house.owned.push(it.gives.plan); s.house.current = it.gives.plan; s.house.filled[it.gives.plan] = [];
     return s;

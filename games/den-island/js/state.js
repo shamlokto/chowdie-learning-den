@@ -8,9 +8,23 @@ export const SAVE_VERSION = 2;
 export const HEROES = ['wala', 'flamecharge'];
 const HOUSES = ['cottage', 'tall'];
 const REPAIR_IDS = ['mango', 'toffee', 'toffee2'];
-/* The plot sits on flat grass west of the start: x 20..27, z 29..36, ground block at y 5, so building starts at y0 = 6. */
-export const PLOT = { x0: 20, z0: 29, y0: 6, w: 8, d: 8, h: 6 };
-export const BLOCK_TYPES = ['brick', 'glass', 'roof', 'plank', 'stone', 'lantern', 'flower', 'star', 'sunstone', 'moongem', 'red', 'blue', 'yellow', 'white'];   // append only (more-to-do M1: the colour blocks)
+/* The home plot sits on flat grass north of the start, ground block at y 5, so building starts at y0 = 6. Wave 1 made it
+   x 20..27, z 29..36 (8 x 8 x 6); more-to-do M2 grows it to x 18..29, z 26..37 (12 x 12 x 10). Saved cells stay
+   relative to ORIGIN (the old corner, x 20 z 29), so every block a child placed stays where it was, and the house plan
+   (sites.js) keeps its corner. */
+export const ORIGIN = Object.freeze({ x: 20, y: 6, z: 29 });
+export const PLOT = { x0: 18, z0: 26, y0: 6, w: 12, d: 12, h: 10 };
+/* more-to-do M2: the free-build plots. Cells are stored relative to each plot's (x0, y0, z0). open: what unlocks it. */
+export const PLOTS = {
+  meadow: { x0: 20, z0: 76, y0: 6, w: 15, d: 14, h: 10, name: 'Meadow plot' },
+  garden: { x0: 7, z0: 75, y0: 6, w: 11, d: 11, h: 8, name: 'Garden plot' },
+  beach: { x0: 50, z0: 30, y0: 6, w: 12, d: 12, h: 8, name: 'Beach plot' },
+};
+export const PLOT_IDS = Object.keys(PLOTS);
+/* the land blocks (more-to-do M2): at most LAND_CAP made columns; a land column may hold blocks up to LAND_H high */
+export const LAND_CAP = 400;
+export const LAND_H = 8;
+export const BLOCK_TYPES = ['brick', 'glass', 'roof', 'plank', 'stone', 'lantern', 'flower', 'star', 'sunstone', 'moongem', 'red', 'blue', 'yellow', 'white', 'land'];   // append only (more-to-do M1: the colour blocks; M2: land)
 /* the places pay out only these (frozen: rewardFor must never change for a place and stage) */
 export const REWARD_TYPES = Object.freeze(BLOCK_TYPES.slice(0, 8));
 export const TOOL_IDS = ['twig', 'pebble', 'shiny', 'sword-foam', 'sword-bamboo', 'sword-star', 'staff-ice', 'staff-fire', 'staff-earth'];   // append only (wave 3: swords, staffs)
@@ -42,7 +56,8 @@ export function emptySave(level, hero = null) {
     inventory: { tools: [], potions: [] },
     house: { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: [] },
     village: { repairs: { mango: [], toffee: [], toffee2: [] }, thanked: [] },
-    unlocks: { bridge: [], gate: false, chest: false, boulder: false },
+    unlocks: { bridge: [], gate: false, chest: false, boulder: false, beach: false },
+    plots: { meadow: [], garden: [], beach: [] }, land: [], landBuilt: [],
     mine: { rock: [], ore: [], seen: [] },
     story: { opened: STORY_DEFAULT.opened, seen: STORY_DEFAULT.seen.slice() },
     robots: { rebooted: [] },
@@ -62,7 +77,9 @@ const clone = s => ({
   house: { current: s.house.current, owned: s.house.owned.slice(), done: s.house.done.slice(),
     filled: Object.fromEntries(Object.entries(s.house.filled).map(([k, v]) => [k, v.slice()])) },
   village: { repairs: Object.fromEntries(REPAIR_IDS.map(r => [r, (s.village.repairs[r] || []).slice()])), thanked: s.village.thanked.slice() },
-  unlocks: { bridge: s.unlocks.bridge.slice(), gate: s.unlocks.gate, chest: s.unlocks.chest, boulder: s.unlocks.boulder === true },
+  unlocks: { bridge: s.unlocks.bridge.slice(), gate: s.unlocks.gate, chest: s.unlocks.chest, boulder: s.unlocks.boulder === true, beach: s.unlocks.beach === true },
+  plots: Object.fromEntries(PLOT_IDS.map(id => [id, ((s.plots && s.plots[id]) || []).map(b => b.slice())])),
+  land: (s.land || []).map(c => c.slice()), landBuilt: (s.landBuilt || []).map(b => b.slice()),
   mine: s.mine ? { rock: s.mine.rock.slice(), ore: s.mine.ore.slice(), seen: s.mine.seen.slice() } : { rock: [], ore: [], seen: [] },
   story: salvageStory(s.story),
   robots: { rebooted: s.robots ? s.robots.rebooted.slice() : [] },
@@ -76,7 +93,7 @@ export const cloneSave = s => clone(s);
 export function migrate(v1) {
   if (!isObj(v1) || v1.version !== 1 || !Array.isArray(v1.plot)) return null;
   const plot = v1.plot.filter(b => Array.isArray(b) && b.length === 4 && inPlot(b[0], b[1], b[2]))
-    .map(b => [b[0] - PLOT.x0, b[1] - PLOT.y0, b[2] - PLOT.z0, b[3]]);
+    .map(b => [b[0] - ORIGIN.x, b[1] - ORIGIN.y, b[2] - ORIGIN.z, b[3]]);
   const out = emptySave(v1.level);
   return { ...out, counts: v1.counts, places: v1.places, plot };
 }
@@ -123,6 +140,32 @@ function salvage(s, denUser) {
     out.unlocks.gate = s.unlocks.gate === true;
     out.unlocks.chest = s.unlocks.chest === true;
     out.unlocks.boulder = s.unlocks.boulder === true;
+    out.unlocks.beach = s.unlocks.beach === true;
+  }
+  /* more-to-do M2: the free-build plots, the land and what stands on it, each salvaged on its own */
+  if (isObj(s.plots)) for (const id of PLOT_IDS) {
+    const P = PLOTS[id], seenP = new Set();
+    for (const b of Array.isArray(s.plots[id]) ? s.plots[id] : []) {
+      if (!Array.isArray(b) || b.length !== 4 || !BLOCK_TYPES.includes(b[3]) || !inBox(P, b[0] + P.x0, b[1] + P.y0, b[2] + P.z0)) continue;
+      const k = b.slice(0, 3).join(); if (seenP.has(k)) continue; seenP.add(k);
+      out.plots[id].push(b.slice());
+    }
+  }
+  if (Array.isArray(s.land)) {
+    const seenL = new Set();
+    for (const c of s.land) {
+      if (out.land.length >= LAND_CAP) break;
+      if (!Array.isArray(c) || c.length !== 2 || !c.every(n => isInt(n) && n >= 0 && n < 512)) continue;
+      const k = c.join(); if (seenL.has(k)) continue; seenL.add(k); out.land.push(c.slice());
+    }
+  }
+  if (Array.isArray(s.landBuilt)) {
+    const cols = new Set(out.land.map(c => c.join())), seenB = new Set();
+    for (const b of s.landBuilt) {
+      if (!Array.isArray(b) || b.length !== 4 || !BLOCK_TYPES.includes(b[3]) || !b.slice(0, 3).every(isInt)) continue;
+      if (!cols.has(b[0] + ',' + b[2]) || b[1] < PLOT.y0 || b[1] >= PLOT.y0 + LAND_H) continue;
+      const k = b.slice(0, 3).join(); if (seenB.has(k)) continue; seenB.add(k); out.landBuilt.push(b.slice());
+    }
   }
   if (isObj(s.mine)) {
     out.mine.rock = ints(s.mine.rock);
@@ -175,7 +218,7 @@ export function spend(save, type, n) {
   const s = clone(save); s.counts[type] -= n; return s;
 }
 /* plot cells in world coordinates */
-export const plotCells = save => save.plot.map(([dx, dy, dz, t]) => [dx + PLOT.x0, dy + PLOT.y0, dz + PLOT.z0, t]);
+export const plotCells = save => save.plot.map(([dx, dy, dz, t]) => [dx + ORIGIN.x, dy + ORIGIN.y, dz + ORIGIN.z, t]);
 
 export function setLevel(save, level) {
   return LEVELS.includes(level) || level === null ? { ...clone(save), level } : clone(save);
@@ -186,20 +229,20 @@ export function award(save, type, n) {
   return s;
 }
 
-function inPlot(x, y, z) {
-  return isInt(x) && isInt(y) && isInt(z) && x >= PLOT.x0 && x < PLOT.x0 + PLOT.w && z >= PLOT.z0 && z < PLOT.z0 + PLOT.d &&
-    y >= PLOT.y0 && y < PLOT.y0 + PLOT.h;
+function inBox(P, x, y, z) {
+  return isInt(x) && isInt(y) && isInt(z) && x >= P.x0 && x < P.x0 + P.w && z >= P.z0 && z < P.z0 + P.d && y >= P.y0 && y < P.y0 + P.h;
 }
-const inPlotRel = (dx, dy, dz) => inPlot(dx + PLOT.x0, dy + PLOT.y0, dz + PLOT.z0);
+const inPlot = (x, y, z) => inBox(PLOT, x, y, z);
+const inPlotRel = (dx, dy, dz) => inPlot(dx + ORIGIN.x, dy + ORIGIN.y, dz + ORIGIN.z);
 /* world coordinates in, plot-relative lookup */
-const indexAt = (save, x, y, z) => save.plot.findIndex(b => b[0] === x - PLOT.x0 && b[1] === y - PLOT.y0 && b[2] === z - PLOT.z0);
+const indexAt = (save, x, y, z) => save.plot.findIndex(b => b[0] === x - ORIGIN.x && b[1] === y - ORIGIN.y && b[2] === z - ORIGIN.z);
 /* The caller checks counts[type] > 0. */
 export const canPlace = (save, x, y, z) => inPlot(x, y, z) && indexAt(save, x, y, z) < 0;
 export function place(save, x, y, z, type) {
   if (!BLOCK_TYPES.includes(type) || save.counts[type] <= 0 || !canPlace(save, x, y, z)) return null;
   const s = clone(save);
   s.counts[type] -= 1;
-  s.plot.push([x - PLOT.x0, y - PLOT.y0, z - PLOT.z0, type]);
+  s.plot.push([x - ORIGIN.x, y - ORIGIN.y, z - ORIGIN.z, type]);
   return s;
 }
 export function removeAt(save, x, y, z) {
@@ -259,4 +302,53 @@ export function rewardFor(placeId, stage) {
   const pi = Math.max(0, PLACES.indexOf(placeId));
   const si = isInt(stage) && stage > 0 ? stage - 1 : 0;
   return { type: REWARD_TYPES[(pi * 3 + si) % REWARD_TYPES.length], n: REWARD_N };
+}
+
+/* ---------- more-to-do M2: the free-build plots and the land blocks ---------- */
+/* is a plot open? meadow: the bridge is fixed; garden: Pebble's gate; beach: the land deed. home is always open. */
+export function plotOpen(save, id) {
+  if (id === 'home' || id === 'land') return true;
+  if (id === 'meadow') return save.unlocks.bridge.length >= 6;
+  if (id === 'garden') return save.unlocks.gate === true;
+  if (id === 'beach') return save.unlocks.beach === true;
+  return false;
+}
+/* the plot whose box holds column (x, z): 'home', a PLOTS id, 'land' (a made land column), or null */
+export function plotAt(save, x, z) {
+  if (x >= PLOT.x0 && x < PLOT.x0 + PLOT.w && z >= PLOT.z0 && z < PLOT.z0 + PLOT.d) return 'home';
+  for (const id of PLOT_IDS) { const P = PLOTS[id]; if (x >= P.x0 && x < P.x0 + P.w && z >= P.z0 && z < P.z0 + P.d) return id; }
+  if (save.land.some(c => c[0] === x && c[1] === z)) return 'land';
+  return null;
+}
+/* the box a plot id builds in (land: one column, LAND_H high) */
+export function boxOf(id, x, z) {
+  if (id === 'home') return PLOT;
+  if (id === 'land') return { x0: x, z0: z, y0: PLOT.y0, w: 1, d: 1, h: LAND_H };
+  return PLOTS[id] || null;
+}
+const listIn = (save, id) => (id === 'home' ? save.plot : id === 'land' ? save.landBuilt : save.plots[id]);
+const relOf = (id, x, y, z) => (id === 'home' ? [x - ORIGIN.x, y - ORIGIN.y, z - ORIGIN.z] : id === 'land' ? [x, y, z] : [x - PLOTS[id].x0, y - PLOTS[id].y0, z - PLOTS[id].z0]);
+const findIn = (save, id, x, y, z) => { const r = relOf(id, x, y, z); return listIn(save, id).findIndex(b => b[0] === r[0] && b[1] === r[1] && b[2] === r[2]); };
+/* every placed block in world coordinates: the home plot, the free-build plots and the blocks on land */
+export function allPlotCells(save) {
+  const out = plotCells(save);
+  for (const id of PLOT_IDS) { const P = PLOTS[id]; for (const [dx, dy, dz, t] of save.plots[id]) out.push([dx + P.x0, dy + P.y0, dz + P.z0, t]); }
+  for (const b of save.landBuilt) out.push(b.slice());
+  return out;
+}
+export function canPlaceIn(save, id, x, y, z) {
+  const box = boxOf(id, x, z);
+  return !!box && plotOpen(save, id) && plotAt(save, x, z) === id && inBox(box, x, y, z) && findIn(save, id, x, y, z) < 0;
+}
+export function placeIn(save, id, x, y, z, type) {
+  if (id === 'home') return place(save, x, y, z, type);
+  if (!BLOCK_TYPES.includes(type) || !(save.counts[type] > 0) || !canPlaceIn(save, id, x, y, z)) return null;
+  const s = clone(save); s.counts[type] -= 1; listIn(s, id).push([...relOf(id, x, y, z), type]); return s;
+}
+export function removeIn(save, id, x, y, z) {
+  if (id === 'home') return removeAt(save, x, y, z);
+  if (!listIn(save, id) || plotAt(save, x, z) !== id) return null;
+  const i = findIn(save, id, x, y, z);
+  if (i < 0) return null;
+  const s = clone(save); const [b] = listIn(s, id).splice(i, 1); s.counts[b[3]] += 1; return s;
 }

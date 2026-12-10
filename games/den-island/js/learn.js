@@ -10,6 +10,7 @@ export { LEARN };
 export const ROUND_N = 5;
 export const BONUS_AT = 4;
 export const BONUS_TYPES = ['red', 'blue', 'yellow', 'white'];
+export const BONUS_LAND = 2;   // more-to-do M2: a super round also pays land blocks
 export const learnPlace = id => LEARN.find(l => l.id === id) || null;
 
 export const newRound = id => (learnPlace(id) ? { id, asked: 0, right: 0, done: false } : null);
@@ -26,7 +27,7 @@ export function scoreAnswer(round, save, res) {
 export function roundBonus(round, save, rng = Math.random) {
   if (!round || !round.done || round.stopped || round.right < BONUS_AT) return { save, bonus: null };
   const type = BONUS_TYPES[Math.floor(rng() * BONUS_TYPES.length) % BONUS_TYPES.length];
-  return { save: award(save, type, 1), bonus: type };
+  return { save: award(award(save, type, 1), 'land', BONUS_LAND), bonus: type, land: BONUS_LAND };
 }
 
 /* what the host says (text only: these lines have no clips, and never carry a live value) */

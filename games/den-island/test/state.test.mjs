@@ -8,7 +8,8 @@ const RobotQ = require('../../robot-rush/questions.js');
 const HawkerQ = require('../../hawker-stall/questions.js');
 const fns = { score: core.score, robotResult: RobotQ.result, hawkerPass: HawkerQ.PASS };
 const mem = (init = {}) => { const m = { ...init }; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, m }; };
-const P = S.PLOT;
+const P = { x0: S.ORIGIN.x, y0: S.ORIGIN.y, z0: S.ORIGIN.z, h: S.PLOT.h };   // M2: saves are relative to ORIGIN, the old plot corner
+const BX = S.PLOT;
 
 test('keys and default levels', () => {
   assert.equal(S.childKey('willis'), 'denIsland:willis');
@@ -17,8 +18,8 @@ test('keys and default levels', () => {
   assert.equal(S.defaultLevel('willis'), 'p1');
   assert.equal(S.defaultLevel('megan'), 'p3');
   assert.equal(S.defaultLevel('daddy'), null);
-  assert.equal(S.BLOCK_TYPES.length, 14);   // more-to-do M1: red, blue, yellow, white
-  assert.equal(S.PLOT.w, 8); assert.equal(S.PLOT.d, 8); assert.equal(S.PLOT.h, 6);
+  assert.equal(S.BLOCK_TYPES.length, 15);   // more-to-do M1: red, blue, yellow, white; M2: land
+  assert.equal(S.PLOT.w, 12); assert.equal(S.PLOT.d, 12); assert.equal(S.PLOT.h, 10);   // M2: the home plot grew from 8 x 8 x 6
 });
 
 test('loadSave falls back to an empty save', () => {
@@ -42,7 +43,7 @@ const savedWith = (mut, user = 'willis') => {
 
 test('loadSave salvages per field', () => {
   // v2 plot cells are plot-relative: (-1, 0, 0) is outside, (0, 0, 0) repeats the first placed block
-  let r = savedWith(j => j.plot.push([-1, 0, 0, 'brick'], [8, 0, 0, 'brick'], [0, 0, 1, 'nope'], 'junk', [0, 0, 0, 'glass']));
+  let r = savedWith(j => j.plot.push([-3, 0, 0, 'brick'], [10, 0, 0, 'brick'], [0, 0, 1, 'nope'], 'junk', [0, 0, 0, 'glass']));
   assert.deepEqual(r.loaded, r.s, 'bad and duplicate blocks dropped, good kept');
   r = savedWith(j => { j.counts.brick = -3; j.counts.glass = 1.5; delete j.counts.star; j.counts.roof = 'x'; });
   assert.deepEqual(r.loaded.plot, r.s.plot);
@@ -78,9 +79,9 @@ test('round trip and write errors', () => {
 test('canPlace bounds', () => {
   const s = S.award(S.emptySave('p1'), 'brick', 2);
   assert.equal(S.canPlace(s, P.x0, P.y0, P.z0), true);
-  assert.equal(S.canPlace(s, P.x0 - 1, P.y0, P.z0), false);
-  assert.equal(S.canPlace(s, P.x0 + 8, P.y0, P.z0), false);
-  assert.equal(S.canPlace(s, P.x0, P.y0, P.z0 + 8), false);
+  assert.equal(S.canPlace(s, BX.x0, P.y0, BX.z0), true); assert.equal(S.canPlace(s, BX.x0 - 1, P.y0, P.z0), false);
+  assert.equal(S.canPlace(s, BX.x0 + BX.w, P.y0, P.z0), false);
+  assert.equal(S.canPlace(s, P.x0, P.y0, BX.z0 + BX.d), false);
   assert.equal(S.canPlace(s, P.x0, P.y0 - 1, P.z0), false);
   assert.equal(S.canPlace(s, P.x0, P.y0 + P.h, P.z0), false);
   assert.equal(S.canPlace(s, P.x0, P.y0 + P.h - 1, P.z0), true);
@@ -98,7 +99,7 @@ test('place and removeAt', () => {
   assert.equal(S.removeAt(t, 5, 5, 5), null);
   assert.equal(S.removeAt(t, P.x0 + 2, P.y0, P.z0), null);
   assert.equal(S.place(S.emptySave('p1'), P.x0, P.y0, P.z0, 'brick'), null);
-  assert.equal(S.place(t, P.x0 - 1, P.y0, P.z0, 'glass'), null);
+  assert.equal(S.place(t, BX.x0 - 1, P.y0, P.z0, 'glass'), null);
 });
 
 test('setLevel keeps progress', () => {
@@ -179,12 +180,12 @@ test('v1 migrates to v2 with nothing lost', () => {
   const s = S.loadSave(store({ 'denIsland:megan': JSON.stringify(V1) }), 'megan');
   assert.equal(S.SAVE_VERSION, 2);
   assert.equal(s.version, 2); assert.equal(s.level, 'p3'); assert.equal(s.hero, 'flamecharge'); assert.equal(s.coins, 0);
-  assert.deepEqual(s.counts, { ...V1.counts, sunstone: 0, moongem: 0, red: 0, blue: 0, yellow: 0, white: 0 }); assert.deepEqual(s.places, V1.places);          // P3 stages stay as stored (P3_BASE)
+  assert.deepEqual(s.counts, { ...V1.counts, sunstone: 0, moongem: 0, red: 0, blue: 0, yellow: 0, white: 0, land: 0 }); assert.deepEqual(s.places, V1.places);          // P3 stages stay as stored (P3_BASE)
   assert.deepEqual(s.plot, [[1, 0, 1, 'brick']]); assert.deepEqual(S.plotCells(s), [[21, 6, 30, 'brick']]);
   assert.deepEqual(s.inventory, { tools: [], potions: [] });
   assert.deepEqual(s.house, { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: [] });
   assert.deepEqual(s.village, { repairs: { mango: [], toffee: [], toffee2: [] }, thanked: [] });
-  assert.deepEqual(s.unlocks, { bridge: [], gate: false, chest: false, boulder: false });
+  assert.deepEqual(s.unlocks, { bridge: [], gate: false, chest: false, boulder: false, beach: false });
 });
 test('migrate converts a v1 save directly, and refuses a non-v1 shape', () => {
   const m = S.migrate(V1);
@@ -208,7 +209,7 @@ test('v2 salvage per field', () => {
   const bad = { ...S.emptySave('p1', 'wala'), coins: -5, hero: 'dragon', unlocks: { bridge: [2, 2, -1, 'x'], gate: 'yes', chest: 1 },
     house: { current: 'tall', owned: ['cottage'], filled: { cottage: [3, 3, 'a'] }, done: [] } };
   const s = S.loadSave(store({ 'denIsland:willis': JSON.stringify(bad) }), 'willis');
-  assert.equal(s.coins, 0); assert.equal(s.hero, 'wala'); assert.deepEqual(s.unlocks, { bridge: [2], gate: false, chest: false, boulder: false });
+  assert.equal(s.coins, 0); assert.equal(s.hero, 'wala'); assert.deepEqual(s.unlocks, { bridge: [2], gate: false, chest: false, boulder: false, beach: false });
   assert.equal(s.house.current, 'cottage');                    // current must be owned
   assert.deepEqual(s.house.filled.cottage, [3]);
 });
@@ -222,7 +223,7 @@ test('v2 salvage keeps good fields and drops junk in the new ones', () => {
   assert.deepEqual(s.inventory, { tools: [], potions: [] });   // wave 2: known ids only
   assert.deepEqual(s.house, { current: 'tall', owned: ['cottage', 'tall'], filled: { cottage: [0, 1], tall: [4] }, done: ['cottage'] });
   assert.deepEqual(s.village, { repairs: { mango: [0, 2], toffee: [], toffee2: [] }, thanked: ['mango'] });
-  assert.deepEqual(s.unlocks, { bridge: [0, 1, 5], gate: true, chest: true, boulder: false });
+  assert.deepEqual(s.unlocks, { bridge: [0, 1, 5], gate: true, chest: true, boulder: false, beach: false });
   const noField = { ...S.emptySave('p1', 'wala') }; delete noField.house; delete noField.village; delete noField.unlocks; delete noField.inventory; delete noField.coins;
   const t = S.loadSave(store({ 'denIsland:willis': JSON.stringify(noField) }), 'willis');
   assert.deepEqual(t, S.emptySave('p1', 'wala'));

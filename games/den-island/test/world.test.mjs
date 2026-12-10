@@ -6,7 +6,7 @@ import { KINDS } from '../js/fight.js';
 
 /* Den Island 1's home island, hashed on the 48 x 48 map before the map grew: a (h * 31 + id) >>> 0 fold of world.get over
    x 0..47, then y 0..27, then z 0..42 (z 43 onwards is left out: the bridge stub sits at z 43). */
-const HOME_HASH = 607632231;
+const HOME_HASH = 1620445519;   // more-to-do M2: the home plot grew to 12 x 12 and the sample question moved 2 west (was 607632231)
 const homeHash = w => { let h = 0; for (let x = 0; x < 48; x++) for (let y = 0; y < 28; y++) for (let z = 0; z <= 42; z++) h = (h * 31 + w.get(x, y, z)) >>> 0; return h; };
 
 const fresh = () => { const w = new World(); const info = generate(w); return { w, info }; };
