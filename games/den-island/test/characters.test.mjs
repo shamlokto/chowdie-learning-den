@@ -37,7 +37,7 @@ for (const [id, make] of Object.entries(folk)) {
 }
 
 test('VILLAGER_LOOKS covers pebble, mango and toffee; an unknown animal throws', () => {
-  assert.deepEqual(Object.keys(VILLAGER_LOOKS).sort(), ['digby', 'fizz', 'mango', 'pebble', 'toffee']);
+  assert.deepEqual(Object.keys(VILLAGER_LOOKS).sort(), ['digby', 'fizz', 'kiki', 'lily', 'mango', 'mossy', 'pebble', 'toffee']);
   assert.throws(() => makeVillager({ animal: 'dragon' }));
 });
 

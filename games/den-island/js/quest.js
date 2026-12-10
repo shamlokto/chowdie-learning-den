@@ -1,13 +1,17 @@
 /* Den Island wave 3: Baddie's quest (pure: no DOM, no three.js). The quest stage, the wave 2 adapter, and the wave 3 lines,
    word for word from docs/superpowers/specs/2026-12-08-den-island-story.md section 4. Every function returns a new save. */
 import { cloneSave, KIND_IDS } from './state.js';
+import { BRIDGE } from './layout.js';
 
 /* the only place that reads wave 2's field: breakBoulder sets unlocks.boulder when the mine opens */
 export const mineOpen = save => !!(save && save.unlocks && save.unlocks.boulder === true);
+/* more-to-do M1: the quest no longer waits for the mine. It opens once the bridge is fixed (or, for an old save, the mine) */
+export const bridgeFixed = save => !!(save && save.unlocks && Array.isArray(save.unlocks.bridge) && BRIDGE.cells.every((_, i) => save.unlocks.bridge.includes(i)));
+export const questOpen = save => bridgeFixed(save) || mineOpen(save);
 
 export const HAYWIRE_KINDS = ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot'];
 export function robotStage(save) {
-  if (!mineOpen(save)) return 'locked';
+  if (!questOpen(save)) return 'locked';
   const q = save.robotQuest || {};
   if (!q.started) return 'waiting';
   if (q.bossDone) return 'done';

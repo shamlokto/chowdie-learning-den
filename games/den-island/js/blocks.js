@@ -251,12 +251,27 @@ const PAINTERS = {
   },
 };
 
+/* more-to-do M1: the colour blocks (smooth painted wood with a soft bevel and a little heart knot: our own look) */
+const paintBlock = (base, light, dark) => (ctx, r) => {
+  speckle(ctx, r, base, [[0.12, light], [0.08, dark]]);
+  px(ctx, 0, 0, light, 16, 1); px(ctx, 0, 0, light, 1, 16); px(ctx, 0, 15, dark, 16, 1); px(ctx, 15, 0, dark, 1, 16);
+  px(ctx, 6, 6, light, 4, 1); px(ctx, 5, 7, light, 6, 2); px(ctx, 6, 9, light, 4, 1); px(ctx, 7, 10, light, 2, 1);
+};
+Object.assign(PAINTERS, {
+  paintRed: paintBlock('#e8483f', '#ff7a6c', '#b52d27'),
+  paintBlue: paintBlock('#3f7fe0', '#78aaf5', '#2a58a8'),
+  paintYellow: paintBlock('#f5cf2e', '#fff08a', '#c9a011'),
+  paintWhite: paintBlock('#f3f1ea', '#ffffff', '#cfcabd'),
+  /* M2: the land block: a grass top and a dirt side */
+  landTop(ctx, r) { PAINTERS.grassTop(ctx, r); px(ctx, 0, 0, '#9be268', 16, 1); },
+});
+
 export const TEX_NAMES = Object.keys(PAINTERS);
 
 /* state.js BLOCK_TYPES -> the texture each building block uses (all faces) */
-export const BLOCK_TEX = { brick: 'brick', glass: 'glass', roof: 'roof', plank: 'planks', stone: 'cutStone', lantern: 'lantern', flower: 'flower', star: 'star', sunstone: 'sunstone', moongem: 'moongem' };
+export const BLOCK_TEX = { brick: 'brick', glass: 'glass', roof: 'roof', plank: 'planks', stone: 'cutStone', lantern: 'lantern', flower: 'flower', star: 'star', sunstone: 'sunstone', moongem: 'moongem', red: 'paintRed', blue: 'paintBlue', yellow: 'paintYellow', white: 'paintWhite' };
 /* friendly names for screen readers (the hotbar itself is pictures only) */
-export const BLOCK_NAMES = { brick: 'Brick', glass: 'Window', roof: 'Roof tile', plank: 'Plank', stone: 'Stone', lantern: 'Lantern', flower: 'Flower bush', star: 'Star block', sunstone: 'Sun-stone', moongem: 'Moon gem' };
+export const BLOCK_NAMES = { brick: 'Brick', glass: 'Window', roof: 'Roof tile', plank: 'Plank', stone: 'Stone', lantern: 'Lantern', flower: 'Flower bush', star: 'Star block', sunstone: 'Sun-stone', moongem: 'Moon gem', red: 'Red block', blue: 'Blue block', yellow: 'Yellow block', white: 'White block' };
 
 export function paintTexture(name, seed = 1) {
   const [c, ctx] = canvas();

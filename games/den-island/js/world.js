@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { rng } from './blocks.js';
 import { PLOT } from './state.js';
-import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE, MINE, MINE_ROOMS, MINE_LEDGE, WORKSHOP, ARENA } from './layout.js';
+import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE, MINE, MINE_ROOMS, MINE_LEDGE, WORKSHOP, ARENA, LEARN } from './layout.js';
 import { mineCells, isDug } from './mine.js';
 
 export { N };
@@ -15,11 +15,12 @@ export const B = {
   HARDROCK: 21, GATE: 22, HEDGE: 23,
   SUNSTONE: 24, MOONGEM: 25,
   MINEROCK: 26, TOUGHROCK: 27, DEEPROCK: 28, SUNORE: 29, MOONORE: 30, MINEFLOOR: 31,
+  RED: 32, BLUE: 33, YELLOW: 34, WHITE: 35,
 };
 /* mine.js KINDS -> voxel id */
 export const MINE_BLOCK = { rock: B.MINEROCK, tough: B.TOUGHROCK, deep: B.DEEPROCK, sun: B.SUNORE, moon: B.MOONORE };
 /* state.js BLOCK_TYPES -> voxel id */
-export const BLOCK_ID = { brick: B.BRICK, glass: B.GLASS, roof: B.ROOF, plank: B.PLANKS, stone: B.CUTSTONE, lantern: B.LANTERN, flower: B.FLOWER, star: B.STAR, sunstone: B.SUNSTONE, moongem: B.MOONGEM };
+export const BLOCK_ID = { brick: B.BRICK, glass: B.GLASS, roof: B.ROOF, plank: B.PLANKS, stone: B.CUTSTONE, lantern: B.LANTERN, flower: B.FLOWER, star: B.STAR, sunstone: B.SUNSTONE, moongem: B.MOONGEM, red: B.RED, blue: B.BLUE, yellow: B.YELLOW, white: B.WHITE };
 
 // [top, side, bottom] texture names per block
 const FACE_TEX = {
@@ -54,6 +55,8 @@ const FACE_TEX = {
   [B.SUNORE]: ['sunOre', 'sunOre', 'sunOre'],
   [B.MOONORE]: ['moonOre', 'moonOre', 'moonOre'],
   [B.MINEFLOOR]: ['mineFloor', 'mineFloor', 'mineFloor'],
+  [B.RED]: ['paintRed', 'paintRed', 'paintRed'], [B.BLUE]: ['paintBlue', 'paintBlue', 'paintBlue'],
+  [B.YELLOW]: ['paintYellow', 'paintYellow', 'paintYellow'], [B.WHITE]: ['paintWhite', 'paintWhite', 'paintWhite'],
 };
 
 export class World {
@@ -246,6 +249,7 @@ function addMainland(world, hm) {
     { x0: 48, x1: MESA.x0 - 1, z0: 60, z1: 72 },                     // the approach to the boulder
     { x0: WORKSHOP.x0 - 2, x1: WORKSHOP.x1 + 2, z0: WORKSHOP.z0 - 2, z1: WORKSHOP.z1 + 2 },   // Baddie Daddy's workshop
     { x0: Math.floor(ARENA.x - ARENA.r - 1), x1: Math.ceil(ARENA.x + ARENA.r + 1), z0: Math.floor(ARENA.z - ARENA.r - 1), z1: Math.ceil(ARENA.z + ARENA.r + 1) },   // wave 3: Robo-Daddy's arena
+    ...LEARN.map(l => ({ x0: l.x0 - 2, x1: l.x1 + 1, z0: l.z0 - 1, z1: l.z1 + 1 })),   // more-to-do M1: the learning places
   ];
   const kind = new Uint8Array(N * N);   // 0 sea, 1 land, 2 mesa, 3 beach
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
@@ -345,10 +349,12 @@ function addMainland(world, hm) {
     for (let y = 9; y <= c.y; y++) world.set(c.x, y, c.z, B.CUTSTONE);
   }
 
+  addLearnPlaces(world);
+
   // trees on the wild ground (not in the village, the garden, the hills or by the bridge)
   const r = rng(2025);
   const trees = [];
-  const keepClear = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 24 || inRect(x, z, SQUARE, 2) || inRect(x, z, HEDGE, 3) || inRect(x, z, MESA, 2) || inRect(x, z, flatAreas[2], 1) || inRect(x, z, WORKSHOP, 3) || inRect(x, z, flatAreas[4], 2);
+  const keepClear = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 24 || inRect(x, z, SQUARE, 2) || inRect(x, z, HEDGE, 3) || inRect(x, z, MESA, 2) || inRect(x, z, flatAreas[2], 1) || inRect(x, z, WORKSHOP, 3) || inRect(x, z, flatAreas[4], 2) || LEARN.some(l => inRect(x, z, l, 3));
   for (let i = 0; i < 3000 && trees.length < 30; i++) {
     const x = (r() * N) | 0, z = (r() * N) | 0;
     if (!isMain(x, z) || kind[at(x, z)] !== 1 || keepClear(x, z) || x < 3 || z < 3 || x > N - 4 || z > N - 4) continue;
@@ -364,6 +370,7 @@ function addMainland(world, hm) {
     if (world.get(x, y - 1, z) !== B.GRASS) continue;
     if (inRect(x, z, HEDGE) && !inRect(x, z, HEDGE, -1)) continue;
     if (inRect(x, z, MINE)) continue;   // the mine floor stays bare
+    if (LEARN.some(l => inRect(x, z, l))) continue;   // the learning places keep their own look
     const v = hash(x, z, 99);
     if (v < 0.12) decor.push([x, y, z, 0]);
     else if (v < 0.16) decor.push([x, y, z, 1]);
@@ -381,6 +388,46 @@ function addMainland(world, hm) {
       mineInside: { ...MINE_INSIDE },
     },
   };
+}
+
+/* more-to-do M1: the three learning places, in blocks (they cull with their chunks, so they cost no extra draw calls).
+   The Story Tent: a striped A-frame tent, open to the west, with log seats; the Lantern Pond: a stone-rimmed pond with a
+   plank jetty and a lantern on each corner post; the Bug Garden: a flower border, bushes, a log and a little bug hotel. */
+export function addLearnPlaces(world) {
+  const L = id => LEARN.find(l => l.id === id);
+  {
+    const t = L('story'), zc = (t.z0 + t.z1) >> 1, x0 = t.x0 + 1, x1 = t.x1 - 1;
+    for (let z = t.z0 + 1; z <= t.z1 - 1; z++) for (let x = x0; x <= x1; x++) world.set(x, 5, z, B.PLANKS);
+    for (let x = x0; x <= x1; x++) {
+      for (const y of [6, 7]) { world.set(x, y, zc - 2, B.AWNING); world.set(x, y, zc + 2, B.AWNING); }
+      world.set(x, 8, zc - 1, B.AWNING); world.set(x, 8, zc + 1, B.AWNING); world.set(x, 9, zc, B.AWNING);
+    }
+    for (let z = zc - 1; z <= zc + 1; z++) for (const y of [6, 7]) world.set(x1, y, z, B.AWNING);   // the back wall
+    world.set(x1, 8, zc, B.AWNING);
+    world.set(x0 + 2, 6, zc - 1, B.LOG); world.set(x0 + 2, 6, zc + 1, B.LOG);   // two log seats
+    for (const z of [t.z0, t.z1]) { world.set(t.x0, 6, z, B.LOG); world.set(t.x0, 7, z, B.LANTERN); }
+  }
+  {
+    const p = L('pond');
+    for (let z = p.z0 + 1; z <= p.z1 - 1; z++) for (let x = p.x0 + 1; x <= p.x1 - 1; x++) {
+      for (let y = 3; y < H; y++) world.set(x, y, z, 0);
+      world.set(x, 2, z, B.SAND);
+    }
+    for (let z = p.z0; z <= p.z1; z++) for (let x = p.x0; x <= p.x1; x++) if (x === p.x0 || x === p.x1 || z === p.z0 || z === p.z1) world.set(x, 5, z, B.CUTSTONE);
+    for (const [x, z] of [[p.x0, p.z0], [p.x1, p.z0], [p.x0, p.z1], [p.x1, p.z1]]) { world.set(x, 6, z, B.LOG); world.set(x, 7, z, B.LANTERN); }
+    const zc = (p.z0 + p.z1) >> 1;
+    for (let x = p.x0 + 1; x <= p.x0 + 2; x++) { world.set(x, 5, zc, B.PLANKS); world.set(x, 4, zc, B.LOG); }   // the jetty
+  }
+  {
+    const g = L('bugs'), zc = (g.z0 + g.z1) >> 1;
+    for (let z = g.z0; z <= g.z1; z++) for (let x = g.x0; x <= g.x1; x++) {
+      const edge = x === g.x0 || x === g.x1 || z === g.z0 || z === g.z1;
+      if (edge && !(x === g.x1 && Math.abs(z - zc) <= 1)) world.set(x, 6, z, B.FLOWER);   // the gap faces the square
+    }
+    for (const [x, z] of [[g.x0 + 2, g.z0 + 2], [g.x0 + 2, g.z1 - 2]]) { world.set(x, 6, z, B.LEAVES); world.set(x, 7, z, B.LEAVES); }
+    for (let x = g.x0 + 4; x <= g.x0 + 5; x++) world.set(x, 6, g.z1 - 1, B.LOG);
+    world.set(g.x0 + 1, 6, zc, B.PLANKS); world.set(g.x0 + 1, 7, zc, B.GLASS); world.set(g.x0 + 1, 8, zc, B.ROOF);   // the bug hotel
+  }
 }
 
 /* The mine (wave 2): each room's floor is mine floor with open sky above; the rim is the mesa's own stone; then every

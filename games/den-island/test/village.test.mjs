@@ -172,7 +172,7 @@ import { BANNED } from '../js/quest.js';
 import { DASH_SPOT } from '../js/layout.js';
 test('wave 3: Immortal Dash is absent while locked or waiting and sells staffs once the quest has started', () => {
   const locked = emptySave('p1'), waiting = emptySave('p1'); waiting.unlocks.boulder = true;
-  const on = emptySave('p1'); on.unlocks.boulder = true; on.robotQuest.started = true;
+  const on = emptySave('p1'); on.unlocks.boulder = true; on.robotQuest.started = true; on.inventory.tools = ['staff-ice'];   // M1: with no staff yet, Dash offers a free one
   assert.equal(present('dash', locked), false); assert.equal(present('dash', waiting), false); assert.equal(present('dash', on), true);
   assert.equal(present('mommy', locked), true);
   const l = lineFor('dash', on, 'p1');

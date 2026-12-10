@@ -23,14 +23,15 @@ const WORDS = {
   brick: ['brick', 'bricks'], plank: ['plank', 'planks'], stone: ['stone block', 'stone blocks'], star: ['star block', 'star blocks'],
   glass: ['glass block', 'glass blocks'], roof: ['roof tile', 'roof tiles'], lantern: ['lantern', 'lanterns'], flower: ['flower bush', 'flower bushes'],
   sunstone: ['sun-stone', 'sun-stones'], moongem: ['moon gem', 'moon gems'],
+  red: ['red block', 'red blocks'], blue: ['blue block', 'blue blocks'], yellow: ['yellow block', 'yellow blocks'], white: ['white block', 'white blocks'],
 };
 export const blockWords = (type, n) => { const w = WORDS[type] || [type + ' block', type + ' blocks']; return `${n} ${n === 1 ? w[0] : w[1]}`; };
 
 /* ---------- selling ---------- */
-export const SELLABLE = ['stone', 'plank', 'brick', 'star', 'sunstone', 'moongem'];
+export const SELLABLE = ['stone', 'plank', 'brick', 'star', 'sunstone', 'moongem', 'red', 'blue', 'yellow', 'white'];
 export const SELL_PRICE = {
-  p1: { stone: 10, plank: 10, brick: 10, star: 10, sunstone: 20, moongem: 50 },
-  p3: { stone: 10, plank: 20, brick: 20, star: 50, sunstone: 25, moongem: 80 },
+  p1: { stone: 10, plank: 10, brick: 10, star: 10, sunstone: 20, moongem: 50, red: 5, blue: 5, yellow: 5, white: 5 },
+  p3: { stone: 10, plank: 20, brick: 20, star: 50, sunstone: 25, moongem: 80, red: 15, blue: 15, yellow: 15, white: 15 },
 };
 const sellable = t => SELLABLE.includes(t);
 const eachOf = (level, type) => SELL_PRICE[lv(level)][type];

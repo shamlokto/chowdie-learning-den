@@ -191,12 +191,16 @@ export const WHERE = {
   plank: 'Planks come from the Hawker Stall.',
   brick: 'Bricks come from the River.',
   star: 'Star blocks come from the question by your plot.',
-  glass: 'Windows are sold at the village shop.',
-  roof: 'Roof tiles are sold at the village shop.',
-  lantern: 'Lanterns are sold at the village shop.',
+  glass: 'Win windows at the Bug Garden, or buy them at the shop.',
+  roof: 'Win roof tiles at the Story Tent, or buy them at the shop.',
+  lantern: 'Win lanterns at Lantern Pond, or buy them at the shop.',
   flower: 'Flower bushes are sold at the village shop.',
   sunstone: 'Sun-stones are dug in the mine.',
   moongem: 'Moon gems are dug in the mine.',
+  red: 'Colour blocks are a bonus for a super round at the Story Tent, Lantern Pond or Bug Garden.',
+  blue: 'Colour blocks are a bonus for a super round at the Story Tent, Lantern Pond or Bug Garden.',
+  yellow: 'Colour blocks are a bonus for a super round at the Story Tent, Lantern Pond or Bug Garden.',
+  white: 'Colour blocks are a bonus for a super round at the Story Tent, Lantern Pond or Bug Garden.',
 };
 const PLURAL = { stone: 'stone', brick: 'bricks', plank: 'planks', glass: 'windows', roof: 'roof tiles' };
 const SINGULAR = { stone: 'stone', brick: 'brick', plank: 'plank', glass: 'window', roof: 'roof tile' };

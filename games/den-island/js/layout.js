@@ -118,3 +118,15 @@ export const ARENA = { x: 43.5, z: 79.5, r: 6 };
 export const DASH_SPOT = { x: 21.5, z: 58.5 };
 export const BADDIE_SPOT = { x: 24.5, z: 72.2 };
 export const DADDY_SPOT = { x: 28.5, z: 72.2 };
+
+/* ---------- more-to-do M1: the three learning places, near the village (open once the bridge is fixed) ----------
+   Each has a footprint (x0..z1, flat grass at top 6), a host who stands at (hx, hz) and a sign at (sx, sz) facing the path.
+   element: the spell bank it asks from (fire = English, ice = Chinese, earth = Science); pays: the block a right first try gives. */
+export const LEARN = [
+  { id: 'story', name: 'Story Tent', subject: 'English', element: 'fire', pays: 'roof', host: 'kiki',
+    x0: 42, x1: 48, z0: 49, z1: 55, hx: 40.8, hz: 52.5, sx: 40.8, sz: 50.1 },
+  { id: 'pond', name: 'Lantern Pond', subject: 'Chinese', element: 'ice', pays: 'lantern', host: 'lily',
+    x0: 42, x1: 48, z0: 59, z1: 65, hx: 40.8, hz: 62.5, sx: 40.8, sz: 60.1 },
+  { id: 'bugs', name: 'Bug Garden', subject: 'Science', element: 'earth', pays: 'glass', host: 'mossy',
+    x0: 4, x1: 10, z0: 58, z1: 64, hx: 11.8, hz: 61.5, sx: 11.8, sz: 59.1 },
+];

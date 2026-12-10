@@ -37,6 +37,7 @@ import { BADDIE_SPOT, DADDY_SPOT, TOFFEE_BUMP } from './layout.js';
 import { createSpellPanel } from './spellpanel.js';
 import { elementFor } from './spells/spells.js';
 import { applyCast, chowdieHelp, HELP_COOLDOWN } from './fight.js';
+import { LEARN, learnPlace, newRound, scoreAnswer, roundBonus, ROUND_N, claimFreeStaff } from './learn.js';
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -152,6 +153,7 @@ function cullChunks() {
   }
   const homeV = Math.hypot(camera.position.x - HOME_ANCHOR.x, camera.position.z - HOME_ANCHOR.z) <= CULL_FAR + HOME_ANCHOR.r;
   for (const o of homeProps) o.visible = homeV && !o.userData.hiddenByPlace;
+  if (typeof learnSigns !== 'undefined') for (const o of learnSigns) o.visible = Math.hypot(camera.position.x - o.position.x, camera.position.z - o.position.z) <= CULL_FAR;
 }
 const HOME_ANCHOR = { x: 24, z: 30, r: 18 };   // the home props (stall extras, fence, signs, the question) all sit within r of here
 const homeProps = [];
@@ -816,7 +818,7 @@ const ctx = {
 /* the village: villagers talk when the child stands near; only a tap on a button acts. Buttons whose panel is not built yet are left off. */
 const TALK_WHO = { Baddie: 'baddie', 'Baddie Daddy': 'daddy', 'Immortal Dash': 'owl', Mommy: 'mommy' };
 var arriving = false;
-const WIRED = new Set(['sell', 'shop', 'give', 'potions', 'staffs']);
+const WIRED = new Set(['sell', 'shop', 'give', 'potions', 'staffs', 'learn', 'free-ice', 'free-fire', 'free-earth']);
 const trade = makeTrade({
   hud: { toast: (m, s) => hud.toast(m, s), burst: () => burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 16) },
   getSave: () => save, commit: s => { const sold = s.coins > save.coins; state.commit(s); if (sold) moment('firstSale'); }, level: () => save.level, iconFor, needsOf: allNeeds,
@@ -847,7 +849,8 @@ const dashShop = makeShop({
 const panels = [trade, shop, fizzShop, dashShop];
 const village = createVillage({
   THREE, scene, spots: [...VILLAGERS, { id: 'dash', name: 'Immortal Dash', role: 'staffs', x: DASH_SPOT.x, z: DASH_SPOT.z },
-    { id: 'baddie', name: 'Baddie', role: 'quest', x: BADDIE_SPOT.x, z: BADDIE_SPOT.z }, { id: 'daddy', name: 'Baddie Daddy', role: 'quest', x: DADDY_SPOT.x, z: DADDY_SPOT.z }], animateCritter, reduceMotion, camera, player,
+    { id: 'baddie', name: 'Baddie', role: 'quest', x: BADDIE_SPOT.x, z: BADDIE_SPOT.z }, { id: 'daddy', name: 'Baddie Daddy', role: 'quest', x: DADDY_SPOT.x, z: DADDY_SPOT.z },
+    ...LEARN.map(l => ({ id: l.host, name: l.name, role: 'learn', x: l.hx, z: l.hz }))], animateCritter, reduceMotion, camera, player,
   makeRig: id => (id === 'mommy' ? makeMommy() : id === 'flame' ? makeFlame() : id === 'dash' ? makeDash() : id === 'baddie' ? makeBaddie() : id === 'daddy' ? makeBaddieDaddy() : makeVillager(id)),
   floorAt: (x, z, feet) => floorAt(x, z, feet),
   getSave: () => save, level: () => save.level,
@@ -878,7 +881,69 @@ const villageActions = {
   potions: () => fizzShop.open(),
   staffs: () => dashShop.open(),
   shop: () => { shop.open(); const it = shop.snapshot().items; if (it.length && it.every(i => i.disabled)) moment('buyTooFew'); },
+  learn: id => startRound(id),
+  'free-ice': () => freeStaff('ice'), 'free-fire': () => freeStaff('fire'), 'free-earth': () => freeStaff('earth'),
 };
+/* ---------- more-to-do M1: the learning places (a round of ROUND_N questions in the spell panel) ---------- */
+let round = null;
+function startRound(hostId) {
+  const p = LEARN.find(l => l.host === hostId);
+  if (!p || spell.snapshot().open || ctx.paused) return false;
+  round = newRound(p.id); hud.hideTalk();
+  return askNext();
+}
+function askNext() {
+  if (!round || round.done || spell.snapshot().open) return false;
+  const p = learnPlace(round.id);
+  const ok = spell.open({ element: p.element, title: `${p.name} · ${round.asked + 1} of ${ROUND_N}`, runLabel: 'Stop', spellLines: false, onDone: learnDone });
+  if (!ok) round = null;
+  return ok;
+}
+function learnDone(res) {
+  if (!round) return;
+  const r = scoreAnswer(round, save, res);
+  round = r.round;
+  if (r.paid) { state.commit(r.save, { pop: r.paid }); burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 12); hud.toast(`Right! +1 ${BLOCK_NAMES[r.paid].toLowerCase()}.`, 1.6); }
+  else if (!res.cancelled) hud.toast('Good try! No block for that one.', 1.6);
+  if (round.done) {
+    const b = roundBonus(round, save);
+    if (b.bonus) { state.commit(b.save, { pop: b.bonus }); burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 30); hud.toast(`Super round! A bonus ${BLOCK_NAMES[b.bonus].toLowerCase()}!`, 4); }
+    else if (!round.stopped) hud.toast(`Round done! ${round.right} of ${ROUND_N} right first time.`, 4);   // a live value: shown, never voiced
+    round = null;
+    return;
+  }
+  setTimeout(askNext, 900);
+}
+/* Immortal Dash's free first staff */
+function freeStaff(el) {
+  const next = claimFreeStaff(save, el);
+  if (!next) return false;
+  state.commit(next); hud.selectTool('staff-' + el);
+  burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 24);
+  const key = 'staff.dash:' + el;
+  if (!saidOnce(save, key)) { state.commit(markSaid(save, key)); sayQuest('staff.dash'); }
+  return true;
+}
+/* each place's sign: a board with its name and subject on a post (two meshes; hidden beyond CULL_FAR) */
+const learnSigns = [];
+function learnSignTexture(name, subject, col) {
+  const [c, g] = canvas(256, 128);
+  g.imageSmoothingEnabled = true;
+  g.fillStyle = '#8e5a2c'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#fff4dc'; g.fillRect(8, 8, 240, 112);
+  g.fillStyle = col; g.fillRect(8, 8, 240, 16);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3b2414';
+  g.font = '900 40px "Trebuchet MS", system-ui, sans-serif'; g.fillText(name, 128, 60);
+  g.font = '800 26px "Trebuchet MS", system-ui, sans-serif'; g.fillStyle = '#6b4423'; g.fillText(subject, 128, 98);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+for (const l of LEARN) {
+  const y = floorAt(l.sx, l.sz, 9) ?? 6, col = { story: '#e6494f', pond: '#ffb020', bugs: '#47a33a' }[l.id];
+  const post = addMesh(scene, new THREE.BoxGeometry(0.16, 1.9, 0.16), woodM, l.sx, y + 0.95, l.sz);
+  const face = new THREE.MeshLambertMaterial({ map: learnSignTexture(l.name, l.subject, col), emissive: 0xffffff, emissiveIntensity: 0.15 });
+  const board = addMesh(scene, new THREE.BoxGeometry(2.2, 1.1, 0.1), [woodM, woodM, woodM, woodM, face, woodM], l.sx, y + 2.1, l.sz);
+  board.rotation.y = l.id === 'bugs' ? Math.PI / 2 : -Math.PI / 2;   // facing the square
+  learnSigns.push(post, board);
+}
 hud.on('talkAction', id => village.act(id));
 var digging = createDigging({
   THREE, world, player, rebuildAround, burst,
@@ -1380,5 +1445,8 @@ window.__den = {
   giftClock(s) { robots.giftClock(s); },
   dropGift(type, x, z) { robots.drop(type, x, z); return robots.gifts.length; },
   rebootRobot(id) { return robots.reboot(id); },
+  get round() { return round ? { ...round } : null; },
+  learn(hostId) { return startRound(hostId); },
+  freeStaff(el) { return freeStaff(el); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };

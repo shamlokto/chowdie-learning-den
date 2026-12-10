@@ -16,7 +16,7 @@ const PICS = {
 
 /* createSpellPanel({ voice, level, rng, setPaused, hero, firstTime, root }) */
 export function createSpellPanel({ voice, level, rng = Math.random, setPaused = () => {}, hero = () => null, firstTime = () => false, root }) {
-  let isOpen = false, element = null, item = null, tries = 0, greyed = new Set(), hintShowing = false, note = '', onDone = null, spoken = true;
+  let po = {}, isOpen = false, element = null, item = null, tries = 0, greyed = new Set(), hintShowing = false, note = '', onDone = null, spoken = true;
   const recent = {}, missed = {};
   const lv = () => (level() === 'p3' ? 'p3' : 'p1');
   const keyOf = () => lv() + ':' + element;
@@ -34,6 +34,7 @@ export function createSpellPanel({ voice, level, rng = Math.random, setPaused = 
     const head = el('div', 'sp-head');
     const pic = document.createElementNS(SVGNS, 'svg'); pic.setAttribute('viewBox', '0 0 40 40'); pic.setAttribute('class', 'sp-el sp-' + element); pic.setAttribute('aria-hidden', 'true'); pic.innerHTML = PICS[element] || '';
     head.appendChild(pic);
+    if (po.title) head.appendChild(el('p', 'sp-title', po.title));   // e.g. "Story Tent · 2 of 5": shown, never voiced
     const say = btn('sp-say', '', 'speaker'); say.setAttribute('aria-label', 'Say it again');
     say.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h6l7-6v20l-7-6H5z" fill="#ffcf3a" stroke="#8e5a2c" stroke-width="2" stroke-linejoin="round"/><path d="M22 11q4 5 0 10M25 8q7 8 0 16" fill="none" stroke="#22b8b0" stroke-width="2.6" stroke-linecap="round"/></svg>';
     head.appendChild(say);
@@ -48,7 +49,7 @@ export function createSpellPanel({ voice, level, rng = Math.random, setPaused = 
     if (hintShowing) p.appendChild(el('p', 'sp-hint', hintText(item)));
     const foot = el('div', 'sp-foot');
     foot.appendChild(btn('sp-help', 'Chowdie, help!', 'help'));
-    foot.appendChild(btn('sp-run', 'Run away', 'run'));
+    foot.appendChild(btn('sp-run', po.runLabel || 'Run away', 'run'));
     p.appendChild(foot);
   }
 
@@ -59,14 +60,16 @@ export function createSpellPanel({ voice, level, rng = Math.random, setPaused = 
     return !!(voice && voice.sayAll(list, hero()));
   }
 
-  function open({ element: e, onDone: done }) {
+  /* title, runLabel: a learning place's round shows its name and "Stop"; spellLines false: no spell lines (spell.first,
+     spell.wrong), only the question's own clips */
+  function open({ element: e, onDone: done, title = '', runLabel = '', spellLines = true }) {
     const bank = bankFor(lv(), e);
     if (!bank || !bank.length) return false;
-    element = e; onDone = done || null; tries = 0; greyed = new Set(); hintShowing = false; note = '';
+    po = { title, runLabel, spellLines }; element = e; onDone = done || null; tries = 0; greyed = new Set(); hintShowing = false; note = '';
     const k = keyOf(); recent[k] = recent[k] || []; missed[k] = missed[k] || [];
     item = pickItem(bank, recent[k], rng, missed[k]);
     isOpen = true; setPaused(true);
-    const first = firstTime();
+    const first = spellLines && firstTime();
     spoken = speakPrompt(first);
     render();
     return true;
@@ -96,7 +99,7 @@ export function createSpellPanel({ voice, level, rng = Math.random, setPaused = 
     const right = checkItem(item, item.options[i]);
     if (tries === 0 && !right) {
       tries = 1; greyed.add(i); hintShowing = true; note = `Not ${item.options[i]}.`;
-      if (voice) voice.sayAll([{ line: 'spell.wrong' }, { item, part: 'hint' }], hero());
+      if (voice) voice.sayAll((po.spellLines ? [{ line: 'spell.wrong' }] : []).concat([{ item, part: 'hint' }]), hero());
       render(); return 'wrong';
     }
     if (tries === 0) { finish(true, false); return 'zap'; }
