@@ -117,7 +117,7 @@ test('trade: selling blocks the house needs only on purpose: the default stepper
 test('shop prices fit each level', () => {
   for (const it of SHOP) { const p = it.price.p1; assert.ok(p % 5 === 0 && (p < 100 || p % 100 === 0), it.id); assert.ok(it.price.p3 % 100 !== 0, it.id); }
   // wave 1's items are unchanged; wave 3 adds swords (Mommy) and staffs (Dash) behind the robot quest
-  assert.deepEqual(SHOP.filter(i => i.stall === 'mommy' && !i.gear).map(i => i.id), ['roof5', 'glass2', 'lantern1', 'flower3', 'plan-tall', 'pick-twig', 'pick-pebble', 'pick-shiny']);
+  assert.deepEqual(SHOP.filter(i => i.stall === 'mommy' && !i.gear).map(i => i.id), ['roof5', 'glass2', 'lantern1', 'flower3', 'plan-tall', 'pick-twig', 'pick-pebble', 'pick-shiny', 'land5', 'deed-beach']);   // M2: a land pack and the beach deed
   assert.deepEqual(TOOL_SHOP.map(i => i.id), ['sword-foam', 'sword-bamboo', 'sword-star']);
   assert.deepEqual(STAFF_SHOP.map(i => i.id), ['staff-ice', 'staff-fire', 'staff-earth']);
 });
@@ -177,7 +177,7 @@ test('buy: needs the coins; blocks arrive; the plan needs the cottage and is bou
 test('canAfford and the list', () => {
   const s = addCoins(emptySave('p1'), 30);
   assert.equal(canAfford(s, 'p1', 'flower3'), true); assert.equal(canAfford(s, 'p1', 'glass2'), false);
-  assert.deepEqual(shopItems(s).map(i => i.id), ['roof5', 'glass2', 'lantern1', 'flower3', 'pick-twig']);   // the plan hides until the cottage is done
+  assert.deepEqual(shopItems(s).map(i => i.id), ['roof5', 'glass2', 'lantern1', 'flower3', 'pick-twig', 'land5', 'deed-beach']);   // the plan hides until the cottage is done
   const d = addCoins(emptySave('p1'), 0); d.house.done = ['cottage'];
   assert.ok(shopItems(d).some(i => i.id === 'plan-tall'));
   d.house.owned.push('tall'); assert.equal(itemState(d, 'p1', SHOP.find(i => i.id === 'plan-tall')), 'have');   // wave 2: an owned plan says so
@@ -190,7 +190,7 @@ const shopOf = (level, save, extra = {}) => {
 };
 test('shop P1: wrong payments show a hint and charge nothing; the right pile buys', () => {
   const h = shopOf('p1', addCoins(emptySave('p1'), 300)); const sh = h.shop; sh.open();
-  assert.equal(sh.snapshot().view, 'list'); assert.equal(sh.snapshot().items.filter(i => !i.disabled).length, 5);   // wave 2: + the Twig Pick ($2)
+  assert.equal(sh.snapshot().view, 'list'); assert.equal(sh.snapshot().items.filter(i => !i.disabled).length, 7);   // wave 2: + the Twig Pick ($2); M2: + land pack, beach deed
   sh.act('buy', 'roof5'); assert.equal(sh.snapshot().view, 'pay'); assert.equal(sh.snapshot().q.prompt, 'Pay $1.');
   sh.act('piece', 50); sh.act('piece', 20); sh.act('pay');
   assert.match(h.hints.at(-1).lines.join(' '), /Not enough yet/); assert.equal(h.save.coins, 300); assert.equal(h.commits, 0); assert.equal(sh.snapshot().view, 'pay');
@@ -248,7 +248,7 @@ test('shop: the level can change under it; a new level closes it and nothing is 
 });
 test('shop: the plan row shows after the cottage and buying it opens the tall plan', () => {
   const s = addCoins(emptySave('p3'), 400); s.house.done = ['cottage'];
-  const h = shopOf('p3', s); h.shop.open(); assert.equal(h.shop.snapshot().items.length, 6);   // wave 2: + the Twig Pick
+  const h = shopOf('p3', s); h.shop.open(); assert.equal(h.shop.snapshot().items.length, 8);   // wave 2: + the Twig Pick; M2: + land pack, deed
   h.shop.act('buy', 'plan-tall'); for (const k of ['1', '5', '0']) h.shop.act('key', k); h.shop.act('pay');
   assert.equal(h.save.house.current, 'tall'); assert.equal(h.save.coins, 50);
 });
@@ -326,4 +326,13 @@ test('potions sell at Fizz only, one carried at a time, and fit the price rules'
   assert.equal(itemState(a, 'p1', 'potion-zoom'), 'have'); assert.equal(buy(a, 'p1', 'potion-zoom'), null);
   const h = shopOf('p1', a, { stall: 'fizz' }); h.shop.open();
   assert.deepEqual(h.shop.snapshot().soon, []); assert.equal(h.shop.snapshot().items.find(i => i.id === 'potion-zoom').need, 'You have this.');
+});
+
+test('more-to-do M2: the beach deed opens the beach plot once; the land pack gives 5', async () => {
+  const { buy: b } = await import('../js/economy.js');
+  const s = addCoins(emptySave('p1'), 400);
+  const t = b(s, 'p1', 'deed-beach'); assert.equal(t.unlocks.beach, true); assert.equal(t.coins, 100);
+  assert.equal(itemState(t, 'p1', 'deed-beach'), 'have'); assert.equal(b(t, 'p1', 'deed-beach'), null);
+  assert.equal(b(s, 'p1', 'land5').counts.land, 5);
+  assert.equal(SHOP.find(i => i.id === 'land5').price.p3, 55); assert.equal(SHOP.find(i => i.id === 'deed-beach').price.p3, 350);
 });

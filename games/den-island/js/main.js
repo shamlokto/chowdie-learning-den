@@ -1,7 +1,7 @@
 // Den Island: the loop. Wires the world, the crew, the controls, the HUD, build mode, places and the save together.
 import * as THREE from '../vendor/three.module.min.js';
 import { makeTextures, makeDecorAtlas, blockIcon, canvas, px, toTexture, paintPictogram, paintItem, BLOCK_TEX, BLOCK_NAMES } from './blocks.js';
-import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor, floorAt as worldFloorAt, chunkVisible, applyMine } from './world.js';
+import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMaterials, buildChunk, buildDecor, floorAt as worldFloorAt, chunkVisible, applyMine, applyLand, clearLand } from './world.js';
 import { CULL_FAR, FOG } from './layout.js';
 import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter, makeMommy, makeFlame, makeVillager, makeDash, makeBaddie, makeBaddieDaddy, makeRoboDaddy } from './characters.js';
 import { createBoss } from './boss.js';
@@ -10,12 +10,12 @@ import { createVillage, lineFor } from './village.js';
 import { momentLine, startLines, snackDue, markSeen, heroLine } from './story.js';
 import { moneyText } from './economy.js';
 import { makeTrade, makeShop } from './market.js';
-import { VILLAGERS, BOULDER } from './layout.js';
+import { VILLAGERS, BOULDER, CHEST } from './layout.js';
 import { inMine, inRoom, pickTier, breakBoulder, LINES, say as mineSay, beat, mineCells, isDug } from './mine.js';
 import { createDigging } from './digging.js';
 import { POTIONS, drink, tick as potionTick, mods as potionMods, FIZZ_LINE, GLOW_LINE } from './potions.js';
 import { MINE_ROOMS } from './layout.js';
-import { PLOT, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells, markPassed, dropPotion } from './state.js';
+import { PLOT, PLOTS, ORIGIN, plotOpen, allPlotCells, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells, markPassed, dropPotion } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
 import { makeBuild, filledVoxels } from './build.js';
@@ -120,7 +120,8 @@ scene.add(sun, sun.target);
 const { canvases, textures } = makeTextures();
 const world = new World();
 const info = generate(world);
-for (const [x, y, z, type] of plotCells(save)) world.set(x, y, z, BLOCK_ID[type]);  // the child's saved house (stored plot-relative)
+applyLand(world, save);   // more-to-do M2: the child's land blocks, before anything is built on them
+for (const [x, y, z, type] of allPlotCells(save)) world.set(x, y, z, BLOCK_ID[type]);  // every plot's saved blocks (stored plot-relative) and the blocks on land
 const SITES = ['house', 'bridge', 'repair:mango', 'repair:toffee'];   // the ghost builds open in this wave so far
 if (save.robotQuest && save.robotQuest.bumped) SITES.push('repair:toffee2');   // wave 3: the Toffee bump, once it has happened
 for (const r of SITES.filter(x => x.startsWith('repair:'))) {   // the village houses are generated whole: open the holes not yet filled
@@ -153,7 +154,8 @@ function cullChunks() {
   }
   const homeV = Math.hypot(camera.position.x - HOME_ANCHOR.x, camera.position.z - HOME_ANCHOR.z) <= CULL_FAR + HOME_ANCHOR.r;
   for (const o of homeProps) o.visible = homeV && !o.userData.hiddenByPlace;
-  if (typeof learnSigns !== 'undefined') for (const o of learnSigns) o.visible = Math.hypot(camera.position.x - o.position.x, camera.position.z - o.position.z) <= CULL_FAR;
+  for (const f of farProps) f.o.visible = Math.hypot(camera.position.x - f.x, camera.position.z - f.z) <= CULL_FAR + f.r;
+  for (const o of learnSigns) o.visible = Math.hypot(camera.position.x - o.position.x, camera.position.z - o.position.z) <= CULL_FAR;
 }
 const HOME_ANCHOR = { x: 24, z: 30, r: 18 };   // the home props (stall extras, fence, signs, the question) all sit within r of here
 const homeProps = [];
@@ -239,16 +241,19 @@ const steam = [];
 
 // ---------- props: the plot fence, the plot's house sign, the level signpost ----------
 const fenceCells = new Set();
-{
-  const x0 = PLOT.x0 - 1, x1 = PLOT.x0 + PLOT.w, z0 = PLOT.z0 - 1, z1 = PLOT.z0 + PLOT.d;
-  const gate = new Set([`${PLOT.x0 + PLOT.w / 2 - 1},${z1}`, `${PLOT.x0 + PLOT.w / 2},${z1}`]);  // a two-block gap facing the start
+/* a fence ring one block outside a plot box, with a two-block gate on one side ('s', 'n', 'e'); two InstancedMeshes */
+function fenceRing(P, side) {
+  const x0 = P.x0 - 1, x1 = P.x0 + P.w, z0 = P.z0 - 1, z1 = P.z0 + P.d;
+  const mx = P.x0 + Math.floor(P.w / 2), mz = P.z0 + Math.floor(P.d / 2);
+  const gate = new Set(side === 's' ? [`${mx - 1},${z1}`, `${mx},${z1}`] : side === 'n' ? [`${mx - 1},${z0}`, `${mx},${z0}`] : [`${x1},${mz - 1}`, `${x1},${mz}`]);
   const ring = [];
   for (let x = x0; x <= x1; x++) ring.push([x, z0], [x, z1]);
   for (let z = z0 + 1; z < z1; z++) ring.push([x0, z], [x1, z]);
   const posts = ring.filter(([x, z]) => !gate.has(`${x},${z}`));
-  posts.forEach(([x, z]) => fenceCells.add(`${x},${z}`));
-  const y = PLOT.y0;
-  const has = (x, z) => fenceCells.has(`${x},${z}`);
+  const mine = new Set(posts.map(([x, z]) => `${x},${z}`));
+  mine.forEach(k => fenceCells.add(k));
+  const y = P.y0;
+  const has = (x, z) => mine.has(`${x},${z}`);
   const rails = [];  // [centre x, centre z, along z?]
   for (const [x, z] of posts) {
     if (has(x + 1, z)) rails.push([x + 1, z + 0.5, false]);
@@ -263,7 +268,9 @@ const fenceCells = new Set();
     for (const [k, hy] of [[0, 0.35], [1, 0.75]]) railI.setMatrixAt(i * 2 + k, m4.compose(new THREE.Vector3(cx, y + hy, cz), alongZ ? turned : flat, one));
   });
   for (const im of [postI, railI]) { im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.needsUpdate = true; scene.add(im); }
+  return [postI, railI];
 }
+fenceRing(PLOT, 's');
 function houseTexture() {  // a little house pictogram (no words)
   const [c, ctx] = canvas(16, 16);
   px(ctx, 0, 0, '#8e5a2c', 16, 16); px(ctx, 1, 1, '#fff4dc', 14, 14);
@@ -301,6 +308,42 @@ let signGem = null;
 }
 
 homeProps.push(...scene.children.slice(propsFrom));
+
+/* ---------- more-to-do M2: the free-build plots' fences and signs (hidden beyond CULL_FAR from each plot's middle) ---------- */
+const farProps = [];   // { o, x, z, r }
+function plotSignTexture(name, sub) {
+  const [c, g] = canvas(256, 128);
+  g.imageSmoothingEnabled = true;
+  g.fillStyle = '#8e5a2c'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#fff4dc'; g.fillRect(8, 8, 240, 112);
+  g.fillStyle = '#22b8b0'; g.fillRect(8, 8, 240, 16);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3b2414';
+  g.font = '900 40px "Trebuchet MS", system-ui, sans-serif'; g.fillText(name, 128, 60);
+  g.font = '800 24px "Trebuchet MS", system-ui, sans-serif'; g.fillStyle = '#6b4423'; g.fillText(sub, 128, 98);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const PLOT_SIGNS = {
+  meadow: { x: 25.0, z: 74.4, rot: Math.PI, sub: () => 'Build anything!' },
+  garden: { x: 19.6, z: 77.6, rot: Math.PI / 2, sub: () => 'Build anything!' },
+  beach: { x: 63.4, z: 33.6, rot: Math.PI / 2, sub: () => (save.unlocks.beach ? 'Build anything!' : 'Deed at the shop') },
+};
+const plotSignFaces = {};
+for (const [id, P] of Object.entries(PLOTS)) {
+  const cx = P.x0 + P.w / 2, cz = P.z0 + P.d / 2, r = Math.max(P.w, P.d) / 2 + 4;
+  if (id !== 'garden') for (const o of fenceRing(P, id === 'meadow' ? 'n' : 'e')) farProps.push({ o, x: cx, z: cz, r });
+  const sg = PLOT_SIGNS[id], y = floorAt(sg.x, sg.z, 9) ?? 6;
+  const face = new THREE.MeshLambertMaterial({ map: plotSignTexture(P.name, sg.sub()), emissive: 0xffffff, emissiveIntensity: 0.15 });
+  plotSignFaces[id] = { face, sub: sg.sub() };
+  const post = addMesh(scene, new THREE.BoxGeometry(0.16, 1.9, 0.16), woodM, sg.x, y + 0.95, sg.z);
+  const board = addMesh(scene, new THREE.BoxGeometry(2.2, 1.1, 0.1), [woodM, woodM, woodM, woodM, face, woodM], sg.x, y + 2.1, sg.z);
+  board.rotation.y = sg.rot;
+  farProps.push({ o: post, x: sg.x, z: sg.z, r: 1 }, { o: board, x: sg.x, z: sg.z, r: 1 });
+}
+function syncPlotSigns() {
+  for (const [id, f] of Object.entries(plotSignFaces)) {
+    const sub = PLOT_SIGNS[id].sub();
+    if (sub !== f.sub) { f.sub = sub; f.face.map.dispose(); f.face.map = plotSignTexture(PLOTS[id].name, sub); f.face.needsUpdate = true; }
+  }
+}
 
 // ---------- characters ----------
 /* The child plays the hero (Willis: Wala, Megan: Flamecharge, anyone else picks once); Chowdie is the gaming buddy who follows.
@@ -360,7 +403,7 @@ const state = {
     hud.setCounts(save.counts, opts.pop || null);
     hud.setCoins(save.coins, save.level);
     showPick();
-    syncSites();
+    syncSites(); syncPlotSigns();
     if (typeof digging !== 'undefined' && digging) digging.applySave(save);
     if (toolsReady) syncTools();
     return save;
@@ -393,14 +436,15 @@ const build = makeBuild({
   THREE, scene, world, mats, hud, reduceMotion, burst, rebuildAround,
   blockId: t => BLOCK_ID[t], texOf: t => BLOCK_TEX[t],
   getSave: () => save, commit: s => state.commit(s),
-  occupied: (x, y, z) => covers(player, x, y, z) || covers(compS, x, y, z),
+  occupied: (x, y, z) => covers(player, x, y, z) || covers(compS, x, y, z) || (x === Math.floor(CHEST.x) && y === 8 && z === Math.floor(CHEST.z)),   // the lookout chest sits in the garden plot
+  onLand(x, z, on) { if (on) applyLand(world, save); else clearLand(world, x, z); rebuildAround(x, z); },
   names: BLOCK_NAMES, sites: SITES, hero: () => player,
   onFill(siteId, i, next) {
     if (siteId === 'house' && siteDone(next, 'house')) {
       const id = next.house.current;
       const r = finishHouse(next);
       state.commit(r.save);
-      if (r.firstTime) { burst(new THREE.Vector3(PLOT.x0 + 3, PLOT.y0 + 5, PLOT.z0 + 2), 40); hud.toast(`Hooray! You finished the ${BLUEPRINTS[id].name}!`, 5); if (id === 'cottage') moment('cottageDone'); }
+      if (r.firstTime) { burst(new THREE.Vector3(ORIGIN.x + 3, ORIGIN.y + 5, ORIGIN.z + 2), 40); hud.toast(`Hooray! You finished the ${BLUEPRINTS[id].name}!`, 5); if (id === 'cottage') moment('cottageDone'); }
     }
     if (siteId === 'bridge' && siteDone(next, 'bridge')) {
       const c = siteCellsOf('bridge')[i];
@@ -492,6 +536,11 @@ function tapAt(cx, cy) {
     if (pk && (!near || pk.distance < near.distance + 3)) { if (active.onPick) active.onPick(pk.object); controls.walkTo(pk.object.position.x, pk.object.position.z); return; }
   }
   if (sign && (!near || sign.distance < near.distance)) { if (!active) hud.openLevel(save.level); return; }
+  if (!near && build.on && !build.take && hud.selected === 'land') {   // more-to-do M2: a land block on open water (no sea floor under it)
+    const t = ray.ray.origin.y > WATER_Y && ray.ray.direction.y < 0 ? (WATER_Y - ray.ray.origin.y) / ray.ray.direction.y : -1;
+    if (t > 0) { const p = ray.ray.at(t, new THREE.Vector3()); build.tryPlace(Math.floor(p.x), 5, Math.floor(p.z), 'land'); }
+    return;
+  }
   if (!near) return;
   const n = near.face.normal;
   const bx = Math.floor(near.point.x - n.x * 0.01), by = Math.floor(near.point.y - n.y * 0.01), bz = Math.floor(near.point.z - n.z * 0.01);
@@ -907,7 +956,7 @@ function learnDone(res) {
   else if (!res.cancelled) hud.toast('Good try! No block for that one.', 1.6);
   if (round.done) {
     const b = roundBonus(round, save);
-    if (b.bonus) { state.commit(b.save, { pop: b.bonus }); burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 30); hud.toast(`Super round! A bonus ${BLOCK_NAMES[b.bonus].toLowerCase()}!`, 4); }
+    if (b.bonus) { state.commit(b.save, { pop: b.bonus }); burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 30); hud.toast(`Super round! A bonus ${BLOCK_NAMES[b.bonus].toLowerCase()} and ${b.land} land blocks!`, 4); }
     else if (!round.stopped) hud.toast(`Round done! ${round.right} of ${ROUND_N} right first time.`, 4);   // a live value: shown, never voiced
     round = null;
     return;

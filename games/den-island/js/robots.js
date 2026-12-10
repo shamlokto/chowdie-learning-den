@@ -167,7 +167,7 @@ export function createRobots(ctx) {
     /* a friendly robot near the hero drops a block every GIFTS.every seconds, up to GIFTS.perSession */
     if (friendlyNear && given < GIFTS.perSession) {
       giftT += dt;
-      if (giftT >= GIFTS.every) { giftT = 0; given++; drop(KINDS[friendlyNear.kind].gift, friendlyNear.x, friendlyNear.z); }
+      if (giftT >= GIFTS.every) { giftT = 0; given++; drop(given % 3 === 0 ? 'land' : KINDS[friendlyNear.kind].gift, friendlyNear.x, friendlyNear.z); }   // more-to-do M2: every third gift is a land block
     }
     for (const g of gifts) { g.mesh.rotation.y += dt * (reduceMotion ? 0.5 : 2); g.mesh.position.y = (floorAt(g.x, g.z, 9) ?? 6) + 0.4 + (reduceMotion ? 0 : Math.sin(t * 3 + g.x) * 0.08); }
     const v = dt > 0 ? Math.hypot(player.x - lastP.x, player.z - lastP.z) / dt : 0; lastP = { x: player.x, z: player.z };
