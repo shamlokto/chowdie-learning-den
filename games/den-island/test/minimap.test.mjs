@@ -27,6 +27,9 @@ test('addMark adds a place (or replaces one with the same id), skips junk, and r
   addMark({ id: 'x-test', name: 'Test 2', icon: '⭐', x: 11, z: 10, open: () => false });
   assert.equal(MARKS.length, n + 1);
   assert.equal(marksFor(fixed()).find(m => m.id === 'x-test').open, false);
+  addMark({ id: 'x-mini', name: 'Mini', x: 1, z: 1, mini: true }); addMark({ id: 'x-mini', name: 'Mini 2', x: 2, z: 1 });
+  assert.equal(marksFor(fixed()).find(m => m.id === 'x-mini').mini, true);
+  removeMark('x-mini');
   assert.equal(addMark({ id: 'bad', x: NaN, z: 1 }), null);
   assert.equal(addMark(null), null);
   addMark({ id: 'x-throw', name: 'Oops', x: 5, z: 5, open: () => { throw new Error('no'); } });
