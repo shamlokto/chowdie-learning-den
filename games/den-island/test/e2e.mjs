@@ -47,9 +47,10 @@ const fullSave = (extra = {}) => JSON.stringify({
 });
 
 /* a page with localStorage set before any script runs; collects console errors */
-async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_ } = {}) {
+async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_, howto = false } = {}) {
   const context = await browser.newContext({ ...device });
   await context.route('https://script.google.com/**', r => r.abort());
+  if (!howto) await context.addInitScript(() => { window.__denHowtoOff = true; });   // the first-time cards stay away unless a section is about them
   await context.addInitScript(() => {   // clips are logged, never played
     window.__denVoiceLog = [];
     HTMLMediaElement.prototype.play = function () { window.__denVoiceLog.push(this.src); return Promise.resolve(); };
@@ -2497,6 +2498,105 @@ try {
     await page.screenshot({ path: path.join(shots, 'simple-spell.png') });
     await den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
     check('a right answer zaps it', (await den(page, () => __den.robots.find(r => r.id === 'frost-1'))).bars === 1);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---------- 86. how-to help: the "?" book, the first-start card once, and labelled buttons that never overlap ----------
+  if (want(86)) {
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    /* the corner buttons with their labels: each label fits inside its button, and no two HUD pieces overlap */
+    const LAB = ['#howBtn', '#voiceBtn', '#signBtn', '#checkBtn', '#bookBtn', '#buildBtn', '#miniMap', '#belt button', '#potionBar button'];
+    const HUD86 = ['.back', '#coins', '#pickBadge', '#potionBar', '#howBtn', '#voiceBtn', '#signBtn', '#checkBtn', '#bookBtn', '#helpBtn', '#miniMap', '#hotbar', '#buildBtn', '#stick', '#belt', '#deepUp'];
+    const layout = page => page.evaluate(([lab, hud]) => {
+      const vis = e => e && !e.hidden && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0;
+      const bad = [], boxes = [];
+      for (const q of lab) for (const b of document.querySelectorAll(q)) {
+        if (!vis(b)) continue;
+        const l = b.querySelector('.lbl'), r = b.getBoundingClientRect();
+        if (!l || !l.textContent.trim()) { bad.push('no label: ' + (b.id || q)); continue; }
+        const k = l.getBoundingClientRect();
+        if (k.left < r.left - 1 || k.right > r.right + 1 || k.bottom > r.bottom + 9 || parseFloat(getComputedStyle(l).fontSize) < 10) bad.push('label spills: ' + (b.id || q));
+      }
+      for (const q of hud) { const e = document.querySelector(q); if (vis(e)) boxes.push([q, e.getBoundingClientRect()]); }
+      const vw = innerWidth, vh = innerHeight;
+      for (const [q, r] of boxes) if (r.left < 0 || r.top < 0 || r.right > vw || r.bottom > vh) bad.push('off screen: ' + q);
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const [qa, a] = boxes[i], [qb, b] = boxes[j];
+        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(qa + ' x ' + qb);
+      }
+      return { bad, n: boxes.length };
+    }, [LAB, HUD86]);
+    const mid = JSON.parse(w3Save({ coins: 1234, inventory: { tools: ['twig', 'sword-foam'], potions: ['zoom', 'glow'] }, counts: { brick: 3, glass: 2, plank: 2, stone: 2, land: 2 } }));
+    mid.howto = { seen: ['start', 'plot', 'coins', 'pick', 'robot'] };
+    for (const [name, device] of [['phone', phone], ['iPad', { viewport: { width: 810, height: 1080 }, hasTouch: true, isMobile: true }], ['iPad landscape', { viewport: { width: 1080, height: 810 }, hasTouch: true, isMobile: true }], ['laptop', { viewport: { width: 1280, height: 800 } }]]) {
+      const { context, page, errors } = await open(`How-to: labels and the help book (${name}, q=low)`, { device, url: URL_ + '?q=low', howto: true, storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(mid) } });
+      await wait(1200);
+      const lay = await layout(page);
+      check(`${name}: every icon button has a label inside it, and no two buttons overlap (${lay.n} pieces)`, lay.bad.length === 0 && lay.n >= 12, lay.bad.join(' | '));
+      check(`${name}: the labels read Help, Sound, Maths, House, Book, Build and Map`, JSON.stringify(await page.evaluate(() => ['howBtn', 'voiceBtn', 'signBtn', 'checkBtn', 'bookBtn', 'buildBtn', 'miniMap'].map(id => document.querySelector('#' + id + ' .lbl').textContent)))
+        === JSON.stringify(['Help', 'Sound', 'Maths', 'House', 'Book', 'Build', 'Map']));
+      check(`${name}: the old corner help paragraph is gone`, await page.locator('#help').count() === 0);
+      await page.click('#howBtn'); await wait(300);
+      const s0 = await den(page, () => __den.howto);
+      check(`${name}: "?" opens the book at the list of pages, and the world waits`, s0.book && s0.page === null && await page.locator('#howBook .hb-tile').count() === 17 && await den(page, () => __den.paused));
+      const card = await page.locator('#howBook .hb-card').boundingBox(), vp = page.viewportSize();
+      check(`${name}: the book is on screen`, card.x >= 0 && card.y >= 0 && card.x + card.width <= vp.width + 1 && card.y + card.height <= vp.height + 1, JSON.stringify(card));
+      await page.screenshot({ path: path.join(shots, `howto-book-${name.replace(' ', '-')}.png`) });
+      await page.click('#howBook .hb-tile[data-page="walk"]'); await wait(200);
+      const touchy = name !== 'laptop';
+      const walk = await page.locator('#howBook .hb-steps').innerText();
+      check(`${name}: the walking page uses the words for this device`, touchy ? /Push the stick to walk/.test(walk) && !/Click/.test(walk) : /W A S D/.test(walk) && /Click the ground/.test(walk) && !/\bTap\b/.test(walk), walk);
+      await page.click('#howBook .hb-next'); await wait(150);
+      check(`${name}: next flips to "Win blocks"`, (await den(page, () => __den.howto)).page === 'blocks' && /2 \//.test(await page.locator('#howBook .hb-count').innerText()));
+      await page.click('#howBook .hb-next'); await page.click('#howBook .hb-prev'); await wait(150);
+      check(`${name}: next then back stays on "Win blocks"`, (await den(page, () => __den.howto)).page === 'blocks');
+      await page.click('#howBook .hw-say'); await wait(150);
+      check(`${name}: the speaker reads the page (a fixed line, by key)`, (await den(page, () => __den.voiceLog)).includes(`help:page:blocks:${touchy ? 't' : 'm'}`));
+      if (name === 'laptop') {
+        await page.keyboard.press('ArrowRight'); await wait(150);
+        check('laptop: the right arrow key flips the page', (await den(page, () => __den.howto)).page === 'build');
+        await page.keyboard.press('Escape'); await wait(150);
+        check('laptop: Escape closes the book', !(await den(page, () => __den.howto)).book);
+        await page.keyboard.press('h'); await wait(150);
+        check('laptop: H opens it again', (await den(page, () => __den.howto)).book);
+      }
+      if (name === 'phone') {
+        await page.click('#howBook .hb-tile[data-page="spells"]').catch(async () => { await page.click('#howBook .hb-all'); await page.click('#howBook .hb-tile[data-page="spells"]'); });
+        await wait(150);
+        const sp = await page.locator('#howBook .hb-steps').innerText();
+        check('phone: the spells page says tap a runaway robot, and the three subject colours', /Tap a runaway robot/.test(sp) && /Orange is English\. Light blue is Chinese\. Brown is Science\./.test(sp), sp);
+        await page.screenshot({ path: path.join(shots, 'howto-page-phone.png') });
+      }
+      await page.click('#howBook .hb-x'); await wait(200);
+      check(`${name}: the close button shuts the book and the world goes on`, !(await den(page, () => __den.howto)).book && await page.locator('#howBook').isHidden() && !(await den(page, () => __den.paused)));
+      await page.screenshot({ path: path.join(shots, `howto-labels-${name.replace(' ', '-')}.png`) });
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    // a new player on a phone: the first-start card once (and the corner pages that are not open yet are locked)
+    const { context, page, errors } = await open('How-to: the first-start card on a phone, once per save', { device: phone, url: URL_ + '?q=low', howto: true, storage: { denUser: 'willis' } });
+    await page.waitForFunction(() => __den.howto.card === 'start', null, { timeout: 20000 }).catch(() => {});
+    const c1 = await den(page, () => __den.howto);
+    check('the first start shows one card: how to walk and look, and where help is', c1.card === 'start' && /Push the stick to walk/.test(await page.locator('#howCard').innerText()) && /Tap \? for help/.test(await page.locator('#howCard').innerText()));
+    check('the "?" button pulses until the book is opened', c1.pulsing.includes('howBtn'));
+    const cb = await page.locator('#howCard').boundingBox(), st = await page.locator('#stick').boundingBox();
+    check('the card leaves the stick free', !overlap(cb, st));
+    await page.screenshot({ path: path.join(shots, 'howto-card-phone.png') });
+    await page.click('#howCard .hc-ok'); await wait(300);
+    check('OK closes it', await page.locator('#howCard').isHidden());
+    await wait(1500);
+    check('no other card follows on the first start', (await den(page, () => __den.howto)).shown.length === 1);
+    await page.click('#howBtn'); await wait(300);
+    const locked = await page.locator('#howBook .hb-tile.locked').count();
+    check('a new player sees most pages locked, with a padlock', locked >= 10 && await page.locator('#howBook .hb-tile.locked .hb-lock').count() === locked);
+    await page.click('#howBook .hb-tile[data-page="farm"]'); await wait(150);
+    check('a locked page says it is coming later, and what to do first (no steps)', /Coming later! Fix the bridge first\./.test(await page.locator('#howBook .hb-locked').innerText()) && await page.locator('#howBook .hb-steps').count() === 0);
+    check('opening the book stops the pulse', (await den(page, () => __den.howto)).pulsing.length === 0);
+    await page.click('#howBook .hb-x');
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 });
+    await wait(3000);
+    const c2 = await den(page, () => __den.howto);
+    check('after a reload the card does not come back', c2.shown.length === 0 && await page.locator('#howCard').isHidden() && c2.seen.includes('start') && c2.seen.includes('book'));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }

@@ -112,6 +112,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
       potEl.replaceChildren(...items.map(it => {
         const b = document.createElement('button'); b.type = 'button'; b.dataset.potion = it.id; b.setAttribute('aria-label', it.name);
         const img = document.createElement('img'); img.alt = ''; img.src = it.url; b.appendChild(img);
+        const w = String(it.name || '').split(' ')[0]; if (w) { b.classList.add('lab'); const l = document.createElement('span'); l.className = 'lbl'; l.textContent = w; b.appendChild(l); }   // a word under the picture
         b.disabled = !!active && active.id !== it.id;
         b.classList.toggle('active', !!active && active.id === it.id);
         b.addEventListener('click', () => emit('drink', it.id));
@@ -229,6 +230,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.tool = t.id;
       b.setAttribute('aria-label', t.name); b.setAttribute('aria-pressed', String(t.id === tool));
       if (t.icon) { const i = new Image(); i.src = t.icon; i.alt = ''; b.appendChild(i); }
+      const w = String(t.name || '').split(' ').pop(); if (w) { b.classList.add('lab'); const l = document.createElement('span'); l.className = 'lbl'; l.textContent = w; b.appendChild(l); }   // a word under the picture
       b.addEventListener('click', () => selectTool(tool === t.id ? null : t.id));
       return b;
     }));

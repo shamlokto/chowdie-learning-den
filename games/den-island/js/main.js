@@ -45,6 +45,9 @@ import { createMinimap } from './minimap.js';
 import { createRumble, addRumble } from './places/rumble.js';   // big fights: the Robot Rumble
 import { LEARN, learnPlace, newRound, scoreAnswer, roundBonus, ROUND_N, claimFreeStaff } from './learn.js';
 import { createLife, applyLife } from './life.js';   // island life: farm, fishing, pets, errands, sticker book
+import { createHowto } from './howto.js';   // the how-to help: the "?" book, first-time cards, pointers
+import { helpText } from './howto-rules.js';
+import { inHill, LIFT_FOOT } from './deep.js';
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -181,7 +184,8 @@ function rebuildAround(x, z) {
   }
   if (minimap) minimap.touch(x, z);   // the map repaints that bit of land
 }
-var minimap = null;   // the corner map (minimap.js), made once the HUD is up
+var minimap = null;
+var howto = null;   // the how-to help (howto.js), made once the HUD and the places are up   // the corner map (minimap.js), made once the HUD is up
 
 // water: animated pixel texture on a big plane + a faint second layer for shimmer
 const waterTex = textures.water.clone(); waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping; waterTex.repeat.set(200, 200); waterTex.needsUpdate = true;
@@ -405,7 +409,7 @@ const hud = makeHud({
   names: BLOCK_NAMES, reduceMotion,
 });
 /* wave 3: pre-made clips only (audio/den-island.js); silent when a clip is missing */
-const voice = createVoice({ dir: window.DEN_AUDIO_DIR, clips: window.DEN_AUDIO, enabled: hud.voiceOn });
+const voice = createVoice({ dir: window.DEN_AUDIO_DIR, clips: window.DEN_AUDIO, enabled: hud.voiceOn, helpText });
 hud.on('voice', on => voice.setEnabled(on));
 const sayLine = id => voice.sayLine(id, save.hero);
 const state = {
@@ -484,7 +488,7 @@ function setBuild(on, take = false) {
   const was = build.on;
   const now = build.setMode(on, take);
   if (now && !was) {
-    controls.clearWalk();
+    controls.clearWalk(); if (howto) howto.did('build');
     if (!toldBuild) { toldBuild = true; hud.toast(hud.selected ? 'Tap your plot to build.' : 'Pick a block, then tap your plot.', 3); }
     if (!siteDone(save, 'house')) moment('ghostLook');
   }
@@ -515,6 +519,7 @@ const controls = makeControls({
   onKey: k => {
     if (hud.heroOpen) return;
     if (hud.levelOpen) { if (k === 'escape' && save.level) hud.closeLevel(); return; }
+    if ((k === '?' || k === 'h') && howto) { if (howto.open) howto.closeBook(); else howto.openBook(); return; }
     if (k >= '1' && k <= '5') hud.selectSlot(+k - 1);
     else if (k === 'b') setBuild(!build.on);
     else if (k === 'escape') { if (hud.hintVisible) hud.hideHint(); else setBuild(false); }
@@ -746,10 +751,7 @@ function updatePlaces(dt, time) {
   }
 }
 
-// ---------- help text ----------
-document.getElementById('help').textContent = touchy
-  ? 'Stick to walk. Tap the ground to walk there. Drag or pinch to look. The hammer builds on your plot.'
-  : 'WASD or arrows to walk. Click the ground to walk there. Drag to look, scroll to zoom. B builds, 1-5 picks a block.';
+// (the corner help text is now the help book and the first-time cards: howto.js)
 
 // ---------- resize ----------
 function resize() {
@@ -1368,6 +1370,7 @@ function updateHelp(dt) {
 function tapRobot(id) {
   const r = robots.get(id); if (!r) return null;
   if (build.on) return null;
+  if (r.haywire && howto) howto.did('robot');
   const t = toolOf(hud.tool);
   if (t && t.type === 'sword') return bonk(id);
   if (r.haywire) return cast(id);
@@ -1465,6 +1468,19 @@ function updatePotions(dt, time) {
 minimap = createMinimap({ THREE, scene, world, sea: SEA, player, start: info.start, getSave: () => save, toast: (m, s) => hud.toast(m, s), burst, reduceMotion,
   hidden: () => !!active || hud.levelOpen || hud.heroOpen });
 
+// ---------- the how-to help: the "?" book, the first-time cards and their pointers (howto.js) ----------
+howto = createHowto({ THREE, scene, touch: touchy, voice, getSave: () => save, commit: s => state.commit(s), iconFor, itemIcon, reduceMotion,
+  busy: () => !!ctx.paused || hud.levelOpen || hud.heroOpen || hud.scene.open || spell.snapshot().open,   // (a talk panel or a shop also holds the cards back: howto.js)
+  view() {
+    let rb = null;
+    for (const r of robots.list()) if (r.haywire && r.spin === 0) { const d = Math.hypot(r.x - player.x, r.z - player.z); if (!rb || d < rb.d) rb = { d, x: r.x, y: r.y, z: r.z }; }
+    const up = document.getElementById('deepUp');
+    return { x: player.x, z: player.z, robot: rb, underground: !!up && !up.hidden, building: build.on,
+      high: inHill(Math.floor(player.x), Math.floor(player.z)) && player.y > 15,
+      lift: { d: Math.hypot(LIFT_FOOT.x - player.x, LIFT_FOOT.z - player.z), x: LIFT_FOOT.x, y: 7, z: LIFT_FOOT.z - 1 } };
+  },
+  onOpen() { ctx.paused = true; controls.clearWalk(); }, onClose() { ctx.paused = false; } });
+
 // ---------- loop ----------
 const MINE_PITCH = 1.25;
 const clock = new THREE.Clock();
@@ -1486,6 +1502,7 @@ function frame() {
   rumble.tick();
   updateStory();
   minimap.update(dt);
+  howto.update(dt);
   if (typeof updateArrival === 'function') updateArrival(dt);
   heroRig.root.position.set(player.x, player.y, player.z); heroRig.root.rotation.y = player.face;
   updatePotions(dt, time);
@@ -1667,6 +1684,8 @@ window.__den = {
   critterTap(id) { const c = critters.find(k => k.id === id); return c ? tapCritter(c) : null; },
   critterNap(id) { const c = critters.find(k => k.id === id); return c ? napLeft(c.last, time) : null; },
   get minimap() { return minimap.snapshot(); },
+  get howto() { return howto.snapshot(); },
+  howtoAct(name, arg) { return howto.act(name, arg); },
   minimapAct(name, arg) { return minimap.act(name, arg); },
   get life() { return life.snapshot(); },
   lifeAct(name, arg) { return life.act(name, arg); },

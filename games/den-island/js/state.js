@@ -4,6 +4,7 @@ import { STORY_DEFAULT, salvageStory } from './story.js';
 import { deepDefault, cloneDeep, salvageDeep } from './deepsave.js';
 import { battleDefault, salvageBattle, cloneBattle } from './battle-save.js';
 import { lifeEmpty, lifeClone, lifeSalvage } from './lifesave.js';   // island life: farm, fish, pets, errands, stickers
+import { howtoEmpty, howtoClone, howtoSalvage } from './howtosave.js';   // the how-to help: first-time cards seen
 
 export const SAVE_VERSION = 2;
 /* Version 2 (Den Island 2) adds hero, coins (integer cents), inventory, house, village and unlocks, and stores plot cells
@@ -74,6 +75,7 @@ export function emptySave(level, hero = null) {
     board: null,   // more-to-do M3: today's quest board { date, picks, progress, paid } (questboard.js)
     critterNaps: {},   // debug round: critter id -> when it last gave a gift (ms since 1970), so a nap survives a reload
     ...lifeEmpty(),   // island life (lifesave.js)
+    ...howtoEmpty(),   // the how-to help (howtosave.js)
   };
 }
 
@@ -101,6 +103,7 @@ const clone = s => ({
   board: s.board ? { date: s.board.date, picks: s.board.picks.slice(), progress: s.board.progress.slice(), paid: s.board.paid.slice() } : null,
   critterNaps: { ...(s.critterNaps || {}) },
   ...lifeClone(s),
+  ...howtoClone(s),
 });
 export const cloneSave = s => clone(s);
 
@@ -206,6 +209,7 @@ function salvage(s, denUser) {
     out.board = { date: bd.date, picks: bd.picks.slice(), progress: bd.progress.slice(), paid: bd.paid.slice() };
   if (isObj(s.critterNaps)) for (const [id, ms] of Object.entries(s.critterNaps)) if (/^[a-z]+$/.test(id) && isInt(ms) && ms > 0) out.critterNaps[id] = ms;
   Object.assign(out, lifeSalvage(s));   // island life: each field on its own
+  Object.assign(out, howtoSalvage(s));   // the how-to help
   return out;
 }
 
