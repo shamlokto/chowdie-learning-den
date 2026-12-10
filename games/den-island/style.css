@@ -245,7 +245,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   .stick { width: 120px; height: 120px; left: max(14px, env(safe-area-inset-left)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 84px); }
   .stick .knob { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
   .toast { top: calc(max(12px, env(safe-area-inset-top)) + 60px); font-size: 16px; }
-  .toast { left: 112px; right: 70px; transform: none; max-width: none; width: auto; padding: 8px 10px; animation-name: dropPhone; }   /* between the coins pill and the house button (debug round) */
+  .toast { top: calc(max(12px, env(safe-area-inset-top)) + 124px); left: 64px; right: 12px; transform: none; max-width: none; width: auto; padding: 8px 10px; animation-name: dropPhone; }   /* under the corner buttons, clear of the coins pill, the house and book buttons (debug round) */
+  body:has(.mk-panel:not([hidden])) .toast { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 84px); }   /* a shop is open: the toast goes below it */
   .talk { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 216px); }
   .checklist { width: 150px; padding: 4px 6px; max-height: calc(100% - 360px); }
   .checklist li { grid-template-columns: 24px 1fr 44px; gap: 4px; }

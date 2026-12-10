@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { rng } from './blocks.js';
 import { PLOT, PLOTS } from './state.js';
 import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE, MINE, MINE_ROOMS, MINE_LEDGE, WORKSHOP, ARENA, LEARN, PATHS } from './layout.js';
+import { ROBOT_ZONES } from './layout.js';
 import { mineCells, isDug } from './mine.js';
 import { DEEP_B, DEEP_FACE_TEX, DEEP_BLOCK_ID, SEE_THROUGH, TEX_OPTS } from './deepvox.js';
 import { addDeepHill, inDeepGround } from './deepworld.js';
@@ -375,7 +376,8 @@ function addMainland(world, hm) {
   // trees on the wild ground (not in the village, the garden, the hills or by the bridge)
   const r = rng(2025);
   const trees = [];
-  const keepClear = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 24 || inRect(x, z, SQUARE, 2) || inRect(x, z, HEDGE, 3) || inRect(x, z, MESA, 2) || inRect(x, z, flatAreas[2], 1) || inRect(x, z, WORKSHOP, 3) || inRect(x, z, flatAreas[4], 2) || LEARN.some(l => inRect(x, z, l, 3)) || inRect(x, z, flatAreas[flatAreas.length - 1], 3) || inRect(x, z, beachP, 3);
+  const keepClear = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 24 || inRect(x, z, SQUARE, 2) || inRect(x, z, HEDGE, 3) || inRect(x, z, MESA, 2) || inRect(x, z, flatAreas[2], 1) || inRect(x, z, WORKSHOP, 3) || inRect(x, z, flatAreas[4], 2) || LEARN.some(l => inRect(x, z, l, 3)) || inRect(x, z, flatAreas[flatAreas.length - 1], 3) || inRect(x, z, beachP, 3)
+    || ROBOT_ZONES.some(q => Math.hypot(x - q.x, z - q.z) < q.r + 6);   // debug round: no tree tops for robots to get stuck on
   for (let i = 0; i < 6000 && trees.length < (N > 96 ? 64 : 30); i++) {   // M3: more trees for the new land
     const x = (r() * N) | 0, z = (r() * N) | 0;
     if (!isMain(x, z) || kind[at(x, z)] !== 1 || keepClear(x, z) || x < 3 || z < 3 || x > N - 4 || z > N - 4) continue;
