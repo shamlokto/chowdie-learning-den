@@ -13,8 +13,16 @@ export const KINDS = {
   clunkbot: { haywire: true, weak: ['earth'], gift: 'plank' },
   wobblebot: { haywire: true, weak: ['sword', 'ice', 'fire', 'earth'], gift: 'brick' },
   robodaddy: { haywire: true, boss: true },
+  /* big fights: the Robot Rumble's own kinds (rumble.js gives each its weak element from the staffs the child owns) */
+  foambot: { haywire: true, weak: ['fire'], gift: 'stone', rumble: true },
+  splitbot: { haywire: true, weak: ['ice'], gift: 'brick', rumble: true },
+  bitbot: { haywire: true, weak: ['ice'], gift: 'stone', rumble: true },
+  peekabot: { haywire: true, weak: ['earth'], gift: 'plank', rumble: true },
+  mixbot: { haywire: true, weak: ['fire', 'ice'], gift: 'brick', rumble: true },
+  chonkbot: { haywire: true, weak: ['earth'], gift: 'stone', rumble: true },
 };
-export const KIND_NAMES = { tidybot: 'Tidybot', beepbeep: 'Beep-Beep', frostbot: 'Frostbot', sparkbot: 'Sparkbot', clunkbot: 'Clunkbot', wobblebot: 'Wobblebot', robodaddy: 'Robo-Daddy' };
+export const KIND_NAMES = { tidybot: 'Tidybot', beepbeep: 'Beep-Beep', frostbot: 'Frostbot', sparkbot: 'Sparkbot', clunkbot: 'Clunkbot', wobblebot: 'Wobblebot', robodaddy: 'Robo-Daddy',
+  foambot: 'Foambot', splitbot: 'Splitbot', bitbot: 'Bitbot', peekabot: 'Peekabot', mixbot: 'Mixbot', chonkbot: 'Chonkbot' };
 if (!KIND_IDS.every(k => KINDS[k])) throw new Error('fight.js: a kind is missing');
 export const badgeColor = kind => (KINDS[kind] && KINDS[kind].weak ? ELEMENT_COLOR[KINDS[kind].weak[0]] : FRIENDLY_COLOR);
 
@@ -25,8 +33,11 @@ export const TOOLS = [
   { id: 'staff-ice', type: 'staff', element: 'ice' },
   { id: 'staff-fire', type: 'staff', element: 'fire' },
   { id: 'staff-earth', type: 'staff', element: 'earth' },
+  { id: 'gear-pillow', type: 'gear' },   // big fights: one more bounce each Robot Rumble round
+  { id: 'gear-shield', type: 'gear' },   // big fights: catches one bump each round
 ];
-export const TOOL_NAMES = { 'sword-foam': 'Foam Sword', 'sword-bamboo': 'Bamboo Sword', 'sword-star': 'Star Sword', 'staff-ice': 'Ice Staff', 'staff-fire': 'Fire Staff', 'staff-earth': 'Earth Staff' };
+export const TOOL_NAMES = { 'sword-foam': 'Foam Sword', 'sword-bamboo': 'Bamboo Sword', 'sword-star': 'Star Sword', 'staff-ice': 'Ice Staff', 'staff-fire': 'Fire Staff', 'staff-earth': 'Earth Staff',
+  'gear-pillow': 'Pillow Armour', 'gear-shield': 'Pot-Lid Shield' };
 export const toolOf = id => TOOLS.find(t => t.id === id) || null;
 /* the owned sword with the fewest bonks; tools is a list of ids (or tools) */
 export function bestSword(tools) {

@@ -81,6 +81,9 @@ export const SHOP = [
   /* more-to-do M2: a pack of land blocks, and the deed that opens the beach plot (once) */
   { id: 'land5', gives: { type: 'land', n: 5 }, price: { p1: 50, p3: 55 }, stall: 'mommy' },
   { id: 'deed-beach', deed: 'beach', gives: {}, price: { p1: 300, p3: 350 }, stall: 'mommy' },
+  /* big fights: gear for the Robot Rumble (one of each) */
+  { id: 'gear-pillow', gear: 'gear-pillow', gives: {}, price: { p1: 300, p3: 290 }, stall: 'mommy' },
+  { id: 'gear-shield', gear: 'gear-shield', gives: {}, price: { p1: 400, p3: 385 }, stall: 'mommy' },
 ];
 export const TOOL_SHOP = SHOP.filter(i => i.gear && i.stall === 'mommy');
 export const STAFF_SHOP = SHOP.filter(i => i.gear && i.stall === 'dash');

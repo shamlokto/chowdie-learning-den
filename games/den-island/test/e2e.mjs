@@ -1996,6 +1996,70 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 60. big fights: the Robot Rumble (rounds, rewards, the best round, spell stars, the Mega Spell) ----------
+  if (want(60)) {
+    const STAFFS3 = { tools: ['twig', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] };
+    const { context, page, errors } = await open('Big fights: the Robot Rumble (P1, q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': w3Save({ inventory: STAFFS3 }) } });
+    const rb = () => den(page, () => __den.rumble);
+    const answer = () => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+    const wrongTwice = () => den(page, () => { const s = __den.spell, w1 = s.options.findIndex(o => o !== s.answer); __den.spellAct('choose', w1); return __den.spellAct('choose', s.options.findIndex((o, i) => o !== s.answer && i !== w1)); });
+    const near = id => den(page, id => { const p = __den.player; __den.rumbleAct('place', { id, fields: { x: p.x + 2, z: p.z, goal: null, hidden: false, peekT: 99 } }); }, id);
+    check('the ring is flat sand in the south-east', await den(page, () => __den.top(100, 90) === 6 && __den.top(96, 90) === 6 && __den.top(103, 95) === 6));
+    await den(page, () => __den.teleport(100.5, 95.5)); await wait(900);
+    let s = await rb();
+    check('walking in opens the Rumble: the bar shows "Start round 1"', (await den(page, () => __den.activePlace)) === 'rumble' && s.barShown && s.mode === 'idle' && /Start round 1/.test(await page.locator('#rumbleBar .rb-go').innerText()));
+    await page.locator('#rumbleBar .rb-go').click(); await wait(300);
+    await den(page, () => __den.rumbleAct('speed', 0));
+    s = await rb();
+    check('round 1 sends in one haywire robot, with 3 bounces', s.mode === 'fight' && s.round === 1 && s.bots.length === 1 && s.bots[0].haywire && s.guard.left === 3, JSON.stringify(s.bots));
+    const id1 = s.bots[0].id, el1 = s.bots[0].weak[0];
+    await den(page, el => __den.selectTool('staff-' + el), el1); await near(id1); await wait(1100);
+    await page.screenshot({ path: path.join(shots, 'f-rumble-round1.png') });
+    check('a cast opens the spell panel and pauses; the title shows the spell level', (await den(page, id => __den.rumbleAct('cast', id), id1)) === 'open' && await den(page, () => __den.paused) && /Lv 1/.test(await page.locator('#spellPanel .sp-title').innerText()));
+    check('right first time: one bar off, a spell star', (await answer()) === 'zap' && (await rb()).bots[0].bars === 1 && (await rb()).stars[el1] === 1);
+    const c0 = await den(page, () => __den.coins);
+    await den(page, id => __den.rumbleAct('cast', id), id1); await answer(); await wait(300);
+    s = await rb();
+    check('a second zap reboots it; the round is cleared, paid and saved as best', s.mode === 'cleared' && s.best === 1 && (await den(page, () => __den.coins)) === c0 + 20 && s.sfx.includes('pop') && s.sfx.includes('win'), JSON.stringify([s.mode, s.best, s.sfx]));
+    check('the bar offers the next round', /Round 2/.test(await page.locator('#rumbleBar .rb-go').innerText()));
+    await page.locator('#rumbleBar .rb-go').click(); await wait(300);
+    s = await rb();
+    check('round 2 brings a new kind (a Foambot)', s.round === 2 && s.bots.some(b => b.kind === 'foambot' && b.haywire), JSON.stringify(s.bots.map(b => b.kind)));
+    const fb = s.bots.find(b => b.kind === 'foambot');
+    await den(page, el => __den.selectTool('staff-' + el), fb.weak[0]); await near(fb.id);
+    await den(page, id => __den.rumbleAct('cast', id), fb.id);
+    const wt = await wrongTwice();
+    check('both answers wrong: a miss costs two bounces', wt === 'miss' && (await rb()).guard.left === 1, JSON.stringify([wt, (await rb()).guard, await den(page, () => __den.spell)]));
+    await den(page, () => __den.rumbleAct('streak', { n: 3, mega: true })); await wait(100);
+    check('a charged Mega Spell shows its button', await page.locator('#rumbleBar .rb-mega').isVisible());
+    await page.locator('#rumbleBar .rb-mega').click(); await wait(200);
+    s = await rb();
+    check('the Mega Spell hits every robot near the hero and is used up', s.bots.filter(b => b.haywire).every(b => b.bars < b.max) && !s.streak.mega, JSON.stringify(s.bots));
+    await page.screenshot({ path: path.join(shots, 'f-rumble-mega.png') });
+    await den(page, () => __den.teleport(100.5, 74.5)); await wait(600); await den(page, () => __den.teleport(100.5, 95.5)); await wait(600);
+    await den(page, () => __den.rumbleAct('start', 5)); await den(page, () => __den.rumbleAct('speed', 0)); await wait(1200);
+    s = await rb();
+    check('round 5 is a boss round: Snowglobe, six bars', s.round === 5 && s.bots.some(b => b.boss === 'snowglobe' && b.max === 6), JSON.stringify(s.bots));
+    await den(page, () => __den.setCam(Math.PI * 0.6, 0.9, 12)); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'f-rumble-boss.png') });
+    await den(page, () => __den.teleport(100.5, 60.5)); await wait(900);
+    s = await rb();
+    check('walking out ends the run and drops the arena meshes', !s.barShown && !s.built && s.mode === 'idle');
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 });
+    s = await rb();
+    check('a reload keeps the best round and the stars', s.best === 1 && s.stars[el1] >= 2);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    const ph = await open('Big fights: the Rumble bar on a phone (Megan)', { device: PHONE, url: URL_ + '?q=low', storage: { denUser: 'megan', 'denIsland:megan': w3Save({ level: 'p3', inventory: STAFFS3 }) } });
+    await den(ph.page, () => __den.teleport(100.5, 95.5)); await wait(900);
+    await den(ph.page, () => __den.rumbleAct('go')); await wait(1200);
+    const bb = await ph.page.locator('#rumbleBar').boundingBox(), vw = ph.page.viewportSize();
+    const others = await ph.page.evaluate(() => ['#signBtn', '#voiceBtn', '.back', '#coins', '#belt', '#helpBtn'].map(q => document.querySelector(q)).filter(e => e && !e.hidden && e.offsetWidth).map(e => e.getBoundingClientRect().toJSON()));
+    check('phone: the Rumble bar fits and covers no button', !!bb && bb.x >= 0 && bb.x + bb.width <= vw.width && others.every(o => !overlap(bb, o)), JSON.stringify([bb, others]));
+    await ph.page.screenshot({ path: path.join(shots, 'f-rumble-phone.png') });
+    check('no console errors', ph.errors.length === 0, ph.errors.join(' | '));
+    await ph.context.close();
+  }
   // (wave 3 sections continue here)
 } catch (e) {
   failed++;
