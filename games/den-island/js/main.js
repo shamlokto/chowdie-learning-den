@@ -75,7 +75,7 @@ const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
 
 // ---------- sky ----------
 const sunDir = new THREE.Vector3(0.55, 0.62, 0.42).normalize();
-const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({
+const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 16, 8), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: { top: { value: new THREE.Vector3(0.30, 0.62, 0.98) }, horizon: { value: new THREE.Vector3(...HORIZON) }, sea: { value: new THREE.Vector3(0.45, 0.78, 0.9) }, sun: { value: sunDir } },
   vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -262,8 +262,10 @@ function fenceRing(P, side) {
     if (has(x + 1, z)) rails.push([x + 1, z + 0.5, false]);
     if (has(x, z + 1)) rails.push([x + 0.5, z + 1, true]);
   }
-  const postI = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 1.0, 0.2), woodM, posts.length);
-  const railI = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.12, 0.08), woodM, rails.length * 2);
+  /* only the faces anyone sees (fewer triangles in the village view): a post has no bottom; a rail has no ends or bottom */
+  const keepFaces = (g, faces) => { const old = Array.from(g.index.array); g.setIndex(faces.flatMap(f => old.slice(f * 6, f * 6 + 6))); g.clearGroups(); return g; };
+  const postI = new THREE.InstancedMesh(keepFaces(new THREE.BoxGeometry(0.2, 1.0, 0.2), [0, 1, 2, 4, 5]), woodM, posts.length);
+  const railI = new THREE.InstancedMesh(keepFaces(new THREE.BoxGeometry(1.0, 0.12, 0.08), [2, 4, 5]), woodM, rails.length * 2);
   const m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
   const flat = new THREE.Quaternion(), turned = new THREE.Quaternion().setFromAxisAngle(up, Math.PI / 2);
   posts.forEach(([x, z], i) => postI.setMatrixAt(i, m4.compose(new THREE.Vector3(x + 0.5, y + 0.5, z + 0.5), flat, one)));
