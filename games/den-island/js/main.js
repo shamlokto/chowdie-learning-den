@@ -40,6 +40,7 @@ import { elementFor } from './spells/spells.js';
 import { applyCast, chowdieHelp, HELP_COOLDOWN } from './fight.js';
 import { noteEvent, boardToday, boardLines, questText, today, QUEST_PAY } from './questboard.js';
 import { critterGift, napLeft, wanderTarget, CRITTER_REACH } from './critters.js';
+import { createMinimap } from './minimap.js';
 import { LEARN, learnPlace, newRound, scoreAnswer, roundBonus, ROUND_N, claimFreeStaff } from './learn.js';
 
 const params = new URLSearchParams(location.search);
@@ -173,7 +174,9 @@ function rebuildAround(x, z) {
     const old = chunks[i]; chunkGroup.remove(old); old.children.forEach(m => m.geometry.dispose());
     const g = buildChunk(world, i % CN, Math.floor(i / CN), mats); chunks[i] = g; chunkGroup.add(g);
   }
+  if (minimap) minimap.touch(x, z);   // the map repaints that bit of land
 }
+var minimap = null;   // the corner map (minimap.js), made once the HUD is up
 
 // water: animated pixel texture on a big plane + a faint second layer for shimmer
 const waterTex = textures.water.clone(); waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping; waterTex.repeat.set(200, 200); waterTex.needsUpdate = true;
@@ -1418,6 +1421,10 @@ function updatePotions(dt, time) {
   if (sparkles.visible) sparkles.material.opacity = 0.55 + 0.4 * Math.abs(Math.sin(time * (reduceMotion ? 1 : 3.5)));
 }
 
+// ---------- the minimap: a corner map, a big map and a guide to a place ----------
+minimap = createMinimap({ THREE, scene, world, sea: SEA, player, start: info.start, getSave: () => save, toast: (m, s) => hud.toast(m, s), burst, reduceMotion,
+  hidden: () => !!active || hud.levelOpen || hud.heroOpen });
+
 // ---------- loop ----------
 const MINE_PITCH = 1.25;
 const clock = new THREE.Clock();
@@ -1437,6 +1444,7 @@ function frame() {
   village.update(dt, time);
   updateBoard(); updateCritters(dt);
   updateStory();
+  minimap.update(dt);
   if (typeof updateArrival === 'function') updateArrival(dt);
   heroRig.root.position.set(player.x, player.y, player.z); heroRig.root.rotation.y = player.face;
   updatePotions(dt, time);
@@ -1615,5 +1623,7 @@ window.__den = {
   critters() { return critters.map(c => ({ id: c.id, name: c.name, x: c.x, z: c.z, visible: c.rig.root.visible })); },
   critterTap(id) { const c = critters.find(k => k.id === id); return c ? tapCritter(c) : null; },
   critterNap(id) { const c = critters.find(k => k.id === id); return c ? napLeft(c.last, time) : null; },
+  get minimap() { return minimap.snapshot(); },
+  minimapAct(name, arg) { return minimap.act(name, arg); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };

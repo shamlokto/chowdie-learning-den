@@ -1997,6 +1997,65 @@ try {
     await context.close();
   }
   // (wave 3 sections continue here)
+  // ---------- 80. the minimap: the corner map, the big map and a guide (phone, iPad, laptop) ----------
+  if (want(80)) {
+    const mm = JSON.parse(w2Save({ unlocks: { ...BR2, gate: true, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] }, counts: { brick: 3, land: 2 } }));
+    mm.inventory = { tools: ['twig', 'sword-foam', 'staff-ice'], potions: ['zoom', 'bouncy', 'glow'] }; mm.coins = 1234;
+    const HUD = ['#signBtn', '#voiceBtn', '#checkBtn', '#coins', '#pickBadge', '#potionBar', '#dock', '.tools', '#stick', '#belt', '.back'];
+    const clear = page => page.evaluate(sel => { const m = document.getElementById('miniMap').getBoundingClientRect();
+      return sel.flatMap(s => [...document.querySelectorAll(s)]).filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).display !== 'none' && !e.hidden
+        && m.x < r.x + r.width && r.x < m.x + m.width && m.y < r.y + r.height && r.y < m.y + m.height; }).map(e => e.id || e.className); }, HUD);
+    for (const [name, device] of [['phone', devices['iPhone 13'] ? { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } } : { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
+      ['iPad', { viewport: { width: 810, height: 1080 }, hasTouch: true, isMobile: true }], ['laptop', { viewport: { width: 1280, height: 800 } }]]) {
+      const { context, page, errors } = await open(`Minimap on a ${name} (q=low)`, { device, url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(mm) } });
+      await wait(800);
+      check(`${name}: the small map shows`, (await den(page, () => __den.minimap)).shown && await page.locator('#miniMap').isVisible());
+      const hit = await clear(page);
+      check(`${name}: it covers no button, the stick, the coins or the hammer`, hit.length === 0, hit.join(','));
+      await page.screenshot({ path: path.join(shots, `minimap-${name}.png`) });
+      await page.click('#miniMap'); await wait(300);
+      const box = await page.locator('#bigMap .bm-map').boundingBox(), vp = page.viewportSize();
+      check(`${name}: a tap opens the big map, on screen`, (await den(page, () => __den.minimap)).big && box && box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height && box.width >= Math.min(vp.width, vp.height) * 0.6);
+      check(`${name}: locked places show a padlock (the beach plot waits for its deed)`, await page.locator('.bm-mark.locked[data-id="plot-beach"] i').count() === 1);
+      await page.screenshot({ path: path.join(shots, `minimap-${name}-big.png`) });
+      await page.click('.bm-close'); await wait(200);
+      check(`${name}: the close button shuts it`, !(await den(page, () => __den.minimap)).big && await page.locator('#bigMap').isHidden());
+      if (name !== 'phone') { check('no console errors', errors.length === 0, errors.join(' | ')); await context.close(); continue; }
+      // the arrow follows the hero
+      const a0 = (await den(page, () => __den.minimap)).hero;
+      await den(page, () => __den.walkTo(__den.player.x + 4, __den.player.z - 3));
+      await wait(1500);
+      check('the hero arrow moves and turns when the hero walks', (await den(page, () => __den.minimap)).hero !== a0);
+      // a guide to the village: across the bridge first
+      await den(page, () => __den.teleport(24.5, 36.5)); await wait(300);
+      await page.click('#miniMap'); await wait(300);
+      await page.click('.bm-mark[data-id="village"]'); await wait(400);
+      let s = await den(page, () => __den.minimap);
+      check('tapping the village sets a guide and closes the big map', s.guide && s.guide.id === 'village' && !s.big);
+      check('the guide goes by the bridge, with a trail on the small map and an arrow by the hero', s.stop && s.stop.z < 44 && s.trail.split(' ').length === 3 && s.pointer);
+      await page.screenshot({ path: path.join(shots, 'minimap-phone-guide.png') });
+      await den(page, () => __den.teleport(25.5, 49.5)); await wait(400);
+      s = await den(page, () => __den.minimap);
+      check('over the bridge the guide points at the village itself', s.stop && s.stop.x === s.guide.x && s.stop.z === s.guide.z);
+      await den(page, () => __den.teleport(27.5, 61.5)); await wait(500);
+      s = await den(page, () => __den.minimap);
+      check('arriving ends the guide', s.guide === null && !s.pointer);
+      // the home shortcut
+      await page.click('#miniMap'); await wait(300);
+      await page.click('.bm-home'); await wait(300);
+      s = await den(page, () => __den.minimap);
+      check('"Go home" sets the guide to the home plot', s.guide && s.guide.id === 'home' && s.stop.z > 46);
+      await page.click('#miniMap'); await wait(300);
+      await page.click('.bm-stop'); await wait(200);
+      check('Stop cancels the guide', (await den(page, () => __den.minimap)).guide === null);
+      // a land block on the water repaints only that bit of the map
+      const p0 = (await den(page, () => __den.minimap)).paints;
+      await den(page, () => { __den.teleport(64.5, 35.5); __den.buildMode(true); __den.placeAt(48, 5, 35, 'land'); __den.buildMode(false); }); await wait(300);
+      check('a land block repaints the map', (await den(page, () => __den.minimap)).paints > p0);
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
   // ---------- 50. the Deep Mine: dig anywhere, the cutaway, the way back up, a fresh mine every day ----------
   if (want(50)) {
     const W = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig', 'pebble', 'shiny'], potions: [] }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder'] } }));
