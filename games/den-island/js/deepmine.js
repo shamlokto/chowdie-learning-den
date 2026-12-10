@@ -27,7 +27,8 @@ const CSS = `
 .deep-up svg { width: 30px; height: 30px; display: block; margin: 0 auto -2px; }
 .dp-say { margin: 2px 0 6px; font-size: 16px; line-height: 1.3; }
 .dp-need { font-size: 14px; line-height: 1.3; color: #5b3d22; }
-.dp-need b.short { color: #a3411f; }
+.dp-need b { color: #2f7a2a; }
+.dp-need b.short { color: #b8361a; }
 .dp-bar { height: 16px; margin: 6px 0; border-radius: 8px; background: #e9dcc0; overflow: hidden; border: 2px solid #8e5a2c; }
 .dp-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #ff8a30, #ffd45a); }
 @media (prefers-reduced-motion: reduce) { .dp-bar > i { transition: none; } }
@@ -222,7 +223,7 @@ export function createDeepMine(ctx) {
         const need = el('div', 'dp-need');
         if (r.state === 'have') need.textContent = 'You have this.';
         else if (r.state === 'locked') need.textContent = 'Get the pick before it first.';
-        else r.needs.forEach((q, k) => { const b = el('b', q.have < q.n ? 'short' : '', `${q.n} ${name(q.t).toLowerCase()}`); if (k) need.append(', '); need.append(b); });
+        else r.needs.forEach((q, k) => { const b = el('b', q.have < q.n ? 'short' : '', blockWords(q.t, q.n)); if (k) need.append(', '); need.append(b); });
         mid.append(need);
         const go = btn('mk-go', 'Make', 'make', r.id); go.disabled = r.state !== 'ok';
         row.append(mid, go); kids.push(row);

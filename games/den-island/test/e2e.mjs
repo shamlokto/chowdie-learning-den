@@ -2061,6 +2061,63 @@ try {
     check('no console errors', ph.errors.length === 0, ph.errors.join(' | '));
     await ph.context.close();
   }
+  // ---------- 61. big fights: Rumble gear, the subject bosses' tricks and the Robo-Daddy rematch ----------
+  if (want(61)) {
+    const STAFFS3 = { tools: ['twig', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] };
+    const sv = JSON.parse(w3Save({ inventory: STAFFS3 })); sv.coins = 1000;
+    const { context, page, errors } = await open('Big fights: gear, bosses and the rematch (P1, q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(sv) } });
+    const rb = () => den(page, () => __den.rumble);
+    const answer = () => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+    const wrongRight = () => den(page, () => { const s = __den.spell; __den.spellAct('choose', s.options.findIndex(o => o !== s.answer)); return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+    const round = async n => {
+      await den(page, () => __den.teleport(100.5, 74.5)); await wait(500); await den(page, () => __den.teleport(100.5, 95.5)); await wait(500);
+      await den(page, n => __den.rumbleAct('start', n), n); await den(page, () => __den.rumbleAct('speed', 0)); await wait(1200);
+      return rb();
+    };
+    const closeBy = (id, dx = 2) => den(page, ([id, dx]) => { const p = __den.player; __den.rumbleAct('place', { id, fields: { x: p.x + dx, z: p.z, goal: null, stunned: 0 } }); }, [id, dx]);
+    await den(page, () => __den.teleport(22.5, 64.6)); await wait(1200);
+    await den(page, () => { __den.talkAct('shop'); __den.shopAct('buy', 'gear-pillow'); for (const p of [100, 100, 100]) __den.shopAct('piece', p); __den.shopAct('pay'); __den.shopAct('buy', 'gear-shield'); for (const p of [100, 100, 100, 100]) __den.shopAct('piece', p); __den.shopAct('pay'); __den.shopAct('close'); }); await wait(300);
+    const tools = (await den(page, () => __den.save)).inventory.tools;
+    check('Mommy sells Pillow Armour and the Pot-Lid Shield', tools.includes('gear-pillow') && tools.includes('gear-shield') && (await den(page, () => __den.coins)) === 300, JSON.stringify(tools));
+    let s = await round(10);
+    check('gear in the ring: four bounces and a shield', s.guard.max === 4 && s.guard.left === 4 && s.guard.shield, JSON.stringify(s.guard));
+    const ink = s.bots.find(b => b.boss === 'inkblot');
+    check('round 10 is Captain Inkblot (fire)', !!ink && ink.weak[0] === 'fire');
+    await den(page, () => __den.selectTool('staff-fire')); await closeBy(ink.id, 3);
+    await den(page, id => __den.rumbleAct('cast', id), ink.id);
+    check('his umbrella: wrong then right does nothing to him; the shield catches the bounce', (await wrongRight()) === 'stun' && (await rb()).bots.find(b => b.id === ink.id).stunned === 0 && (await rb()).guard.left === 4 && !(await rb()).guard.shield);
+    await den(page, () => __den.setCam(Math.PI * 0.5, 0.8, 11)); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'f-boss-inkblot.png') });
+    s = await round(15);
+    const mag = s.bots.find(b => b.boss === 'magnet');
+    check('round 15 is Professor Magnet (earth)', !!mag && mag.weak[0] === 'earth');
+    await closeBy(mag.id, 5); await den(page, () => __den.rumbleAct('speed', 1));
+    const d0 = await den(page, id => { const b = __den.rumble.bots.find(x => x.id === id), p = __den.player; return Math.hypot(b.x - p.x, b.z - p.z); }, mag.id); await wait(2500);
+    const d1 = await den(page, id => { const b = __den.rumble.bots.find(x => x.id === id), p = __den.player; return Math.hypot(b.x - p.x, b.z - p.z); }, mag.id);
+    check('his magnet tugs the hero closer', d1 < d0 - 0.1, `${d0} -> ${d1}`);
+    await page.screenshot({ path: path.join(shots, 'f-boss-magnet.png') });
+    s = await round(20);
+    const rd = s.bots.find(b => b.boss === 'robodaddy2');
+    check('round 20 is the Robo-Daddy rematch, built as his own rig', !!rd && s.rig && rd.weak[0] === 'fire');
+    await den(page, () => __den.selectTool('staff-fire')); await closeBy(rd.id, 3);
+    for (let i = 0; i < 3; i++) { await den(page, id => __den.rumbleAct('cast', id), rd.id); await answer(); await den(page, id => __den.rumbleAct('place', { id, fields: { stunned: 0 } }), rd.id); }
+    s = await rb();
+    check('three fire zaps end his first phase: now ice, and a helper comes', s.bots.find(b => b.id === rd.id).weak[0] === 'ice' && s.bots.some(b => b.kind === 'bitbot' && b.haywire && b.weak[0] === 'ice'), JSON.stringify(s.bots));
+    await den(page, () => __den.setCam(Math.PI * 0.5, 0.8, 11)); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'f-boss-robodaddy.png') });
+    s = await round(7);
+    check('round 7: a Chonkbot with four bars', s.bots.some(b => b.kind === 'chonkbot' && b.max === 4), JSON.stringify(s.bots.map(b => b.kind)));
+    s = await round(6);
+    const mix = s.bots.find(b => b.kind === 'mixbot');
+    check('round 6 brings a Mixbot', !!mix);
+    await den(page, el => __den.selectTool('staff-' + el), mix.weak[0]); await closeBy(mix.id, 2);
+    await den(page, id => __den.rumbleAct('cast', id), mix.id); await answer();
+    check('a Mixbot wants a different spell next', (await rb()).bots.find(b => b.id === mix.id).weak[0] !== mix.weak[0]);
+    await den(page, () => __den.setCam(Math.PI * 0.75, 0.9, 12)); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'f-rumble-kinds.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // ---------- 70-73. island life: the farm, fishing, pets and errands, the sticker book ----------
   const lifeSave = () => { const s = JSON.parse(w2Save({ unlocks: { ...BR2, gate: true, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] } })); s.coins = 100; return JSON.stringify(s); };
   if (want(70)) {
@@ -2297,6 +2354,85 @@ try {
       check(`${name}: no console errors`, o.errors.length === 0, o.errors.join(' | '));
       await o.context.close();
     }
+  }
+  // ---------- 51. the Deep Mine: a chest, a tablet and a fossil ask a question; finds and bars sell to Flame ----------
+  if (want(51)) {
+    const W = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig', 'pebble', 'shiny'], potions: [] }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder'] } }));
+    const { context, page, errors } = await open('Deep Mine: puzzles and selling (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(W) } });
+    const answer = right => den(page, r => { const sp = __den.spell; const i = r ? sp.options.indexOf(sp.answer) : sp.options.findIndex(o => o !== sp.answer); return __den.spellAct('choose', i); }, right);
+    await den(page, () => __den.teleport(105.5, 20.5)); await wait(500);
+    await den(page, () => __den.deep.puzzle({ kind: 'chest', element: 'earth', x: 105, y: 8, z: 20 })); await wait(300);
+    const sp = await den(page, () => __den.spell);
+    check('a treasure chest opens the question panel with a Science question', sp.open && sp.element === 'earth' && await page.locator('#spellPanel').isVisible() && /treasure chest/i.test(await page.locator('#spellPanel').innerText()), JSON.stringify(sp));
+    await page.screenshot({ path: path.join(shots, 'deep-chest.png') });
+    const c0 = await den(page, () => __den.coins);
+    await answer(true); await wait(300);
+    check('right first time: $3 and a star crystal', (await den(page, () => __den.coins)) === c0 + 300 && (await den(page, () => __den.save)).counts.crystal === 1 && /chest opens/.test(await page.locator('#toast').innerText()));
+    await den(page, () => __den.deep.puzzle({ kind: 'tablet', element: 'ice', x: 105, y: 14, z: 20 })); await wait(300);
+    check('a stone tablet asks a Chinese question', (await den(page, () => __den.spell)).element === 'ice');
+    await answer(false); await wait(200); await answer(true); await wait(300);
+    check('right the second time: 50¢', (await den(page, () => __den.coins)) === c0 + 350);
+    // a real fossil in today's mine, dug through the same path as a tap
+    const f = await den(page, async () => { const m = await import('/games/den-island/js/deep.js'); const day = __den.deep.snap.day;
+      for (let y = 13; y >= 11; y--) for (let z = m.DEEP.z0; z <= m.DEEP.z1; z++) for (let x = m.DEEP.x0; x <= m.DEEP.x1; x++) if (m.cellKind(day, x, y, z) === 'fossil') return { x, y, z }; return null; });
+    if (f) {
+      await den(page, c => __den.deep.dig(c.x, c.y, c.z), f); await wait(900);
+      check('a fossil goes into the hotbar and asks a Science question', (await den(page, () => __den.save)).counts.fossil === 1 && (await den(page, () => __den.spell)).open && (await den(page, () => __den.spell)).element === 'earth');
+      await answer(true); await wait(300);
+      check('right first time: Digby gives $1 for the fossil', (await den(page, () => __den.coins)) === c0 + 450);
+    } else check('today has a fossil in layer three', false);
+    await den(page, () => __den.teleport(29.5, 65)); await wait(800);
+    await den(page, () => __den.talkAct('sell')); await den(page, () => __den.tradeAct('speed', Infinity)); await wait(300);
+    const rows = await den(page, () => __den.trade.rows);
+    check('Flame buys the star crystal and the fossil', ['crystal', 'fossil'].every(t => rows.some(r => r.type === t && r.n > 0)), JSON.stringify(rows.map(r => r.type)));
+    const c1 = await den(page, () => __den.coins);
+    await den(page, () => __den.tradeAct('sell', 'crystal')); await wait(300);
+    check('a star crystal sells for $1', (await den(page, () => __den.coins)) === c1 + 100);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---------- 52. the Deep Mine: Digby's forge, the making bench, a better pick and furniture in the house ----------
+  if (want(52)) {
+    const W = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig', 'pebble', 'shiny'], potions: [] }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder'] } }));
+    Object.assign(W.counts, { copper: 9, gold: 6, plank: 6, stone: 4 });
+    const { context, page, errors } = await open('Deep Mine: forge and bench (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(W) } });
+    const snap = () => den(page, () => __den.deep.snap);
+    await den(page, () => { __den.teleport(104.5, 37); __den.setCam(0, 0.7, 10); }); await wait(1500);
+    const v = await den(page, () => __den.seen(104.5, 7.5, 34.95)); await page.mouse.click(v.x, v.y); await wait(400);
+    check('a tap on the forge opens Digby\'s forge', (await snap()).panel === 'forge' && await page.locator('#deepPanel').isVisible(), JSON.stringify(await snap()));
+    await page.locator('#deepPanel button[data-act="melt"][data-arg="copper"]').click(); await wait(300);
+    check('melting copper: 9 copper pebbles go in for 3 bars', (await snap()).forge?.n === 3 && (await den(page, () => __den.save)).counts.copper === 0);
+    await page.screenshot({ path: path.join(shots, 'deep-forge.png') });
+    await page.waitForFunction(() => __den.save.counts.copperbar === 3, null, { timeout: 15000 }).catch(() => {});
+    check('after a short wait the copper bars come out', (await den(page, () => __den.save)).counts.copperbar === 3 && !(await snap()).forge);
+    await den(page, () => __den.deep.act('melt', 'gold'));
+    await page.waitForFunction(() => __den.save.counts.goldbar === 2, null, { timeout: 15000 }).catch(() => {});
+    check('gold bars too', (await den(page, () => __den.save)).counts.goldbar === 2);
+    await den(page, () => { __den.deep.act('close'); __den.teleport(117.5, 36.5); }); await wait(600);
+    await den(page, () => __den.deep.tap(117, 6, 34)); await wait(300);
+    check('a tap on the bench opens the making bench with at least ten things to make', (await snap()).panel === 'bench' && (await snap()).benchRows.length >= 12);
+    await page.locator('#deepPanel button[data-act="make"][data-arg="goldpick"]').click(); await wait(300);
+    check('the bench makes the Gold Pick', (await den(page, () => __den.pickTier)) === 4 && (await snap()).benchRows.find(r => r.id === 'goldpick').state === 'have');
+    await den(page, () => __den.deep.act('make', 'door')); await wait(200);
+    check('and two doors', (await den(page, () => __den.save)).counts.door === 2);
+    await page.screenshot({ path: path.join(shots, 'deep-bench.png') });
+    await den(page, () => { __den.deep.act('close'); __den.teleport(24.5, 40.5); __den.buildMode(true); });
+    const spot = await den(page, () => { const g = new Set(__den.ghosts('house').map(c => `${c.x},${c.y},${c.z}`));
+      for (let z = 26; z < 38; z++) for (let x = 18; x < 30; x++) if (!g.has(`${x},6,${z}`) && __den.blockAt(x, 6, z) === 0) return { x, z }; return null; });
+    const placed = await den(page, c => __den.placeAt(c.x, 6, c.z, 'door'), spot); await wait(700);
+    check('a door goes into the house plot', placed && (await den(page, c => __den.blockAt(c.x, 6, c.z), spot)) === 89, JSON.stringify(spot));
+    await den(page, () => { __den.buildMode(false); __den.teleport(105.5, 20.5); }); await wait(400);
+    for (let y = 19; y >= 10; y--) await den(page, yy => __den.deep.dig(105, yy, 20), y);
+    check('with the Gold Pick the hero digs into layer four', (await den(page, () => __den.blockAt(105, 10, 20))) === 0);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    const o = await open('Deep Mine: the bench on a phone', { device: devices['iPhone 13'], url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(W) } });
+    await den(o.page, () => { __den.teleport(117.5, 36.5); __den.deep.open('bench'); }); await wait(500);
+    const box = await o.page.locator('#deepPanel').boundingBox(), vw = await o.page.evaluate(() => innerWidth);
+    check('phone: the bench panel fits the screen', box && box.x >= 0 && box.x + box.width <= vw, JSON.stringify(box));
+    await o.page.screenshot({ path: path.join(shots, 'deep-bench-phone.png') });
+    check('phone: no console errors', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
   }
 } catch (e) {
   failed++;

@@ -110,7 +110,7 @@ export function createMinimap({ THREE, scene, world, sea, player, start, getSave
   function renderBigMarks() {
     bigMarks.innerHTML = ''; bigLeads.innerHTML = '';
     const size = bigMap.clientWidth || 300, k = N / size;
-    const w = Math.max(62, Math.min(84, size * 0.14)), h = Math.max(54, Math.min(66, size * 0.12));
+    const w = Math.max(58, Math.min(84, size * 0.14)), h = Math.max(48, Math.min(66, size * 0.12));
     const pos = spread(marks.map(m => ({ x: m.x / k, y: m.z / k })), w, h, size);
     marks.forEach((m, i) => {
       const p = pos[i], isTarget = guide && guide.id === m.id;
