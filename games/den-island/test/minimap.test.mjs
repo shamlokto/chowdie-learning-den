@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { MARKS, addMark, removeMark, marksFor, startGuide, guideStep, nextStop, arrowDeg, toMap, fromMap, colourOf, sides, SIDE, spread, ARRIVE, BRIDGE_N, BRIDGE_S } from '../js/minimap-rules.js';
+import { World, generate, SEA, B } from '../js/world.js';
+import { N, BRIDGE } from '../js/layout.js';
+import { emptySave } from '../js/state.js';
+
+const fixed = () => { const s = emptySave('p1', 'wala'); s.unlocks.bridge = [0, 1, 2, 3, 4, 5]; return s; };
+
+test('every place mark has a unique id, an icon and a short name, and stands on land inside the map', () => {
+  const w = new World(); generate(w);
+  for (const [x, y, z] of BRIDGE.cells) w.set(x, y, z, B.PLANKS);
+  const ids = new Set();
+  for (const m of MARKS) {
+    assert.ok(!ids.has(m.id), 'duplicate ' + m.id); ids.add(m.id);
+    assert.ok(m.icon && m.name && m.name.length <= 14, m.id);
+    assert.ok(m.x >= 0 && m.z >= 0 && m.x < N && m.z < N, m.id);
+    assert.ok(w.top(Math.floor(m.x), Math.floor(m.z)) > SEA, m.id + ' is on water');
+  }
+  for (const id of ['home', 'bridge', 'village', 'shop', 'board', 'mine', 'story', 'pond', 'bugs', 'arena', 'plot-meadow', 'plot-garden', 'plot-beach']) assert.ok(ids.has(id), id);
+});
+
+test('addMark adds a place (or replaces one with the same id), skips junk, and removeMark takes it off', () => {
+  const n = MARKS.length;
+  assert.equal(addMark({ id: 'x-test', name: 'Test', icon: '⭐', x: 10, z: 10 }).open(null), true);
+  assert.equal(MARKS.length, n + 1);
+  addMark({ id: 'x-test', name: 'Test 2', icon: '⭐', x: 11, z: 10, open: () => false });
+  assert.equal(MARKS.length, n + 1);
+  assert.equal(marksFor(fixed()).find(m => m.id === 'x-test').open, false);
+  assert.equal(addMark({ id: 'bad', x: NaN, z: 1 }), null);
+  assert.equal(addMark(null), null);
+  addMark({ id: 'x-throw', name: 'Oops', x: 5, z: 5, open: () => { throw new Error('no'); } });
+  assert.equal(marksFor(fixed()).find(m => m.id === 'x-throw').open, false);
+  assert.ok(removeMark('x-test') && removeMark('x-throw'));
+  assert.equal(MARKS.length, n);
+});
+
+test('only open places can be guided to: the mainland waits for the bridge, the beach plot for its deed', () => {
+  const s = emptySave('p1', 'wala');
+  const open = id => marksFor(s).find(m => m.id === id).open;
+  assert.ok(open('home') && open('bridge'));
+  assert.ok(!open('village') && !open('mine'));
+  assert.equal(startGuide(s, 'village'), null);
+  assert.equal(startGuide(s, 'nowhere'), null);
+  const f = fixed();
+  assert.ok(marksFor(f).find(m => m.id === 'village').open);
+  assert.equal(startGuide(f, 'village').id, 'village');
+  assert.ok(!marksFor(f).find(m => m.id === 'plot-beach').open);
+  f.unlocks.beach = true;
+  assert.ok(marksFor(f).find(m => m.id === 'plot-beach').open);
+});
+
+test('map maths: north is up, the arrow turns with the hero', () => {
+  assert.deepEqual(toMap(64, 32, 128), { x: 64, y: 32 });
+  assert.deepEqual(fromMap(50, 25, 100), { x: 64, z: 32 });
+  assert.equal(arrowDeg(Math.PI), 0);          // facing -z: north, up
+  assert.equal(arrowDeg(0), 180);              // facing +z: south, down
+  assert.equal(arrowDeg(Math.PI / 2), 90);     // facing +x: east, right
+  assert.equal(arrowDeg(-Math.PI / 2), 270);   // west, left
+});
+
+test('colours: water is blue and deeper is darker; land keeps its block colour', () => {
+  const shallow = colourOf(0, 4, 4), deep = colourOf(0, 1, 4);
+  assert.ok(shallow[2] > shallow[0] && deep[2] < shallow[2]);
+  const grass = colourOf(B.GRASS, 6, 4);
+  assert.ok(grass[1] > grass[0] && grass[1] > grass[2]);
+});
+
+test('sides: the home island floods up to the bridge, never over it', () => {
+  const n = 8, tops = new Uint8Array(n * n);
+  for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) tops[z * n + x] = z <= 2 || z >= 5 ? 6 : 0;   // land rows 0-2 and 5-7, water 3-4
+  tops[3 * n + 4] = tops[4 * n + 4] = 6;                                                                    // the bridge
+  const s = sides(tops, n, 4, { x: 1, z: 1 }, [[4, 5, 3], [4, 5, 4]]);
+  assert.equal(s[1 * n + 1], SIDE.HOME);
+  assert.equal(s[3 * n + 4], SIDE.BRIDGE);
+  assert.equal(s[6 * n + 6], SIDE.MAIN);
+  assert.equal(s[3 * n + 0], SIDE.WATER);
+});
+
+test('the guide walks to the bridge first when the place is across the strait, and ends on arrival', () => {
+  const side = (x, z) => (z < 44 ? SIDE.HOME : z <= 46 ? SIDE.BRIDGE : SIDE.MAIN);
+  const g = startGuide(fixed(), 'village');
+  assert.deepEqual(nextStop({ x: 24, z: 32 }, g, side), BRIDGE_N);
+  assert.deepEqual(nextStop({ x: 25, z: 45 }, g, side), { x: g.x, z: g.z });
+  const home = startGuide(fixed(), 'home');
+  assert.deepEqual(nextStop({ x: 30, z: 70 }, home, side), BRIDGE_S);
+  const far = guideStep(g, { x: 24, z: 32 }, side);
+  assert.equal(far.arrived, false);
+  assert.ok(Math.abs(far.heading) < Math.PI / 2, 'heads south-ish to the bridge');
+  assert.equal(guideStep(g, { x: g.x + ARRIVE - 0.5, z: g.z }, side).arrived, true);
+  assert.equal(guideStep(null, { x: 0, z: 0 }), null);
+});
+
+test('spread: labels end up apart and inside the map', () => {
+  const items = Array.from({ length: 12 }, (_, i) => ({ x: 100 + (i % 3) * 5, y: 100 + Math.floor(i / 3) * 5 }));
+  const w = 60, h = 50, size = 360, p = spread(items, w, h, size);
+  for (let i = 0; i < p.length; i++) {
+    assert.ok(p[i].x >= w / 2 - 0.01 && p[i].x <= size - w / 2 + 0.01 && p[i].y >= h / 2 - 0.01 && p[i].y <= size - h / 2 + 0.01);
+    for (let j = i + 1; j < p.length; j++) assert.ok(Math.abs(p[i].x - p[j].x) >= w - 0.5 || Math.abs(p[i].y - p[j].y) >= h - 0.5, `${i} and ${j} overlap`);
+  }
+});
