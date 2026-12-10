@@ -9,6 +9,7 @@
 import { N, BRIDGE, VILLAGE, STALLS, BOARD, LEARN, ARENA, CANYON, ROBOT_ZONES } from './layout.js';
 import { PLOT, PLOTS, plotOpen } from './state.js';
 import { LIFT_FOOT, FORGE_CELLS, BENCH_CELLS } from './deep.js';
+import { RUMBLE } from './rumble.js';
 
 export const ARRIVE = 3;   // within this many blocks of a mark the guide is done
 const bridgeFixed = save => !!(save && save.unlocks && Array.isArray(save.unlocks.bridge) && save.unlocks.bridge.length >= BRIDGE.cells.length);
@@ -43,6 +44,8 @@ for (const [id, p] of Object.entries(PLOTS)) addMark({ id: 'plot-' + id, name: p
 addMark({ id: 'deep', name: 'Deep Mine', icon: '⛰️', x: LIFT_FOOT.x, z: LIFT_FOOT.z + 2, mini: true, open: bridgeFixed });
 addMark({ id: 'forge', name: 'Forge', icon: '🔥', x: FORGE_CELLS[0][0] + 1, z: FORGE_CELLS[0][2] + 2.5, open: bridgeFixed });
 addMark({ id: 'bench', name: 'Bench', icon: '🔨', x: BENCH_CELLS[0][0] + 1, z: BENCH_CELLS[0][2] + 2.5, open: bridgeFixed });
+/* the Robot Rumble arena (south-east) */
+addMark({ id: 'rumble', name: 'Robot Rumble', icon: '🥊', x: RUMBLE.x, z: RUMBLE.z, mini: true, open: bridgeFixed });
 for (const z of ROBOT_ZONES) addMark({ id: 'robots-' + z.id, name: 'Robots', icon: '🤖', x: z.x, z: z.z, open: bridgeFixed });
 
 /* every mark with open worked out for this save (a mark whose open() throws counts as locked) */
