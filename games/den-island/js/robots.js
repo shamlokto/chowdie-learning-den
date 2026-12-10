@@ -44,7 +44,7 @@ export const contactHit = (r, hero, now) => !!r.haywire && !(r.stunned > 0) && !
 const BODY = { tidybot: 0xcfe8f5, beepbeep: 0xffd36b, frostbot: 0xbfe3ff, sparkbot: 0xffc27a, clunkbot: 0xb98b5e, wobblebot: 0xc9a6ff };
 const HAYWIRE_LIGHT = 0xffa030;
 /* mesh: 0 body, 1 head, 2 eye, 3 pupil, 4 wheel, 5 deco. role 'light' parts turn green on reboot. */
-function partsOf(kind) {
+export function partsOf(kind) {
   const c = BODY[kind], P = [];
   const add = (mesh, pos, scale, color, role) => P.push({ mesh, pos, scale, color, role });
   const tall = kind === 'beepbeep', low = kind === 'tidybot';

@@ -118,12 +118,12 @@ test('shop prices fit each level', () => {
   for (const it of SHOP) { const p = it.price.p1; assert.ok(p % 5 === 0 && (p < 100 || p % 100 === 0), it.id); assert.ok(it.price.p3 % 100 !== 0, it.id); }
   // wave 1's items are unchanged; wave 3 adds swords (Mommy) and staffs (Dash) behind the robot quest
   assert.deepEqual(SHOP.filter(i => i.stall === 'mommy' && !i.gear).map(i => i.id), ['roof5', 'glass2', 'lantern1', 'flower3', 'plan-tall', 'pick-twig', 'pick-pebble', 'pick-shiny', 'land5', 'deed-beach']);   // M2: a land pack and the beach deed
-  assert.deepEqual(TOOL_SHOP.map(i => i.id), ['sword-foam', 'sword-bamboo', 'sword-star']);
+  assert.deepEqual(TOOL_SHOP.map(i => i.id), ['sword-foam', 'sword-bamboo', 'sword-star', 'gear-pillow', 'gear-shield']);   // big fights: Rumble gear
   assert.deepEqual(STAFF_SHOP.map(i => i.id), ['staff-ice', 'staff-fire', 'staff-earth']);
 });
 const questSave = (coins, started = true) => { const s = addCoins(emptySave('p1'), coins); s.unlocks.boulder = true; s.robotQuest.started = started; return s; };
 test('tool prices fit each level and P3 change has one answer', () => {
-  const want = { 'sword-foam': [100, 95], 'sword-bamboo': [200, 190], 'sword-star': [300, 285], 'staff-ice': [200, 185], 'staff-fire': [200, 185], 'staff-earth': [200, 185] };
+  const want = { 'sword-foam': [100, 95], 'sword-bamboo': [200, 190], 'sword-star': [300, 285], 'staff-ice': [200, 185], 'staff-fire': [200, 185], 'staff-earth': [200, 185], 'gear-pillow': [300, 290], 'gear-shield': [400, 385] };
   for (const it of [...TOOL_SHOP, ...STAFF_SHOP]) {
     assert.deepEqual([it.price.p1, it.price.p3], want[it.id], it.id);
     const q = payQuestion('p3', it); assert.equal(payCheck(q, q.answer), true); assert.ok(q.answer > 0);
@@ -142,7 +142,7 @@ test('the coming-soon sign shows sword and staff until the quest starts', () => 
   assert.deepEqual(comingSoon(emptySave('p1')), ['sword', 'staff']);
   assert.deepEqual(comingSoon(questSave(0)), []);
   assert.equal(shopItems(questSave(0, false), 'mommy').some(i => i.gear), false);
-  assert.equal(shopItems(questSave(0), 'mommy').filter(i => i.gear).length, 3);
+  assert.equal(shopItems(questSave(0), 'mommy').filter(i => i.gear).length, 5);   // 3 swords, then the Rumble gear
 });
 test('noteFor and the P3 change: exactly one right answer, never equal to the price', () => {
   for (const it of SHOP) { const q = payQuestion('p3', it); assert.equal(q.note, noteFor(it.price.p3)); assert.ok(q.answer > 0 && q.answer !== q.price);

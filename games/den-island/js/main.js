@@ -41,6 +41,7 @@ import { applyCast, chowdieHelp, HELP_COOLDOWN } from './fight.js';
 import { noteEvent, boardToday, boardLines, questText, today, QUEST_PAY } from './questboard.js';
 import { critterGift, napLeft, wanderTarget, CRITTER_REACH } from './critters.js';
 import { createMinimap } from './minimap.js';
+import { createRumble, addRumble } from './places/rumble.js';   // big fights: the Robot Rumble
 import { LEARN, learnPlace, newRound, scoreAnswer, roundBonus, ROUND_N, claimFreeStaff } from './learn.js';
 
 const params = new URLSearchParams(location.search);
@@ -124,6 +125,7 @@ scene.add(sun, sun.target);
 const { canvases, textures } = makeTextures();
 const world = new World();
 const info = generate(world);
+addRumble(world);   // big fights: the Robot Rumble ring, in blocks
 applyLand(world, save);   // more-to-do M2: the child's land blocks, before anything is built on them
 for (const [x, y, z, type] of allPlotCells(save)) world.set(x, y, z, BLOCK_ID[type]);  // every plot's saved blocks (stored plot-relative) and the blocks on land
 const SITES = ['house', 'bridge', 'repair:mango', 'repair:toffee'];   // the ghost builds open in this wave so far
@@ -390,7 +392,7 @@ function groundTop(x, z) { return world.top(Math.floor(x), Math.floor(z)); }
 // ---------- HUD, controls, build ----------
 const iconCache = {};
 const iconFor = type => iconCache[type] || (iconCache[type] = blockIcon(canvases[BLOCK_TEX[type]]).toDataURL());
-const itemIcon = id => (/^(pick|potion|sword|staff)-/.test(id) ? iconCache[id] || (iconCache[id] = paintItem(id).toDataURL()) : null);
+const itemIcon = id => (/^(pick|potion|sword|staff|gear)-/.test(id) ? iconCache[id] || (iconCache[id] = paintItem(id).toDataURL()) : null);
 const PICK_IDS = ['', 'twig', 'pebble', 'shiny', 'goldpick', 'starpick'];
 const showPick = () => { const t = pickTier(save); hud.setPick(t, t ? itemIcon('pick-' + PICK_IDS[t]) : null); };
 const hud = makeHud({
@@ -526,6 +528,7 @@ function tapAt(cx, cy) {
   /* Chowdie, tapped: where to get the next missing block (free, as often as the child likes) */
   if (village.tap(ray)) return;
   if (!build.on) { const ct = critterAt(ray); if (ct && (!near || ct.d < near.distance + 0.5)) { tapCritter(ct.c); return; } }
+  if (active && active.tap && active.tap(ray)) return;   // big fights: a place's own robots
   if (boss.tap(ray)) { tapBoss(); return; }
   const rt = robots.tap(ray);   // a gift walks there; a robot: Task 6 and 7 act on it
   if (rt && (!build.on || rt.startsWith('gift:'))) { if (!rt.startsWith('gift:')) tapRobot(rt); return; }
@@ -1205,10 +1208,10 @@ function tapBoss() {
   const el = elementFor(hud.tool), p = boss.pos;
   if (!el) { hud.toast('Pick a staff, then tap him to cast.', 3); return 'nostaff'; }
   if (!p || Math.hypot(player.x - p.x, player.z - p.z) > CAST_R) { hud.toast('Walk closer first.', 2.5); controls.walkTo(p.x, p.z); return 'far'; }
-  return spell.open({ element: el, onDone: res => bossCast(el, res) }) ? 'open' : 'none';
+  return spell.open({ element: el, title: rumble.title(el), onDone: res => bossCast(el, res) }) ? 'open' : 'none';
 }
 function bossCast(el, res) {
-  questRight(res);
+  questRight(res); rumble.record(el, res);
   if (!res || res.cancelled || robotStage(save) !== 'boss') return;
   const r = bossStep(boss.state, el, res.outcome), p = boss.pos || player;
   if (r.bounced) { hud.toast("That spell bounced off. Look at his hat band's colour.", 4); return; }
@@ -1266,6 +1269,9 @@ const deep = createDeepMine({
   busy: () => build.on || !!active || spell.snapshot().open || !!ctx.paused,
   place(x, z, y) { player.x = x; player.z = z; player.y = y ?? floorAt(x, z, 30) ?? player.y; player.vy = 0; controls.clearWalk(); compS.x = x + 0.8; compS.z = z + 0.4; compS.y = player.y; crumbs.length = 0; controls.snap(player); },
 });
+/* big fights: the Robot Rumble (a place), and spell stars for every fight */
+const rumble = ctx.registerPlace(createRumble(ctx, { spell, reduceMotion, walkTo: (x, z) => controls.walkTo(x, z), selectTool: id => hud.selectTool(id),
+  questRight: res => questRight(res), noteReboot: () => quest('reboot'), bankBonus: (k, n) => ctx.bankBonus(k, n) }));
 const losRay = new THREE.Raycaster();
 function inSight(r) {
   const from = new THREE.Vector3(player.x, player.y + 1.2, player.z), to = new THREE.Vector3(r.x, r.y + 0.6, r.z);
@@ -1277,11 +1283,11 @@ function cast(id) {
   const r = robots.get(id), el = elementFor(hud.tool);
   if (!r || !r.haywire || !el) return 'none';
   if (Math.hypot(player.x - r.x, player.z - r.z) > CAST_R || !inSight(r)) { hud.toast('Walk closer first.', 2.5); controls.walkTo(r.x, r.z); return 'far'; }
-  const ok = spell.open({ element: el, onDone: res => castDone(id, el, res) });
+  const ok = spell.open({ element: el, title: rumble.title(el), onDone: res => castDone(id, el, res) });
   return ok ? 'open' : 'none';
 }
 function castDone(id, el, res) {
-  questRight(res);
+  questRight(res); rumble.record(el, res);
   if (!res || res.cancelled) return;
   const r = robots.get(id); if (!r || !r.haywire) return;
   const out = applyCast(r, el, res.outcome);
@@ -1443,6 +1449,7 @@ function frame() {
   build.update(dt);
   village.update(dt, time);
   updateBoard(); updateCritters(dt);
+  rumble.tick();
   updateStory();
   minimap.update(dt);
   if (typeof updateArrival === 'function') updateArrival(dt);
@@ -1598,6 +1605,8 @@ window.__den = {
   bonk(id) { return tapRobot(id); },
   cast(id) { return tapRobot(id); },
   get spell() { return spell.snapshot(); },
+  get rumble() { return rumble.snapshot(); },
+  rumbleAct(name, arg) { return rumble.act(name, arg); },
   spellAct(name, arg) { return spell.act(name, arg); },
   help() { return help(); },
   get scene() { return hud.scene; },
