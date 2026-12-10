@@ -1224,7 +1224,7 @@ try {
     };
     const { context, page, errors } = await open('Story: the opening once, then welcome back', { storage: { denUser: 'willis', 'denIsland:willis': v2Save({}) } });
     const first = await heard(page, 90, /bridge is broken/);   // the player starts by the broken bridge: its line follows the opening
-    check('the opening plays in order with Wala named', first.some(v => /^Ooh, it's loading!/.test(v)) && first.some(v => /Wala is on the island/.test(v)) && first.some(v => /First quest: fix the bridge/.test(v)), first.join(' | '));
+    check('the opening (trimmed to two lines) names Wala and gives the first quest', !first.some(v => /^Ooh, it's loading!|Let's earn blocks/.test(v)) && first.some(v => /Wala is on the island/.test(v)) && first.some(v => /First quest: fix the bridge/.test(v)), first.join(' | '));
     check('the save remembers the opening', (await den(page, () => __den.story)).opened === true);
     await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 });
     const again = await heard(page, 6);
@@ -1995,6 +1995,51 @@ try {
     check('the board survives a reload', (await den(page, () => __den.board)).date === '2026-12-11');
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
+  }
+  // ---------- 43. debug round: naps, the boss phase, the save guards, a big save, the shop on a phone ----------
+  if (want(43)) {
+    const ALL = ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot'];
+    const d43 = JSON.parse(w3Save({ inventory: { tools: ['twig', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] }, bestiary: { seen: ALL, fixed: ALL }, robots: { rebooted: ['frost-1'] }, robotQuest: { started: true, bumped: true, bossDone: false, said: ['spell.first'] }, unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: true, chest: false, boulder: true, beach: true }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping'] } }));
+    d43.coins = 900;
+    const { context, page, errors } = await open('Debug round: naps and the boss phase survive a reload (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(d43) } });
+    const cr = (await den(page, () => __den.critters()))[1];
+    await den(page, c => __den.teleport(c.x + 1.5, c.z), cr); await wait(600);
+    check('a critter gives a block', ['stone', 'plank', 'brick', 'land'].includes(await den(page, id => __den.critterTap(id), cr.id)));
+    // the boss: two right fire casts finish phase 1
+    await den(page, () => __den.teleport(38.5, 79.5));
+    await page.waitForFunction(() => __den.scene.open, null, { timeout: 20000 }).catch(() => {});
+    for (let k = 0; k < 6 && (await den(page, () => __den.scene)).open; k++) { await page.locator('#sceneNext').click(); await wait(120); }
+    await den(page, () => __den.selectTool('staff-fire'));
+    for (let k = 0; k < 2; k++) { await den(page, () => __den.tapBoss()); await den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); }); await wait(150); }
+    check('phase 1 done: the save holds phase 2 (ice)', (await den(page, () => __den.save)).robotQuest.bossPhase === 1 && (await den(page, () => __den.boss)).phase === 1);
+    await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready);
+    check('after a reload the boss is still in the ice phase', (await den(page, () => __den.boss)).phase === 1);
+    await den(page, c => __den.teleport(c.x + 1.5, c.z), cr); await wait(600);
+    check('after a reload the critter is still napping', await den(page, id => __den.critterTap(id), cr.id) === 'nap');
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    // an old build left open wrote a version 1 save over this one: the kept copy comes back
+    const kept = { ...d43, coins: 1234 };
+    const o = await open('Debug round: an old build wrote over the save', { storage: { denUser: 'megan', 'denIsland:megan': fullSave({ level: 'p3', counts: { brick: 40 } }), 'denIsland:megan:keep': JSON.stringify({ ...kept, level: 'p3', hero: 'flamecharge' }) } });
+    check('the kept save is back (coins), with the old build\'s extra bricks', await den(o.page, () => __den.coins) === 1234 && (await den(o.page, () => __den.save)).counts.brick === 40);
+    check('no console errors', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+    // a save with lots of blocks loads; the shop on a phone clears the coins pill and the house button
+    const big = JSON.parse(JSON.stringify(d43));
+    big.plot = []; for (let y = 0; y < 10; y++) for (let z = -3; z < 9; z++) for (let x = -2; x < 10; x++) big.plot.push([x, y, z, ['brick', 'glass', 'plank', 'stone'][(x + y + z) & 3]]);
+    big.plots = { meadow: [], garden: [], beach: [] }; for (let y = 0; y < 8; y++) for (let z = 0; z < 12; z++) for (let x = 0; x < 12; x++) big.plots.beach.push([x, y, z, 'stone']);
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const b = await open('Debug round: a big save on a phone, and Mommy\'s shop (q=low)', { device: phone, url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(big) } });
+    const sv = await den(b.page, () => __den.save);
+    check('a save with 2592 blocks loads whole', sv.plot.length === 1440 && sv.plots.beach.length === 1152, sv.plot.length + '/' + sv.plots.beach.length);
+    await den(b.page, () => __den.teleport(22.5, 68.5)); await wait(1500);
+    await den(b.page, () => __den.talkAct('shop')); await wait(500);
+    const pb = await b.page.locator('#shopPanel').boundingBox(), cb = await b.page.locator('#coins').boundingBox(), hb = await b.page.locator('#checkBtn').boundingBox();
+    check('the shop panel on a phone clears the coins pill and the house button', !!pb && !overlap(pb, cb) && !overlap(pb, hb), JSON.stringify([pb, cb, hb]));
+    check('owned things go to the end of Mommy\'s list', await b.page.evaluate(() => { const r = [...document.querySelectorAll('#shopPanel .mk-item')]; const k = r.findIndex(e => e.classList.contains('have')); return k > 0 && r.slice(k).every(e => e.classList.contains('have')); }));
+    await b.page.screenshot({ path: path.join(shots, 'debug-phone-shop.png') });
+    check('no console errors', b.errors.length === 0, b.errors.join(' | '));
+    await b.context.close();
   }
   // (wave 3 sections continue here)
 } catch (e) {

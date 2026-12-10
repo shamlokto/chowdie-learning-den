@@ -7,7 +7,7 @@ import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOM
 import { createBoss } from './boss.js';
 import { portraitFor } from './portraits.js';
 import { createVillage, lineFor } from './village.js';
-import { momentLine, startLines, snackDue, markSeen, heroLine } from './story.js';
+import { momentLine, startLines, snackDueOn, markSnack, markSeen, heroLine } from './story.js';
 import { moneyText } from './economy.js';
 import { makeTrade, makeShop } from './market.js';
 import { VILLAGERS, BOULDER, CHEST, BOARD, CRITTERS } from './layout.js';
@@ -15,6 +15,7 @@ import { inMine, inRoom, pickTier, breakBoulder, LINES, say as mineSay, beat, mi
 import { createDigging } from './digging.js';
 import { POTIONS, drink, tick as potionTick, mods as potionMods, FIZZ_LINE, GLOW_LINE } from './potions.js';
 import { MINE_ROOMS } from './layout.js';
+import { setCritterNap, setBossPhase } from './state.js';
 import { PLOT, PLOTS, ORIGIN, plotOpen, allPlotCells, loadSave, writeSave, setLevel, setHero, award, starLabel, plotCells, markPassed, dropPotion } from './state.js';
 import { makeControls } from './controls.js';
 import { makeHud } from './hud.js';
@@ -1047,7 +1048,8 @@ const CRITTER_FAR = 30;
 const critters = CRITTERS.map(c => {
   const rig = makeVillager(c.look); rig.root.scale.setScalar(0.6); scene.add(rig.root);
   const y = floorAt(c.x, c.z, 12) ?? 6;
-  return { ...c, rig, home: { x: c.x, z: c.z }, x: c.x, z: c.z, y, tx: c.x, tz: c.z, rest: 1 + Math.random() * 3, face: 0, speed01: 0, last: null, hop: 0 };
+  const napAge = save.critterNaps[c.id] ? (Date.now() - save.critterNaps[c.id]) / 1000 : -1;   // a saved nap carries on (the game clock starts at 0)
+  return { ...c, rig, home: { x: c.x, z: c.z }, x: c.x, z: c.z, y, tx: c.x, tz: c.z, rest: 1 + Math.random() * 3, face: 0, speed01: 0, last: napAge >= 0 ? -napAge : null, hop: 0 };
 });
 function updateCritters(dt) {
   for (const c of critters) {
@@ -1083,7 +1085,7 @@ function tapCritter(c) {
   const g = critterGift(c.last, time);
   if (!g) { hud.toast(`${c.name} is napping. Come back a bit later!`, 3); return 'nap'; }
   c.last = time; c.hop = 0.6;
-  state.commit(award(save, g, 1), { pop: g });
+  state.commit(setCritterNap(award(save, g, 1), c.id, Date.now()), { pop: g });
   burst(new THREE.Vector3(c.x, c.y + 1, c.z), 16);
   hud.toast(`${c.name} found you a ${BLOCK_NAMES[g].toLowerCase()} block!`, 3);
   quest('critter');
@@ -1192,6 +1194,7 @@ const boss = createBoss({
     return true;
   },
 });
+if (save.robotQuest.bossPhase && !save.robotQuest.bossDone) { boss.setState({ phase: save.robotQuest.bossPhase, bars: 0 }); boss.resetPhase(); }   // a reload mid-fight: the phase reached
 function tapBoss() {
   const st = robotStage(save);
   if (st === 'done') { hud.toast('Beep! I am a helper now.', 3); return 'helper'; }
@@ -1219,7 +1222,7 @@ function bossCast(el, res) {
       if (first) ctx.bankBonus('robo-daddy', 'Den Island · Robo-Daddy rebooted');
       burst(new THREE.Vector3(p.x, p.y + 2, p.z), 40);
     });
-  } else if (r.phaseDone) hud.toast(`Phase done! Now ${BOSS_PHASES[r.state.phase]}.`, 3);
+  } else if (r.phaseDone) { state.commit(setBossPhase(save, r.state.phase)); hud.toast(`Phase done! Now ${BOSS_PHASES[r.state.phase]}.`, 3); }
 }
 function updateArrival(dt) {
   boss.update(dt);
@@ -1343,10 +1346,11 @@ function updateStory() {
     storyStarted = true;
     const r = startLines(save);
     if (r.save !== save) state.commit(r.save);
-    r.lines.forEach(l => say(l.text));
+    // first play: two opening lines only, the hero's name and the first quest (five toasts in a row was too many)
+    r.lines.filter((l, i) => r.kind !== 'opening' || i === 1 || i === r.lines.length - 1).forEach(l => say(l.text));
     if (r.kind === 'welcome') say(chowdieLine(save), 5);
   }
-  if (snackDue(time * 1000, save.story.seen)) { state.commit(markSeen(save, 'snack')); say(heroLine('snack', save.hero).text); }
+  if (snackDueOn(time * 1000, save.story, day())) { state.commit(markSnack(save, day())); say(heroLine('snack', save.hero).text); }
   if (!save.story.seen.includes('bridgeArrival') && !siteDone(save, 'bridge') && Math.hypot(player.x - 24.5, player.z - 42) < 4) moment('bridgeArrival');
   if (!save.story.seen.includes('nearBoulder') && Math.hypot(player.x - BOULDER.sign.x, player.z - BOULDER.sign.z) < 4) {
     // wave 1's line said pickaxes were coming soon; now Mommy sells them, so say that (or nothing once a pick is owned)

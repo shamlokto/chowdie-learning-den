@@ -256,8 +256,8 @@ export function makeShop({ hud, getSave, commit, level, showHint, root, stall = 
     p.replaceChildren(head(s.view === 'pay' ? `Pay ${who}` : title, s.view === 'pay' ? 'cancel' : 'close'));
     if (s.view === 'list') {
       p.appendChild(el('div', 'mk-purse', `You have ${s.coins}`));
-      for (const it of s.items) {
-        const row = el('div', 'mk-row mk-item' + (it.disabled ? ' off' : '')); row.dataset.id = it.id;
+      for (const it of [...s.items.filter(i => i.state !== 'have'), ...s.items.filter(i => i.state === 'have')]) {   // owned things go last
+        const row = el('div', 'mk-row mk-item' + (it.disabled ? ' off' : '') + (it.state === 'have' ? ' have' : '')); row.dataset.id = it.id;
         const pic = el('span', 'mk-icon'); const t = it.id === 'plan-tall' ? houseSvg() : null, url = !t && itemIcon ? itemIcon(it.id) : null;
         if (t) pic.appendChild(t);
         else if (url) { const i = new Image(); i.src = url; i.alt = ''; pic.appendChild(i); }

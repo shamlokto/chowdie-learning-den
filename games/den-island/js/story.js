@@ -96,6 +96,14 @@ export function snackDue(playMs, shown) {
   const already = Array.isArray(shown) ? shown.includes('snack') : !!shown;
   return !already && playMs >= SNACK_MS;
 }
+// The snack line once per day: due at 20 minutes of play unless story.snackDay is already `day` (YYYY-MM-DD).
+export function snackDueOn(playMs, story, day) {
+  return playMs >= SNACK_MS && !(story && story.snackDay === day);
+}
+export function markSnack(save, day) {
+  const s = (save && save.story) || STORY_DEFAULT;
+  return { ...save, story: { ...s, seen: (s.seen || []).slice(), snackDay: day } };
+}
 
 // save.story = { opened, seen: [moment keys, 'snack'] }
 export function firstTime(save, key) {
@@ -109,7 +117,7 @@ export function markSeen(save, key) {
   const s = (save && save.story) || STORY_DEFAULT;
   const seen = Array.isArray(s.seen) ? s.seen.slice() : [];
   if (key !== 'opened' && !seen.includes(key)) seen.push(key);
-  return { ...save, story: { opened: key === 'opened' ? true : !!s.opened, seen } };
+  return { ...save, story: { opened: key === 'opened' ? true : !!s.opened, seen, ...(s.snackDay ? { snackDay: s.snackDay } : {}) } };
 }
 
 // Keep only known seen keys (MOMENTS keys and 'snack'), de-duplicated.
@@ -117,6 +125,7 @@ export function salvageStory(x) {
   const out = { opened: false, seen: [] };
   if (!x || typeof x !== 'object') return out;
   out.opened = !!x.opened;
+  if (typeof x.snackDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.snackDay)) out.snackDay = x.snackDay;
   if (Array.isArray(x.seen)) {
     for (const id of x.seen) {
       if (typeof id === 'string' && KNOWN_KEYS.has(id) && !out.seen.includes(id)) out.seen.push(id);
