@@ -2285,6 +2285,27 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 44. debug round: every robot near the village can be reached, and the phone toast clears the corner buttons ----------
+  if (want(44)) {
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const s44 = JSON.parse(w3Save({ inventory: { tools: ['twig', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] } }));
+    const { context, page, errors } = await open('Debug round: robots on the ground, the toast on a phone (q=low)', { device: phone, url: URL_ + '?q=low', storage: { denUser: 'megan', 'denIsland:megan': JSON.stringify({ ...s44, level: 'p3', hero: 'flamecharge', coins: 2345 }) } });
+    await den(page, () => __den.teleport(66, 49)); await wait(1500);
+    const east = (await den(page, () => __den.robots)).filter(r => r.zone === 'east');
+    check('every robot in the first zone stands on the ground (none on a tree top)', east.length === 5 && east.every(r => r.y <= 7.6), JSON.stringify(east.map(r => [r.id, r.y])));
+    await den(page, () => __den.selectTool('staff-fire'));
+    const r = east[0]; await den(page, r => __den.teleport(r.x + 1.5, r.z), r); await wait(300);
+    check('a staff tap on it opens a question', await den(page, id => __den.cast(id), r.id) === 'open');
+    await den(page, () => __den.spellAct('run')); await wait(300);
+    await page.evaluate(() => { const t = document.getElementById('toast'); t.textContent = 'A Robot Rumble arena opened in the south-east! Follow the path east, then south.'; t.hidden = false; });
+    const tb = await page.locator('#toast').boundingBox();
+    const clash = [];
+    for (const id of ['#coins', '#checkBtn', '#signBtn', '#voiceBtn', '#pickBadge', '#bookBtn']) { const e = page.locator(id); if (await e.count() && await e.isVisible()) { const b = await e.boundingBox(); if (overlap(tb, b)) clash.push(id); } }
+    check('the toast on a phone covers no corner button', clash.length === 0, clash.join());
+    await page.screenshot({ path: path.join(shots, 'debug-phone-toast.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // (wave 3 sections continue here)
   // ---------- 80. the minimap: the corner map, the big map and a guide (phone, iPad, laptop) ----------
   if (want(80)) {

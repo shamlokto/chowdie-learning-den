@@ -173,3 +173,9 @@ test('every spawn names a zone and a kind; the first zone holds all four haywire
   for (const k of ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot']) assert.ok(first.includes(k), k);
   for (const k of Object.keys(KINDS).filter(k => k !== 'robodaddy' && !KINDS[k].rumble)) assert.ok(ROBOT_SPAWNS.some(s => s.kind === k), k);
 });
+
+test('debug round: no tree in a robot zone (a robot on a tree top could never be reached)', () => {
+  const { w } = fresh();
+  for (const q of ROBOT_ZONES) for (let z = Math.floor(q.z - q.r - 3); z <= q.z + q.r + 3; z++) for (let x = Math.floor(q.x - q.r - 3); x <= q.x + q.r + 3; x++)
+    if (Math.hypot(x - q.x, z - q.z) <= q.r + 3) for (let y = 0; y < 28; y++) assert.notEqual(w.get(x, y, z), B.LEAVES, `${q.id} ${x},${y},${z}`);
+});
