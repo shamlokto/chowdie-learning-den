@@ -128,22 +128,25 @@ export function guideStep(guide, hero, sideAt = () => SIDE.MAIN) {
 /* ---------- the big map: spread labels so none sits on another ----------
    items: [{ x, y }] (px, the true spots); w, h: a label's box; size: the map's side. Returns [{ x, y }] label centres,
    each as near its spot as it can be, inside the map. */
-export function spread(items, w, h, size, rounds = 80) {
-  const p = items.map(i => ({ x: i.x, y: i.y }));
-  const clamp = q => { q.x = Math.max(w / 2, Math.min(size - w / 2, q.x)); q.y = Math.max(h / 2, Math.min(size - h / 2, q.y)); };
-  p.forEach(clamp);
-  for (let r = 0; r < rounds; r++) {
-    let moved = false;
-    for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) {
-      const a = p[i], b = p[j], ox = w - Math.abs(a.x - b.x), oy = h - Math.abs(a.y - b.y);
-      if (ox <= 0 || oy <= 0) continue;
-      moved = true;
-      if (ox / w < oy / h) { const s = (a.x < b.x || (a.x === b.x && i < j) ? -1 : 1) * ox / 2; a.x += s; b.x -= s; }
-      else { const s = (a.y < b.y || (a.y === b.y && i < j) ? -1 : 1) * oy / 2; a.y += s; b.y -= s; }
-      clamp(a); clamp(b);
+export function spread(items, w, h, size, step = 4) {
+  const lo = [w / 2, h / 2], hi = [size - w / 2, size - h / 2];
+  const offs = [];   // candidate offsets, nearest first
+  const R = Math.ceil(size / step);
+  for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) offs.push([i * step, j * step, i * i + j * j]);
+  offs.sort((a, b) => a[2] - b[2]);
+  const placed = [], out = new Array(items.length);
+  const free = (x, y) => placed.every(p => Math.abs(p.x - x) >= w || Math.abs(p.y - y) >= h);
+  for (let k = 0; k < items.length; k++) {   // in list order: the first marks (home, the bridge, the village) keep their spots
+    const it = items[k];
+    const cx = Math.max(lo[0], Math.min(hi[0], it.x)), cy = Math.max(lo[1], Math.min(hi[1], it.y));
+    let best = null;
+    for (const [dx, dy] of offs) {
+      const x = cx + dx, y = cy + dy;
+      if (x < lo[0] || y < lo[1] || x > hi[0] || y > hi[1]) continue;
+      if (free(x, y)) { best = { x, y }; break; }
     }
-    if (r < rounds / 2) for (let i = 0; i < p.length; i++) { p[i].x += (items[i].x - p[i].x) * 0.04; p[i].y += (items[i].y - p[i].y) * 0.04; clamp(p[i]); }   // a gentle pull home, early on
-    else if (!moved) break;
+    best = best || { x: cx, y: cy };   // no room at all: sit on the spot
+    placed.push(best); out[k] = best;
   }
-  return p;
+  return out;
 }
