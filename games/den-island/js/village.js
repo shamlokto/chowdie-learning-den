@@ -7,6 +7,7 @@ import { pickTier, LINES, say as sayLine, beat } from './mine.js';
 import { robotStage, LINES as QLINES, lineText } from './quest.js';
 import { ROBOT_SPAWNS } from './layout.js';
 import { KINDS } from './fight.js';
+import { LEARN, hostLine, HOST_NAMES, freeStaffDue } from './learn.js';
 
 /* wave 1's line, before picks were sold; the tap now uses LINES.boulderNoPick */
 export const ROCK_LINE = sayLine(LINES.boulderNoPick);
@@ -21,7 +22,7 @@ export function boulderAction(save, dist) {
 }
 
 export const TALK_R = 2.5;
-const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee', digby: 'Digby', fizz: 'Fizz', dash: 'Immortal Dash', baddie: 'Baddie', daddy: 'Baddie Daddy' };
+const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango', toffee: 'Toffee', digby: 'Digby', fizz: 'Fizz', dash: 'Immortal Dash', baddie: 'Baddie', daddy: 'Baddie Daddy', ...HOST_NAMES };
 /* wave 3: who is in the village yet. Immortal Dash comes once the robot quest has started. */
 export const QUEST_ON = ['robots', 'boss', 'done'];
 export const present = (id, save) => (['dash', 'baddie', 'daddy'].includes(id) ? QUEST_ON.includes(robotStage(save)) : true);
@@ -69,7 +70,10 @@ export function lineFor(id, save, level) {
     const n = haywireLeft(save);
     return { name, say: `${n} ${n === 1 ? 'robot is' : 'robots are'} still haywire. Can you help?`, actions: [] };   // a live count: shown, not voiced
   }
+  if (id === 'dash' && freeStaffDue(save)) return { name, say: 'Your first staff is free! Which one?', actions: [
+    { id: 'free-ice', label: 'Ice: Chinese', enabled: true }, { id: 'free-fire', label: 'Fire: English', enabled: true }, { id: 'free-earth', label: 'Earth: Science', enabled: true }] };
   if (id === 'dash') return { name, say: 'Spells need a staff and a clever answer.', actions: [{ id: 'staffs', label: 'Staffs', enabled: true }] };
+  { const l = LEARN.find(p => p.host === id); if (l) return { name, say: hostLine(l.id), actions: [{ id: 'learn', label: 'Play', enabled: true }] }; }
   if (id === 'digby') return { name, say: (save.mine.seen.includes('enter') ? LINES.workshop : LINES.enter).say, actions: [] };
   return { name, say: '', actions: [] };
 }

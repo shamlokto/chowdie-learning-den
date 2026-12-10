@@ -10,7 +10,7 @@ const HOUSES = ['cottage', 'tall'];
 const REPAIR_IDS = ['mango', 'toffee', 'toffee2'];
 /* The plot sits on flat grass west of the start: x 20..27, z 29..36, ground block at y 5, so building starts at y0 = 6. */
 export const PLOT = { x0: 20, z0: 29, y0: 6, w: 8, d: 8, h: 6 };
-export const BLOCK_TYPES = ['brick', 'glass', 'roof', 'plank', 'stone', 'lantern', 'flower', 'star', 'sunstone', 'moongem'];   // append only
+export const BLOCK_TYPES = ['brick', 'glass', 'roof', 'plank', 'stone', 'lantern', 'flower', 'star', 'sunstone', 'moongem', 'red', 'blue', 'yellow', 'white'];   // append only (more-to-do M1: the colour blocks)
 /* the places pay out only these (frozen: rewardFor must never change for a place and stage) */
 export const REWARD_TYPES = Object.freeze(BLOCK_TYPES.slice(0, 8));
 export const TOOL_IDS = ['twig', 'pebble', 'shiny', 'sword-foam', 'sword-bamboo', 'sword-star', 'staff-ice', 'staff-fire', 'staff-earth'];   // append only (wave 3: swords, staffs)

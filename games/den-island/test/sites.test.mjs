@@ -193,9 +193,10 @@ test('Chowdie names the bridge first, then the first missing house block, never 
 test('WHERE copy is verbatim', () => {
   assert.deepEqual(WHERE, {
     stone: 'Stone comes from the Robot Path.', plank: 'Planks come from the Hawker Stall.', brick: 'Bricks come from the River.',
-    star: 'Star blocks come from the question by your plot.', glass: 'Windows are sold at the village shop.',
-    roof: 'Roof tiles are sold at the village shop.', lantern: 'Lanterns are sold at the village shop.', flower: 'Flower bushes are sold at the village shop.',
-    sunstone: 'Sun-stones are dug in the mine.', moongem: 'Moon gems are dug in the mine.' });
+    star: 'Star blocks come from the question by your plot.', glass: 'Win windows at the Bug Garden, or buy them at the shop.',
+    roof: 'Win roof tiles at the Story Tent, or buy them at the shop.', lantern: 'Win lanterns at Lantern Pond, or buy them at the shop.', flower: 'Flower bushes are sold at the village shop.',
+    sunstone: 'Sun-stones are dug in the mine.', moongem: 'Moon gems are dug in the mine.',
+    ...Object.fromEntries(['red', 'blue', 'yellow', 'white'].map(t => [t, 'Colour blocks are a bonus for a super round at the Story Tent, Lantern Pond or Bug Garden.'])) });
 });
 
 test('filled indexes past a site (or junk) are ignored', () => {

@@ -36,7 +36,7 @@ test('block words', () => {
   assert.equal(blockWords('plank', 2), '2 planks'); assert.equal(blockWords('star', 3), '3 star blocks'); assert.equal(blockWords('star', 1), '1 star block');
 });
 test('the trader buys only what the places pay out; every price fits the level', () => {
-  assert.deepEqual(SELLABLE, ['stone', 'plank', 'brick', 'star', 'sunstone', 'moongem']);
+  assert.deepEqual(SELLABLE, ['stone', 'plank', 'brick', 'star', 'sunstone', 'moongem', 'red', 'blue', 'yellow', 'white']);   // more-to-do M1: colour blocks sell for a little
   for (const t of SELLABLE) { assert.ok(SELL_PRICE.p1[t] % 5 === 0); assert.ok(SELL_PRICE.p3[t] > 0); }
   for (const t of ['glass', 'roof', 'lantern', 'flower']) assert.equal(SELL_PRICE.p1[t], undefined);
 });

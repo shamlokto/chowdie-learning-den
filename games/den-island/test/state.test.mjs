@@ -17,7 +17,7 @@ test('keys and default levels', () => {
   assert.equal(S.defaultLevel('willis'), 'p1');
   assert.equal(S.defaultLevel('megan'), 'p3');
   assert.equal(S.defaultLevel('daddy'), null);
-  assert.equal(S.BLOCK_TYPES.length, 10);
+  assert.equal(S.BLOCK_TYPES.length, 14);   // more-to-do M1: red, blue, yellow, white
   assert.equal(S.PLOT.w, 8); assert.equal(S.PLOT.d, 8); assert.equal(S.PLOT.h, 6);
 });
 
@@ -179,7 +179,7 @@ test('v1 migrates to v2 with nothing lost', () => {
   const s = S.loadSave(store({ 'denIsland:megan': JSON.stringify(V1) }), 'megan');
   assert.equal(S.SAVE_VERSION, 2);
   assert.equal(s.version, 2); assert.equal(s.level, 'p3'); assert.equal(s.hero, 'flamecharge'); assert.equal(s.coins, 0);
-  assert.deepEqual(s.counts, { ...V1.counts, sunstone: 0, moongem: 0 }); assert.deepEqual(s.places, V1.places);          // P3 stages stay as stored (P3_BASE)
+  assert.deepEqual(s.counts, { ...V1.counts, sunstone: 0, moongem: 0, red: 0, blue: 0, yellow: 0, white: 0 }); assert.deepEqual(s.places, V1.places);          // P3 stages stay as stored (P3_BASE)
   assert.deepEqual(s.plot, [[1, 0, 1, 'brick']]); assert.deepEqual(S.plotCells(s), [[21, 6, 30, 'brick']]);
   assert.deepEqual(s.inventory, { tools: [], potions: [] });
   assert.deepEqual(s.house, { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: [] });

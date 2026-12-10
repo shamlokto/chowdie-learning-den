@@ -347,6 +347,10 @@ export const VILLAGER_LOOKS = {
   mango: { id: 'mango', animal: 'parrot', body: '#3fb04c', bodyD: '#2f9440', head: '#e8412e', beak: '#f6e7b4', wing: '#2e9aa8', wingTip: '#f2c230', tail: '#2d6fd0' },
   toffee: { id: 'toffee', animal: 'goat', fur: '#efd9b0', furD: '#dcc294', patch: '#a9743f', horn: '#d8b878', hoof: '#4a3322', nose: '#f0a59a' },
   fizz: { id: 'fizz', animal: 'frog', skin: '#5cbf4a', skinD: '#43a036', belly: '#d8f0a0', apron: '#f6efe0', apronD: '#d8cdb4', eye: '#fff8d0', cheek: '#f29aa0' },
+  /* more-to-do M1: the learning places' hosts */
+  kiki: { id: 'kiki', animal: 'parrot', body: '#f2c230', bodyD: '#d9a81c', head: '#2d6fd0', beak: '#f6e7b4', wing: '#e8412e', wingTip: '#3fb04c', tail: '#8a3fd0' },
+  lily: { id: 'lily', animal: 'frog', skin: '#4fb8a0', skinD: '#3a9a84', belly: '#d8f4e0', apron: '#ffd8e6', apronD: '#efb8cc', eye: '#fff8d0', cheek: '#f29aa0' },
+  mossy: { id: 'mossy', animal: 'tortoise', skin: '#8cbf5a', skinD: '#73a346', shell: '#5d8a3a', shellD: '#4a702e', rim: '#c9d27a', belly: '#eadfa8' },
   digby: { id: 'digby', animal: 'mole', fur: '#5a3d2b', furD: '#47301f', snout: '#f2a0a8', paw: '#f0c0b0', helmet: '#f2c230', helmetD: '#c99a14', lamp: '#fff6b0' },
 };
 

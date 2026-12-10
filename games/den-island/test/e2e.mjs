@@ -1915,6 +1915,39 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 40. more-to-do M1: the learning places, the quest at the bridge, the free staff ----------
+  if (want(40)) {
+    const m1 = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] } }));
+    const { context, page, errors } = await open('More to do M1: learning places, quest at the bridge, free staff (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(m1) } });
+    check('the quest waits at the bridge, not the mine', (await den(page, () => __den.quest)) === 'waiting');
+    await den(page, () => __den.teleport(40.0, 52.5)); await wait(1200);
+    const t = await den(page, () => __den.talk);
+    check('Kiki offers a Story Tent round', t && t.id === 'kiki' && t.actions.some(a => a.id === 'learn'), JSON.stringify(t));
+    const box = await page.locator('.talk-acts button').first().boundingBox();
+    check('the Play button is at least 44 px tall', box && box.height >= 44, JSON.stringify(box));
+    const roof0 = (await den(page, () => __den.save)).counts.roof;
+    await den(page, () => __den.talkAct('learn')); await wait(300);
+    for (let k = 0; k < 5; k++) {
+      await page.waitForFunction(() => __den.spell.open, null, { timeout: 5000 });
+      const sp = await den(page, () => __den.spell);
+      if (k === 0) check('the round asks an English (fire) question in the spell panel', sp.element === 'fire' && (await page.locator('.sp-title').textContent()).includes('1 of 5'));
+      await den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+      await wait(150);
+    }
+    await wait(400);
+    const after = (await den(page, () => __den.save)).counts;
+    check('five right first time pay five roof tiles and one colour block', after.roof === roof0 + 5 && ['red', 'blue', 'yellow', 'white'].reduce((a, c) => a + after[c], 0) === 1, JSON.stringify(after));
+    await den(page, () => __den.teleport(25.5, 56.5)); await page.waitForFunction(() => __den.scene.open, null, { timeout: 30000 }).catch(() => {});
+    for (let k = 0; k < 4; k++) { await wait(300); if (await den(page, () => __den.scene.open)) await page.locator('#sceneNext').click(); }
+    await wait(400);
+    check('Baddie arrives and the robots quest starts', (await den(page, () => __den.quest)) === 'robots');
+    await den(page, () => __den.teleport(21.5, 60.2)); await wait(1200);
+    check('Immortal Dash offers a free staff', ((await den(page, () => __den.talk)) || { actions: [] }).actions.map(a => a.id).join() === 'free-ice,free-fire,free-earth');
+    await den(page, () => __den.talkAct('free-earth')); await wait(300);
+    check('the free staff is on the belt and selected', (await den(page, () => __den.tools)).selected === 'staff-earth');
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // (wave 3 sections continue here)
 } catch (e) {
   failed++;

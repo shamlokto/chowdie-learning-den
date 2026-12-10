@@ -435,3 +435,5 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   .scene-pic { flex-basis: 72px; width: 72px; height: 84px; }
   .scene-say { font-size: 17px; }
 }
+/* more-to-do M1: a learning place's round title in the spell panel */
+.sp-title { flex: 1; margin: 0 8px; font-weight: 900; font-size: 17px; color: #8e3b1f; text-align: center; }
