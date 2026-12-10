@@ -361,6 +361,15 @@ export function paintItem(id) {
     for (let i = 0; i < 10; i++) px(ctx, 2 + i, 14 - i, '#7a4a22', 2, 1);                          // the stick
     px(ctx, 10, 1, lo, 5, 5); px(ctx, 11, 0, lo, 3, 7); px(ctx, 9, 2, lo, 7, 3); px(ctx, 11, 2, hi, 2, 2); px(ctx, 11, 1, '#ffffff');   // the orb
   }
+  /* big fights: pillow armour (a puffy pink vest) and the pot-lid shield (a round lid with a knob) */
+  if (id === 'gear-pillow') {
+    px(ctx, 4, 2, '#f06aa8', 8, 2); px(ctx, 2, 4, '#f06aa8', 12, 9); px(ctx, 3, 13, '#f06aa8', 10, 1);
+    px(ctx, 7, 4, '#fff3c4', 2, 9); px(ctx, 3, 6, '#ffb0d4', 3, 2); px(ctx, 10, 9, '#ffb0d4', 3, 2); px(ctx, 6, 2, '#fff3c4', 4, 1);
+  }
+  if (id === 'gear-shield') {
+    px(ctx, 5, 1, '#80848e', 6, 1); px(ctx, 3, 2, '#80848e', 10, 2); px(ctx, 2, 4, '#80848e', 12, 8); px(ctx, 3, 12, '#80848e', 10, 2); px(ctx, 5, 14, '#80848e', 6, 1);
+    px(ctx, 4, 3, '#d8dde3', 8, 1); px(ctx, 3, 4, '#d8dde3', 10, 7); px(ctx, 4, 11, '#d8dde3', 8, 1); px(ctx, 7, 6, '#8e5a2c', 2, 3); px(ctx, 5, 4, '#ffffff', 2, 1);
+  }
   return c;
 }
 

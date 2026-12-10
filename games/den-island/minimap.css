@@ -53,5 +53,5 @@
 .bm-mark.locked b, .bm-mark.locked span { filter: grayscale(1); opacity: .55; }
 .bm-mark.target { background: #ffd65a; box-shadow: 0 0 0 3px #fff, 0 2px 0 var(--wood-d); z-index: 1; }
 .bm-mark:active { transform: translate(-50%, -50%) scale(.94); }
-@media (max-width: 600px) { .bm-btn { height: 48px; font-size: 15px; } .bm-mark b { font-size: 19px; } .bm-mark span { font-size: 10px; } }
+@media (max-width: 600px) { .bm-btn { height: 48px; font-size: 15px; } .bm-mark { padding: 1px; } .bm-mark b { font-size: 17px; } .bm-mark span { font-size: 10px; } }
 @media (min-width: 700px) and (min-height: 700px) { .bm-mark b { font-size: 26px; } .bm-mark span { font-size: 12.5px; } }
