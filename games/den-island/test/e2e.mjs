@@ -2083,6 +2083,9 @@ try {
     const p = await den(page, () => __den.player), b2 = (await den(page, () => __den.critters())).find(c => c.id === 'bun');
     check('the pet follows the hero', Math.hypot(b2.x - p.x, b2.z - p.z) < 4, JSON.stringify([p, b2]));
     await page.screenshot({ path: path.join(shots, '72-pet.png') });
+    await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready); await wait(1200);
+    { const p2 = await den(page, () => __den.player), b3 = (await den(page, () => __den.critters())).find(c => c.id === 'bun');
+      check('after a reload the pet is still with the hero', (await den(page, () => __den.life)).pets.walking === 'bun' && Math.hypot(b3.x - p2.x, b3.z - p2.z) < 4, JSON.stringify([p2, b3])); }
     await den(page, () => { __den.lifeAct('book', 'pets'); __den.lifeAct('rest', 'bun'); }); await wait(300);
     check('the pet can rest (and walk again)', (await den(page, () => __den.life)).pets.walking === null && (await den(page, () => __den.lifeAct('walk', 'bun'))) && (await den(page, () => __den.life)).pets.walking === 'bun');
     await den(page, () => { __den.lifeAct('close'); __den.boardDay('2026-12-10'); });

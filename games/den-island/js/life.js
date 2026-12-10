@@ -164,6 +164,7 @@ export function createLife(ctx) {
     }
     for (const c of ctx.critters) {
       const on = c.id === w;
+      if (on && Math.hypot(c.x - player.x, c.z - player.z) > 20) { c.x = c.tx = player.x - Math.sin(player.face) * 1.7; c.z = c.tz = player.z - Math.cos(player.face) * 1.7; c.y = player.y; }   // a walking pet is never left behind (a reload, a knock-back)
       if (on && !tags[c.id]) { tags[c.id] = nameTag(c.name); scene.add(tags[c.id]); }
       if (tags[c.id]) { tags[c.id].visible = on && c.rig.root.visible; if (on) tags[c.id].position.set(c.x, c.y + 1.45, c.z); }
     }
