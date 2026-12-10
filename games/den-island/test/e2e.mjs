@@ -1983,6 +1983,7 @@ try {
     check('the quest board shows three quests for today', !!b && b.date === '2026-12-10' && b.picks.length === 3 && /Answer|Place|Sell/.test(await den(page, () => __den.boardShown)));
     const c0 = await den(page, () => __den.save.coins);
     await den(page, () => __den.noteQuest('place', 10)); await den(page, () => __den.noteQuest('right:ice', 5));
+    await den(page, () => { for (const [e, n] of [['harvest', 3], ['fish', 2], ['errand', 1], ['sell', 5]]) __den.noteQuest(e, n); });   // island life's quest kinds too
     const b1 = await den(page, () => __den.board), paidN = b1.paid.filter(Boolean).length;
     check('a finished quest pays 50¢ once', paidN >= 1 && (await den(page, () => __den.save.coins)) === c0 + 50 * paidN);
     await den(page, () => __den.boardDay('2026-12-11')); await den(page, () => __den.noteQuest('nothing'));
@@ -2041,7 +2042,443 @@ try {
     check('no console errors', b.errors.length === 0, b.errors.join(' | '));
     await b.context.close();
   }
+  // ---------- 60. big fights: the Robot Rumble (rounds, rewards, the best round, spell stars, the Mega Spell) ----------
+  if (want(60)) {
+    const STAFFS3 = { tools: ['twig', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] };
+    const { context, page, errors } = await open('Big fights: the Robot Rumble (P1, q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': w3Save({ inventory: STAFFS3 }) } });
+    const rb = () => den(page, () => __den.rumble);
+    const answer = () => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+    const wrongTwice = () => den(page, () => { const s = __den.spell, w1 = s.options.findIndex(o => o !== s.answer); __den.spellAct('choose', w1); return __den.spellAct('choose', s.options.findIndex((o, i) => o !== s.answer && i !== w1)); });
+    const near = id => den(page, id => { const p = __den.player; __den.rumbleAct('place', { id, fields: { x: p.x + 2, z: p.z, goal: null, hidden: false, peekT: 99 } }); }, id);
+    check('the ring is flat sand in the south-east', await den(page, () => __den.top(100, 90) === 6 && __den.top(96, 90) === 6 && __den.top(103, 95) === 6));
+    await den(page, () => __den.teleport(100.5, 95.5)); await wait(900);
+    let s = await rb();
+    check('walking in opens the Rumble: the bar shows "Start round 1"', (await den(page, () => __den.activePlace)) === 'rumble' && s.barShown && s.mode === 'idle' && /Start round 1/.test(await page.locator('#rumbleBar .rb-go').innerText()));
+    await page.locator('#rumbleBar .rb-go').click(); await wait(300);
+    await den(page, () => __den.rumbleAct('speed', 0));
+    s = await rb();
+    check('round 1 sends in one haywire robot, with 3 bounces', s.mode === 'fight' && s.round === 1 && s.bots.length === 1 && s.bots[0].haywire && s.guard.left === 3, JSON.stringify(s.bots));
+    const id1 = s.bots[0].id, el1 = s.bots[0].weak[0];
+    await den(page, el => __den.selectTool('staff-' + el), el1); await near(id1); await wait(1100);
+    await page.screenshot({ path: path.join(shots, 'f-rumble-round1.png') });
+    check('a cast opens the spell panel and pauses; the title shows the spell level', (await den(page, id => __den.rumbleAct('cast', id), id1)) === 'open' && await den(page, () => __den.paused) && /Lv 1/.test(await page.locator('#spellPanel .sp-title').innerText()));
+    check('right first time: one bar off, a spell star', (await answer()) === 'zap' && (await rb()).bots[0].bars === 1 && (await rb()).stars[el1] === 1);
+    const c0 = await den(page, () => __den.coins);
+    await den(page, id => __den.rumbleAct('cast', id), id1); await answer(); await wait(300);
+    s = await rb();
+    check('a second zap reboots it; the round is cleared, paid and saved as best', s.mode === 'cleared' && s.best === 1 && (await den(page, () => __den.coins)) === c0 + 20 && s.sfx.includes('pop') && s.sfx.includes('win'), JSON.stringify([s.mode, s.best, s.sfx]));
+    check('the bar offers the next round', /Round 2/.test(await page.locator('#rumbleBar .rb-go').innerText()));
+    await page.locator('#rumbleBar .rb-go').click(); await wait(300);
+    s = await rb();
+    check('round 2 brings a new kind (a Foambot)', s.round === 2 && s.bots.some(b => b.kind === 'foambot' && b.haywire), JSON.stringify(s.bots.map(b => b.kind)));
+    const fb = s.bots.find(b => b.kind === 'foambot');
+    await den(page, el => __den.selectTool('staff-' + el), fb.weak[0]); await near(fb.id);
+    await den(page, id => __den.rumbleAct('cast', id), fb.id);
+    const wt = await wrongTwice();
+    check('both answers wrong: a miss costs two bounces', wt === 'miss' && (await rb()).guard.left === 1, JSON.stringify([wt, (await rb()).guard, await den(page, () => __den.spell)]));
+    await den(page, () => __den.rumbleAct('streak', { n: 3, mega: true })); await wait(100);
+    check('a charged Mega Spell shows its button', await page.locator('#rumbleBar .rb-mega').isVisible());
+    await page.locator('#rumbleBar .rb-mega').click(); await wait(200);
+    s = await rb();
+    check('the Mega Spell hits every robot near the hero and is used up', s.bots.filter(b => b.haywire).every(b => b.bars < b.max) && !s.streak.mega, JSON.stringify(s.bots));
+    await page.screenshot({ path: path.join(shots, 'f-rumble-mega.png') });
+    await den(page, () => __den.teleport(100.5, 74.5)); await wait(600); await den(page, () => __den.teleport(100.5, 95.5)); await wait(600);
+    await den(page, () => __den.rumbleAct('start', 5)); await den(page, () => __den.rumbleAct('speed', 0)); await wait(1200);
+    s = await rb();
+    check('round 5 is a boss round: Snowglobe, six bars', s.round === 5 && s.bots.some(b => b.boss === 'snowglobe' && b.max === 6), JSON.stringify(s.bots));
+    await den(page, () => __den.setCam(Math.PI * 0.6, 0.9, 12)); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'f-rumble-boss.png') });
+    await den(page, () => __den.teleport(100.5, 60.5)); await wait(900);
+    s = await rb();
+    check('walking out ends the run and drops the arena meshes', !s.barShown && !s.built && s.mode === 'idle');
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 });
+    s = await rb();
+    check('a reload keeps the best round and the stars', s.best === 1 && s.stars[el1] >= 2);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    const ph = await open('Big fights: the Rumble bar on a phone (Megan)', { device: PHONE, url: URL_ + '?q=low', storage: { denUser: 'megan', 'denIsland:megan': w3Save({ level: 'p3', inventory: STAFFS3 }) } });
+    await den(ph.page, () => __den.teleport(100.5, 95.5)); await wait(900);
+    await den(ph.page, () => __den.rumbleAct('go')); await wait(1200);
+    const bb = await ph.page.locator('#rumbleBar').boundingBox(), vw = ph.page.viewportSize();
+    const others = await ph.page.evaluate(() => ['#signBtn', '#voiceBtn', '.back', '#coins', '#belt', '#helpBtn'].map(q => document.querySelector(q)).filter(e => e && !e.hidden && e.offsetWidth).map(e => e.getBoundingClientRect().toJSON()));
+    check('phone: the Rumble bar fits and covers no button', !!bb && bb.x >= 0 && bb.x + bb.width <= vw.width && others.every(o => !overlap(bb, o)), JSON.stringify([bb, others]));
+    await ph.page.screenshot({ path: path.join(shots, 'f-rumble-phone.png') });
+    check('no console errors', ph.errors.length === 0, ph.errors.join(' | '));
+    await ph.context.close();
+  }
+  // ---------- 61. big fights: Rumble gear, the subject bosses' tricks and the Robo-Daddy rematch ----------
+  if (want(61)) {
+    const STAFFS3 = { tools: ['twig', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] };
+    const sv = JSON.parse(w3Save({ inventory: STAFFS3 })); sv.coins = 1000;
+    const { context, page, errors } = await open('Big fights: gear, bosses and the rematch (P1, q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(sv) } });
+    const rb = () => den(page, () => __den.rumble);
+    const answer = () => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+    const wrongRight = () => den(page, () => { const s = __den.spell; __den.spellAct('choose', s.options.findIndex(o => o !== s.answer)); return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+    const round = async n => {
+      await den(page, () => __den.teleport(100.5, 74.5)); await wait(500); await den(page, () => __den.teleport(100.5, 95.5)); await wait(500);
+      await den(page, n => __den.rumbleAct('start', n), n); await den(page, () => __den.rumbleAct('speed', 0)); await wait(1200);
+      return rb();
+    };
+    const closeBy = (id, dx = 2) => den(page, ([id, dx]) => { const p = __den.player; __den.rumbleAct('place', { id, fields: { x: p.x + dx, z: p.z, goal: null, stunned: 0 } }); }, [id, dx]);
+    await den(page, () => __den.teleport(22.5, 64.6)); await wait(1200);
+    await den(page, () => { __den.talkAct('shop'); __den.shopAct('buy', 'gear-pillow'); for (const p of [100, 100, 100]) __den.shopAct('piece', p); __den.shopAct('pay'); __den.shopAct('buy', 'gear-shield'); for (const p of [100, 100, 100, 100]) __den.shopAct('piece', p); __den.shopAct('pay'); __den.shopAct('close'); }); await wait(300);
+    const tools = (await den(page, () => __den.save)).inventory.tools;
+    check('Mommy sells Pillow Armour and the Pot-Lid Shield', tools.includes('gear-pillow') && tools.includes('gear-shield') && (await den(page, () => __den.coins)) === 300, JSON.stringify(tools));
+    let s = await round(10);
+    check('gear in the ring: four bounces and a shield', s.guard.max === 4 && s.guard.left === 4 && s.guard.shield, JSON.stringify(s.guard));
+    const ink = s.bots.find(b => b.boss === 'inkblot');
+    check('round 10 is Captain Inkblot (fire)', !!ink && ink.weak[0] === 'fire');
+    await den(page, () => __den.selectTool('staff-fire')); await closeBy(ink.id, 3);
+    await den(page, id => __den.rumbleAct('cast', id), ink.id);
+    check('his umbrella: wrong then right does nothing to him; the shield catches the bounce', (await wrongRight()) === 'stun' && (await rb()).bots.find(b => b.id === ink.id).stunned === 0 && (await rb()).guard.left === 4 && !(await rb()).guard.shield);
+    await den(page, () => __den.setCam(Math.PI * 0.5, 0.8, 11)); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'f-boss-inkblot.png') });
+    s = await round(15);
+    const mag = s.bots.find(b => b.boss === 'magnet');
+    check('round 15 is Professor Magnet (earth)', !!mag && mag.weak[0] === 'earth');
+    await closeBy(mag.id, 5); await den(page, () => __den.rumbleAct('speed', 1));
+    const d0 = await den(page, id => { const b = __den.rumble.bots.find(x => x.id === id), p = __den.player; return Math.hypot(b.x - p.x, b.z - p.z); }, mag.id); await wait(2500);
+    const d1 = await den(page, id => { const b = __den.rumble.bots.find(x => x.id === id), p = __den.player; return Math.hypot(b.x - p.x, b.z - p.z); }, mag.id);
+    check('his magnet tugs the hero closer', d1 < d0 - 0.1, `${d0} -> ${d1}`);
+    await page.screenshot({ path: path.join(shots, 'f-boss-magnet.png') });
+    s = await round(20);
+    const rd = s.bots.find(b => b.boss === 'robodaddy2');
+    check('round 20 is the Robo-Daddy rematch, built as his own rig', !!rd && s.rig && rd.weak[0] === 'fire');
+    await den(page, () => __den.selectTool('staff-fire')); await closeBy(rd.id, 3);
+    for (let i = 0; i < 3; i++) { await den(page, id => __den.rumbleAct('cast', id), rd.id); await answer(); await den(page, id => __den.rumbleAct('place', { id, fields: { stunned: 0 } }), rd.id); }
+    s = await rb();
+    check('three fire zaps end his first phase: now ice, and a helper comes', s.bots.find(b => b.id === rd.id).weak[0] === 'ice' && s.bots.some(b => b.kind === 'bitbot' && b.haywire && b.weak[0] === 'ice'), JSON.stringify(s.bots));
+    await den(page, () => __den.setCam(Math.PI * 0.5, 0.8, 11)); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'f-boss-robodaddy.png') });
+    s = await round(7);
+    check('round 7: a Chonkbot with four bars', s.bots.some(b => b.kind === 'chonkbot' && b.max === 4), JSON.stringify(s.bots.map(b => b.kind)));
+    s = await round(6);
+    const mix = s.bots.find(b => b.kind === 'mixbot');
+    check('round 6 brings a Mixbot', !!mix);
+    await den(page, el => __den.selectTool('staff-' + el), mix.weak[0]); await closeBy(mix.id, 2);
+    await den(page, id => __den.rumbleAct('cast', id), mix.id); await answer();
+    check('a Mixbot wants a different spell next', (await rb()).bots.find(b => b.id === mix.id).weak[0] !== mix.weak[0]);
+    await den(page, () => __den.setCam(Math.PI * 0.75, 0.9, 12)); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'f-rumble-kinds.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---------- 70-73. island life: the farm, fishing, pets and errands, the sticker book ----------
+  const lifeSave = () => { const s = JSON.parse(w2Save({ unlocks: { ...BR2, gate: true, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] } })); s.coins = 100; return JSON.stringify(s); };
+  if (want(70)) {
+    const { context, page, errors } = await open('Island life: the farm (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': lifeSave() } });
+    await den(page, () => __den.teleport(64, 101.8)); await wait(900);
+    let L = await den(page, () => __den.life);
+    check('the farm is built when the hero is near, with six empty beds', L.built.farm && L.beds.length === 6 && L.beds.every(b => b.state === 'empty'), JSON.stringify(L.built));
+    check('standing at a bed shows its talk panel with Plant', L.talk === 'bed0' && (await page.locator('.talk-acts button').first().textContent()) === 'Plant');
+    await page.locator('.talk-acts button').first().click(); await wait(200);
+    check('Plant opens the seed panel with at least six crops', await page.locator('#lifePanel .mk-row').count() >= 6);
+    await page.locator('#lifePanel .mk-row[data-id="carrot"] button').click(); await wait(200);
+    L = await den(page, () => __den.life);
+    check('a carrot is planted and thirsty', L.beds[0].crop === 'carrot' && L.beds[0].state === 'thirsty' && !L.panel);
+    await den(page, () => __den.lifeAct('water')); await wait(300);
+    check('watered, it grows', (await den(page, () => __den.life)).beds[0].state === 'growing');
+    await den(page, () => __den.lifeAct('clock', 70000)); await wait(300);
+    check('a minute later it is a sprout', (await den(page, () => __den.life)).beds[0].stage === 1);
+    await den(page, () => __den.lifeAct('clock', 120000)); await wait(300);
+    L = await den(page, () => __den.life);
+    check('after its time it is ready (it grew while the clock ran)', L.beds[0].state === 'ready' && L.beds[0].stage === 3);
+    await page.screenshot({ path: path.join(shots, '70-farm.png') });
+    await den(page, () => __den.lifeAct('harvest')); await wait(300);
+    L = await den(page, () => __den.life);
+    check('picking gives two carrots and empties the bed', L.bag.carrot === 2 && L.beds[0].state === 'empty');
+    await den(page, () => { __den.lifeAct('plant'); __den.lifeAct('sow', 'corn'); __den.lifeAct('water'); }); await wait(200);
+    await den(page, () => __den.lifeAct('doctor')); await wait(300);
+    const sp = await den(page, () => __den.spell);
+    check('the plant doctor asks a Science question', sp.open && sp.element === 'earth');
+    await den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); }); await wait(300);
+    check('right first time: the corn is ready now', (await den(page, () => __den.life)).beds[0].state === 'ready');
+    await den(page, () => { __den.lifeAct('harvest'); __den.lifeAct('plant'); __den.lifeAct('sow', 'pumpkin'); __den.lifeAct('water'); }); await wait(300);
+    await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready);
+    L = await den(page, () => __den.life);
+    check('after a reload the pumpkin is still growing and the bag is kept', L.beds[0].crop === 'pumpkin' && L.beds[0].state === 'growing' && L.bag.carrot === 2 && L.bag.corn === 2, JSON.stringify(L.beds[0]));
+    await den(page, () => __den.teleport(29.5, 64.6)); await wait(1200);
+    const t = await den(page, () => __den.talk);
+    check('Flame offers to buy crops and fish', !!t && t.id === 'flame' && t.actions.some(a => a.id === 'goods'), JSON.stringify(t));
+    await den(page, () => __den.talkAct('goods')); await wait(200);
+    check('the goods panel lists carrots at 5¢ each', /2 carrots, 5¢ each/.test(await page.locator('#lifePanel').textContent()));
+    const c0 = await den(page, () => __den.coins);
+    await page.locator('#lifePanel .mk-row[data-id="carrot"] .mk-go').click(); await wait(200);
+    check('selling 2 carrots pays 10¢', (await den(page, () => __den.coins)) === c0 + 10 && /You get 10¢/.test(await page.locator('#lifePanel .mk-result').textContent()));
+    await page.screenshot({ path: path.join(shots, '70-goods.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(71)) {
+    const { context, page, errors } = await open('Island life: fishing (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'megan', 'denIsland:megan': lifeSave().replace('"level":"p1"', '"level":"p3"') } });
+    await den(page, () => __den.teleport(61.0, 126.0)); await wait(900);
+    let L = await den(page, () => __den.life);
+    check('the pier is built and its end offers Cast', L.built.pier && L.talk === 'pier' && (await den(page, () => __den.top(61, 126))) === 5);
+    await page.locator('.talk-acts button').first().click(); await wait(200);
+    check('cast: the bobber waits', (await den(page, () => __den.life)).fishing.state === 'wait');
+    check('reeling early only says wait (nothing lost)', (await den(page, () => __den.lifeAct('reel'))) === 'early' && (await den(page, () => __den.life)).fishing.state === 'wait');
+    await den(page, () => __den.lifeAct('bite', 'sockfish')); await wait(200);
+    await page.screenshot({ path: path.join(shots, '71-bite.png') });
+    check('a bite, and Reel in catches a Sock Fish', (await den(page, () => __den.lifeAct('reel'))) === 'caught' && (await den(page, () => __den.life)).fish.sockfish === 1);
+    await den(page, () => { __den.lifeAct('cast'); __den.lifeAct('bite', 'cloudwhale'); __den.lifeAct('reel'); }); await wait(300);
+    const sp = await den(page, () => __den.spell);
+    check('a big fish asks a Chinese or English question', sp.open && ['ice', 'fire'].includes(sp.element));
+    await den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); }); await wait(300);
+    check('right: the Cloud Whale is landed', (await den(page, () => __den.life)).fish.cloudwhale === 1);
+    await den(page, () => { __den.lifeAct('cast'); __den.lifeAct('bite', 'moonflapper'); __den.lifeAct('reel'); }); await wait(300);
+    await den(page, () => __den.spellAct('run')); await wait(300);
+    L = await den(page, () => __den.life);
+    check('letting the big one go still lands a small fish', Object.values(L.fish).reduce((a, n) => a + n, 0) === 3 && !L.fish.moonflapper, JSON.stringify(L.fish));
+    await den(page, () => __den.teleport(29.5, 64.6)); await wait(1200);
+    await den(page, () => __den.talkAct('goods')); await wait(200);
+    const c0 = await den(page, () => __den.coins);
+    await den(page, () => __den.lifeAct('sellall', 'cloudwhale')); await wait(200);
+    check('Megan sells the Cloud Whale for $1.50', (await den(page, () => __den.coins)) === c0 + 150 && /\$1\.50/.test(await page.locator('#lifePanel').textContent()));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(72)) {
+    const { context, page, errors } = await open('Island life: pets and errands (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': lifeSave() } });
+    await den(page, () => __den.lifeAct('give', ['carrot', 4]));
+    const bun = (await den(page, () => __den.critters())).find(c => c.id === 'bun');
+    await den(page, c => __den.teleport(c.x + 1.5, c.z), bun); await wait(600);
+    const r = [];
+    for (let k = 0; k < 3; k++) r.push(await den(page, () => __den.critterTap('bun')));
+    check('three carrots make Button a pet', r.join() === 'fed,fed,adopted' && (await den(page, () => __den.life)).pets.walking === 'bun', r.join());
+    await den(page, c => __den.teleport(c.x + 12, c.z + 4), bun); await wait(2500);
+    const p = await den(page, () => __den.player), b2 = (await den(page, () => __den.critters())).find(c => c.id === 'bun');
+    check('the pet follows the hero', Math.hypot(b2.x - p.x, b2.z - p.z) < 4, JSON.stringify([p, b2]));
+    await page.screenshot({ path: path.join(shots, '72-pet.png') });
+    await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready); await wait(1200);
+    { const p2 = await den(page, () => __den.player), b3 = (await den(page, () => __den.critters())).find(c => c.id === 'bun');
+      check('after a reload the pet is still with the hero', (await den(page, () => __den.life)).pets.walking === 'bun' && Math.hypot(b3.x - p2.x, b3.z - p2.z) < 4, JSON.stringify([p2, b3])); }
+    await den(page, () => { __den.lifeAct('book', 'pets'); __den.lifeAct('rest', 'bun'); }); await wait(300);
+    check('the pet can rest (and walk again)', (await den(page, () => __den.life)).pets.walking === null && (await den(page, () => __den.lifeAct('walk', 'bun'))) && (await den(page, () => __den.life)).pets.walking === 'bun');
+    await den(page, () => { __den.lifeAct('close'); __den.boardDay('2026-12-10'); });
+    const e = await page.evaluate(async () => (await import('./js/errands.js')).pickErrands('p1', '2026-12-10')[0]);
+    await den(page, x => __den.lifeAct('give', [x.kind === 'fish' ? 'sockfish' : x.item, x.n]), e);
+    const v = (await den(page, () => __den.villagers)).find(k => k.id === e.who);
+    await den(page, v => __den.teleport(v.x + 1.2, v.z + 0.6), v); await wait(1200);
+    const t = await den(page, () => __den.talk);
+    check('a villager asks for a favour with a Give button', !!t && t.id === e.who && t.actions.some(a => a.id === 'errand') && /Please bring me/.test(t.say), JSON.stringify(t));
+    const before = await den(page, () => [__den.coins, Object.values(__den.save.counts).reduce((a, n) => a + n, 0)]);
+    await den(page, () => __den.talkAct('errand')); await wait(300);
+    const after = await den(page, () => [__den.coins, Object.values(__den.save.counts).reduce((a, n) => a + n, 0)]);
+    check('the favour pays 50¢ and two blocks, once', after[0] === before[0] + 50 && after[1] === before[1] + 2 && !(await den(page, () => __den.talkAct('errand'))), JSON.stringify([before, after]));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(73)) {
+    const s = JSON.parse(lifeSave()); s.fish = { bag: { sockfish: 1 }, caught: { sockfish: 1 } }; s.farm = { beds: [], bag: {}, grown: { carrot: 2 } };
+    const { context, page, errors } = await open('Island life: the sticker book on a phone', { device: devices['iPhone 13'], url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(s) } });
+    await wait(800);
+    check('the book button shows two new stickers', (await page.locator('#bookBtn').isVisible()) && (await page.locator('#bookBtn .life-dot').textContent()) === '2');
+    await page.locator('#bookBtn').click(); await wait(300);
+    const tabs = await page.locator('#lifePanel .life-tab').allTextContents();
+    check('the book has fish, crops, pets and robots pages', ['Fish 1/15', 'Crops 1/8', 'Pets 0/4'].every(x => tabs.includes(x)) && tabs.some(x => /^Robots 0\/\d+$/.test(x)), tabs.join('|'));
+    await page.screenshot({ path: path.join(shots, '73-book-phone.png') });
+    const pb = await page.locator('#lifePanel').boundingBox(), cb = await page.locator('#coins').boundingBox();
+    check('the book panel fits the phone and leaves the coins pill clear', pb.x >= 0 && pb.x + pb.width <= 390 && !overlap(pb, cb), JSON.stringify([pb, cb]));
+    await page.locator('#lifePanel .life-tab', { hasText: 'Crops' }).click(); await wait(200);
+    await page.locator('#lifePanel .mk-done').click(); await wait(200);
+    check('after looking, nothing is new', !(await page.locator('#bookBtn .life-dot').isVisible()) && (await den(page, () => __den.save.stickers.looked.length)) === 2);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // (wave 3 sections continue here)
+  // ---------- 80. the minimap: the corner map, the big map and a guide (phone, iPad, laptop) ----------
+  if (want(80)) {
+    const mm = JSON.parse(w2Save({ unlocks: { ...BR2, gate: true, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] }, counts: { brick: 3, land: 2 } }));
+    mm.inventory = { tools: ['twig', 'sword-foam', 'staff-ice'], potions: ['zoom', 'bouncy', 'glow'] }; mm.coins = 1234;
+    const HUD = ['#signBtn', '#voiceBtn', '#checkBtn', '#coins', '#pickBadge', '#potionBar', '#dock', '.tools', '#stick', '#belt', '.back'];
+    const clear = page => page.evaluate(sel => { const m = document.getElementById('miniMap').getBoundingClientRect();
+      return sel.flatMap(s => [...document.querySelectorAll(s)]).filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).display !== 'none' && !e.hidden
+        && m.x < r.x + r.width && r.x < m.x + m.width && m.y < r.y + r.height && r.y < m.y + m.height; }).map(e => e.id || e.className); }, HUD);
+    for (const [name, device] of [['phone', devices['iPhone 13'] ? { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } } : { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
+      ['iPad', { viewport: { width: 810, height: 1080 }, hasTouch: true, isMobile: true }], ['laptop', { viewport: { width: 1280, height: 800 } }]]) {
+      const { context, page, errors } = await open(`Minimap on a ${name} (q=low)`, { device, url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(mm) } });
+      await wait(800);
+      check(`${name}: the small map shows`, (await den(page, () => __den.minimap)).shown && await page.locator('#miniMap').isVisible());
+      const hit = await clear(page);
+      check(`${name}: it covers no button, the stick, the coins or the hammer`, hit.length === 0, hit.join(','));
+      await page.screenshot({ path: path.join(shots, `minimap-${name}.png`) });
+      await page.click('#miniMap'); await wait(300);
+      const box = await page.locator('#bigMap .bm-map').boundingBox(), vp = page.viewportSize();
+      check(`${name}: a tap opens the big map, on screen`, (await den(page, () => __den.minimap)).big && box && box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height && box.width >= Math.min(vp.width, vp.height) * 0.6);
+      check(`${name}: locked places show a padlock (the beach plot waits for its deed)`, await page.locator('.bm-mark.locked[data-id="plot-beach"] i').count() === 1);
+      await page.screenshot({ path: path.join(shots, `minimap-${name}-big.png`) });
+      await page.click('.bm-close'); await wait(200);
+      check(`${name}: the close button shuts it`, !(await den(page, () => __den.minimap)).big && await page.locator('#bigMap').isHidden());
+      if (name !== 'phone') { check('no console errors', errors.length === 0, errors.join(' | ')); await context.close(); continue; }
+      // the arrow follows the hero
+      const a0 = (await den(page, () => __den.minimap)).hero;
+      await den(page, () => __den.walkTo(__den.player.x + 4, __den.player.z - 3));
+      await wait(1500);
+      check('the hero arrow moves and turns when the hero walks', (await den(page, () => __den.minimap)).hero !== a0);
+      // a guide to the village: across the bridge first
+      await den(page, () => __den.teleport(24.5, 36.5)); await wait(300);
+      await page.click('#miniMap'); await wait(300);
+      await page.click('.bm-mark[data-id="village"]'); await wait(400);
+      let s = await den(page, () => __den.minimap);
+      check('tapping the village sets a guide and closes the big map', s.guide && s.guide.id === 'village' && !s.big);
+      check('the guide goes by the bridge, with a trail on the small map and an arrow by the hero', s.stop && s.stop.z < 44 && s.trail.split(' ').length === 3 && s.pointer);
+      await page.screenshot({ path: path.join(shots, 'minimap-phone-guide.png') });
+      await den(page, () => __den.teleport(25.5, 49.5)); await wait(400);
+      s = await den(page, () => __den.minimap);
+      check('over the bridge the guide points at the village itself', s.stop && s.stop.x === s.guide.x && s.stop.z === s.guide.z);
+      await den(page, () => __den.teleport(27.5, 61.5)); await wait(500);
+      s = await den(page, () => __den.minimap);
+      check('arriving ends the guide', s.guide === null && !s.pointer);
+      // the home shortcut
+      await page.click('#miniMap'); await wait(300);
+      await page.click('.bm-home'); await wait(300);
+      s = await den(page, () => __den.minimap);
+      check('"Go home" sets the guide to the home plot', s.guide && s.guide.id === 'home' && s.stop.z > 46);
+      await page.click('#miniMap'); await wait(300);
+      await page.click('.bm-stop'); await wait(200);
+      check('Stop cancels the guide', (await den(page, () => __den.minimap)).guide === null);
+      // a land block on the water repaints only that bit of the map
+      const p0 = (await den(page, () => __den.minimap)).paints;
+      await den(page, () => { __den.teleport(64.5, 35.5); __den.buildMode(true); __den.placeAt(48, 5, 35, 'land'); __den.buildMode(false); }); await wait(300);
+      check('a land block repaints the map', (await den(page, () => __den.minimap)).paints > p0);
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
+  // ---------- 50. the Deep Mine: dig anywhere, the cutaway, the way back up, a fresh mine every day ----------
+  if (want(50)) {
+    const W = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig', 'pebble', 'shiny'], potions: [] }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder'] } }));
+    const { context, page, errors } = await open('Deep Mine: dig anywhere (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(W) } });
+    const snap = () => den(page, () => __den.deep.snap);
+    check('the hill is there and the mine is filled for today', (await den(page, () => __den.top(110, 24))) === 20 && (await snap()).day === new Date().toLocaleDateString('en-CA'), JSON.stringify(await snap()));
+    await den(page, () => { __den.teleport(111, 37); __den.setCam(0.5, 0.5, 18); }); await wait(1500);
+    await page.screenshot({ path: path.join(shots, 'deep-hill.png') });
+    check('at the foot of the hill Digby says how the mine works', (await den(page, () => __den.speech.concat(document.getElementById('toast').innerText))).some(t => /Deep Mine/.test(t)));
+    await den(page, () => __den.deep.tap(110, 5, 32)); await wait(300);
+    check('a tap on the lift rides to the top of the hill', (await den(page, () => __den.player)).y === 20);
+    await den(page, () => { __den.teleport(105.5, 20.5); __den.setCam(0, 0.9, 11); }); await wait(1500);
+    const c0 = (await den(page, () => __den.save)).counts;
+    let v = await den(page, () => __den.seen(106.5, 20, 20.5)); await page.mouse.click(v.x, v.y); await wait(500);
+    check('a real tap on the rock next to the hero digs it', (await den(page, () => __den.blockAt(106, 19, 20))) === 0 && (await snap()).digs === 1, JSON.stringify(v));
+    await den(page, () => __den.teleport(106.5, 20.5)); await wait(800);
+    check('in the hole the cutaway hides the rock above the hero and the Up button shows', (await snap()).cut === 20 && (await snap()).up, JSON.stringify(await snap()));
+    // dig straight down through two layers (the Shiny Pick reaches layer three)
+    for (let i = 0; i < 8; i++) { await den(page, () => { const p = __den.player; return __den.deep.tap(Math.floor(p.x), Math.floor(p.y) - 1, Math.floor(p.z), [0, 1, 0]); }); await wait(450); }
+    for (let t = 0; t < 20 && (await den(page, () => __den.player)).y !== 11; t++) await wait(200);
+    const deepP = await den(page, () => __den.player);
+    check('digging down eight times takes the hero eight layers down', deepP.y === 11, JSON.stringify(deepP));
+    await wait(800);
+    check('the cutaway follows the hero down', (await snap()).cut === 12);
+    const hv = await den(page, () => { const p = __den.player; return __den.seen(p.x, p.y + 0.9, p.z); });
+    check('the hero is on screen and not hidden by rock', hv.onScreen && !hv.occluded, JSON.stringify(hv));
+    // a doorway at feet level is two high, so the hero can walk in
+    await den(page, () => { const p = __den.player; return __den.deep.tap(Math.floor(p.x) + 1, Math.floor(p.y), Math.floor(p.z), [-1, 0, 0]); }); await wait(300);
+    check('a tap on the wall digs a doorway two high', (await den(page, () => [__den.blockAt(107, 11, 20), __den.blockAt(107, 12, 20)])).every(b => b === 0));
+    await page.screenshot({ path: path.join(shots, 'deep-dig.png') });
+    await den(page, () => { const p = __den.player; return __den.deep.tap(Math.floor(p.x), Math.floor(p.y) - 1, Math.floor(p.z), [0, 1, 0]); }); await wait(400);
+    check('layer four is too hard for the Shiny Pick: the toast names the pick to make', /Gold Pick/.test(await page.locator('#toast').innerText()) && (await den(page, () => __den.player)).y === 11);
+    const c1 = (await den(page, () => __den.save)).counts;
+    check('finds went into the hotbar counts', Object.keys(c1).some(t => c1[t] > (c0[t] || 0)), JSON.stringify(c1));
+    await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 }); await wait(500);
+    check('a reload the same day keeps the tunnel open', (await den(page, () => [__den.blockAt(106, 19, 20), __den.blockAt(106, 12, 20), __den.blockAt(107, 12, 20)])).every(b => b === 0));
+    await den(page, () => __den.teleport(106.5, 20.5)); await wait(600);
+    await den(page, () => __den.deep.up()); await wait(300);
+    check('the Up button always takes the hero back to the top', (await den(page, () => __den.player)).y === 20 && !(await snap()).up);
+    await den(page, () => { __den.deep.setDay('2099-01-02'); __den.deep.ride(false); }); await wait(300);
+    const c2 = (await den(page, () => __den.save)).counts;
+    check('the next day the mine is full again and nothing owned is lost', (await snap()).dug === 0 && (await den(page, () => __den.blockAt(106, 15, 20))) !== 0 && JSON.stringify(c2) === JSON.stringify(c1));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    for (const [name, dev] of [['phone', devices['iPhone 13']], ['iPad', devices['iPad (gen 7)']]]) {
+      const o = await open(`Deep Mine on a ${name}`, { device: dev, url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(W) } });
+      await den(o.page, () => { __den.teleport(105.5, 20.5); for (let y = 19; y >= 15; y--) __den.deep.dig(105, y, 20); __den.teleport(105.5, 20.5); }); await wait(1500);
+      for (let t = 0; t < 20 && !(await den(o.page, () => { const p = __den.player; return __den.seen(p.x, p.y + 0.9, p.z).onScreen; })); t++) await wait(250);
+      const hp = await den(o.page, () => { const p = __den.player; return { p, s: __den.seen(p.x, p.y + 0.9, p.z), up: __den.deep.snap.up }; });
+      check(`${name}: deep in a shaft the hero shows and so does the Up button`, hp.s.onScreen && !hp.s.occluded && hp.up && await o.page.locator('#deepUp').isVisible(), JSON.stringify(hp));
+      await o.page.screenshot({ path: path.join(shots, `deep-${name}.png`) });
+      check(`${name}: no console errors`, o.errors.length === 0, o.errors.join(' | '));
+      await o.context.close();
+    }
+  }
+  // ---------- 51. the Deep Mine: a chest, a tablet and a fossil ask a question; finds and bars sell to Flame ----------
+  if (want(51)) {
+    const W = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig', 'pebble', 'shiny'], potions: [] }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder'] } }));
+    const { context, page, errors } = await open('Deep Mine: puzzles and selling (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(W) } });
+    const answer = right => den(page, r => { const sp = __den.spell; const i = r ? sp.options.indexOf(sp.answer) : sp.options.findIndex(o => o !== sp.answer); return __den.spellAct('choose', i); }, right);
+    await den(page, () => __den.teleport(105.5, 20.5)); await wait(500);
+    await den(page, () => __den.deep.puzzle({ kind: 'chest', element: 'earth', x: 105, y: 8, z: 20 })); await wait(300);
+    const sp = await den(page, () => __den.spell);
+    check('a treasure chest opens the question panel with a Science question', sp.open && sp.element === 'earth' && await page.locator('#spellPanel').isVisible() && /treasure chest/i.test(await page.locator('#spellPanel').innerText()), JSON.stringify(sp));
+    await page.screenshot({ path: path.join(shots, 'deep-chest.png') });
+    const c0 = await den(page, () => __den.coins);
+    await answer(true); await wait(300);
+    check('right first time: $3 and a star crystal', (await den(page, () => __den.coins)) === c0 + 300 && (await den(page, () => __den.save)).counts.crystal === 1 && /chest opens/.test(await page.locator('#toast').innerText()));
+    await den(page, () => __den.deep.puzzle({ kind: 'tablet', element: 'ice', x: 105, y: 14, z: 20 })); await wait(300);
+    check('a stone tablet asks a Chinese question', (await den(page, () => __den.spell)).element === 'ice');
+    await answer(false); await wait(200); await answer(true); await wait(300);
+    check('right the second time: 50¢', (await den(page, () => __den.coins)) === c0 + 350);
+    // a real fossil in today's mine, dug through the same path as a tap
+    const f = await den(page, async () => { const m = await import('/games/den-island/js/deep.js'); const day = __den.deep.snap.day;
+      for (let y = 13; y >= 11; y--) for (let z = m.DEEP.z0; z <= m.DEEP.z1; z++) for (let x = m.DEEP.x0; x <= m.DEEP.x1; x++) if (m.cellKind(day, x, y, z) === 'fossil') return { x, y, z }; return null; });
+    if (f) {
+      await den(page, c => __den.deep.dig(c.x, c.y, c.z), f); await wait(900);
+      check('a fossil goes into the hotbar and asks a Science question', (await den(page, () => __den.save)).counts.fossil === 1 && (await den(page, () => __den.spell)).open && (await den(page, () => __den.spell)).element === 'earth');
+      await answer(true); await wait(300);
+      check('right first time: Digby gives $1 for the fossil', (await den(page, () => __den.coins)) === c0 + 450);
+    } else check('today has a fossil in layer three', false);
+    await den(page, () => __den.teleport(29.5, 65)); await wait(800);
+    await den(page, () => __den.talkAct('sell')); await den(page, () => __den.tradeAct('speed', Infinity)); await wait(300);
+    const rows = await den(page, () => __den.trade.rows);
+    check('Flame buys the star crystal and the fossil', ['crystal', 'fossil'].every(t => rows.some(r => r.type === t && r.n > 0)), JSON.stringify(rows.map(r => r.type)));
+    const c1 = await den(page, () => __den.coins);
+    await den(page, () => __den.tradeAct('sell', 'crystal')); await wait(300);
+    check('a star crystal sells for $1', (await den(page, () => __den.coins)) === c1 + 100);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---------- 52. the Deep Mine: Digby's forge, the making bench, a better pick and furniture in the house ----------
+  if (want(52)) {
+    const W = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: true }, inventory: { tools: ['twig', 'pebble', 'shiny'], potions: [] }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder'] } }));
+    Object.assign(W.counts, { copper: 9, gold: 6, plank: 6, stone: 4 });
+    const { context, page, errors } = await open('Deep Mine: forge and bench (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(W) } });
+    const snap = () => den(page, () => __den.deep.snap);
+    await den(page, () => { __den.teleport(104.5, 37); __den.setCam(0, 0.7, 10); }); await wait(1500);
+    const v = await den(page, () => __den.seen(104.5, 7.5, 34.95)); await page.mouse.click(v.x, v.y); await wait(400);
+    check('a tap on the forge opens Digby\'s forge', (await snap()).panel === 'forge' && await page.locator('#deepPanel').isVisible(), JSON.stringify(await snap()));
+    await page.locator('#deepPanel button[data-act="melt"][data-arg="copper"]').click(); await wait(300);
+    check('melting copper: 9 copper pebbles go in for 3 bars', (await snap()).forge?.n === 3 && (await den(page, () => __den.save)).counts.copper === 0);
+    await page.screenshot({ path: path.join(shots, 'deep-forge.png') });
+    await page.waitForFunction(() => __den.save.counts.copperbar === 3, null, { timeout: 15000 }).catch(() => {});
+    check('after a short wait the copper bars come out', (await den(page, () => __den.save)).counts.copperbar === 3 && !(await snap()).forge);
+    await den(page, () => __den.deep.act('melt', 'gold'));
+    await page.waitForFunction(() => __den.save.counts.goldbar === 2, null, { timeout: 15000 }).catch(() => {});
+    check('gold bars too', (await den(page, () => __den.save)).counts.goldbar === 2);
+    await den(page, () => { __den.deep.act('close'); __den.teleport(117.5, 36.5); }); await wait(600);
+    await den(page, () => __den.deep.tap(117, 6, 34)); await wait(300);
+    check('a tap on the bench opens the making bench with at least ten things to make', (await snap()).panel === 'bench' && (await snap()).benchRows.length >= 12);
+    await page.locator('#deepPanel button[data-act="make"][data-arg="goldpick"]').click(); await wait(300);
+    check('the bench makes the Gold Pick', (await den(page, () => __den.pickTier)) === 4 && (await snap()).benchRows.find(r => r.id === 'goldpick').state === 'have');
+    await den(page, () => __den.deep.act('make', 'door')); await wait(200);
+    check('and two doors', (await den(page, () => __den.save)).counts.door === 2);
+    await page.screenshot({ path: path.join(shots, 'deep-bench.png') });
+    await den(page, () => { __den.deep.act('close'); __den.teleport(24.5, 40.5); __den.buildMode(true); });
+    const spot = await den(page, () => { const g = new Set(__den.ghosts('house').map(c => `${c.x},${c.y},${c.z}`));
+      for (let z = 26; z < 38; z++) for (let x = 18; x < 30; x++) if (!g.has(`${x},6,${z}`) && __den.blockAt(x, 6, z) === 0) return { x, z }; return null; });
+    const placed = await den(page, c => __den.placeAt(c.x, 6, c.z, 'door'), spot); await wait(700);
+    check('a door goes into the house plot', placed && (await den(page, c => __den.blockAt(c.x, 6, c.z), spot)) === 89, JSON.stringify(spot));
+    await den(page, () => { __den.buildMode(false); __den.teleport(105.5, 20.5); }); await wait(400);
+    for (let y = 19; y >= 10; y--) await den(page, yy => __den.deep.dig(105, yy, 20), y);
+    check('with the Gold Pick the hero digs into layer four', (await den(page, () => __den.blockAt(105, 10, 20))) === 0);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    const o = await open('Deep Mine: the bench on a phone', { device: devices['iPhone 13'], url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(W) } });
+    await den(o.page, () => { __den.teleport(117.5, 36.5); __den.deep.open('bench'); }); await wait(500);
+    const box = await o.page.locator('#deepPanel').boundingBox(), vw = await o.page.evaluate(() => innerWidth);
+    check('phone: the bench panel fits the screen', box && box.x >= 0 && box.x + box.width <= vw, JSON.stringify(box));
+    await o.page.screenshot({ path: path.join(shots, 'deep-bench-phone.png') });
+    check('phone: no console errors', o.errors.length === 0, o.errors.join(' | '));
+    await o.context.close();
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

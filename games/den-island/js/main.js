@@ -13,6 +13,7 @@ import { makeTrade, makeShop } from './market.js';
 import { VILLAGERS, BOULDER, CHEST, BOARD, CRITTERS } from './layout.js';
 import { inMine, inRoom, pickTier, breakBoulder, LINES, say as mineSay, beat, mineCells, isDug } from './mine.js';
 import { createDigging } from './digging.js';
+import { createDeepMine, deepLoad } from './deepmine.js';
 import { POTIONS, drink, tick as potionTick, mods as potionMods, FIZZ_LINE, GLOW_LINE } from './potions.js';
 import { MINE_ROOMS } from './layout.js';
 import { setCritterNap, setBossPhase } from './state.js';
@@ -40,7 +41,10 @@ import { elementFor } from './spells/spells.js';
 import { applyCast, chowdieHelp, HELP_COOLDOWN } from './fight.js';
 import { noteEvent, boardToday, boardLines, questText, today, QUEST_PAY } from './questboard.js';
 import { critterGift, napLeft, wanderTarget, CRITTER_REACH } from './critters.js';
+import { createMinimap } from './minimap.js';
+import { createRumble, addRumble } from './places/rumble.js';   // big fights: the Robot Rumble
 import { LEARN, learnPlace, newRound, scoreAnswer, roundBonus, ROUND_N, claimFreeStaff } from './learn.js';
+import { createLife, applyLife } from './life.js';   // island life: farm, fishing, pets, errands, sticker book
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -123,6 +127,8 @@ scene.add(sun, sun.target);
 const { canvases, textures } = makeTextures();
 const world = new World();
 const info = generate(world);
+addRumble(world);   // big fights: the Robot Rumble ring, in blocks
+applyLife(world, info);   // island life: the farm's beds and the pier
 applyLand(world, save);   // more-to-do M2: the child's land blocks, before anything is built on them
 for (const [x, y, z, type] of allPlotCells(save)) world.set(x, y, z, BLOCK_ID[type]);  // every plot's saved blocks (stored plot-relative) and the blocks on land
 const SITES = ['house', 'bridge', 'repair:mango', 'repair:toffee'];   // the ghost builds open in this wave so far
@@ -133,6 +139,7 @@ for (const r of SITES.filter(x => x.startsWith('repair:'))) {   // the village h
 }
 for (const [x, y, z, type] of filledVoxels(save, SITES)) world.set(x, y, z, BLOCK_ID[type]);   // filled ghost cells
 applyMine(world, save);   // wave 2: the boulder once broken, and the dug mine cells
+save = deepLoad(world, save);   // the Deep Mine: refilled for today, dug cells open
 const mats = makeBlockMaterials(textures);
 const chunks = [];
 const chunkGroup = new THREE.Group(); scene.add(chunkGroup);
@@ -172,7 +179,9 @@ function rebuildAround(x, z) {
     const old = chunks[i]; chunkGroup.remove(old); old.children.forEach(m => m.geometry.dispose());
     const g = buildChunk(world, i % CN, Math.floor(i / CN), mats); chunks[i] = g; chunkGroup.add(g);
   }
+  if (minimap) minimap.touch(x, z);   // the map repaints that bit of land
 }
+var minimap = null;   // the corner map (minimap.js), made once the HUD is up
 
 // water: animated pixel texture on a big plane + a faint second layer for shimmer
 const waterTex = textures.water.clone(); waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping; waterTex.repeat.set(200, 200); waterTex.needsUpdate = true;
@@ -388,8 +397,8 @@ function groundTop(x, z) { return world.top(Math.floor(x), Math.floor(z)); }
 // ---------- HUD, controls, build ----------
 const iconCache = {};
 const iconFor = type => iconCache[type] || (iconCache[type] = blockIcon(canvases[BLOCK_TEX[type]]).toDataURL());
-const itemIcon = id => (/^(pick|potion|sword|staff)-/.test(id) ? iconCache[id] || (iconCache[id] = paintItem(id).toDataURL()) : null);
-const PICK_IDS = ['', 'twig', 'pebble', 'shiny'];
+const itemIcon = id => (/^(pick|potion|sword|staff|gear)-/.test(id) ? iconCache[id] || (iconCache[id] = paintItem(id).toDataURL()) : null);
+const PICK_IDS = ['', 'twig', 'pebble', 'shiny', 'goldpick', 'starpick'];
 const showPick = () => { const t = pickTier(save); hud.setPick(t, t ? itemIcon('pick-' + PICK_IDS[t]) : null); };
 const hud = makeHud({
   iconFor,
@@ -524,6 +533,8 @@ function tapAt(cx, cy) {
   /* Chowdie, tapped: where to get the next missing block (free, as often as the child likes) */
   if (village.tap(ray)) return;
   if (!build.on) { const ct = critterAt(ray); if (ct && (!near || ct.d < near.distance + 0.5)) { tapCritter(ct.c); return; } }
+  if (active && active.tap && active.tap(ray)) return;   // big fights: a place's own robots
+  if (!build.on && life.tap(ray, near ? near.distance : Infinity)) return;   // island life: a soil bed, the bobber, Sprout
   if (boss.tap(ray)) { tapBoss(); return; }
   const rt = robots.tap(ray);   // a gift walks there; a robot: Task 6 and 7 act on it
   if (rt && (!build.on || rt.startsWith('gift:'))) { if (!rt.startsWith('gift:')) tapRobot(rt); return; }
@@ -553,6 +564,7 @@ function tapAt(cx, cy) {
   const n = near.face.normal;
   const bx = Math.floor(near.point.x - n.x * 0.01), by = Math.floor(near.point.y - n.y * 0.01), bz = Math.floor(near.point.z - n.z * 0.01);
   if (build.on) { build.tap({ x: bx, y: by, z: bz, n: [Math.round(n.x), Math.round(n.y), Math.round(n.z)] }); return; }
+  if (deep.tap({ x: bx, y: by, z: bz, n: [Math.round(n.x), Math.round(n.y), Math.round(n.z)] })) return;   // the Deep Mine: dig, the lift, the forge, the bench
   if (digging.tap({ x: bx, y: by, z: bz })) return;   // a mine block: dig it if it is in reach, else walk up to it
   if (n.y > 0.5) controls.walkTo(bx + 0.5, bz + 0.5, by + 1);
 }
@@ -1058,6 +1070,7 @@ function updateCritters(dt) {
     const vis = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) <= CRITTER_FAR;
     c.rig.root.visible = vis;
     if (!vis) continue;
+    if (life.follow(c, dt)) { c.rig.root.position.set(c.x, c.y, c.z); c.rig.root.rotation.y = c.face; animateCritter(c.rig, dt, c.speed01, reduceMotion, time); continue; }   // island life: a pet walks with the hero
     const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz);
     if (d < 0.15 || ctx.paused) {
       c.speed01 = 0; c.rest -= dt;
@@ -1084,6 +1097,7 @@ function critterAt(ray) {
 function tapCritter(c) {
   if (Math.hypot(player.x - c.x, player.z - c.z) > CRITTER_REACH) { controls.walkTo(c.x + 1, c.z); return 'walk'; }
   c.face = Math.atan2(player.x - c.x, player.z - c.z); c.tx = c.x; c.tz = c.z; c.rest = 3;
+  { const fed = life.critterTap(c); if (fed) return fed; }   // island life: its favourite crop, if the child has one
   const g = critterGift(c.last, time);
   if (!g) { hud.toast(`${c.name} is napping. Come back a bit later!`, 3); return 'nap'; }
   c.last = time; c.hop = 0.6;
@@ -1204,10 +1218,10 @@ function tapBoss() {
   const el = elementFor(hud.tool), p = boss.pos;
   if (!el) { hud.toast('Pick a staff, then tap him to cast.', 3); return 'nostaff'; }
   if (!p || Math.hypot(player.x - p.x, player.z - p.z) > CAST_R) { hud.toast('Walk closer first.', 2.5); controls.walkTo(p.x, p.z); return 'far'; }
-  return spell.open({ element: el, onDone: res => bossCast(el, res) }) ? 'open' : 'none';
+  return spell.open({ element: el, title: rumble.title(el), onDone: res => bossCast(el, res) }) ? 'open' : 'none';
 }
 function bossCast(el, res) {
-  questRight(res);
+  questRight(res); rumble.record(el, res);
   if (!res || res.cancelled || robotStage(save) !== 'boss') return;
   const r = bossStep(boss.state, el, res.outcome), p = boss.pos || player;
   if (r.bounced) { hud.toast("That spell bounced off. Look at his hat band's colour.", 4); return; }
@@ -1258,6 +1272,25 @@ const spell = createSpellPanel({
   firstTime: () => { if (saidOnce(save, 'spell.first')) return false; state.commit(markSaid(save, 'spell.first')); return true; },
 });
 addEventListener('pagehide', () => spell.close());
+/* ---------- the Deep Mine: dig anywhere, the forge and the making bench ---------- */
+const deep = createDeepMine({
+  THREE, scene, world, player, controls, hud, camera, rebuildAround, burst, spell, quest, questRight, iconFor, itemIcon,
+  say: t => say(t), getSave: () => save, commit: (s, o) => state.commit(s, o), level: () => save.level,
+  busy: () => build.on || !!active || spell.snapshot().open || !!ctx.paused,
+  place(x, z, y) { player.x = x; player.z = z; player.y = y ?? floorAt(x, z, 30) ?? player.y; player.vy = 0; controls.clearWalk(); compS.x = x + 0.8; compS.z = z + 0.4; compS.y = player.y; crumbs.length = 0; controls.snap(player); },
+});
+/* big fights: the Robot Rumble (a place), and spell stars for every fight */
+const rumble = ctx.registerPlace(createRumble(ctx, { spell, reduceMotion, walkTo: (x, z) => controls.walkTo(x, z), selectTool: id => hud.selectTool(id),
+  questRight: res => questRight(res), noteReboot: () => quest('reboot'), bankBonus: (k, n) => ctx.bankBonus(k, n) }));
+/* ---------- island life: the farm, the pier, pets, errands, Flame buying crops and fish, the sticker book (life.js) ---------- */
+const life = createLife({
+  THREE, scene, camera, player, hud, getSave: () => save, commit: s => state.commit(s), floorAt: (x, z, feet) => floorAt(x, z, feet),
+  walkTo: (x, z) => controls.walkTo(x, z), burst, spell, paused: () => !!ctx.paused, level: () => save.level, quest: (ev, n) => quest(ev, n), questRight: res => questRight(res),
+  critters, makeVillager, animateCritter, reduceMotion, moneyText, day: () => day(), talking: () => village.talking, hop: id => village.hop(id),
+});
+WIRED.add('errand'); WIRED.add('goods');
+villageActions.errand = id => life.errand(id); villageActions.goods = () => life.openGoods();
+panels.push(life.panelState);
 const losRay = new THREE.Raycaster();
 function inSight(r) {
   const from = new THREE.Vector3(player.x, player.y + 1.2, player.z), to = new THREE.Vector3(r.x, r.y + 0.6, r.z);
@@ -1269,11 +1302,11 @@ function cast(id) {
   const r = robots.get(id), el = elementFor(hud.tool);
   if (!r || !r.haywire || !el) return 'none';
   if (Math.hypot(player.x - r.x, player.z - r.z) > CAST_R || !inSight(r)) { hud.toast('Walk closer first.', 2.5); controls.walkTo(r.x, r.z); return 'far'; }
-  const ok = spell.open({ element: el, onDone: res => castDone(id, el, res) });
+  const ok = spell.open({ element: el, title: rumble.title(el), onDone: res => castDone(id, el, res) });
   return ok ? 'open' : 'none';
 }
 function castDone(id, el, res) {
-  questRight(res);
+  questRight(res); rumble.record(el, res);
   if (!res || res.cancelled) return;
   const r = robots.get(id); if (!r || !r.haywire) return;
   const out = applyCast(r, el, res.outcome);
@@ -1414,6 +1447,10 @@ function updatePotions(dt, time) {
   if (sparkles.visible) sparkles.material.opacity = 0.55 + 0.4 * Math.abs(Math.sin(time * (reduceMotion ? 1 : 3.5)));
 }
 
+// ---------- the minimap: a corner map, a big map and a guide to a place ----------
+minimap = createMinimap({ THREE, scene, world, sea: SEA, player, start: info.start, getSave: () => save, toast: (m, s) => hud.toast(m, s), burst, reduceMotion,
+  hidden: () => !!active || hud.levelOpen || hud.heroOpen });
+
 // ---------- loop ----------
 const MINE_PITCH = 1.25;
 const clock = new THREE.Clock();
@@ -1431,11 +1468,14 @@ function frame() {
   updatePlaces(dt, time);
   build.update(dt);
   village.update(dt, time);
-  updateBoard(); updateCritters(dt);
+  updateBoard(); updateCritters(dt); life.update(dt);
+  rumble.tick();
   updateStory();
+  minimap.update(dt);
   if (typeof updateArrival === 'function') updateArrival(dt);
   heroRig.root.position.set(player.x, player.y, player.z); heroRig.root.rotation.y = player.face;
   updatePotions(dt, time);
+  deep.update(dt);
   chowdie.root.position.set(compS.x, compS.y, compS.z); chowdie.root.rotation.y = compS.face;
   animateCritter(heroRig, dt, player.speed01, reduceMotion, time);
   animateCritter(chowdie, dt, compS.speed01, reduceMotion, time);
@@ -1489,6 +1529,7 @@ export { ctx };
 // test hooks (for the Playwright check)
 window.__den = {
   get ready() { return ready; },
+  get deep() { return deep.api; },
   get player() { return { x: player.x, y: player.y, z: player.z }; },
   get quiz() { return { a: quiz.a, b: quiz.b, op: quiz.op, ans: quiz.ans, state: quiz.state, answers: quiz.answers.map(m => ({ n: m.userData.n, x: m.userData.base.x, z: m.userData.base.z })) }; },
   get slots() { return [...document.querySelectorAll('#hotbar .slot')].map(b => ({ item: b.dataset.type || null, count: b.dataset.type ? save.counts[b.dataset.type] : 0 })); },
@@ -1584,6 +1625,8 @@ window.__den = {
   bonk(id) { return tapRobot(id); },
   cast(id) { return tapRobot(id); },
   get spell() { return spell.snapshot(); },
+  get rumble() { return rumble.snapshot(); },
+  rumbleAct(name, arg) { return rumble.act(name, arg); },
   spellAct(name, arg) { return spell.act(name, arg); },
   help() { return help(); },
   get scene() { return hud.scene; },
@@ -1609,5 +1652,9 @@ window.__den = {
   critters() { return critters.map(c => ({ id: c.id, name: c.name, x: c.x, z: c.z, visible: c.rig.root.visible })); },
   critterTap(id) { const c = critters.find(k => k.id === id); return c ? tapCritter(c) : null; },
   critterNap(id) { const c = critters.find(k => k.id === id); return c ? napLeft(c.last, time) : null; },
+  get minimap() { return minimap.snapshot(); },
+  minimapAct(name, arg) { return minimap.act(name, arg); },
+  get life() { return life.snapshot(); },
+  lifeAct(name, arg) { return life.act(name, arg); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };
