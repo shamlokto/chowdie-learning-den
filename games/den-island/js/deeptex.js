@@ -4,11 +4,11 @@
 export function deepPainters({ px, speckle, P }) {
   const rim = (ctx, light, dark) => { px(ctx, 0, 0, light, 16, 1); px(ctx, 0, 0, light, 1, 16); px(ctx, 0, 15, dark, 16, 1); px(ctx, 15, 0, dark, 1, 16); };
   /* clusters of flecks on a base rock */
-  const ore = (base, cols, n = 3) => (ctx, r) => {
+  const ore = (base, cols, n = 4) => (ctx, r) => {
     P[base](ctx, r);
     for (let k = 0; k < n; k++) {
       const x = (r() * 11 + 2) | 0, y = (r() * 11 + 2) | 0;
-      px(ctx, x, y, cols[0], 2, 2); px(ctx, x + 2, y + 1, cols[1]); px(ctx, x, y, cols[2]); px(ctx, x - 1, y + 2, cols[0]);
+      px(ctx, x, y, cols[0], 3, 2); px(ctx, x + 1, y - 1, cols[1], 2, 1); px(ctx, x, y + 2, cols[2], 2, 1); px(ctx, x - 1, y + 1, cols[0]); px(ctx, x + 1, y, cols[1]);
     }
   };
   /* a heap of round lumps */
