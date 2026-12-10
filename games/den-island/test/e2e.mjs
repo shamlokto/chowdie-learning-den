@@ -1996,6 +1996,125 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 70-73. island life: the farm, fishing, pets and errands, the sticker book ----------
+  const lifeSave = () => { const s = JSON.parse(w2Save({ unlocks: { ...BR2, gate: true, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] } })); s.coins = 100; return JSON.stringify(s); };
+  if (want(70)) {
+    const { context, page, errors } = await open('Island life: the farm (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': lifeSave() } });
+    await den(page, () => __den.teleport(64, 101.8)); await wait(900);
+    let L = await den(page, () => __den.life);
+    check('the farm is built when the hero is near, with six empty beds', L.built.farm && L.beds.length === 6 && L.beds.every(b => b.state === 'empty'), JSON.stringify(L.built));
+    check('standing at a bed shows its talk panel with Plant', L.talk === 'bed0' && (await page.locator('.talk-acts button').first().textContent()) === 'Plant');
+    await page.locator('.talk-acts button').first().click(); await wait(200);
+    check('Plant opens the seed panel with at least six crops', await page.locator('#lifePanel .mk-row').count() >= 6);
+    await page.locator('#lifePanel .mk-row[data-id="carrot"] button').click(); await wait(200);
+    L = await den(page, () => __den.life);
+    check('a carrot is planted and thirsty', L.beds[0].crop === 'carrot' && L.beds[0].state === 'thirsty' && !L.panel);
+    await den(page, () => __den.lifeAct('water')); await wait(300);
+    check('watered, it grows', (await den(page, () => __den.life)).beds[0].state === 'growing');
+    await den(page, () => __den.lifeAct('clock', 70000)); await wait(300);
+    check('a minute later it is a sprout', (await den(page, () => __den.life)).beds[0].stage === 1);
+    await den(page, () => __den.lifeAct('clock', 120000)); await wait(300);
+    L = await den(page, () => __den.life);
+    check('after its time it is ready (it grew while the clock ran)', L.beds[0].state === 'ready' && L.beds[0].stage === 3);
+    await page.screenshot({ path: path.join(shots, '70-farm.png') });
+    await den(page, () => __den.lifeAct('harvest')); await wait(300);
+    L = await den(page, () => __den.life);
+    check('picking gives two carrots and empties the bed', L.bag.carrot === 2 && L.beds[0].state === 'empty');
+    await den(page, () => { __den.lifeAct('plant'); __den.lifeAct('sow', 'corn'); __den.lifeAct('water'); }); await wait(200);
+    await den(page, () => __den.lifeAct('doctor')); await wait(300);
+    const sp = await den(page, () => __den.spell);
+    check('the plant doctor asks a Science question', sp.open && sp.element === 'earth');
+    await den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); }); await wait(300);
+    check('right first time: the corn is ready now', (await den(page, () => __den.life)).beds[0].state === 'ready');
+    await den(page, () => { __den.lifeAct('harvest'); __den.lifeAct('plant'); __den.lifeAct('sow', 'pumpkin'); __den.lifeAct('water'); }); await wait(300);
+    await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready);
+    L = await den(page, () => __den.life);
+    check('after a reload the pumpkin is still growing and the bag is kept', L.beds[0].crop === 'pumpkin' && L.beds[0].state === 'growing' && L.bag.carrot === 2 && L.bag.corn === 2, JSON.stringify(L.beds[0]));
+    await den(page, () => __den.teleport(29.5, 64.6)); await wait(1200);
+    const t = await den(page, () => __den.talk);
+    check('Flame offers to buy crops and fish', !!t && t.id === 'flame' && t.actions.some(a => a.id === 'goods'), JSON.stringify(t));
+    await den(page, () => __den.talkAct('goods')); await wait(200);
+    check('the goods panel lists carrots at 5¢ each', /2 carrots, 5¢ each/.test(await page.locator('#lifePanel').textContent()));
+    const c0 = await den(page, () => __den.coins);
+    await page.locator('#lifePanel .mk-row[data-id="carrot"] .mk-go').click(); await wait(200);
+    check('selling 2 carrots pays 10¢', (await den(page, () => __den.coins)) === c0 + 10 && /You get 10¢/.test(await page.locator('#lifePanel .mk-result').textContent()));
+    await page.screenshot({ path: path.join(shots, '70-goods.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(71)) {
+    const { context, page, errors } = await open('Island life: fishing (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'megan', 'denIsland:megan': lifeSave().replace('"level":"p1"', '"level":"p3"') } });
+    await den(page, () => __den.teleport(61.0, 126.0)); await wait(900);
+    let L = await den(page, () => __den.life);
+    check('the pier is built and its end offers Cast', L.built.pier && L.talk === 'pier' && (await den(page, () => __den.top(61, 126))) === 5);
+    await page.locator('.talk-acts button').first().click(); await wait(200);
+    check('cast: the bobber waits', (await den(page, () => __den.life)).fishing.state === 'wait');
+    check('reeling early only says wait (nothing lost)', (await den(page, () => __den.lifeAct('reel'))) === 'early' && (await den(page, () => __den.life)).fishing.state === 'wait');
+    await den(page, () => __den.lifeAct('bite', 'sockfish')); await wait(200);
+    await page.screenshot({ path: path.join(shots, '71-bite.png') });
+    check('a bite, and Reel in catches a Sock Fish', (await den(page, () => __den.lifeAct('reel'))) === 'caught' && (await den(page, () => __den.life)).fish.sockfish === 1);
+    await den(page, () => { __den.lifeAct('cast'); __den.lifeAct('bite', 'cloudwhale'); __den.lifeAct('reel'); }); await wait(300);
+    const sp = await den(page, () => __den.spell);
+    check('a big fish asks a Chinese or English question', sp.open && ['ice', 'fire'].includes(sp.element));
+    await den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); }); await wait(300);
+    check('right: the Cloud Whale is landed', (await den(page, () => __den.life)).fish.cloudwhale === 1);
+    await den(page, () => { __den.lifeAct('cast'); __den.lifeAct('bite', 'moonflapper'); __den.lifeAct('reel'); }); await wait(300);
+    await den(page, () => __den.spellAct('run')); await wait(300);
+    L = await den(page, () => __den.life);
+    check('letting the big one go still lands a small fish', Object.values(L.fish).reduce((a, n) => a + n, 0) === 3 && !L.fish.moonflapper, JSON.stringify(L.fish));
+    await den(page, () => __den.teleport(29.5, 64.6)); await wait(1200);
+    await den(page, () => __den.talkAct('goods')); await wait(200);
+    const c0 = await den(page, () => __den.coins);
+    await den(page, () => __den.lifeAct('sellall', 'cloudwhale')); await wait(200);
+    check('Megan sells the Cloud Whale for $1.50', (await den(page, () => __den.coins)) === c0 + 150 && /\$1\.50/.test(await page.locator('#lifePanel').textContent()));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(72)) {
+    const { context, page, errors } = await open('Island life: pets and errands (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': lifeSave() } });
+    await den(page, () => __den.lifeAct('give', ['carrot', 4]));
+    const bun = (await den(page, () => __den.critters())).find(c => c.id === 'bun');
+    await den(page, c => __den.teleport(c.x + 1.5, c.z), bun); await wait(600);
+    const r = [];
+    for (let k = 0; k < 3; k++) r.push(await den(page, () => __den.critterTap('bun')));
+    check('three carrots make Button a pet', r.join() === 'fed,fed,adopted' && (await den(page, () => __den.life)).pets.walking === 'bun', r.join());
+    await den(page, c => __den.teleport(c.x + 12, c.z + 4), bun); await wait(2500);
+    const p = await den(page, () => __den.player), b2 = (await den(page, () => __den.critters())).find(c => c.id === 'bun');
+    check('the pet follows the hero', Math.hypot(b2.x - p.x, b2.z - p.z) < 4, JSON.stringify([p, b2]));
+    await page.screenshot({ path: path.join(shots, '72-pet.png') });
+    await den(page, () => { __den.lifeAct('book', 'pets'); __den.lifeAct('rest', 'bun'); }); await wait(300);
+    check('the pet can rest (and walk again)', (await den(page, () => __den.life)).pets.walking === null && (await den(page, () => __den.lifeAct('walk', 'bun'))) && (await den(page, () => __den.life)).pets.walking === 'bun');
+    await den(page, () => { __den.lifeAct('close'); __den.boardDay('2026-12-10'); });
+    const e = await page.evaluate(async () => (await import('./js/errands.js')).pickErrands('p1', '2026-12-10')[0]);
+    await den(page, x => __den.lifeAct('give', [x.kind === 'fish' ? 'sockfish' : x.item, x.n]), e);
+    const v = (await den(page, () => __den.villagers)).find(k => k.id === e.who);
+    await den(page, v => __den.teleport(v.x + 1.2, v.z + 0.6), v); await wait(1200);
+    const t = await den(page, () => __den.talk);
+    check('a villager asks for a favour with a Give button', !!t && t.id === e.who && t.actions.some(a => a.id === 'errand') && /Please bring me/.test(t.say), JSON.stringify(t));
+    const before = await den(page, () => [__den.coins, Object.values(__den.save.counts).reduce((a, n) => a + n, 0)]);
+    await den(page, () => __den.talkAct('errand')); await wait(300);
+    const after = await den(page, () => [__den.coins, Object.values(__den.save.counts).reduce((a, n) => a + n, 0)]);
+    check('the favour pays 50¢ and two blocks, once', after[0] === before[0] + 50 && after[1] === before[1] + 2 && !(await den(page, () => __den.talkAct('errand'))), JSON.stringify([before, after]));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(73)) {
+    const s = JSON.parse(lifeSave()); s.fish = { bag: { sockfish: 1 }, caught: { sockfish: 1 } }; s.farm = { beds: [], bag: {}, grown: { carrot: 2 } };
+    const { context, page, errors } = await open('Island life: the sticker book on a phone', { device: devices['iPhone 13'], url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(s) } });
+    await wait(800);
+    check('the book button shows two new stickers', (await page.locator('#bookBtn').isVisible()) && (await page.locator('#bookBtn .life-dot').textContent()) === '2');
+    await page.locator('#bookBtn').click(); await wait(300);
+    const tabs = await page.locator('#lifePanel .life-tab').allTextContents();
+    check('the book has fish, crops, pets and robots pages', ['Fish 1/15', 'Crops 1/8', 'Pets 0/4', 'Robots 0/6'].every(x => tabs.includes(x)), tabs.join('|'));
+    await page.screenshot({ path: path.join(shots, '73-book-phone.png') });
+    const pb = await page.locator('#lifePanel').boundingBox(), cb = await page.locator('#coins').boundingBox();
+    check('the book panel fits the phone and leaves the coins pill clear', pb.x >= 0 && pb.x + pb.width <= 390 && !overlap(pb, cb), JSON.stringify([pb, cb]));
+    await page.locator('#lifePanel .life-tab', { hasText: 'Crops' }).click(); await wait(200);
+    await page.locator('#lifePanel .mk-done').click(); await wait(200);
+    check('after looking, nothing is new', !(await page.locator('#bookBtn .life-dot').isVisible()) && (await den(page, () => __den.save.stickers.looked.length)) === 2);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // (wave 3 sections continue here)
 } catch (e) {
   failed++;
