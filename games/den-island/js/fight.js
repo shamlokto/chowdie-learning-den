@@ -123,3 +123,16 @@ export function winChance({ bars = BARS, bounces = BOUNCES, options = 3, pRight,
   };
   return W(bars, bounces);
 }
+
+/* Simple spells (owner: "the staff is too complicated"): no staff to pick. A tap on a haywire robot casts the spell it
+   needs. A Wobblebot takes any spell, so it takes turns through the three subjects. */
+export function spellFor(kind, turn = 0) {
+  const w = KINDS[kind] && KINDS[kind].weak ? KINDS[kind].weak.filter(e => e !== 'sword') : [];
+  return w.length ? w[((turn % w.length) + w.length) % w.length] : null;
+}
+/* where to stop when walking up to cast: `d` away from the target, on the hero's side (never into the robot) */
+export function standOff(from, to, d) {
+  const dx = from.x - to.x, dz = from.z - to.z, len = Math.hypot(dx, dz);
+  if (len <= d) return { x: from.x, z: from.z };
+  return { x: to.x + dx / len * d, z: to.z + dz / len * d };
+}

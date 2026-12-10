@@ -38,7 +38,7 @@ import { bumpOpen } from './sites.js';
 import { BADDIE_SPOT, DADDY_SPOT, TOFFEE_BUMP } from './layout.js';
 import { createSpellPanel } from './spellpanel.js';
 import { elementFor } from './spells/spells.js';
-import { applyCast, chowdieHelp, HELP_COOLDOWN } from './fight.js';
+import { applyCast, chowdieHelp, HELP_COOLDOWN, spellFor, standOff } from './fight.js';
 import { noteEvent, boardToday, boardLines, questText, today, QUEST_PAY } from './questboard.js';
 import { critterGift, napLeft, wanderTarget, CRITTER_REACH } from './critters.js';
 import { createMinimap } from './minimap.js';
@@ -1141,14 +1141,12 @@ const robots = createRobots({
 });
 ctx.robots = robots;
 function bump(r) {
-  bounces = bounce(bounces, time);
-  hud.setBounces(bounces.left, BOUNCES); hud.boing();
+  hud.boing();   // simple spells: a bump only pushes; bounces are lost only on a wrong answer
   burst(new THREE.Vector3(player.x, player.y + 1.4, player.z), 10);
   // pushed CONTACT.push away from the robot, a little at a time so a wall stops it
   const dx = player.x - r.x, dz = player.z - r.z, d = Math.hypot(dx, dz) || 1, n = 10;
   for (let i = 0; i < n; i++) { tryMove(player, dx / d * CONTACT.push / n, 0); tryMove(player, 0, dz / d * CONTACT.push / n); }
-  controls.clearWalk();
-  if (knockedOut(bounces)) knockBack(r.zone);
+  controls.clearWalk(); pendingCast = null;
 }
 /* three bumps: a white fade, back to the village with Chowdie, bounces refilled, that zone's robots reset. The save is not written. */
 function knockBack(zoneId) {
@@ -1168,7 +1166,7 @@ let robotK = 1;   // test only: __den.robotSpeed
 /* the tool belt: the best sword owned, then each staff owned */
 function syncTools() {
   const own = save.inventory.tools, sw = bestSword(own);
-  const list = (sw ? [sw.id] : []).concat(['staff-ice', 'staff-fire', 'staff-earth'].filter(t => own.includes(t)));
+  const list = sw ? [sw.id] : [];   // simple spells: no staffs on the belt (a tap on a robot casts the spell it needs)
   hud.setTools(list.map(id => ({ id, name: TOOL_NAMES[id], icon: itemIcon(id) })));
 }
 var toolsReady = true; syncTools();
@@ -1215,9 +1213,10 @@ function tapBoss() {
   const st = robotStage(save);
   if (st === 'done') { hud.toast('Beep! I am a helper now.', 3); return 'helper'; }
   if (st !== 'boss' || !boss.intro) return 'none';
-  const el = elementFor(hud.tool), p = boss.pos;
-  if (!el) { hud.toast('Pick a staff, then tap him to cast.', 3); return 'nostaff'; }
-  if (!p || Math.hypot(player.x - p.x, player.z - p.z) > CAST_R) { hud.toast('Walk closer first.', 2.5); controls.walkTo(p.x, p.z); return 'far'; }
+  const el = BOSS_PHASES[boss.state.phase], p = boss.pos;
+  if (!p) return 'none';
+  if (Math.hypot(player.x - p.x, player.z - p.z) > CAST_R) { const g = standOff(player, p, CAST_R - 3); controls.walkTo(g.x, g.z); pendingCast = { kind: 'boss' }; return 'far'; }
+  pendingCast = null;
   return spell.open({ element: el, title: rumble.title(el), onDone: res => bossCast(el, res) }) ? 'open' : 'none';
 }
 function bossCast(el, res) {
@@ -1256,7 +1255,7 @@ function updateArrival(dt) {
 }
 function bonk(id) {
   const r = robots.get(id); if (!r || !r.haywire) return 'none';
-  if (Math.hypot(player.x - r.x, player.z - r.z) > BONK_REACH) { hud.toast('Walk closer first.', 2.5); controls.walkTo(r.x, r.z); return 'far'; }
+  if (Math.hypot(player.x - r.x, player.z - r.z) > BONK_REACH) { const g = standOff(player, r, 1.8); controls.walkTo(g.x, g.z); return 'far'; }
   const out = applyBonk(r, bestSword(save.inventory.tools));
   if (out.bounced) { hud.boing(); burst(new THREE.Vector3(r.x, r.y + 1, r.z), 8); if (!saidOnce(save, 'sword.bounce')) state.commit(markSaid(save, 'sword.bounce')); sayQuest('sword.bounce'); return 'bounced'; }
   robots.set(id, { bonks: out.robot.bonks, wob: r.wob + 1.5 });
@@ -1266,6 +1265,20 @@ function bonk(id) {
 }
 /* ---------- spells (Task 7): a staff and a robot in sight within CAST_R; the world pauses for one question ---------- */
 const CAST_R = 8;
+let spellTurn = 0, pendingCast = null;   // simple spells: a Wobblebot's subjects take turns; a tap from far walks up, then casts
+function updatePendingCast() {
+  if (!pendingCast || ctx.paused || spell.snapshot().open) return;
+  if (pendingCast.kind === 'boss') {
+    const p = boss.pos; if (!p) { pendingCast = null; return; }
+    if (Math.hypot(player.x - p.x, player.z - p.z) <= CAST_R) { controls.clearWalk(); pendingCast = null; tapBoss(); }
+    else if (!controls.walking) pendingCast = null;
+    return;
+  }
+  const r = robots.get(pendingCast.id);
+  if (!r || !r.haywire) { pendingCast = null; return; }
+  if (Math.hypot(player.x - r.x, player.z - r.z) <= CAST_R && inSight(r)) { controls.clearWalk(); cast(pendingCast.id); }
+  else if (!controls.walking) pendingCast = null;   // the child walked off: forget it
+}
 const spell = createSpellPanel({
   voice, level: () => save.level, rng: Math.random, hero: () => save.hero,
   setPaused: on => { ctx.paused = on; if (on) { controls.clearWalk(); document.getElementById('helpBtn').hidden = true; } },
@@ -1299,9 +1312,10 @@ function inSight(r) {
   return !hit || hit.distance >= d - 0.75;
 }
 function cast(id) {
-  const r = robots.get(id), el = elementFor(hud.tool);
+  const r = robots.get(id), el = r && spellFor(r.kind, spellTurn);
   if (!r || !r.haywire || !el) return 'none';
-  if (Math.hypot(player.x - r.x, player.z - r.z) > CAST_R || !inSight(r)) { hud.toast('Walk closer first.', 2.5); controls.walkTo(r.x, r.z); return 'far'; }
+  if (Math.hypot(player.x - r.x, player.z - r.z) > CAST_R || !inSight(r)) { const g = standOff(player, r, CAST_R - 3); controls.walkTo(g.x, g.z); pendingCast = { kind: 'robot', id }; return 'far'; }
+  pendingCast = null; spellTurn++;
   const ok = spell.open({ element: el, title: rumble.title(el), onDone: res => castDone(id, el, res) });
   return ok ? 'open' : 'none';
 }
@@ -1356,8 +1370,8 @@ function tapRobot(id) {
   if (build.on) return null;
   const t = toolOf(hud.tool);
   if (t && t.type === 'sword') return bonk(id);
-  if (t && t.type === 'staff') return cast(id);
-  controls.walkTo(r.x, r.z); return 'walk';
+  if (r.haywire) return cast(id);
+  const g = standOff(player, r, 1.6); controls.walkTo(g.x, g.z); return 'walk';   // a friendly robot: walk up, never into it
 }
 function updateRobots(dt, t) {
   robots.update(dt * robotK, t);
@@ -1461,7 +1475,7 @@ function frame() {
   if (!ctx.paused) {
     updatePlayer(dt);
     if (!helpRun) updateCompanion(dt);
-    updateRobots(dt, time);
+    updateRobots(dt, time); updatePendingCast();
   }
   updateRobot(dt, time);
   updateQuiz(dt, time);

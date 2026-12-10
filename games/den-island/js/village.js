@@ -77,9 +77,8 @@ function baseLineFor(id, save, level) {
     const n = haywireLeft(save);
     return { name, say: `${n} ${n === 1 ? 'robot is' : 'robots are'} still haywire. Can you help?`, actions: [] };   // a live count: shown, not voiced
   }
-  if (id === 'dash' && freeStaffDue(save)) return { name, say: 'Your first staff is free! Which one?', actions: [
-    { id: 'free-ice', label: 'Ice: Chinese', enabled: true }, { id: 'free-fire', label: 'Fire: English', enabled: true }, { id: 'free-earth', label: 'Earth: Science', enabled: true }] };
-  if (id === 'dash') return { name, say: 'Spells need a staff and a clever answer.', actions: [{ id: 'staffs', label: 'Staffs', enabled: true }] };
+  /* simple spells: no staffs to get or buy. Dash only gives the tip. */
+  if (id === 'dash') return { name, say: 'Tap a runaway robot and answer the question. Your spell does the rest!', actions: [] };
   { const l = LEARN.find(p => p.host === id); if (l) return { name, say: hostLine(l.id), actions: [{ id: 'learn', label: 'Play', enabled: true }] }; }
   if (id === 'digby') return { name, say: (save.mine.seen.includes('enter') ? LINES.workshop : LINES.enter).say, actions: [] };
   return { name, say: '', actions: [] };
