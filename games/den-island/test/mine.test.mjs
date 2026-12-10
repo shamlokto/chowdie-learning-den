@@ -14,10 +14,10 @@ const open = () => { const s = emptySave('p1'); return { ...s, unlocks: { ...s.u
 const inRoom = (r, x, z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
 
 test('picks: tiers in order', () => {
-  assert.deepEqual(PICKS.map(p => p.name), ['Twig Pick', 'Pebble Pick', 'Shiny Pick']);
+  assert.deepEqual(PICKS.map(p => p.name), ['Twig Pick', 'Pebble Pick', 'Shiny Pick', 'Gold Pick', 'Star Pick']);
   const s = emptySave('p1'); assert.equal(pickTier(s), 0); assert.equal(nextPick(s).id, 'twig');
   const t = addTool(s, 'twig'); assert.equal(pickTier(t), 1); assert.equal(nextPick(t).id, 'pebble');
-  const all = addTool(addTool(t, 'pebble'), 'shiny'); assert.equal(pickTier(all), 3); assert.equal(nextPick(all), null);
+  const all = addTool(addTool(t, 'pebble'), 'shiny'); assert.equal(pickTier(all), 3); assert.equal(nextPick(all).id, 'goldpick');   // the Deep Mine's bench makes the next ones
 });
 test('mineCells: the agreed counts per room and kind', () => {
   const by = countBy(mineCells(), c => `${c.room}:${c.kind}`);
