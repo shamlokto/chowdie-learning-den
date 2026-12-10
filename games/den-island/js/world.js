@@ -4,6 +4,8 @@ import { rng } from './blocks.js';
 import { PLOT, PLOTS } from './state.js';
 import { N, HOME, BRIDGE, STRAIT, SQUARE, HOUSES, STALLS, LOOKOUT, HEDGE, GATE, MESA, CANYON, BOULDER, VILLAGE, CHEST, MINE_INSIDE, MINE, MINE_ROOMS, MINE_LEDGE, WORKSHOP, ARENA, LEARN, PATHS } from './layout.js';
 import { mineCells, isDug } from './mine.js';
+import { DEEP_B, DEEP_FACE_TEX, DEEP_BLOCK_ID, SEE_THROUGH, TEX_OPTS } from './deepvox.js';
+import { addDeepHill, inDeepGround } from './deepworld.js';
 
 export { N };
 export const H = 28, SEA = 4, WATER_Y = SEA + 0.62, CHUNK = 16;
@@ -18,6 +20,7 @@ export const B = {
   RED: 32, BLUE: 33, YELLOW: 34, WHITE: 35,
   LAND: 36, LANDFILL: 37,
 };
+Object.assign(B, DEEP_B);   // the Deep Mine (deepvox.js: ids from 60)
 /* mine.js KINDS -> voxel id */
 export const MINE_BLOCK = { rock: B.MINEROCK, tough: B.TOUGHROCK, deep: B.DEEPROCK, sun: B.SUNORE, moon: B.MOONORE };
 /* state.js BLOCK_TYPES -> voxel id */
@@ -60,6 +63,12 @@ const FACE_TEX = {
   [B.YELLOW]: ['paintYellow', 'paintYellow', 'paintYellow'], [B.WHITE]: ['paintWhite', 'paintWhite', 'paintWhite'],
   [B.LAND]: ['landTop', 'grassSide', 'dirt'], [B.LANDFILL]: ['dirt', 'dirt', 'dirt'],
 };
+Object.assign(FACE_TEX, DEEP_FACE_TEX); Object.assign(BLOCK_ID, DEEP_BLOCK_ID);
+/* see-through voxels (deepvox.js) hide no neighbour's face. CUT: the Deep Mine's cutaway: inside x0..x1, z0..z1 every voxel
+   at y >= CUT.y is left out of the mesh (and hides nothing), so the hero underground is always seen from above. */
+const SEE = new Uint8Array(256); for (const v of SEE_THROUGH) SEE[v] = 1;
+export const CUT = { x0: 0, x1: -1, z0: 0, z1: -1, y: 99 };
+const cutAt = (x, y, z) => y >= CUT.y && x >= CUT.x0 && x <= CUT.x1 && z >= CUT.z0 && z <= CUT.z1;
 
 export class World {
   constructor() { this.blocks = new Uint8Array(N * H * N); }
@@ -233,6 +242,8 @@ export function generate(world) {
   const main = addMainland(world, hm);
   decor.push(...main.decor);
   addMine(world);
+  addDeepHill(world, B);   // the Deep Mine's hill, lift, forge and bench (deepworld.js)
+  for (let i = decor.length - 1; i >= 0; i--) if (inDeepGround(decor[i][0], decor[i][2])) decor.splice(i, 1);
 
   return { start, quiz, signpost, plot, plotSign, stall, track, loop, bridge: { x: bridgeX, z: zc }, decor, hm, ...main.info };
 }
@@ -580,6 +591,9 @@ export function makeBlockMaterials(textures) {
     if (name === 'star') Object.assign(opts, { emissive: 0xffb020, emissiveIntensity: 0.45 });
     if (name === 'pad') Object.assign(opts, { emissive: 0x1fbfb0, emissiveIntensity: 0.35 });
     if (name === 'lantern') Object.assign(opts, { emissive: 0xff5a2a, emissiveIntensity: 0.4 });
+    const d = TEX_OPTS[name];   // the Deep Mine: cut-out holes and glows
+    if (d && d.alpha) Object.assign(opts, { alphaTest: 0.5, side: THREE.DoubleSide });
+    if (d && d.glow) Object.assign(opts, { emissive: d.glow, emissiveIntensity: d.k || 0.5 });
     mats[name] = new THREE.MeshLambertMaterial(opts);
   }
   return mats;
@@ -587,15 +601,16 @@ export function makeBlockMaterials(textures) {
 
 export function buildChunk(world, cx, cz, mats) {
   const buckets = {};
-  const occ = (x, y, z) => world.get(x, y, z) !== 0;
+  const occ = (x, y, z) => { const v = world.get(x, y, z); return v !== 0 && !SEE[v] && !cutAt(x, y, z); };
   const p = [0, 0, 0], q = [0, 0, 0];
   for (let y = 0; y < H; y++) for (let z = cz * CHUNK; z < (cz + 1) * CHUNK; z++) for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
     const b = world.get(x, y, z);
-    if (!b) continue;
+    if (!b || cutAt(x, y, z)) continue;
     const tex = FACE_TEX[b];
     for (const f of FACES) {
       const [nx, ny, nz] = f.n;
       if (occ(x + nx, y + ny, z + nz)) continue;
+      if (SEE[b] && world.get(x + nx, y + ny, z + nz) === b) continue;
       if (ny < 0 && y === 0) continue;
       const key = ny > 0 ? tex[0] : ny < 0 ? tex[2] : tex[1];
       const bk = buckets[key] || (buckets[key] = { pos: [], nor: [], uv: [], col: [], idx: [] });
