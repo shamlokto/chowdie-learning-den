@@ -14,8 +14,8 @@ const { w, info } = fresh();
 const withBridge = () => { const r = fresh(); for (const [x, y, z] of BRIDGE.cells) r.w.set(x, y, z, B.PLANKS); return r; };
 const at = p => ({ x: p.x, z: p.z });
 
-test('the map is 96 x 96 and the home island is unchanged', () => {
-  assert.equal(N, 96); assert.equal(WN, 96); assert.equal(HOME, 48);
+test('the map is 128 x 128 and the home island is unchanged', () => {
+  assert.equal(N, 128); assert.equal(WN, 128); assert.equal(HOME, 48);
   assert.equal(homeHash(w), HOME_HASH);
 });
 

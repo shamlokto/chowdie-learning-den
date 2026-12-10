@@ -1973,6 +1973,29 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  if (want(42)) {
+    const m3 = JSON.parse(w2Save({ unlocks: { ...BR2, gate: true, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] }, counts: { brick: 9 } }));
+    m3.coins = 300;
+    const { context, page, errors } = await open('More to do M3: the bigger island, quest board, critters (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(m3) } });
+    check('the map is 128 across, with land out east and south', await den(page, () => __den.top(120, 60) >= 5 && __den.top(60, 120) >= 5));
+    await den(page, () => { __den.boardDay('2026-12-10'); __den.teleport(29.6, 62.5); }); await wait(800);
+    const b = await den(page, () => __den.board);
+    check('the quest board shows three quests for today', !!b && b.date === '2026-12-10' && b.picks.length === 3 && /Answer|Place|Sell/.test(await den(page, () => __den.boardShown)));
+    const c0 = await den(page, () => __den.save.coins);
+    await den(page, () => __den.noteQuest('place', 10)); await den(page, () => __den.noteQuest('right:ice', 5));
+    const b1 = await den(page, () => __den.board), paidN = b1.paid.filter(Boolean).length;
+    check('a finished quest pays 50¢ once', paidN >= 1 && (await den(page, () => __den.save.coins)) === c0 + 50 * paidN);
+    await den(page, () => __den.boardDay('2026-12-11')); await den(page, () => __den.noteQuest('nothing'));
+    check('a new day brings a fresh board', (await den(page, () => __den.board)).date === '2026-12-11');
+    const cr = (await den(page, () => __den.critters()))[0];
+    await den(page, c => __den.teleport(c.x + 1.5, c.z), cr); await wait(600);
+    const g = await den(page, id => __den.critterTap(id), cr.id);
+    check('a critter gives a block, then naps', ['stone', 'plank', 'brick', 'land'].includes(g) && (await den(page, id => __den.critterTap(id), cr.id)) === 'nap');
+    await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready);
+    check('the board survives a reload', (await den(page, () => __den.board)).date === '2026-12-11');
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // (wave 3 sections continue here)
 } catch (e) {
   failed++;

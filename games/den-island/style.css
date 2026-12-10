@@ -217,7 +217,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 }
 .talk[hidden] { display: none; }
 .talk-name { margin: 0; font-weight: 900; font-size: 15px; color: #8e3b1f; }
-.talk-say { margin: 2px 0 0; font-weight: 800; font-size: 17px; line-height: 1.25; }
+.talk-say { margin: 2px 0 0; font-weight: 800; font-size: 17px; line-height: 1.25; white-space: pre-line; }
 .talk-acts { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .talk-acts:empty { display: none; }
 .talk-acts button {

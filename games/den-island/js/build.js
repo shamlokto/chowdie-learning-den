@@ -35,7 +35,7 @@ export function plotNear(save, x, z, m = 3) {
 }
 
 export function makeBuild({ THREE, scene, world, mats, blockId, texOf, hud, getSave, commit, occupied, rebuildAround, burst, reduceMotion,
-  names = {}, hero = () => null, onFill = () => {}, sites = ['house', 'bridge'], onLand = () => {} }) {
+  names = {}, hero = () => null, onFill = () => {}, sites = ['house', 'bridge'], onLand = () => {}, onPlaced = () => {} }) {
   let on = false, take = false, blocked = false;
   const popping = [];
 
@@ -103,7 +103,7 @@ export function makeBuild({ THREE, scene, world, mats, blockId, texOf, hud, getS
     if (!next) return refuse(null, at);
     commit(next);
     popIn(cell.x, cell.y, cell.z, type);
-    onFill(siteId, i, next);
+    onFill(siteId, i, next); onPlaced(type);
     return true;
   }
   function popIn(x, y, z, type) {
@@ -166,7 +166,7 @@ export function makeBuild({ THREE, scene, world, mats, blockId, texOf, hud, getS
     const next = placeIn(save, id, x, y, z, type);
     if (!next) return refuse(null, cell);
     commit(next);
-    popIn(x, y, z, type);
+    popIn(x, y, z, type); onPlaced(type);
     return true;
   }
   /* more-to-do M2: a land block on a water column */
