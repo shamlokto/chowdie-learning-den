@@ -20,9 +20,9 @@ export const MARKS = [];
 /* adds (or replaces, by id) a mark; returns it, or null when it is not a usable mark */
 export function addMark(m) {
   if (!m || typeof m.id !== 'string' || !m.id || !Number.isFinite(m.x) || !Number.isFinite(m.z)) return null;
-  const mark = { mini: false, open: always, icon: '📍', ...m, name: String(m.name || m.id) };
+  const i = MARKS.findIndex(k => k.id === m.id);   // a mark added again keeps what the new one leaves out (say, mini)
+  const mark = { mini: false, open: always, icon: '📍', ...(i >= 0 ? MARKS[i] : {}), ...m, name: String(m.name || m.id) };
   if (typeof mark.open !== 'function') mark.open = always;
-  const i = MARKS.findIndex(k => k.id === mark.id);
   if (i >= 0) MARKS[i] = mark; else MARKS.push(mark);
   return mark;
 }
