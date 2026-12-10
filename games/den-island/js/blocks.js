@@ -1,5 +1,7 @@
 // Den Island blocks: every block texture is painted here, 16x16, in code (no borrowed textures).
 import * as THREE from '../vendor/three.module.min.js';
+import { deepPainters } from './deeptex.js';
+import { DEEP_BLOCK_TEX, DEEP_BLOCK_NAMES } from './deepvox.js';
 
 export function rng(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -266,12 +268,16 @@ Object.assign(PAINTERS, {
   landTop(ctx, r) { PAINTERS.grassTop(ctx, r); px(ctx, 0, 0, '#9be268', 16, 1); },
 });
 
+Object.assign(PAINTERS, deepPainters({ px, speckle, P: PAINTERS }));   // the Deep Mine's rock, ores, bars and furniture
+
 export const TEX_NAMES = Object.keys(PAINTERS);
 
 /* state.js BLOCK_TYPES -> the texture each building block uses (all faces) */
 export const BLOCK_TEX = { brick: 'brick', glass: 'glass', roof: 'roof', plank: 'planks', stone: 'cutStone', lantern: 'lantern', flower: 'flower', star: 'star', sunstone: 'sunstone', moongem: 'moongem', red: 'paintRed', blue: 'paintBlue', yellow: 'paintYellow', white: 'paintWhite', land: 'landTop' };
 /* friendly names for screen readers (the hotbar itself is pictures only) */
 export const BLOCK_NAMES = { brick: 'Brick', glass: 'Window', roof: 'Roof tile', plank: 'Plank', stone: 'Stone', lantern: 'Lantern', flower: 'Flower bush', star: 'Star block', sunstone: 'Sun-stone', moongem: 'Moon gem', red: 'Red block', blue: 'Blue block', yellow: 'Yellow block', white: 'White block', land: 'Land block' };
+
+Object.assign(BLOCK_TEX, DEEP_BLOCK_TEX); Object.assign(BLOCK_NAMES, DEEP_BLOCK_NAMES);
 
 export function paintTexture(name, seed = 1) {
   const [c, ctx] = canvas();
@@ -314,7 +320,7 @@ export function paintPictogram(name) {
 }
 
 /* item icons (wave 2): the three picks, each head its own material; no words. Kept out of PICTOS and PAINTERS. */
-const PICK_HEADS = { twig: ['#b9844f', '#8e5a2c'], pebble: ['#b8bcc5', '#80848e'], shiny: ['#d8f4ff', '#6fb6d9'] };
+const PICK_HEADS = { twig: ['#b9844f', '#8e5a2c'], pebble: ['#b8bcc5', '#80848e'], shiny: ['#d8f4ff', '#6fb6d9'], goldpick: ['#fff08a', '#e0a81a'], starpick: ['#ffffff', '#b98af0'] };
 const POTION_COLS = { zoom: ['#ff8a3d', '#ffc08a'], bouncy: ['#f06aa8', '#ffb0d4'], glow: ['#ffd93a', '#fff2a0'] };
 export function paintItem(id) {
   const [c, ctx] = canvas(16, 16);
@@ -325,7 +331,7 @@ export function paintItem(id) {
     const head = ['...XXXXXXX..', '.XXX.....XXX', 'XX.........X'];
     head.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') px(ctx, 2 + x, 2 + y, y === 0 ? hi : lo); }));
     px(ctx, 8, 3, lo, 2, 2);
-    if (pick[1] === 'shiny') { px(ctx, 13, 1, '#ffffff'); px(ctx, 1, 6, '#ffffff'); }
+    if (pick[1] === 'shiny' || pick[1] === 'starpick') { px(ctx, 13, 1, '#ffffff'); px(ctx, 1, 6, '#ffffff'); }
   }
   const pot = /^potion-(\w+)$/.exec(id);
   if (pot && POTION_COLS[pot[1]]) {   // a round bottle with a cork; the drink's own colour and mark
