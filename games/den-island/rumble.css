@@ -1,0 +1,34 @@
+/* Den Island big fights: the Robot Rumble bar (top middle, under the toast line; lower on a phone) */
+.rumble-bar {
+  position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 62px); left: 50%; transform: translateX(-50%); z-index: 3;
+  width: min(calc(100vw - 150px), 380px); padding: 6px 12px 8px; text-align: center;
+  background: var(--cream, #fff6e6); border: 3px solid var(--wood-d, #8e5a2c); border-radius: 16px; box-shadow: 0 4px 0 var(--wood-d, #8e5a2c);
+}
+.rumble-bar[hidden] { display: none; }
+.rumble-bar p { margin: 0; }
+.rb-title { font-weight: 900; font-size: 16px; color: #8e3b1f; }
+.rb-sub { font-weight: 800; font-size: 15px; line-height: 1.25; margin-top: 2px !important; }
+.rb-sub:empty { display: none; }
+.rb-row { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 4px; }
+.rb-row:has(> [hidden] + [hidden]) { display: none; }
+.rb-pillows, .rb-streak { display: inline-flex; gap: 4px; align-items: center; }
+.rb-pillows[hidden], .rb-streak[hidden] { display: none; }
+.rb-pillows i { width: 18px; height: 14px; border-radius: 6px; background: #ff9fc8; border: 2px solid #b8336b; }
+.rb-pillows i.gone { background: #fff; border-color: #c9b58d; }
+.rb-shield { width: 16px; height: 16px; border-radius: 50%; background: #d8dde3; border: 2px solid #80848e; }
+.rb-streak i { width: 12px; height: 12px; transform: rotate(45deg); background: #fff; border: 2px solid #c9b58d; }
+.rb-streak i.on { background: #ffd84a; border-color: #e0a81a; }
+.rb-acts { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
+.rb-acts:not(:has(button:not([hidden]))) { display: none; }
+.rb-acts button {
+  min-width: 96px; min-height: 46px; padding: 0 14px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 900; font-size: 17px;
+  color: #fff; background: var(--teal, #22b8b0); border: 3px solid #178a84; box-shadow: 0 3px 0 #178a84; touch-action: manipulation;
+}
+.rb-acts .rb-mega { background: #8b5bd6; border-color: #5d3a9e; box-shadow: 0 3px 0 #5d3a9e; }
+@media (prefers-reduced-motion: no-preference) { .rb-acts .rb-mega { animation: rbglow 1.2s ease-in-out infinite alternate; } }
+@keyframes rbglow { from { filter: brightness(1); } to { filter: brightness(1.25); } }
+@media (max-width: 600px) {
+  .rumble-bar { top: calc(max(12px, env(safe-area-inset-top)) + 196px); width: min(calc(100vw - 150px), 260px); padding: 5px 8px 7px; }
+  .rb-title { font-size: 14px; } .rb-sub { font-size: 13px; }
+  .rb-acts button { min-width: 88px; font-size: 15px; }
+}

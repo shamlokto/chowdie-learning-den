@@ -29,8 +29,9 @@ addStickerPage({ id: 'pets', title: 'Pets', items: s => PET_IDS.map(id => ({ id:
   pic: { shape: 'pet', color: PET_COL[id] ? PET_COL[id][0] : '#ccc', color2: PET_COL[id] ? PET_COL[id][1] : '#888' } })) });
 addStickerPage({ id: 'robots', title: 'Robots', when: s => !!s.bestiary, items: s => KIND_IDS.map(k => ({ id: 'robot:' + k, name: KIND_NAMES[k] || k,
   found: s.bestiary.fixed.includes(k), note: s.bestiary.fixed.includes(k) ? 'Rebooted' : 'Not rebooted yet', pic: { shape: 'robot', color: '#9aa4b0', color2: '#22b8b0' } })) });
-/* fossils: only once another feature stores some in the save (save.deep.fossils, a list of ids or an { id: n } map) */
-const fossilIds = s => { const f = s.deep && s.deep.fossils; return Array.isArray(f) ? f.filter(v => typeof v === 'string') : f && typeof f === 'object' ? Object.keys(f).filter(k => f[k]) : []; };
+/* fossils: once the Deep Mine has given one (a 'fossil' block in the counts), or another feature lists some (save.deep.fossils) */
+const fossilIds = s => { const f = s.deep && s.deep.fossils; const ids = Array.isArray(f) ? f.filter(v => typeof v === 'string') : f && typeof f === 'object' ? Object.keys(f).filter(k => f[k]) : [];
+  return (s.counts && s.counts.fossil > 0 ? ['fossil'] : []).concat(ids); };
 addStickerPage({ id: 'fossils', title: 'Fossils', when: s => fossilIds(s).length > 0, items: s => [...new Set(fossilIds(s))].map(id => ({ id: 'fossil:' + id,
   name: id.replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase()), found: true, note: 'Found in the mine', pic: { shape: 'fossil', color: '#e6d3a0', color2: '#a9743f' } })) });
 
