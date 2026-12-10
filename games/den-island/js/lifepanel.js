@@ -68,8 +68,8 @@ export function makeLifePanel({ root, onAct }) {
 /* the sticker book button, under the speaker button (top right) */
 export function makeBookButton({ onTap }) {
   style();
-  const b = el('button', 'sign-btn life-book-btn'); b.type = 'button'; b.id = 'bookBtn'; b.setAttribute('aria-label', 'Sticker book');
-  b.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="4" width="22" height="25" rx="3" fill="#22b8b0" stroke="#147a74" stroke-width="2"/><rect x="9" y="4" width="3" height="25" fill="#147a74"/><circle cx="19" cy="13" r="4.5" fill="#ffcf3a" stroke="#8e5a2c" stroke-width="1.5"/><path d="M14 23h10" stroke="#fff6e6" stroke-width="2.5" stroke-linecap="round"/></svg><span class="life-dot" hidden></span>';
+  const b = el('button', 'sign-btn life-book-btn lab'); b.type = 'button'; b.id = 'bookBtn'; b.setAttribute('aria-label', 'Sticker book');
+  b.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="4" width="22" height="25" rx="3" fill="#22b8b0" stroke="#147a74" stroke-width="2"/><rect x="9" y="4" width="3" height="25" fill="#147a74"/><circle cx="19" cy="13" r="4.5" fill="#ffcf3a" stroke="#8e5a2c" stroke-width="1.5"/><path d="M14 23h10" stroke="#fff6e6" stroke-width="2.5" stroke-linecap="round"/></svg><span class="lbl">Book</span><span class="life-dot" hidden></span>';
   b.addEventListener('click', () => onTap());
   document.body.appendChild(b);
   const dot = b.querySelector('.life-dot');

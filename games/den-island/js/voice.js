@@ -33,11 +33,14 @@ export function itemText(item, part) {
 }
 
 /* ---------- browser ---------- */
-export function createVoice({ dir, clips, enabled = true } = {}) {
+/* helpText(key): the how-to help's fixed lines (howto-rules.js helpText). sayHelp(key) reads one with a clip when there is
+   one, else the device voice: it takes a key, never text, so nothing a child makes can be read out. */
+export function createVoice({ dir, clips, enabled = true, helpText = null } = {}) {
   let on = !!enabled, audio = null, token = 0;
   const log = [];
   const has = k => !!clips && typeof clips.has === 'function' && clips.has(k);
-  function stop() { token++; if (audio) try { audio.pause(); } catch (e) { /* nothing to stop */ } }
+  let spoke = false;
+  function stop() { token++; if (audio) try { audio.pause(); } catch (e) { /* nothing to stop */ } if (spoke) { spoke = false; try { speechSynthesis.cancel(); } catch (e) { /* no device voice */ } } }
   const keysOf = (who, text) => { const parts = denParts(clean(text)); if (!parts.length) return null; const k = parts.map(p => denKey(who, p)); return k.every(has) ? k : null; };
   function play(who, text) { const k = on && dir ? keysOf(who, text) : null; return k ? run(k) : false; }   // a missing clip: silent
   function run(keys) {
@@ -66,6 +69,13 @@ export function createVoice({ dir, clips, enabled = true } = {}) {
       return keys.length ? run(keys) : false;
     },
     sayItem(item, part) { const t = itemText(item, part); return t ? play('otter', t) : false; },
+    sayHelp(key) {
+      const t = on && helpText ? clean(helpText(key) || '') : '';
+      if (!t) return false;
+      if (dir && keysOf('otter', t)) return play('otter', t);
+      stop(); log.push('help:' + key);
+      try { const u = new SpeechSynthesisUtterance(t); u.rate = 0.9; u.lang = 'en-GB'; speechSynthesis.speak(u); spoke = true; return true; } catch (e) { return false; }
+    },
     stop,
     get enabled() { return on; },
     setEnabled(b) { on = !!b; if (!on) stop(); },
