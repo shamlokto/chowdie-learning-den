@@ -1983,6 +1983,7 @@ try {
     check('the quest board shows three quests for today', !!b && b.date === '2026-12-10' && b.picks.length === 3 && /Answer|Place|Sell/.test(await den(page, () => __den.boardShown)));
     const c0 = await den(page, () => __den.save.coins);
     await den(page, () => __den.noteQuest('place', 10)); await den(page, () => __den.noteQuest('right:ice', 5));
+    await den(page, () => { for (const [e, n] of [['harvest', 3], ['fish', 2], ['errand', 1], ['sell', 5]]) __den.noteQuest(e, n); });   // island life's quest kinds too
     const b1 = await den(page, () => __den.board), paidN = b1.paid.filter(Boolean).length;
     check('a finished quest pays 50¢ once', paidN >= 1 && (await den(page, () => __den.save.coins)) === c0 + 50 * paidN);
     await den(page, () => __den.boardDay('2026-12-11')); await den(page, () => __den.noteQuest('nothing'));

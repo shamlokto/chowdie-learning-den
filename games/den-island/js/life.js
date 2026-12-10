@@ -397,7 +397,6 @@ export function createLife(ctx) {
       tick = 0.5;
       const show = s.unlocks.bridge.length >= 6 || freshCount(s) > 0 || Object.keys(s.farm.grown).length > 0;
       book.el.hidden = !show; book.setFresh(freshCount(s));
-      if (panel && panel.kind === 'goods') render();
     }
   }
 
