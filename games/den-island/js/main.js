@@ -43,6 +43,7 @@ import { critterGift, napLeft, wanderTarget, CRITTER_REACH } from './critters.js
 import { createMinimap } from './minimap.js';
 import { createRumble, addRumble } from './places/rumble.js';   // big fights: the Robot Rumble
 import { LEARN, learnPlace, newRound, scoreAnswer, roundBonus, ROUND_N, claimFreeStaff } from './learn.js';
+import { createLife, applyLife } from './life.js';   // island life: farm, fishing, pets, errands, sticker book
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -126,6 +127,7 @@ const { canvases, textures } = makeTextures();
 const world = new World();
 const info = generate(world);
 addRumble(world);   // big fights: the Robot Rumble ring, in blocks
+applyLife(world, info);   // island life: the farm's beds and the pier
 applyLand(world, save);   // more-to-do M2: the child's land blocks, before anything is built on them
 for (const [x, y, z, type] of allPlotCells(save)) world.set(x, y, z, BLOCK_ID[type]);  // every plot's saved blocks (stored plot-relative) and the blocks on land
 const SITES = ['house', 'bridge', 'repair:mango', 'repair:toffee'];   // the ghost builds open in this wave so far
@@ -529,6 +531,7 @@ function tapAt(cx, cy) {
   if (village.tap(ray)) return;
   if (!build.on) { const ct = critterAt(ray); if (ct && (!near || ct.d < near.distance + 0.5)) { tapCritter(ct.c); return; } }
   if (active && active.tap && active.tap(ray)) return;   // big fights: a place's own robots
+  if (!build.on && life.tap(ray, near ? near.distance : Infinity)) return;   // island life: a soil bed, the bobber, Sprout
   if (boss.tap(ray)) { tapBoss(); return; }
   const rt = robots.tap(ray);   // a gift walks there; a robot: Task 6 and 7 act on it
   if (rt && (!build.on || rt.startsWith('gift:'))) { if (!rt.startsWith('gift:')) tapRobot(rt); return; }
@@ -1063,6 +1066,7 @@ function updateCritters(dt) {
     const vis = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) <= CRITTER_FAR;
     c.rig.root.visible = vis;
     if (!vis) continue;
+    if (life.follow(c, dt)) { c.rig.root.position.set(c.x, c.y, c.z); c.rig.root.rotation.y = c.face; animateCritter(c.rig, dt, c.speed01, reduceMotion, time); continue; }   // island life: a pet walks with the hero
     const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz);
     if (d < 0.15 || ctx.paused) {
       c.speed01 = 0; c.rest -= dt;
@@ -1089,6 +1093,7 @@ function critterAt(ray) {
 function tapCritter(c) {
   if (Math.hypot(player.x - c.x, player.z - c.z) > CRITTER_REACH) { controls.walkTo(c.x + 1, c.z); return 'walk'; }
   c.face = Math.atan2(player.x - c.x, player.z - c.z); c.tx = c.x; c.tz = c.z; c.rest = 3;
+  { const fed = life.critterTap(c); if (fed) return fed; }   // island life: its favourite crop, if the child has one
   const g = critterGift(c.last, time);
   if (!g) { hud.toast(`${c.name} is napping. Come back a bit later!`, 3); return 'nap'; }
   c.last = time; c.hop = 0.6;
@@ -1272,6 +1277,15 @@ const deep = createDeepMine({
 /* big fights: the Robot Rumble (a place), and spell stars for every fight */
 const rumble = ctx.registerPlace(createRumble(ctx, { spell, reduceMotion, walkTo: (x, z) => controls.walkTo(x, z), selectTool: id => hud.selectTool(id),
   questRight: res => questRight(res), noteReboot: () => quest('reboot'), bankBonus: (k, n) => ctx.bankBonus(k, n) }));
+/* ---------- island life: the farm, the pier, pets, errands, Flame buying crops and fish, the sticker book (life.js) ---------- */
+const life = createLife({
+  THREE, scene, camera, player, hud, getSave: () => save, commit: s => state.commit(s), floorAt: (x, z, feet) => floorAt(x, z, feet),
+  walkTo: (x, z) => controls.walkTo(x, z), burst, spell, paused: () => !!ctx.paused, level: () => save.level, quest: (ev, n) => quest(ev, n), questRight: res => questRight(res),
+  critters, makeVillager, animateCritter, reduceMotion, moneyText, day: () => day(), talking: () => village.talking, hop: id => village.hop(id),
+});
+WIRED.add('errand'); WIRED.add('goods');
+villageActions.errand = id => life.errand(id); villageActions.goods = () => life.openGoods();
+panels.push(life.panelState);
 const losRay = new THREE.Raycaster();
 function inSight(r) {
   const from = new THREE.Vector3(player.x, player.y + 1.2, player.z), to = new THREE.Vector3(r.x, r.y + 0.6, r.z);
@@ -1448,7 +1462,7 @@ function frame() {
   updatePlaces(dt, time);
   build.update(dt);
   village.update(dt, time);
-  updateBoard(); updateCritters(dt);
+  updateBoard(); updateCritters(dt); life.update(dt);
   rumble.tick();
   updateStory();
   minimap.update(dt);
@@ -1634,5 +1648,7 @@ window.__den = {
   critterNap(id) { const c = critters.find(k => k.id === id); return c ? napLeft(c.last, time) : null; },
   get minimap() { return minimap.snapshot(); },
   minimapAct(name, arg) { return minimap.act(name, arg); },
+  get life() { return life.snapshot(); },
+  lifeAct(name, arg) { return life.act(name, arg); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };

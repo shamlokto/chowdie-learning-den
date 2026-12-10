@@ -46,7 +46,14 @@ export function beepingStep(save, x, z) {
   return beat(save, 'beeping');
 }
 
+/* island life: another feature may add to what a villager says and the buttons (an errand, Flame buying crops and fish) */
+let talkExtra = null;
+export const setTalkExtra = fn => { talkExtra = typeof fn === 'function' ? fn : null; };
 export function lineFor(id, save, level) {
+  const l = baseLineFor(id, save, level);
+  return talkExtra ? talkExtra(id, l, save, level) || l : l;
+}
+function baseLineFor(id, save, level) {
   const name = NAMES[id] || id;
   if (id === 'mommy') return { name, say: 'Hello! Come and see my shop.', actions: [{ id: 'shop', label: 'Shop', enabled: true }] };
   if (id === 'flame') return { name, say: 'I buy blocks from the places.', actions: [{ id: 'sell', label: 'Sell', enabled: true }] };

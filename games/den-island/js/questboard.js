@@ -15,6 +15,11 @@ export const QUESTS = [
   { id: 'land3', ev: 'land', n: 3, text: 'Make 3 land blocks', need: s => (s.counts.land || 0) >= 3 },
   { id: 'reboot1', ev: 'reboot', n: 1, text: 'Reboot a runaway robot', need: s => questOpen(s) },
   { id: 'critter2', ev: 'critter', n: 2, text: 'Get 2 gifts from the critters', need: s => questOpen(s) },
+  /* island life: the farm, the pier, the villagers' errands and the pets (all across the bridge) */
+  { id: 'harvest3', ev: 'harvest', n: 3, text: 'Pick 3 crops on the farm', need: s => s.unlocks.bridge.length >= 6 },
+  { id: 'fish2', ev: 'fish', n: 2, text: 'Catch 2 fish at the pier', need: s => s.unlocks.bridge.length >= 6 },
+  { id: 'errand1', ev: 'errand', n: 1, text: 'Do a favour for a villager', need: s => s.unlocks.bridge.length >= 6 },
+  { id: 'feed2', ev: 'feed', n: 2, text: 'Feed the critters 2 times', need: s => s.unlocks.bridge.length >= 6 && !!s.farm && Object.keys(s.farm.grown).length > 0 },
 ];
 export const QUEST_IDS = QUESTS.map(q => q.id);
 const byId = id => QUESTS.find(q => q.id === id);

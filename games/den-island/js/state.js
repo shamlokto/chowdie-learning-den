@@ -3,6 +3,7 @@
 import { STORY_DEFAULT, salvageStory } from './story.js';
 import { deepDefault, cloneDeep, salvageDeep } from './deepsave.js';
 import { battleDefault, salvageBattle, cloneBattle } from './battle-save.js';
+import { lifeEmpty, lifeClone, lifeSalvage } from './lifesave.js';   // island life: farm, fish, pets, errands, stickers
 
 export const SAVE_VERSION = 2;
 /* Version 2 (Den Island 2) adds hero, coins (integer cents), inventory, house, village and unlocks, and stores plot cells
@@ -71,6 +72,7 @@ export function emptySave(level, hero = null) {
     deep: deepDefault(),   // the Deep Mine (deepsave.js)
     battle: battleDefault(),   // big fights: the Robot Rumble and spell stars (battle-save.js)
     board: null,   // more-to-do M3: today's quest board { date, picks, progress, paid } (questboard.js)
+    ...lifeEmpty(),   // island life (lifesave.js)
   };
 }
 
@@ -96,6 +98,7 @@ const clone = s => ({
   deep: cloneDeep(s.deep),
   battle: cloneBattle(s.battle),
   board: s.board ? { date: s.board.date, picks: s.board.picks.slice(), progress: s.board.progress.slice(), paid: s.board.paid.slice() } : null,
+  ...lifeClone(s),
 });
 export const cloneSave = s => clone(s);
 
@@ -198,6 +201,7 @@ function salvage(s, denUser) {
     && bd.picks.every(v => typeof v === 'string') && Array.isArray(bd.progress) && bd.progress.length === bd.picks.length && bd.progress.every(n => isInt(n) && n >= 0)
     && Array.isArray(bd.paid) && bd.paid.length === bd.picks.length && bd.paid.every(v => typeof v === 'boolean'))
     out.board = { date: bd.date, picks: bd.picks.slice(), progress: bd.progress.slice(), paid: bd.paid.slice() };
+  Object.assign(out, lifeSalvage(s));   // island life: each field on its own
   return out;
 }
 
