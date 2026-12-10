@@ -1608,10 +1608,11 @@ try {
     check('the sword bounces off a Clunkbot', (await den(m.page, () => __den.bonk('clunk-1'))) === 'bounced' && (await den(m.page, () => __den.save)).robotQuest.said.includes('sword.bounce'));
     await den(m.page, () => __den.robotSet('clunk-1', { x: 68, z: 52 }));
     await near('wobble-1');
+    const brick0 = (await den(m.page, () => __den.save)).counts.brick || 0;
     const r3 = []; for (let k = 0; k < 3; k++) r3.push(await den(m.page, () => __den.bonk('wobble-1')));
     await wait(1600);
     const ms = await den(m.page, () => __den.save), wb = await den(m.page, () => __den.robots.find(r => r.id === 'wobble-1'));
-    check('three Foam bonks reboot a Wobblebot: green, saved, 2 gifts', r3.join() === 'hit,hit,rebooted' && !wb.haywire && ms.robots.rebooted.includes('wobble-1') && ms.bestiary.fixed.includes('wobblebot') && (await den(m.page, () => __den.gifts)).length === 2, JSON.stringify([r3, wb, ms.robots, ms.bestiary]));
+    check('three Foam bonks reboot a Wobblebot: green, saved, 2 gifts', r3.join() === 'hit,hit,rebooted' && !wb.haywire && ms.robots.rebooted.includes('wobble-1') && ms.bestiary.fixed.includes('wobblebot') && (await den(m.page, () => __den.gifts)).length + ((ms.counts.brick || 0) - brick0) === 2, JSON.stringify([r3, wb, ms.robots, ms.bestiary]));   // a gift may land under the hero and be picked up at once
     await m.page.screenshot({ path: path.join(shots, 'w3-reboot.png') });
     check('no console errors', m.errors.length === 0, m.errors.join(' | '));
     await m.context.close();
