@@ -8,6 +8,7 @@
    mini: true to show it on the small corner map too (keep that list short). */
 import { N, BRIDGE, VILLAGE, STALLS, BOARD, LEARN, ARENA, CANYON, ROBOT_ZONES } from './layout.js';
 import { PLOT, PLOTS, plotOpen } from './state.js';
+import { LIFT_FOOT, FORGE_CELLS, BENCH_CELLS } from './deep.js';
 
 export const ARRIVE = 3;   // within this many blocks of a mark the guide is done
 const bridgeFixed = save => !!(save && save.unlocks && Array.isArray(save.unlocks.bridge) && save.unlocks.bridge.length >= BRIDGE.cells.length);
@@ -38,6 +39,10 @@ for (const p of LEARN) addMark({ id: p.id, name: p.name, icon: LEARN_ICON[p.id] 
 addMark({ id: 'arena', name: 'Arena', icon: '🏟️', x: ARENA.x, z: ARENA.z, open: bridgeFixed });
 const PLOT_ICON = { meadow: '🌼', garden: '🌷', beach: '🏖️' };
 for (const [id, p] of Object.entries(PLOTS)) addMark({ id: 'plot-' + id, name: p.name, icon: PLOT_ICON[id] || '🧱', x: p.x0 + p.w / 2, z: p.z0 + p.d / 2, open: s => plotOpen(s, id) });
+/* the Deep Mine (north-east): the lift at the hill's foot, Digby's forge and the making bench beside it */
+addMark({ id: 'deep', name: 'Deep Mine', icon: '⛰️', x: LIFT_FOOT.x, z: LIFT_FOOT.z + 2, mini: true, open: bridgeFixed });
+addMark({ id: 'forge', name: 'Forge', icon: '🔥', x: FORGE_CELLS[0][0] + 1, z: FORGE_CELLS[0][2] + 2.5, open: bridgeFixed });
+addMark({ id: 'bench', name: 'Bench', icon: '🔨', x: BENCH_CELLS[0][0] + 1, z: BENCH_CELLS[0][2] + 2.5, open: bridgeFixed });
 for (const z of ROBOT_ZONES) addMark({ id: 'robots-' + z.id, name: 'Robots', icon: '🤖', x: z.x, z: z.z, open: bridgeFixed });
 
 /* every mark with open worked out for this save (a mark whose open() throws counts as locked) */
