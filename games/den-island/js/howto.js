@@ -146,10 +146,10 @@ export function createHowto(ctx) {
   const cOk = el('button', 'hc-ok', 'OK'); cOk.type = 'button';
   cActs.append(cSpeak, cOk); cardEl.append(cPic, cSay, cActs);
   document.body.appendChild(cardEl);
-  let current = null, shownLog = [];
+  let current = null, shownLog = [], shownAt = null;
   function showCard(id) {
     const c = cardFor(id, touch); if (!c) return;
-    current = c; shownLog.push(id);
+    current = c; shownLog.push(id); shownAt = lastView ? { x: lastView.x, z: lastView.z } : null;
     cPic.replaceChildren(icon(c.icon)); cPic.firstChild.style.fontSize = '60px';
     cSay.replaceChildren(...c.lines.map(l => { const s = el('span'); s.textContent = l; return s; }));
     cardEl.hidden = false;
@@ -167,12 +167,12 @@ export function createHowto(ctx) {
   /* ---------- pointers: a pulse on a button, or one arrow over a thing in the world, until the child has done it ---------- */
   const pointers = new Map();   // pointer -> the event that ends it
   let pulsed = [];
-  function did(ev) { for (const [p, d] of [...pointers]) if (d === ev) pointers.delete(p); }
+  function did(ev) { for (const [p, d] of [...pointers]) if (d === ev) pointers.delete(p); if (current && current.done === ev) hideCard(true); }   // done it: the card goes too
   let arrow = null;
   function arrowMesh() {
     if (arrow) return arrow;
     const m = new THREE.MeshBasicMaterial({ color: 0xffcf3a, depthTest: false, transparent: true });
-    arrow = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.9, 4), m);
+    arrow = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.8, 4), m);
     arrow.rotation.x = Math.PI; arrow.renderOrder = 999; arrow.visible = false; scene.add(arrow);
     return arrow;
   }
@@ -185,10 +185,12 @@ export function createHowto(ctx) {
     if (tick <= 0) {
       tick = 0.25;
       const now = view(); lastView = now;
+      if (wasDown !== now.underground) document.body.classList.toggle('underground', now.underground);   // the corner map steps aside for the Up button
       if (wasDown && !now.underground) did('up');
       wasDown = now.underground;
       if (now.high) did('lift');
       const b = isBusy();
+      if (current && current.id === 'start' && shownAt && Math.hypot(now.x - shownAt.x, now.z - shownAt.z) > 6) hideCard(true);   // walked off: they have got it
       if (current) {
         if (b && !cardEl.hidden) cardEl.hidden = true;
         else if (!b && cardEl.hidden) cardEl.hidden = false;
@@ -208,7 +210,7 @@ export function createHowto(ctx) {
     if (target || arrow) {
       const a = arrowMesh();
       a.visible = !!target && !isBusyCached();
-      if (a.visible) { a.position.set(target.x, target.y + 2.6 + (reduceMotion ? 0 : Math.abs(Math.sin(t * 3)) * 0.45), target.z); a.rotation.y += reduceMotion ? 0 : dt * 2; }
+      if (a.visible) { a.position.set(target.x, target.y + 3.1 + (reduceMotion ? 0 : Math.abs(Math.sin(t * 3)) * 0.45), target.z); a.rotation.y += reduceMotion ? 0 : dt * 2; }
     }
   }
   let busyCache = false, busyT = 0;
