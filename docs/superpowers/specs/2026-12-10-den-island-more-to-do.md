@@ -46,3 +46,17 @@ Exactly one right answer; hints never give the answer; never voice a live value;
 cents under $1; our own blocky style, nothing from Minecraft; nothing scary; old saves load with nothing lost; guests
 earn no DenStars. Owner's working rules: this is a game, it need not be perfect; quick unit tests and a short smoke
 check only; no reviews, no long play-through tests; merge at each milestone and debug as the kids find things.
+
+## Added by the owner the same day
+- "the sword and robot 'fix' should be implement too": they exist but sit behind the mine. With the M1 change (quest
+  starts at the bridge) the robots, swords and the reboot must be reachable in the first sessions. In M1, check the
+  whole chain by hand once: Baddie arrives, robots appear, a sword from Mommy fixes a Wobblebot, the free staff casts a
+  spell, a rebooted robot turns green and gives blocks. Fix whatever blocks it.
+- "the water area perhaps should allow the kids to expand using land blocks, so that they can expand the island
+  themselves" (M2): a new **land block** (grass on top). In build mode a land block can be placed on a water column
+  next to existing land (or next to land they made), at ground level, and becomes real ground: walkable, and they may
+  build on it (free build, up to about 8 high). A land block can be taken back if nothing stands on it and it does
+  not strand anything. Land blocks come from play: the new places' round bonus, friendly robots, and a cheap pack at
+  Mommy's shop (P1 5 for 50¢, P3 5 for $0.55). Saved as `land: [[x, z], ...]` plus the blocks built on it; salvaged;
+  capped (about 400 cells) so the iPad stays smooth. Places, bridges and locks cannot be bypassed with land (the mine
+  mesa and the boulder canyon stay sealed; the strait may be bridged only after the bridge is fixed).
