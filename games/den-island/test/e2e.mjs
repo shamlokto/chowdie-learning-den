@@ -2600,6 +2600,90 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 87. how-to help: first-time cards one at a time, never over a talk or a question, and their pointers ----------
+  if (want(87)) {
+    const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const how = page => den(page, () => __den.howto);
+    { // a runaway robot on a laptop: the card, a bouncing arrow over the robot, both gone once the child taps it
+      const s87 = JSON.parse(w3Save({ coins: 0, inventory: { tools: ['twig'], potions: [] } })); s87.howto = { seen: ['start', 'plot', 'pick'] };
+      const { context, page, errors } = await open('How-to: the robot card and its arrow (laptop, q=low)', { url: URL_ + '?q=low', howto: true, storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(s87) } });
+      await den(page, () => { __den.teleport(60.5, 49.5); __den.robotSpeed(0); }); await wait(500);
+      await den(page, () => __den.robotSet('frost-1', { x: 66.5, z: 49.5, stunned: 0, goal: null }));
+      await page.waitForFunction(() => __den.howto.card === 'robot', null, { timeout: 15000 }).catch(() => {});
+      let h = await how(page);
+      check('near a runaway robot: "Click the robot to cast a spell!" (laptop words)', h.card === 'robot' && /^Click the robot to cast a spell!/.test(await page.locator('#howCard .hc-lines').innerText()), JSON.stringify(h));
+      check('a yellow arrow bounces over the robot', h.arrow && h.pointers.includes('robot'));
+      await page.screenshot({ path: path.join(shots, 'howto-robot-laptop.png') });
+      await page.click('#howCard .hc-ok'); await wait(400);
+      h = await how(page);
+      check('OK closes the card, the arrow stays until the robot is tapped', !h.card && h.arrow);
+      await den(page, () => __den.cast('frost-1')); await wait(400);
+      h = await how(page);
+      check('a tap on the robot ends the arrow', !h.arrow && !h.pointers.includes('robot'));
+      await page.waitForFunction(() => __den.spell.open, null, { timeout: 15000 }).catch(() => {});
+      check('no card shows over the question', (await how(page)).card === null && await page.locator('#howCard').isHidden());
+      await den(page, () => { const sp = __den.spell; return __den.spellAct('choose', sp.options.indexOf(sp.answer)); }); await wait(600);
+      await den(page, () => __den.spellAct('run')); await wait(300);
+      await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 });
+      await den(page, () => { __den.teleport(60.5, 49.5); __den.robotSpeed(0); }); await wait(2500);
+      h = await how(page);
+      check('after a reload the robot card does not come back', !h.shown.includes('robot') && h.seen.includes('robot'));
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    { // a phone: the plot card pulses the Build button, then the next card (coins) comes, one at a time
+      const s87 = JSON.parse(v2Save({ counts: { brick: 1 } })); s87.howto = { seen: ['start'] }; s87.coins = 40;
+      const { context, page, errors } = await open('How-to: the plot card, the Build pulse, then the coins card (phone, q=low)', { device: phone, url: URL_ + '?q=low', howto: true, storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(s87) } });
+      await den(page, () => __den.teleport(23.5, 31.5));
+      await page.waitForFunction(() => __den.howto.card === 'plot', null, { timeout: 15000 }).catch(() => {});
+      let h = await how(page);
+      check('with a first block at the plot: "Tap the hammer", and the Build button pulses (one card, though coins are due too)', h.card === 'plot' && /Tap the hammer/.test(await page.locator('#howCard').innerText()) && h.pulsing.includes('buildBtn') && h.shown.join() === 'plot', JSON.stringify(h));
+      const cb = await page.locator('#howCard').boundingBox();
+      const clash = [];
+      for (const q of ['#stick', '#buildBtn', '#hotbar', '#miniMap', '#howBtn', '#coins']) { const e = page.locator(q); if (await e.count() && await e.isVisible() && overlap(cb, await e.boundingBox())) clash.push(q); }
+      check('the card covers no button, the stick or the map', clash.length === 0, clash.join());
+      await page.screenshot({ path: path.join(shots, 'howto-plot-phone.png') });
+      await page.click('#buildBtn'); await wait(150);
+      h = await how(page);
+      check('tapping the hammer ends the pulse and the card', !h.pulsing.includes('buildBtn') && h.card !== 'plot' && await page.locator('#buildBtn.howto-pulse').count() === 0);
+      await page.waitForFunction(() => __den.howto.card === 'coins', null, { timeout: 10000 }).catch(() => {});
+      h = await how(page);
+      check('then the coins card, and the coins pill pulses', h.card === 'coins' && h.pulsing.includes('coins') && h.shown.join() === 'plot,coins', JSON.stringify(h));
+      await page.click('#howCard .hc-ok'); await wait(300);
+      check('OK ends it and its pulse', (await how(page)).pulsing.length === 0 && (await how(page)).card === null);
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    { // a card waits while a talk panel is open
+      const s87 = JSON.parse(w3Save({ coins: 40 })); s87.howto = { seen: ['start', 'plot', 'pick', 'robot', 'board', 'learn'] };
+      const { context, page, errors } = await open('How-to: a card waits for the talk to end (laptop, q=low)', { url: URL_ + '?q=low', howto: true, storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(s87) } });
+      const mommy = (await den(page, () => __den.villagers)).find(v => v.id === 'mommy');
+      await den(page, m => __den.teleport(m.x + 1.2, m.z + 0.3), mommy);
+      await page.waitForFunction(() => !!__den.talk, null, { timeout: 10000 }).catch(() => {});
+      await wait(2500);
+      let h = await how(page);
+      check('while Mommy talks, the coins card waits', !!(await den(page, () => __den.talk)) && h.card === null && h.shown.length === 0, JSON.stringify(h));
+      await den(page, () => __den.teleport(24.5, 52.5));
+      await page.waitForFunction(() => __den.howto.card === 'coins', null, { timeout: 10000 }).catch(() => {});
+      check('after the talk it shows', (await how(page)).card === 'coins');
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    { // the Deep Mine on an iPad: in a dug hole the Up card pulses the Up button until it is used
+      const s87 = JSON.parse(w3Save({ inventory: { tools: ['twig'], potions: [] } })); s87.howto = { seen: ['start', 'plot', 'pick', 'robot', 'deep', 'coins'] };
+      const { context, page, errors } = await open('How-to: the Up button card in the Deep Mine (iPad, q=low)', { device: { viewport: { width: 810, height: 1080 }, hasTouch: true, isMobile: true }, url: URL_ + '?q=low', howto: true, storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(s87) } });
+      await den(page, () => { __den.teleport(105.5, 20.5); for (let y = 19; y >= 15; y--) __den.deep.dig(105, y, 20); __den.teleport(105.5, 20.5); });
+      await page.waitForFunction(() => __den.howto.card === 'down', null, { timeout: 15000 }).catch(() => {});
+      let h = await how(page);
+      check('down in the mine: "Tap Up to ride back to the top", and the Up button pulses', h.card === 'down' && /Tap Up/.test(await page.locator('#howCard').innerText()) && h.pulsing.includes('deepUp'), JSON.stringify(h));
+      await page.screenshot({ path: path.join(shots, 'howto-up-ipad.png') });
+      await page.click('#deepUp'); await wait(1500);
+      h = await how(page);
+      check('riding up ends the card and the pulse', !h.card && !h.pulsing.includes('deepUp'), JSON.stringify(h));
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

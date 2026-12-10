@@ -23,6 +23,9 @@
 /* the toast keeps clear of the "?" button on a tablet (it is centred at the top there) */
 @media (min-width: 601px) { .toast { max-width: min(520px, calc(100vw - 400px)); } }
 
+/* down in the Deep Mine the Up button takes the corner map's place (they sat on the same spot, and the map took the taps) */
+.underground .minimap { display: none; }
+
 /* ---- a gentle pulse on a button a card talks about (gone once the child has used it) ---- */
 .howto-pulse { animation: howtoPulse 1.2s ease-in-out infinite; }
 @keyframes howtoPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 207, 58, .95), 0 4px 0 var(--wood-d, #8e5a2c); } 50% { box-shadow: 0 0 0 9px rgba(255, 207, 58, 0), 0 4px 0 var(--wood-d, #8e5a2c); } }
@@ -53,7 +56,18 @@
 }
 .hw-say svg { width: 32px; height: 32px; }
 .hw-say[hidden] { display: none; }
-@media (max-width: 600px) { .howcard { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 216px); } }
+@media (max-width: 600px) {
+  .howcard { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 216px); grid-template-columns: 50px 1fr; gap: 4px 10px; padding: 8px 10px 10px; }
+  .howcard .hc-pic { width: 50px; height: 50px; }
+  .howcard .hc-pic .hw-ico { font-size: 48px !important; }
+  .howcard .hc-lines { font-size: 17px; }
+  .howcard .hc-lines span + span { font-size: 15px; }
+  .hc-ok { min-height: 48px; font-size: 20px; }
+  .howcard .hw-say { width: 48px; height: 48px; }
+  /* the toast keeps clear of the "Chowdie, help!" button when it shows (a phone's toast spans the width) */
+  body:has(#helpBtn:not([hidden])) .toast { right: 80px; }
+  .checklist .where { font-size: 11px; letter-spacing: -.3px; }   /* "Where?" fits its button */
+}
 @media (prefers-reduced-motion: reduce) { .howcard { animation: none; } }
 
 /* ---- icons used by the book and the cards ---- */

@@ -104,7 +104,7 @@ export function createDeepMine(ctx) {
   function dig(x, y, z, fy) {
     const r = digAt(getSave(), x, y, z, fy);
     if (r.why) {
-      if (r.why === 'tooHard') { const p = pickForTier(tierFor(y)); toast(p ? `This rock needs the ${p.name}. Make it at the bench.` : DEEP_LINES.tooHard, 4); }
+      if (r.why === 'tooHard') { const p = pickForTier(tierFor(y)); toast(p ? `This rock needs the ${p.name}. ${p.tier >= 4 ? 'Make it at the bench.' : "Buy it at Mommy's shop."}` : DEEP_LINES.tooHard, 4); }   // picks 1-3 are sold, 4-5 made
       else if (r.why === 'noPick') toast(DEEP_LINES.noPick, 4);
       else if (r.why === 'shaft') toast(DEEP_LINES.shaft, 3);
       return true;

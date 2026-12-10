@@ -1477,7 +1477,7 @@ howto = createHowto({ THREE, scene, touch: touchy, voice, getSave: () => save, c
     const up = document.getElementById('deepUp');
     return { x: player.x, z: player.z, robot: rb, underground: !!up && !up.hidden, building: build.on,
       high: inHill(Math.floor(player.x), Math.floor(player.z)) && player.y > 15,
-      lift: { d: Math.hypot(LIFT_FOOT.x - player.x, LIFT_FOOT.z - player.z), x: LIFT_FOOT.x, y: 7, z: LIFT_FOOT.z - 1 } };
+      lift: { d: Math.hypot(LIFT_FOOT.x - player.x, LIFT_FOOT.z - player.z), x: LIFT_FOOT.x, y: 4.6, z: LIFT_FOOT.z - 1 } };
   },
   onOpen() { ctx.paused = true; controls.clearWalk(); }, onClose() { ctx.paused = false; } });
 

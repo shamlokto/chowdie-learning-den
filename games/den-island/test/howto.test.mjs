@@ -117,6 +117,9 @@ test('the save: an old save gets an empty list, junk is dropped, and a reload ke
   assert.deepEqual(loadSave(storage, 'willis').howto.seen, ['start', 'robot']);
   store.set('denIsland:willis', JSON.stringify({ ...fresh(), howto: 'x' }));
   assert.deepEqual(loadSave(storage, 'willis').howto, { seen: [] });
+  const before = fresh(); delete before.howto; before.coins = 120; before.inventory.tools = ['twig']; before.plot = [[1, 0, 1, 'brick']]; before.bestiary.fixed = ['frostbot'];
+  store.set('denIsland:willis', JSON.stringify(before));
+  assert.deepEqual(loadSave(storage, 'willis').howto.seen, ['plot', 'coins', 'pick', 'robot'], 'a save from before the help: old news counts as seen, the start card still comes');
   const s = markCard(markCard(fresh(), 'start'), 'book');
   assert.deepEqual(cloneSave(s).howto.seen, ['start', 'book']);
   assert.notEqual(cloneSave(s).howto.seen, s.howto.seen);
