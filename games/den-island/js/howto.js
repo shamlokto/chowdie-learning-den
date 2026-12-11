@@ -9,7 +9,7 @@ const SPEAKER = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h6l7-
 const STICK = '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#cfe9f7" stroke="#fff" stroke-width="2.5"/><circle cx="19" cy="12" r="7" fill="#ffd56a" stroke="#fff" stroke-width="2"/></svg>';
 const ARROW_L = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 4 8l6.5 6z"/></svg>', ARROW_R = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2 12 8l-6.5 6z"/></svg>';
 const DOTS = { fire: '#ff8a3d', ice: '#8fd8ff', earth: '#9a6a3a', bounce: '#ff6fa8' };
-const BUSY = '#storybook:not([hidden]), #chapterCard:not([hidden]), #talk:not([hidden]), .spell:not([hidden]), .mk-panel:not([hidden]), #scene:not([hidden]), .level:not([hidden]), #bigMap:not([hidden]), #hint:not([hidden]), .question-bar:not([hidden])';
+const BUSY = '#storybook:not([hidden]), #chapterCard:not([hidden]), #objCard:not([hidden]), #talk:not([hidden]), .spell:not([hidden]), .mk-panel:not([hidden]), #scene:not([hidden]), .level:not([hidden]), #bigMap:not([hidden]), #hint:not([hidden]), .question-bar:not([hidden])';
 
 export function createHowto(ctx) {
   const { THREE, scene, touch, voice, getSave, commit, iconFor, itemIcon, reduceMotion, view, busy, onOpen, onClose } = ctx;

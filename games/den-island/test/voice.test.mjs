@@ -29,10 +29,7 @@ test('every voiced line has a clip (audio/den-island.js lists them, and each fil
   const src = fs.readFileSync(path.join(root, 'audio/den-island.js'), 'utf8');
   const clips = new Set(JSON.parse(src.match(/new Set\((\[.*\])\)/)[1]));
   const { voiceLines: vl, denKey: dk } = await import('../js/voice.js');
-  // remake b: the saga's new lines show as text until HQ runs the voice tool (tools/den-voices.js --lines), so they may wait
-  const { SAGA_LINES, sagaLineText } = await import('../js/saga-lines.js'), { denParts: dp } = await import('../js/voice.js');
-  const saga = new Set(Object.keys(SAGA_LINES).flatMap(id => ['wala', 'flamecharge'].flatMap(h => dp(sagaLineText(id, h)).map(p => dk(SAGA_LINES[id].who, p)))));
-  const missing = vl().filter(l => !clips.has(dk(l.who, l.s)) && !saga.has(dk(l.who, l.s)));
+  const missing = vl().filter(l => !clips.has(dk(l.who, l.s)));   // the saga's lines too (made in the remake's final round)
   assert.deepEqual(missing, []);
   for (const k of clips) assert.ok(fs.existsSync(path.join(root, 'audio/den-island', k + '.mp3')), k);
 });

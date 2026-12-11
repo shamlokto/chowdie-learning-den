@@ -511,7 +511,7 @@ export function createRumble(ctx, ex, opt = {}) {
       sign = [post, board]; for (const m of sign) { m.name = 'rumbleSign'; scene.add(m); }
     } else if (d > BUILD_R + 4 && sign) { for (const m of sign) { scene.remove(m); m.geometry.dispose(); [].concat(m.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); } sign = null; }
     const s = save();
-    if (!s.battle.told && owned().length && Math.hypot(player.x - VILLAGE.x, player.z - VILLAGE.z) < 14 && !ctx.paused) {
+    if (!s.battle.told && questOpen(s) && owned().length && Math.hypot(player.x - VILLAGE.x, player.z - VILLAGE.z) < 14 && !ctx.paused) {
       const n = { ...s, battle: { ...s.battle, told: true } }; commit(n);
       toast('A Robot Rumble arena opened in the south-east! Follow the path east, then south.', 6);
     }

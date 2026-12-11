@@ -41,8 +41,9 @@ export function createLairs(ctx, ex) {
       open: () => lairOpen(save(), region),
       onStart() { toast(`${BOSSES[boss].name} is waiting! Helpers first.`, 3); },
       onBoss() {
-        const lines = LAIR_LINES[region];
-        if (ex.scene) ex.scene([`ch${ch}.boss`], null, [lines.b1, lines.b2]);
+        const lines = LAIR_LINES[region], sc = `ch${ch}.boss`, sg = save().saga;
+        if (sg && sg.seen.includes(sc)) { toast(`${BOSSES[boss].name}: BEEP! Again? Let's go!`, 3); return; }   // a re-fight: a short line, not the whole scene
+        if (ex.scene) ex.scene([sc], null, [lines.b1, lines.b2]);
         else { toast(lines.b1, 4); setTimeout(() => toast(lines.b2, 4), 4200); }
       },
       onWin() {
