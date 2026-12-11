@@ -15,6 +15,8 @@ const STAFFS = [
   { el: 'earth', name: 'Earth Staff', sub: 'Science', col: '#9A6A3A' },
 ];
 const CARD_MS = 2500;
+const REGION_ART = { meadows: 'ch1', gear: 'ch2', frost: 'ch3', ink: 'ch4', beacon: 'beacon' };
+const GEM_AT = { leaf: 0, gear: 1, snow: 2, ink: 3 };
 
 export function createStorybook(ctx) {
   const { voice, hero, getSave, reduceMotion } = ctx;
@@ -107,15 +109,17 @@ export function createStorybook(ctx) {
     const p = cur.sc.pages[cur.page];
     root.dataset.page = p.id;
     const url = artUrl(p.art), clip = !reduceMotion && p.clip ? artUrl(p.clip) : null;
-    art.replaceChildren();
+    art.replaceChildren(); art.style.backgroundImage = '';
     art.classList.toggle('cut', !!p.cut);
     if (url && !p.cut) {
       if (clip) { const v = el('video'); v.muted = true; v.playsInline = true; v.autoplay = true; v.poster = url; v.src = clip; v.setAttribute('aria-hidden', 'true'); art.appendChild(v); }
       else { const im = new Image(); im.alt = ''; im.src = url; art.appendChild(im); }
+      art.style.backgroundImage = `url(${url})`;   // a tall phone: the whole picture, with a soft blur of it behind
       art.classList.remove('fallback');
     } else {
-      art.innerHTML = sceneSvg(p.region, { lit: LIT.has(p.id), gems: LIT.has(p.id) ? 4 : gemsWon(), tower: !p.cut });
-      art.classList.add('fallback');
+      const back = p.cut && artUrl(REGION_ART[p.region]);   // a Big Bot's page: its chapter's picture behind the cut-out
+      if (back) { const im = new Image(); im.alt = ''; im.src = back; art.appendChild(im); art.style.backgroundImage = `url(${back})`; art.classList.remove('fallback'); }
+      else { art.innerHTML = sceneSvg(p.region, { lit: LIT.has(p.id), gems: LIT.has(p.id) ? 4 : gemsWon(), tower: !p.cut }); art.classList.add('fallback'); }
     }
     stage.classList.toggle('cutout', !!p.cut);
     gemBox.replaceChildren(); gemBox.hidden = true;
@@ -133,10 +137,15 @@ export function createStorybook(ctx) {
     /* the speaker: big on the stage (a Big Bot's picture on its own page), small in the panel */
     const pic = l.who === 'robot' ? { svg: artUrl(p.art) ? null : botSvg(p.art), url: artUrl(p.art) } : picOf(l.who);
     putPic(por, pic);
-    if (!artUrl(p.art) || p.cut) { putPic(actor, pic); actor.hidden = false; actor.dataset.who = l.who; actor.classList.toggle('right', cur.line % 2 === 1); }
-    else actor.hidden = true;
+    putPic(actor, pic); actor.hidden = false; actor.dataset.who = l.who; actor.classList.toggle('right', cur.line % 2 === 1);
+    actor.classList.toggle('over-art', !!artUrl(p.art) && !p.cut);   // over a full picture the speaker shows only on a tall phone (storybook.css)
     if (!reduceMotion) { line.classList.remove('pop'); actor.classList.remove('pop'); void line.offsetWidth; line.classList.add('pop'); actor.classList.add('pop'); }
-    if (p.gem && cur.line >= 1) { gemBox.innerHTML = gemSvg(p.gem); gemBox.hidden = false; }
+    if (p.gem && cur.line >= 1) {
+      const sheet = artUrl('gems');   // Pod B's four gems in a row: show this one's quarter
+      if (sheet) { gemBox.replaceChildren(); gemBox.style.backgroundImage = `url(${sheet})`; gemBox.style.backgroundPosition = `${GEM_AT[p.gem] * 100 / 3}% 50%`; gemBox.classList.add('sheet'); }
+      else { gemBox.style.backgroundImage = ''; gemBox.classList.remove('sheet'); gemBox.innerHTML = gemSvg(p.gem); }
+      gemBox.hidden = false;
+    }
     next.classList.toggle('last', isLast());
     voice.sayLine(id, h);
     const act = cur.sc.actions && cur.sc.actions[id];
@@ -145,6 +154,8 @@ export function createStorybook(ctx) {
   const isLast = () => cur && cur.page === cur.sc.pages.length - 1 && cur.line === cur.sc.pages[cur.page].lines.length - 1;
   function picOf(who) {
     if (who === 'otter' || who === 'baddie' || who === 'mommy') return { url: portraitFor(who) };
+    if (who === 'owl' && artUrl('dash')) return { url: artUrl('dash') };
+    if (who === 'robodaddy' && artUrl('boss-robodaddy')) return { url: artUrl('boss-robodaddy') };
     const s = portraitFor(who); return s ? { svg: s } : null;
   }
   function putPic(box, pic) {

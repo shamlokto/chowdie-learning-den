@@ -11,7 +11,7 @@ export const ART = Object.freeze({
   'title-loop': 'art/title.mp4', dark: 'art/dark.mp4', relight: 'art/relight.mp4',
 });
 /* the ids whose files are in games/den-island/art/ now */
-export const ART_FILES = new Set([]);
+export const ART_FILES = new Set(Object.keys(ART));   // Pod B's batch landed (PR #181): every slot
 export const artPath = id => ART[id] || null;
 export const artUrl = id => (ART_FILES.has(id) ? ART[id] : null);
 
