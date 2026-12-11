@@ -4,7 +4,7 @@
    stickers the child has already seen in the book (the rest show "New!"). */
 import { CROPS } from './farm.js';
 import { FISH } from './fishing.js';
-import { PET_IDS, petName, owns, fedCount, favLine, FEED_N } from './pets.js';
+import { PET_IDS, petName, owns, fedCount, favLine, FEED_N, EGG_PETS } from './pets.js';
 import { KIND_IDS } from './state.js';
 import { KIND_NAMES } from './fight.js';
 
@@ -17,15 +17,15 @@ export function addStickerPage(page) {
 }
 const CROP_COL = { carrot: ['#f08a24', '#4caf3a'], strawberry: ['#e8343a', '#4caf3a'], tomato: ['#e5452f', '#3f9a36'], sunflower: ['#ffcf3a', '#7a4a22'],
   corn: ['#f2d34a', '#5aa83a'], potato: ['#c99a5e', '#7a5a32'], pumpkin: ['#ff8a1f', '#3f7a2a'], watermelon: ['#3fa34a', '#e8343a'] };
-const PET_COL = { bun: ['#efd9b0', '#a9743f'], pip: ['#3fb04c', '#e8412e'], dot: ['#5cbf4a', '#d8f0a0'], shelly: ['#6aa955', '#8b6a3c'] };
+const PET_COL = { bun: ['#efd9b0', '#a9743f'], pip: ['#3fb04c', '#e8412e'], dot: ['#5cbf4a', '#d8f0a0'], shelly: ['#6aa955', '#8b6a3c'], twinkle: ['#b9a8ff', '#ffd84a'] };
 const RARITY = { common: 'Common', uncommon: 'Not so common', rare: 'Rare', big: 'Big fish!' };
 
 addStickerPage({ id: 'fish', title: 'Fish', items: s => FISH.map(f => ({ id: 'fish:' + f.id, name: f.name, found: !!(s.fish && s.fish.caught[f.id] > 0),
   note: RARITY[f.rarity], pic: { shape: 'fish', color: f.color, color2: f.color2 } })) });
 addStickerPage({ id: 'crops', title: 'Crops', items: s => CROPS.map(c => ({ id: 'crop:' + c.id, name: c.name, found: !!(s.farm && s.farm.grown[c.id] > 0),
   note: `${c.mins} min to grow`, pic: { shape: 'crop', color: CROP_COL[c.id][0], color2: CROP_COL[c.id][1] } })) });
-addStickerPage({ id: 'pets', title: 'Pets', items: s => PET_IDS.map(id => ({ id: 'pet:' + id, name: petName(id), found: owns(s, id), pet: id,
-  note: owns(s, id) ? (s.pets.walking === id ? 'Walking with you' : 'Your pet') : `${favLine(id)} Fed ${fedCount(s, id)} of ${FEED_N}.`,
+addStickerPage({ id: 'pets', title: 'Pets', items: s => PET_IDS.map(id => ({ id: 'pet:' + id, name: EGG_PETS.includes(id) && !owns(s, id) ? 'Mystery egg' : petName(id), found: owns(s, id), pet: id,
+  note: owns(s, id) ? (s.pets.walking === id ? 'Walking with you' : 'Your pet') : EGG_PETS.includes(id) ? (s.portal && s.portal.egg === 'found' ? 'Chowdie is keeping it warm.' : 'A mystery! Keep playing.') : `${favLine(id)} Fed ${fedCount(s, id)} of ${FEED_N}.`,
   pic: { shape: 'pet', color: PET_COL[id] ? PET_COL[id][0] : '#ccc', color2: PET_COL[id] ? PET_COL[id][1] : '#888' } })) });
 addStickerPage({ id: 'robots', title: 'Robots', when: s => !!s.bestiary, items: s => KIND_IDS.map(k => ({ id: 'robot:' + k, name: KIND_NAMES[k] || k,
   found: s.bestiary.fixed.includes(k), note: s.bestiary.fixed.includes(k) ? 'Rebooted' : 'Not rebooted yet', pic: { shape: 'robot', color: '#9aa4b0', color2: '#22b8b0' } })) });

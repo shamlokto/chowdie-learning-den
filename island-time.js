@@ -1,5 +1,7 @@
-/* Island time: Den Island is a reward. Each different Den lesson a child finishes today earns island minutes
-   (10 each, up to 30 a day, both changeable by a parent). Pure rules plus a thin storage wrapper; shared by the hub
+/* Island time: Den Island opens for a fixed daily allowance (30 minutes unless a parent changes it) once a child has
+   finished a Den lesson today: learning first, then play. More lessons add nothing (lessons are not a price paid for
+   screen time). A parent can set the lessons needed first (0 = always open), add a one-off 10 minutes, unlock or lock
+   the day, or switch the limit off. Pure rules plus a thin storage wrapper; shared by the hub
    (island-ui.js), every deck (stars.js notes a finished lesson) and the island (js/timegate.js, js/timelimit.js).
    It is browser storage on one device: clearing the browser or changing the clock gets round it. If the clock goes
    back a day, the stored day is kept (minutes already used are not handed back).
@@ -9,7 +11,7 @@
 (function (root) {
   'use strict';
   const KEY = 'denIslandTime';
-  const DEFAULTS = { perLesson: 10, cap: 30, off: false, pin: null };
+  const DEFAULTS = { daily: 30, first: 1, off: false, pin: null };
   const KIDS = { willis: 'Willis', megan: 'Megan', guest: 'Guest' };
   const kidOf = u => (u === 'willis' || u === 'megan' ? u : 'guest');
   const pad = n => String(n).padStart(2, '0');
@@ -21,7 +23,9 @@
     const r = raw && typeof raw === 'object' ? raw : {};
     const s = r.s && typeof r.s === 'object' ? r.s : {};
     const st = {
-      s: { perLesson: num(s.perLesson, DEFAULTS.perLesson, 1, 120), cap: num(s.cap, DEFAULTS.cap, 0, 600), off: !!s.off, pin: typeof s.pin === 'string' ? s.pin : null },
+      // settings saved by the old "minutes per lesson" panel: its daily most (cap) becomes the daily allowance
+      s: { daily: num(s.daily !== undefined ? s.daily : s.cap, DEFAULTS.daily, 0, 600), first: num(s.first, DEFAULTS.first, 0, 10),
+        off: !!s.off, pin: typeof s.pin === 'string' ? s.pin : null },
       day: typeof r.day === 'string' ? r.day : null, kids: {},
     };
     const kids = r.kids && typeof r.kids === 'object' ? r.kids : {};
@@ -46,14 +50,15 @@
     c.lessons.push(path);
     return { st, added: true };
   }
-  /* what a child has today: left is in seconds (Infinity when there is no limit) */
+  /* what a child has today: left is in seconds (Infinity when there is no limit). ready: the lessons-first rule is met,
+     so the daily allowance is open; a parent's extra minutes count either way. */
   function status(st, u) {
-    const c = kid(st, u), lessons = c.lessons.length;
-    const earned = Math.min(st.s.cap, lessons * st.s.perLesson), allowance = (earned + c.extra) * 60;
+    const c = kid(st, u), lessons = c.lessons.length, first = st.s.first, daily = st.s.daily;
+    const ready = lessons >= first, need = Math.max(0, first - lessons), allowance = ((ready ? daily : 0) + c.extra) * 60;
     const free = st.s.off || c.open;
     const left = free ? Infinity : c.shut ? 0 : Math.max(0, allowance - c.used);
-    return { kid: kidOf(u), lessons, earned, extra: c.extra, allowance, used: c.used, left, off: st.s.off, open: c.open, shut: c.shut,
-      capped: earned >= st.s.cap, perLesson: st.s.perLesson, cap: st.s.cap };
+    return { kid: kidOf(u), lessons, ready, need, daily, first, extra: c.extra, allowance, used: c.used, left, off: st.s.off, open: c.open, shut: c.shut,
+      spent: allowance > 0 && c.used >= allowance };
   }
   /* time used: keeps the larger of what is stored and what this page counted (two tabs, or a clock that went back) */
   function setUsed(st, u, used) { const c = kid(st, u); c.used = Math.max(c.used, Math.max(0, +used || 0)); return st; }
@@ -62,7 +67,8 @@
   function addMinutes(st, u, m) { const c = kid(st, u); c.extra = Math.min(1440, c.extra + Math.max(0, Math.round(m))); c.shut = false; return st; }
   function unlockToday(st, u) { const c = kid(st, u); c.open = true; c.shut = false; return st; }
   function lockNow(st, u) { const c = kid(st, u); c.open = false; c.shut = true; return st; }
-  function setRules(st, perLesson, cap) { st.s.perLesson = num(perLesson, st.s.perLesson, 1, 120); st.s.cap = num(cap, st.s.cap, 0, 600); return st; }
+  /* daily: island minutes a day; first: Den lessons to finish before the island opens (0 = always open) */
+  function setRules(st, daily, first) { st.s.daily = num(daily, st.s.daily, 0, 600); st.s.first = num(first, st.s.first, 0, 10); return st; }
   function setOff(st, off) { st.s.off = !!off; return st; }
 
   /* PIN: only a salted hash is kept (a 4-digit PIN is a speed bump for children, not a lock for adults) */

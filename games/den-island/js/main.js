@@ -48,6 +48,8 @@ import { createLife, applyLife } from './life.js';   // island life: farm, fishi
 import { createHowto } from './howto.js';   // the how-to help: the "?" book, first-time cards, pointers
 import { helpText } from './howto-rules.js';
 import { inHill, LIFT_FOOT } from './deep.js';
+import { createPortal } from './portal.js';   // the Den Portal: a door to the Den's lessons, gentle suggestions, the egg
+import { hatched } from './pets.js';
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -537,6 +539,7 @@ function tapAt(cx, cy) {
   const sign = ray.intersectObject(signpost, true)[0];
   /* Chowdie, tapped: where to get the next missing block (free, as often as the child likes) */
   if (village.tap(ray)) return;
+  if (!build.on && portal.tap(ray, near ? near.distance : Infinity)) return;   // the Den Portal
   if (!build.on) { const ct = critterAt(ray); if (ct && (!near || ct.d < near.distance + 0.5)) { tapCritter(ct.c); return; } }
   if (active && active.tap && active.tap(ray)) return;   // big fights: a place's own robots
   if (!build.on && life.tap(ray, near ? near.distance : Infinity)) return;   // island life: a soil bed, the bobber, Sprout
@@ -1070,7 +1073,7 @@ const critters = CRITTERS.map(c => {
 function updateCritters(dt) {
   for (const c of critters) {
     const vis = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) <= CRITTER_FAR;
-    c.rig.root.visible = vis;
+    c.rig.root.visible = vis && hatched(save, c.id);   // the Den Portal's egg pet shows once hatched
     if (!vis) continue;
     if (life.follow(c, dt)) { c.rig.root.position.set(c.x, c.y, c.z); c.rig.root.rotation.y = c.face; animateCritter(c.rig, dt, c.speed01, reduceMotion, time); continue; }   // island life: a pet walks with the hero
     const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz);
@@ -1481,6 +1484,18 @@ howto = createHowto({ THREE, scene, touch: touchy, voice, getSave: () => save, c
   },
   onOpen() { ctx.paused = true; controls.clearWalk(); }, onClose() { ctx.paused = false; } });
 
+// ---------- the Den Portal: a door to the Den's lessons, suggestions only at a pause, the traveller's gift (portal.js) ----------
+const portal = createPortal({ THREE, scene, camera, player, floorAt: (x, z, feet) => floorAt(x, z, feet), getSave: () => save, commit: (s, o) => state.commit(s, o),
+  toast: (m, s) => hud.toast(m, s), voiceOn: () => voice.enabled, level: () => save.level || 'p1', iconFor, moneyText: (c, l) => moneyText(c, l === 'p3' ? 'p3' : 'p1'),
+  saveNow: () => writeSave(storage, denUser, save), pause(on) { ctx.paused = !!on; if (on) controls.clearWalk(); }, walkTo: (x, z) => controls.walkTo(x, z), walking: () => controls.walking,
+  T: window.DenIslandTime, storage, user: denUser, reduceMotion, go: url => { location.href = url; },
+  /* a pause is free when nothing is open: no question, round, scene, talk, shop, help, building, or a place mid-game (the Rumble between rounds is free) */
+  busy: () => !!ctx.paused || spell.snapshot().open || !!round || hud.scene.open || hud.levelOpen || hud.heroOpen || build.on || !!village.talking || !!arriving
+    || panels.some(p => p.snapshot().open) || howto.open || (active && !(active.id === 'rumble' && rumble.snapshot().mode !== 'fight')),
+  view: () => ({ rumbleMode: active && active.id === 'rumble' ? rumble.snapshot().mode : 'idle', round: !!round, bossDone: !!save.robotQuest.bossDone }),
+});
+portal.watchSpell(spell);
+
 // ---------- loop ----------
 const MINE_PITCH = 1.25;
 const clock = new THREE.Clock();
@@ -1503,6 +1518,7 @@ function frame() {
   updateStory();
   minimap.update(dt);
   howto.update(dt);
+  portal.update(dt);
   if (typeof updateArrival === 'function') updateArrival(dt);
   heroRig.root.position.set(player.x, player.y, player.z); heroRig.root.rotation.y = player.face;
   updatePotions(dt, time);
@@ -1688,6 +1704,8 @@ window.__den = {
   howtoAct(name, arg) { return howto.act(name, arg); },
   minimapAct(name, arg) { return minimap.act(name, arg); },
   get life() { return life.snapshot(); },
+  get portal() { return portal.snapshot(); },
+  portalAct(name, arg) { return portal.act(name, arg); },
   lifeAct(name, arg) { return life.act(name, arg); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };

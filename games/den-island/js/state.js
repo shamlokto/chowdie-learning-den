@@ -4,7 +4,8 @@ import { STORY_DEFAULT, salvageStory } from './story.js';
 import { deepDefault, cloneDeep, salvageDeep } from './deepsave.js';
 import { battleDefault, salvageBattle, cloneBattle } from './battle-save.js';
 import { lifeEmpty, lifeClone, lifeSalvage } from './lifesave.js';   // island life: farm, fish, pets, errands, stickers
-import { howtoEmpty, howtoClone, howtoSalvage } from './howtosave.js';   // the how-to help: first-time cards seen
+import { howtoEmpty, howtoClone, howtoSalvage } from './howtosave.js';
+import { portalEmpty, portalClone, portalSalvage } from './portalsave.js';   // the Den Portal: gifts seen, the egg   // the how-to help: first-time cards seen
 
 export const SAVE_VERSION = 2;
 /* Version 2 (Den Island 2) adds hero, coins (integer cents), inventory, house, village and unlocks, and stores plot cells
@@ -76,6 +77,7 @@ export function emptySave(level, hero = null) {
     critterNaps: {},   // debug round: critter id -> when it last gave a gift (ms since 1970), so a nap survives a reload
     ...lifeEmpty(),   // island life (lifesave.js)
     ...howtoEmpty(),   // the how-to help (howtosave.js)
+    ...portalEmpty(),   // the Den Portal (portalsave.js)
   };
 }
 
@@ -104,6 +106,7 @@ const clone = s => ({
   critterNaps: { ...(s.critterNaps || {}) },
   ...lifeClone(s),
   ...howtoClone(s),
+  ...portalClone(s),
 });
 export const cloneSave = s => clone(s);
 
@@ -210,6 +213,7 @@ function salvage(s, denUser) {
   if (isObj(s.critterNaps)) for (const [id, ms] of Object.entries(s.critterNaps)) if (/^[a-z]+$/.test(id) && isInt(ms) && ms > 0) out.critterNaps[id] = ms;
   Object.assign(out, lifeSalvage(s));   // island life: each field on its own
   Object.assign(out, howtoSalvage(s));   // the how-to help
+  Object.assign(out, portalSalvage(s));   // the Den Portal
   return out;
 }
 
