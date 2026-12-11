@@ -3075,7 +3075,7 @@ try {
       check(`${name}: a new child sees the intro on the first start`, s0.scene.scene === 'intro' && s0.scene.page === 'intro-1' && await page.locator('#storybook').isVisible());
       check(`${name}: the first line, word for word`, s0.scene.text === "Welcome to Den Island! See the tall tower on the hill? That's the Friend Beacon." && s0.scene.name === 'Chowdie');
       check(`${name}: the world waits behind the story`, await den(page, () => __den.paused) === true);
-      check(`${name}: code-drawn page until the art lands, no missing files asked for`, s0.scene.fallback === true);
+      check(`${name}: the Pod B picture fills the page`, s0.scene.fallback === false && await page.locator('#storybook .sb-art img[src$="art/intro-1.webp"]').count() === 1);
       await page.screenshot({ path: path.join(shots, `saga-intro-${name}.png`) });
       const nb = await page.locator('#storybook .sb-next').boundingBox(), sb = await page.locator('#storybook .sb-skip').boundingBox();
       check(`${name}: Next is big, Skip is small and both are on screen`, nb && sb && nb.width >= 60 && sb.height >= 44 && nb.x + nb.width <= device.viewport.width && sb.x >= 0);
