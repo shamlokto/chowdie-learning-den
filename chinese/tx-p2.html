@@ -572,7 +572,7 @@ function tingxie(a,W,intro){let r=0,score=0,miss=[];
   const nx=()=>{r++;if(r<W.length){a.confetti();show();a.as('flame',FL+'Next 词语! Listen carefully.')}
    else{a.q('.play').innerHTML=G(flame(140,380,1.6,{wave:true}),'a-pop')+T(420,120,`${score} / ${W.length}`,'big mid acc')+T(420,170,'词语 correct','lab mid')+(miss.length?T(420,230,'Practise again:','lab mid')+zt(420,280,miss.join('、'),34):T(420,240,'满分！ Full marks!','h mid acc'));
     a.ui.innerHTML='';if(miss.length){a.btn('🔁 Try the missed ones',()=>{W=W.filter(x=>miss.includes(x.w));r=0;score=0;miss=[];show()},'go')}
-    a.win(FL+(miss.length?`You got <b>${score}</b>. Write the missed ones three times each, then try again!`:'<b>满分！</b> A perfect 听写. You\'re blazing! 🔥'))}};
+    a.win(FL+(miss.length?'Write the missed ones three times each, then try again!':'<b>满分！</b> A perfect 听写. You\'re blazing! 🔥'))}};
   show();a.as('flame',intro);}
 
 /* P2 Chinese helpers: emoji icons, dialogue scenes, vocab grids, Flamecharge's 听写 corner (needs cnlib, flamelib, txlib) */
