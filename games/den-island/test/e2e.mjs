@@ -47,10 +47,11 @@ const fullSave = (extra = {}) => JSON.stringify({
 });
 
 /* a page with localStorage set before any script runs; collects console errors */
-async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_, howto = false, ready = true } = {}) {
+async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_, howto = false, ready = true, saga = false } = {}) {
   const context = await browser.newContext({ ...device });
   await context.route('https://script.google.com/**', r => r.abort());
-  if (!howto) await context.addInitScript(() => { window.__denHowtoOff = true; });   // the first-time cards stay away unless a section is about them
+  if (!howto) await context.addInitScript(() => { window.__denHowtoOff = true; });
+  if (!saga) await context.addInitScript(() => { window.__denSagaOff = true; });   // remake b: the story scenes stay away unless a section is about them   // the first-time cards stay away unless a section is about them
   await context.addInitScript(() => {   // clips are logged, never played
     window.__denVoiceLog = [];
     HTMLMediaElement.prototype.play = function () { window.__denVoiceLog.push(this.src); return Promise.resolve(); };
@@ -3059,6 +3060,156 @@ try {
     await page.click('.tr-pv .tr-back'); await page.waitForSelector('.it-panel .it-daily');
     check('and go back to island time', await page.locator('.it-panel .it-first').count() === 1);
     check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- remake b: the story (130 to 136) ----------
+  const sagaPhone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const sagaSave = (extra = {}) => JSON.stringify({ version: 2, level: 'p1', hero: 'wala', coins: 0, counts: {}, plot: [], places: {}, ...extra });
+  const sagaWait = (page, fn, arg, ms = 15000) => page.waitForFunction(fn, arg, { timeout: ms }).catch(() => {});
+  if (want(130)) {
+    for (const [name, device] of [['laptop', { viewport: { width: 1280, height: 800 } }], ['phone', sagaPhone]]) {
+      const { context, page, errors } = await open(`Story: the intro storybook (${name})`, { device, saga: true, storage: { denUser: 'willis' } });
+      await sagaWait(page, () => __den.saga.scene.scene === 'intro');
+      const s0 = await den(page, () => __den.saga);
+      check(`${name}: a new child sees the intro on the first start`, s0.scene.scene === 'intro' && s0.scene.page === 'intro-1' && await page.locator('#storybook').isVisible());
+      check(`${name}: the first line, word for word`, s0.scene.text === "Welcome to Den Island! See the tall tower on the hill? That's the Friend Beacon." && s0.scene.name === 'Chowdie');
+      check(`${name}: the world waits behind the story`, await den(page, () => __den.paused) === true);
+      check(`${name}: code-drawn page until the art lands, no missing files asked for`, s0.scene.fallback === true);
+      await page.screenshot({ path: path.join(shots, `saga-intro-${name}.png`) });
+      const nb = await page.locator('#storybook .sb-next').boundingBox(), sb = await page.locator('#storybook .sb-skip').boundingBox();
+      check(`${name}: Next is big, Skip is small and both are on screen`, nb && sb && nb.width >= 60 && sb.height >= 44 && nb.x + nb.width <= device.viewport.width && sb.x >= 0);
+      if (name === 'laptop') {
+        const pagesSeen = new Set([s0.scene.page]); let lines = 1;
+        for (let i = 0; i < 12; i++) {
+          await page.locator('#storybook .sb-next').click();
+          const sc = (await den(page, () => __den.saga)).scene;
+          if (!sc.scene) break;
+          pagesSeen.add(sc.page); lines++;
+          if (sc.page === 'intro-3' && sc.line === 'intro.5') await page.screenshot({ path: path.join(shots, 'saga-intro-3.png') });
+        }
+        check('Next turns through all 5 pages and 10 lines', pagesSeen.size === 5 && lines === 10, `${[...pagesSeen]} ${lines}`);
+        const s1 = await den(page, () => __den.saga);
+        check('the intro ends: the island plays', !s1.scene.open && s1.seen.includes('intro') && await den(page, () => __den.paused) === false);
+        await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 }); await wait(1500);
+        check('after a reload the intro does not play again', !(await den(page, () => __den.saga)).scene.open);
+      } else {
+        await page.locator('#storybook .sb-skip').click();
+        const s1 = await den(page, () => __den.saga);
+        check('phone: Skip closes the intro at once and remembers it', !s1.scene.open && s1.seen.includes('intro') && await page.locator('#storybook').isHidden());
+      }
+      check(`${name}: no console errors`, errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    // a guest: the signpost and the hero first, then the intro, with Flamecharge's name
+    const { context, page, errors } = await open('Story: a guest picks, then the intro', { saga: true, storage: {} });
+    await page.locator('#levelDialog [data-level="p3"]').click();
+    await page.locator('#heroDialog [data-hero="flamecharge"]').click();
+    await sagaWait(page, () => __den.saga.scene.scene === 'intro');
+    check('guest: the intro follows the hero pick', (await den(page, () => __den.saga)).scene.scene === 'intro');
+    for (let i = 0; i < 8; i++) await den(page, () => __den.sagaAct('next'));
+    check('guest: Dash names Flamecharge', (await den(page, () => __den.saga)).scene.text.startsWith('Flamecharge, answer well'));
+    await page.keyboard.press('Escape');
+    check('guest: Escape skips', !(await den(page, () => __den.saga)).scene.open);
+    check('guest: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(131)) {
+    const save = sagaSave({ unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false, boulder: false, beach: false }, saga: { ch: 0, seen: ['intro'] } });
+    const { context, page, errors } = await open('Story: the bridge is fixed, chapter 1 opens in the village', { saga: true, storage: { denUser: 'willis', 'denIsland:willis': save } });
+    await wait(1200);
+    check('away from the village, nothing yet', !(await den(page, () => __den.saga)).scene.open);
+    await den(page, () => __den.teleport(26.5, 60.5));
+    await sagaWait(page, () => __den.saga.scene.scene === 'ch1.open');
+    let g = await den(page, () => __den.saga);
+    check('ch1.open plays in the village', g.scene.scene === 'ch1.open' && g.scene.text === 'You fixed the bridge! Welcome to Sunny Village.' && g.ch === 1);
+    check("the old arrival is replaced (Baddie's quest has started)", await den(page, () => __den.quest) === 'robots');
+    await page.locator('#storybook .sb-next').click();
+    g = await den(page, () => __den.saga);
+    check('Dash asks for a staff and the staff pick opens', g.scene.line === 'ch1.2' && g.scene.picking && await page.locator('#storybook .sb-pick').isVisible());
+    await page.screenshot({ path: path.join(shots, 'saga-staff-pick.png') });
+    check('Skip cannot skip the choice', await page.locator('#storybook .sb-skip').isDisabled());
+    await page.locator('#storybook .sb-staff[data-el="fire"]').click();
+    check('choosing gives the Fire Staff', (await den(page, () => __den.save.inventory.tools)).includes('staff-fire'));
+    await page.locator('#storybook .sb-next').click();
+    check('then Chowdie: chapter one', (await den(page, () => __den.saga)).scene.line === 'ch1.3');
+    await page.locator('#storybook .sb-next').click();
+    await sagaWait(page, () => __den.saga.scene.card === '1', null, 3000);
+    check('the chapter card shows', (await den(page, () => __den.saga)).scene.card === '1' && /Blossom Meadows/.test(await page.locator('#chapterCard').innerText()));
+    await page.screenshot({ path: path.join(shots, 'saga-card-1.png') });
+    await sagaWait(page, () => !__den.saga.scene.open, null, 5000);
+    g = await den(page, () => __den.saga);
+    check('the card goes by itself; the banner objective is chapter 1', !g.scene.open && g.objective.text === 'Chapter 1 · Blossom Meadows — Reboot robots 0/3' && g.seen.includes('ch1.open'));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(132)) {
+    const save = sagaSave({ unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false, boulder: false, beach: false }, saga: { ch: 0, seen: ['intro'] } });
+    const { context, page, errors } = await open('Story: noteSaga through every chapter to the finale (test hooks)', { saga: true, storage: { denUser: 'megan', 'denIsland:megan': save.replace('"p1"', '"p3"').replace('"wala"', '"flamecharge"') } });
+    const skipAll = () => den(page, () => { for (let i = 0; i < 6 && __den.saga.scene.open; i++) { if (__den.saga.scene.picking) __den.sagaAct('choose', 'ice'); __den.sagaAct('skip'); } return __den.saga.scene.open; });
+    let r = await den(page, () => __den.sagaNote('bridge')); await skipAll();
+    check('bridge: chapter 1', r.ch === 1 && r.play[0] === 'ch1.open');
+    const regions = ['meadows', 'gear', 'frost', 'ink'], bosses = ['chonkking', 'magnet', 'snowglobe', 'inkblot'], need = [3, 4, 4, 5];
+    let ok = true;
+    for (let c = 0; c < 4; c++) {
+      for (let i = 1; i <= need[c]; i++) r = await den(page, a => __den.sagaNote('reboot', a), `${regions[c]}-${i}`);
+      ok = ok && r.toast === 'lair.open';
+      r = await den(page, a => __den.sagaNote('lairOpen', a), regions[c]); ok = ok && r.play[0] === `ch${c + 1}.boss`;
+      await skipAll();
+      r = await den(page, a => __den.sagaNote('bossBeaten', a), bosses[c]); ok = ok && r.play[0] === `ch${c + 1}.end`;
+      if (c === 0) { await wait(400); check("chapter 1's end opens Pebble's gate in the world", await den(page, () => __den.gateOpenNow)); }
+      if (c === 0) { await sagaWait(page, () => __den.saga.scene.scene === 'ch1.end', null, 3000); await page.screenshot({ path: path.join(shots, 'saga-ch1-end.png') }); }
+      await skipAll();
+    }
+    check('each chapter: reboots open the lair, the boss scene, the gem', ok);
+    let g = await den(page, () => __den.saga);
+    check('four gems; the finale objective', g.gems.length === 4 && /Climb to the Beacon/.test(g.objective.text));
+    check('staffs from Dash (Earth, Ice; Fire chosen at chapter 1 or coins)', (await den(page, () => __den.save.inventory.tools)).includes('staff-earth'));
+    r = await den(page, () => __den.sagaNote('finale'));
+    await sagaWait(page, () => __den.saga.scene.scene === 'fin', null, 3000);
+    g = await den(page, () => __den.saga);
+    check('the finale plays the Beacon pages', r.play[0] === 'fin' && g.scene.scene === 'fin' && g.scene.pages === 3);
+    await page.screenshot({ path: path.join(shots, 'saga-finale.png') });
+    for (let i = 0; i < 5; i++) await den(page, () => __den.sagaAct('next'));
+    g = await den(page, () => __den.saga);
+    check('the finale ends in free play', !g.scene.open && g.ch === 5 && g.objective.step === 'free' && await den(page, () => __den.quest) === 'done');
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(133)) {
+    const save = sagaSave({ unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false, boulder: false, beach: false }, saga: { ch: 2, seen: ['intro', 'ch1.open', 'ch1.boss', 'ch1.end', 'ch2.open'], gems: ['leaf'], beaten: ['chonkking'], reboots: { meadows: 3, gear: 1 } } });
+    for (const [name, device] of [['iPad', devices['iPad (gen 7)']], ['laptop', { viewport: { width: 1280, height: 800 } }]]) {
+      const { context, page, errors } = await open(`Story: replay from the help book (${name})`, { device, saga: true, howto: false, storage: { denUser: 'willis', 'denIsland:willis': save } });
+      await wait(1000);
+      check(`${name}: nothing plays on a start with every scene seen`, !(await den(page, () => __den.saga)).scene.open);
+      await den(page, () => __den.howtoAct('open', 'story'));
+      await page.waitForSelector('#howBook .hb-story button', { timeout: 5000 }).catch(() => {});
+      const titles = await page.locator('#howBook .hb-story button').allInnerTexts();
+      check(`${name}: Story so far lists the five scenes seen`, titles.length === 5 && titles[0] === 'The Friend Beacon', titles.join(','));
+      await page.screenshot({ path: path.join(shots, `saga-story-so-far-${name}.png`) });
+      await page.locator('#howBook .hb-story button[data-scene="ch1.end"]').click();
+      const g = await den(page, () => __den.saga);
+      check(`${name}: a tap replays it; the book closes`, g.scene.scene === 'ch1.end' && await page.locator('#howBook').isHidden());
+      await page.screenshot({ path: path.join(shots, `saga-replay-${name}.png`) });
+      for (let i = 0; i < 3; i++) await page.locator('#storybook .sb-next').click();
+      const g2 = await den(page, () => __den.saga);
+      check(`${name}: the replay ends and changes nothing`, !g2.scene.open && g2.ch === 2 && g2.gems.length === 1 && !g2.scene.queue.length);
+      await den(page, () => __den.howtoAct('open', 'chapters'));
+      const rows = await page.locator('#howBook .hb-chapters li').allInnerTexts();
+      check(`${name}: Chapters shows chapter 1 done, chapter 2 now`, rows.length === 5 && /Done/.test(rows[0]) && /Now/.test(rows[1]), rows.join(' / '));
+      await page.screenshot({ path: path.join(shots, `saga-chapters-${name}.png`) });
+      check(`${name}: no console errors`, errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    // an old save with the bridge fixed: the intro, the new-story card, then chapter 1
+    const old = sagaSave({ unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false, boulder: false, beach: false }, coins: 340, inventory: { tools: ['staff-ice'], potions: [] } });
+    const { context, page, errors } = await open('Story: an old save gets the intro and "a new story"', { saga: true, storage: { denUser: 'willis', 'denIsland:willis': old } });
+    await sagaWait(page, () => __den.saga.scene.scene === 'intro');
+    check('old save: the intro plays', (await den(page, () => __den.saga)).scene.scene === 'intro');
+    check('old save: queued after it, the new story card and chapter 1', JSON.stringify((await den(page, () => __den.saga)).scene.queue) === '["newstory","ch1.open"]');
+    await den(page, () => __den.sagaAct('skip'));
+    check('old save: kept coins and its staff', await den(page, () => __den.save.coins) === 340 && (await den(page, () => __den.save.inventory.tools)).includes('staff-ice'));
+    check('old save: no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
 

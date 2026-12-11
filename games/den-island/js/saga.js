@@ -86,6 +86,7 @@ function openChapter(s, n) {
   let toast = null;
   if (c.staff) { const r = giveStaff(s, c.staff); Object.assign(s, r.save); toast = r.toast; }
   if (n >= 2) s.unlocks.boulder = true;   // the boulder breaks once chapter 2 starts
+  if (n === 1) s.robotQuest.started = true;   // the saga replaces Baddie's old arrival (robotStage reads 'robots')
   return toast;
 }
 

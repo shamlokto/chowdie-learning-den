@@ -98,5 +98,5 @@ export function sceneSvg(region, { lit = true, gems = 0, stars = false } = {}) {
     <path d="M0 470 Q200 380 420 450 T860 430 T1280 440 V720 H0z" fill="${hill2}"/>
     <g transform="translate(640 330) scale(1.6)">${beaconSvg(lit, gems).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
     <path d="M0 540 Q260 470 520 530 T1000 520 T1280 520 V720 H0z" fill="${hill}"/>
-    <path d="M0 640 H1280 V720 H0z" fill="${night ? '#24384A' : '#5DB7D9'}" opacity=".7"/>`, 'sb-fallback');
+    <path d="M0 640 H1280 V720 H0z" fill="${night ? '#24384A' : '#5DB7D9'}" opacity=".7"/>`, 'sb-fallback').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ');
 }
