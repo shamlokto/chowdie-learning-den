@@ -12,7 +12,7 @@ test('every region has a name, a colour and a box; regionAt finds them in order'
   assert.equal(regionAt(64, 72), 'gear');
   assert.equal(regionAt(110, 110), 'ink');
   assert.equal(regionAt(30, 108), 'meadows');
-  assert.equal(regionAt(47.5, 45.5), 'meadows', 'the strait falls back to meadows');
+  assert.equal(regionAt(47.5, 45.5), 'gear', 'the strait east of the cove is gear');
   assert.equal(regionAt(-3, 500), 'meadows');
 });
 

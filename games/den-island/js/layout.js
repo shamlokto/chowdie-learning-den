@@ -1,6 +1,8 @@
 // Den Island 2 map layout: pure constants (no three.js, no DOM). The home island (Den Island 1) keeps its exact
 // coordinates inside HOME x HOME; the mainland grows east and south of it across a strait. Tests read these constants.
 
+import { PATHS as REGION_PATHS } from './regions.js';   // remake A
+
 export const N = 128;         // the whole map is N x N columns (more-to-do M3: grew from 96, east and south; every old coordinate stays)
 export const HOME = 48;       // the home island's generation stays inside x, z < HOME
 
@@ -134,17 +136,14 @@ export const LEARN = [
 /* ---------- more-to-do M3: the bigger island ----------
    The quest board stands on the square; friendly critters wander the new land east and south; paths join it all up. */
 export const BOARD = { x: 31.2, z: 62.5, rot: -Math.PI / 2 };   // on the plaza's east edge, its face to the west (the plaza)
+/* remake A: one critter spot in each story region (Button by the Beacon's foot, Pip by the farm, Dot on the cove sand,
+   Shelly up on the highland); ids, names and looks are unchanged (pets.js keys on the ids) */
 export const CRITTERS = [
-  { id: 'bun', name: 'Button', look: 'toffee', x: 104.5, z: 60.5 },
-  { id: 'pip', name: 'Pip', look: 'mango', x: 72.5, z: 106.5 },
-  { id: 'dot', name: 'Dot', look: 'fizz', x: 108.5, z: 104.5 },
-  { id: 'shelly', name: 'Shelly', look: 'pebble', x: 38.5, z: 104.5 },
+  { id: 'bun', name: 'Button', look: 'toffee', x: 114.5, z: 52.5 },
+  { id: 'pip', name: 'Pip', look: 'mango', x: 76.5, z: 106.5 },
+  { id: 'dot', name: 'Dot', look: 'fizz', x: 100.5, z: 120.5 },
+  { id: 'shelly', name: 'Shelly', look: 'pebble', x: 90.5, z: 26.5 },
   { id: 'twinkle', name: 'Twinkle', look: 'twinkle', x: 60.5, z: 100.5, egg: true },   // the Den Portal: hatches from the mystery egg (hidden until then)
 ];
-/* tiled paths over the new land: [x0, z0, x1, z1] strips two wide */
-export const PATHS = [
-  [36, 75, 37, 112],      // south from the square, between the meadow and the arena
-  [36, 111, 112, 112],    // along the south
-  [111, 40, 112, 112],    // up the east
-  [41, 61, 112, 62],      // east from the square, south of the mesa's north edge (cut where the mesa stands)
-];
+/* tiled paths over the new land: [x0, z0, x1, z1] strips two wide (remake A: from regions.js, round the regions) */
+export const PATHS = REGION_PATHS.map(p => p.cells.slice());

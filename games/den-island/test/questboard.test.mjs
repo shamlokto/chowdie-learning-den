@@ -5,6 +5,7 @@ import { critterGift, napLeft, wanderTarget, CRITTER_WAIT, CRITTER_GIFTS, CRITTE
 import { emptySave, loadSave, cloneSave, BLOCK_TYPES } from '../js/state.js';
 const salvage = o => loadSave({ getItem: () => JSON.stringify(o) }, 'willis');
 import { BRIDGE, CRITTERS, BOARD, N } from '../js/layout.js';
+import { regionAt } from '../js/regions.js';
 
 const open = lv => { const s = emptySave(lv); s.unlocks.bridge = BRIDGE.cells.map((_, i) => i); return s; };
 
@@ -70,6 +71,6 @@ test('critters: a gift, then a nap, then another gift; they live on the new land
   assert.equal(napLeft(null, 3), 0); assert.equal(napLeft(10, 11), CRITTER_WAIT - 1);
   const t = wanderTarget({ x: 50, z: 50 }, () => 0.5); assert.ok(Math.hypot(t.x - 50, t.z - 50) <= CRITTER_ROAM);
   assert.equal(N, 128);
-  for (const c of CRITTERS) assert.ok(c.x > 96 || c.z > 96, `${c.id} is out in the new land`);
+  for (const c of CRITTERS) assert.ok(!['cove', 'village'].includes(regionAt(c.x, c.z)), `${c.id} is out in the new land`);   // remake A: one per region
   assert.ok(Math.hypot(BOARD.x - 26, BOARD.z - 62) < 8, 'the board is on the square');
 });

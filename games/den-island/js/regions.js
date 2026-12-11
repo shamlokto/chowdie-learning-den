@@ -9,9 +9,9 @@ export const REGION_ORDER = ['cove', 'village', 'beacon', 'frost', 'gear', 'ink'
 export const REGIONS = {
   cove:    { id: 'cove',    x0: 0,  x1: 47,  z0: 0,  z1: 43,  chapter: 0,    role: 'prologue' },
   village: { id: 'village', x0: 0,  x1: 48,  z0: 47, z1: 74,  chapter: null, role: 'hub' },
-  beacon:  { id: 'beacon',  x0: 86, x1: 108, z0: 40, z1: 62,  chapter: 5,    role: 'finale' },
+  beacon:  { id: 'beacon',  x0: 86, x1: 127, z0: 40, z1: 62,  chapter: 5,    role: 'finale' },
   frost:   { id: 'frost',   x0: 48, x1: 127, z0: 0,  z1: 41,  chapter: 3,    role: 'chapter' },
-  gear:    { id: 'gear',    x0: 40, x1: 86,  z0: 48, z1: 92,  chapter: 2,    role: 'chapter' },
+  gear:    { id: 'gear',    x0: 40, x1: 86,  z0: 42, z1: 92,  chapter: 2,    role: 'chapter' },
   ink:     { id: 'ink',     x0: 87, x1: 127, z0: 63, z1: 127, chapter: 4,    role: 'chapter' },
   meadows: { id: 'meadows', x0: 0,  x1: 86,  z0: 75, z1: 127, chapter: 1,    role: 'chapter' },
 };
@@ -43,9 +43,9 @@ export const GEM_COLOR = { leaf: '#5CCB5F', gear: '#F08A2C', snow: '#6EC8F5', in
 export const LAIRS = {
   meadows: { id: 'meadows', name: 'Picnic Hill',     region: 'meadows', x: 30.5,  z: 108.5, r: 6, y: 6,  boss: 'chonkking' },
   gear:    { id: 'gear',    name: 'Workshop Yard',   region: 'gear',    x: 43.5,  z: 79.5,  r: 6, y: 6,  boss: 'magnet' },
-  frost:   { id: 'frost',   name: 'Frost Pool',      region: 'frost',   x: 82.5,  z: 14.5,  r: 6, y: 12, boss: 'snowglobe' },
-  ink:     { id: 'ink',     name: 'Shipwreck Beach', region: 'ink',     x: 108.5, z: 113.5, r: 6, y: 6,  boss: 'inkblot' },
-  beacon:  { id: 'beacon',  name: 'Beacon Top',      region: 'beacon',  x: 97.5,  z: 54.5,  r: 6, y: 13, boss: 'robodaddy' },
+  frost:   { id: 'frost',   name: 'Frost Pool',      region: 'frost',   x: 84.5,  z: 13.5,  r: 6, y: 12, boss: 'snowglobe' },
+  ink:     { id: 'ink',     name: 'Shipwreck Beach', region: 'ink',     x: 108.5, z: 111.5, r: 6, y: 6,  boss: 'inkblot' },
+  beacon:  { id: 'beacon',  name: 'Beacon Top',      region: 'beacon',  x: 98.5,  z: 54.5,  r: 6, y: 13, boss: 'robodaddy' },
 };
 export const LAIR_IDS = Object.keys(LAIRS);
 export const lairOf = region => LAIRS[region] || null;
@@ -55,7 +55,7 @@ export const lairByBoss = boss => Object.values(LAIRS).find(l => l.boss === boss
    (cells), from y0 (its foot, the hilltop's ground) to y1 (the lamp's top). Four gem rings, one per story region, from the
    bottom up in chapter order; a ring glows once save.saga.gems holds its gem. */
 export const BEACON = {
-  x: 97.5, z: 44.5, x0: 95, x1: 99, z0: 42, z1: 46, y0: 13, y1: 27,
+  x: 98.5, z: 44.5, x0: 96, x1: 100, z0: 42, z1: 46, y0: 13, y1: 27,
   rings: [
     { gem: 'leaf', region: 'meadows', y: 17, color: GEM_COLOR.leaf },
     { gem: 'gear', region: 'gear',    y: 20, color: GEM_COLOR.gear },
@@ -78,25 +78,25 @@ export const PATHS = [
   { id: 'east',    cells: [41, 56, 85, 57] },
   { id: 'meadow',  cells: [36, 75, 37, 110] },
   { id: 'meadowW', cells: [30, 109, 37, 110] },
-  { id: 'north',   cells: [62, 37, 63, 55] },
-  { id: 'high',    cells: [62, 37, 97, 38] },
-  { id: 'pool',    cells: [78, 21, 79, 38] },
-  { id: 'eastS',   cells: [84, 56, 85, 64] },
-  { id: 'cove',    cells: [84, 63, 89, 64] },
-  { id: 'coveS',   cells: [88, 63, 89, 112] },
+  { id: 'north',   cells: [64, 33, 65, 55] },
+  { id: 'high',    cells: [64, 33, 97, 34] },
+  { id: 'pool',    cells: [78, 21, 79, 34] },
+  { id: 'eastS',   cells: [84, 56, 85, 68] },
+  { id: 'cove',    cells: [84, 67, 89, 68] },
+  { id: 'coveS',   cells: [88, 67, 89, 112] },
   { id: 'shore',   cells: [88, 111, 102, 112] },
 ];
-/* the spiral up Beacon Hill starts here (the hill's south-west foot, beside the east road) */
-export const SPIRAL_FOOT = { x: 86.5, z: 60.5 };
+/* the spiral up Beacon Hill starts here (the end of the east road: stairs west, then south, then east) */
+export const SPIRAL_FOOT = { x: 85.5, z: 57 };
 
 /* region arches: two log posts and a beam in the region's colour, where a path enters a region. axis: the direction the
    path runs through it ('x' or 'z'); the posts stand either side of the two-wide path. */
 export const ARCHES = [
   { region: 'gear',    x: 52, z: 56, axis: 'x' },   // the east road leaves the village
   { region: 'meadows', x: 36, z: 77, axis: 'z' },   // the meadow road leaves the square
-  { region: 'frost',   x: 62, z: 43, axis: 'z' },   // the north path climbs to the highland
-  { region: 'beacon',  x: 84, z: 58, axis: 'z' },   // the foot of Beacon Hill
-  { region: 'ink',     x: 88, z: 66, axis: 'z' },   // the cove path heads south
+  { region: 'frost',   x: 64, z: 40, axis: 'z' },   // the north path climbs to the highland
+  { region: 'beacon',  x: 85, z: 56, axis: 'x' },   // the foot of Beacon Hill's stairs
+  { region: 'ink',     x: 88, z: 70, axis: 'z' },   // the cove path heads south
 ];
 /* the cells of an arch: posts (2 high) and the beam (one row on top) */
 export function archCells(a, y = 6) {
