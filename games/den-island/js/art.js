@@ -87,7 +87,7 @@ export function botSvg(id) {
     ${b.scarf ? `<rect x="-40" y="-18" width="80" height="14" rx="7" fill="${b.trim}" stroke="${INK}" stroke-width="3"/>` : ''}${b.hat}`);
 }
 /* the scene backdrop when a still has no file yet: a sky in the region colour, rolling blocky hills, and the Beacon */
-export function sceneSvg(region, { lit = true, gems = 0, stars = false } = {}) {
+export function sceneSvg(region, { lit = true, gems = 0, stars = false, tower = true } = {}) {
   const [a, b] = sky(region), night = region === 'night' || region === 'dusk';
   let st = '';
   if (stars || night) for (let i = 0; i < 18; i++) st += `<circle cx="${(i * 137) % 1280}" cy="${30 + (i * 71) % 260}" r="${2 + (i % 3)}" fill="#fff" opacity=".8"/>`;
@@ -96,7 +96,7 @@ export function sceneSvg(region, { lit = true, gems = 0, stars = false } = {}) {
     <rect width="1280" height="720" fill="url(#skyg)"/>${st}
     <circle cx="1040" cy="150" r="60" fill="#FFF6D8" opacity="${night ? 0.9 : 0.6}"/>
     <path d="M0 470 Q200 380 420 450 T860 430 T1280 440 V720 H0z" fill="${hill2}"/>
-    <g transform="translate(640 330) scale(1.6)">${beaconSvg(lit, gems).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
+    ${tower ? `<g transform="translate(640 330) scale(1.6)">${beaconSvg(lit, gems).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>` : ''}
     <path d="M0 540 Q260 470 520 530 T1000 520 T1280 520 V720 H0z" fill="${hill}"/>
     <path d="M0 640 H1280 V720 H0z" fill="${night ? '#24384A' : '#5DB7D9'}" opacity=".7"/>`, 'sb-fallback').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ');
 }

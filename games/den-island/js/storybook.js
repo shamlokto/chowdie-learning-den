@@ -3,7 +3,7 @@
    portrait, name and one line at a time, page dots, a big Next and a small Skip. Lines are voiced from clips (voice.js).
    Also the 2.5 s chapter title card. DOM only; the rules are in saga.js and saga-lines.js. */
 import { SCENES, CARDS, SAGA_LINES, sagaLineText, sagaSpeaker } from './saga-lines.js';
-import { artUrl, sceneSvg, botSvg, gemSvg, iconSvg, sky } from './art.js';
+import { artUrl, sceneSvg, botSvg, gemSvg, iconSvg } from './art.js';
 import { portraitFor } from './portraits.js';
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -114,7 +114,7 @@ export function createStorybook(ctx) {
       else { const im = new Image(); im.alt = ''; im.src = url; art.appendChild(im); }
       art.classList.remove('fallback');
     } else {
-      art.innerHTML = sceneSvg(p.region, { lit: LIT.has(p.id), gems: LIT.has(p.id) ? 4 : gemsWon() });
+      art.innerHTML = sceneSvg(p.region, { lit: LIT.has(p.id), gems: LIT.has(p.id) ? 4 : gemsWon(), tower: !p.cut });
       art.classList.add('fallback');
     }
     stage.classList.toggle('cutout', !!p.cut);
@@ -201,7 +201,7 @@ export function createStorybook(ctx) {
     cardEl.dataset.card = k;
     const url = artUrl(c.art);
     if (url) { const im = new Image(); im.alt = ''; im.src = url; cArt.replaceChildren(im); }
-    else { const [a, b] = sky(c.region); cArt.replaceChildren(); cArt.style.background = `radial-gradient(circle at 50% 40%, ${a}, ${b})`; }
+    else cArt.innerHTML = sceneSvg(c.region, { lit: k === 'fin' || k === 'newstory', gems: k === 'fin' ? 4 : gemsWon() });
     cIcon.innerHTML = iconSvg(c.icon);
     cKick.textContent = c.kicker; cName.textContent = c.name; cGoal.textContent = c.goal;
     if (!reduceMotion) { cBox.classList.remove('rise'); void cBox.offsetWidth; cBox.classList.add('rise'); }

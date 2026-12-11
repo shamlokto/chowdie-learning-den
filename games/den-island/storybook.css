@@ -68,7 +68,8 @@ body.sb-on #hud, body.sb-on .toast { visibility: hidden; }
 
 /* the chapter title card */
 .sb-card { display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.sb-card-art, .sb-card-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sb-card-art, .sb-card-art img, .sb-card-art svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sb-card-box { margin-top: 18vh; }
 .sb-card-box { position: relative; text-align: center; padding: 24px 40px 30px; border-radius: 30px; background: rgba(255, 246, 230, .9); border: 4px solid #8e5a2c; box-shadow: 0 10px 0 #8e5a2c, 0 20px 40px rgba(0, 0, 0, .3); max-width: calc(100vw - 32px); box-sizing: border-box; }
 .sb-card-box.rise { animation: sbRise .7s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes sbRise { from { transform: translateY(40px) scale(.8); opacity: 0; } }

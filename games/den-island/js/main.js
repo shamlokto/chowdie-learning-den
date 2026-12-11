@@ -1534,7 +1534,7 @@ function sagaWorld(before) {
 ctx.saga = {
   note(ev, arg) {
     const before = save, r = noteSaga(save, ev, arg);
-    if (r.save !== save) { state.commit(r.save); sagaWorld(before); }
+    if (r.save !== save) { state.commit(r.save); sagaWorld(before); if (ctx.beacon && ctx.beacon.refresh && before.saga.gems.length !== save.saga.gems.length) ctx.beacon.refresh(save); }   // Stream A's Beacon rings
     sagaToast(r.toast);
     if (r.play.length) storybook.play(r.play);
     return r;
