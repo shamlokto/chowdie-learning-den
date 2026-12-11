@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raising Children Who Love to Learn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout: the same almanac-style plate as The Disciplined Life (kept light in both themes, like a page), with the
+   narration and an evidence line beneath. The plate carries big, sparse type so it still reads on a phone. */
+:root{
+  --bg:#ECEEEA; --surface:#F8F8F5; --ink:#1C2733; --muted:#5D6670; --line:#D3D7CF; --accent:#2F5D50; --on-accent:#F8F8F5; --ochre:#8F6418; --ok:#3C7D4A; --bad:#B2423A; --grape:#5E4F86;
+  --display:"Libre Caslon Text",Georgia,"Times New Roman",serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#12171C; --surface:#1A2129; --ink:#E5E8EB; --muted:#9BA5AF; --line:#2E3842; --accent:#86BBA9; --on-accent:#12171C; --ochre:#D7A653; --ok:#6DBB7C; --bad:#E07A70; --grape:#B3A6DD; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#12171C; --surface:#1A2129; --ink:#E5E8EB; --muted:#9BA5AF; --line:#2E3842; --accent:#86BBA9; --on-accent:#12171C; --ochre:#D7A653; --ok:#6DBB7C; --bad:#E07A70; --grape:#B3A6DD; color-scheme:dark }
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding-inline:16px;padding-block:24px 40px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.eyebrow{margin:0;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ochre);font-weight:700}
+h1{margin:4px 0 0;font-family:var(--display);font-weight:400;font-size:clamp(28px,5vw,40px);line-height:1.1;text-wrap:balance}
+.progress{margin:0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.progress b{color:var(--ink)}
+.parts{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.parts button{font:inherit;font-size:15px;font-weight:600;padding:8px 14px;border:none;background:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.parts button[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.scene-head{display:flex;flex-direction:column;gap:2px}
+.scene-no{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+h2{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(22px,3.6vw,30px);line-height:1.2;text-wrap:balance}
+#stage{display:block;width:100%;height:auto;border-radius:8px;background:#FAFAF7;border:1px solid #DFE2DB;user-select:none;-webkit-user-select:none}
+.ui{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ui:empty{display:none}
+.ui button{font:inherit;font-size:15px;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
+.ui button.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.ui button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.ui button.no{border-color:var(--bad);color:var(--bad)}
+.ui button:disabled{cursor:default;opacity:.7}
+.narr{border-left:3px solid var(--accent);padding:2px 0 2px 14px;min-width:0}
+.narr p{margin:0;max-width:70ch}
+.ev{margin:0;font-size:14px;line-height:1.5;color:var(--muted);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ev:empty{display:none}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.b-strong{color:var(--ok)} .b-moderate{color:var(--accent)} .b-mixed{color:var(--ochre)} .b-thin{color:var(--bad)} .b-guide{color:var(--grape)}
+.more:empty{display:none}
+.more h3{font-family:var(--display);font-weight:400;font-size:19px;margin:14px 0 4px}
+.more h3:first-child{margin-top:0}
+.more ol{margin:0;padding-left:22px;font-size:15px;line-height:1.5}
+.more li{margin:0 0 6px;overflow-wrap:anywhere}
+.more a{color:var(--accent)}
+.more .days{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.more .days li{display:flex;gap:14px;align-items:baseline;background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px;padding:12px 14px;margin:0;font-size:17px;line-height:1.4}
+.more .days li:nth-child(even){background:transparent;border:1px solid var(--line)}
+.more .days b{font-family:var(--display);font-weight:400;color:var(--ochre);white-space:nowrap;min-width:52px}
+.more .mut-note{font-size:14px;color:var(--muted);margin:12px 0 0}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.controls button{font:inherit;font-size:15px;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.controls button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.controls button:disabled{opacity:.4;cursor:default}
+.controls button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.dots{display:flex;gap:5px;flex:1;justify-content:center;flex-wrap:wrap;min-width:0}
+.dots button{width:9px;height:9px;padding:0;border-radius:50%;border:none;background:var(--line);cursor:pointer}
+.dots button.try{border-radius:2px}
+.dots button.done{background:var(--ochre)}
+.dots button[aria-current="true"]{background:var(--accent)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.foot{font-size:13px;color:var(--muted);margin:0}
+@media (max-width:560px){ .stage{padding:12px;gap:12px} .wrap{gap:12px} }
+
+#stage text{font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;fill:#1C2733}
+#stage .h{font-family:"Libre Caslon Text",Georgia,serif;font-size:26px}
+#stage .big{font-family:"Libre Caslon Text",Georgia,serif;font-size:40px}
+#stage .num{font-family:"Libre Caslon Text",Georgia,serif;font-size:34px}
+#stage .q{font-family:"Libre Caslon Text",Georgia,serif;font-style:italic;font-size:20px}
+#stage .lab{font-size:19px;font-weight:700}
+#stage .sm{font-size:17px}
+#stage .xs{font-size:13.5px;font-weight:700;letter-spacing:.12em}
+#stage .mid{text-anchor:middle} #stage .end{text-anchor:end}
+#stage .mut{fill:#5D6670} #stage .acc{fill:#2F5D50} #stage .och{fill:#8F6418} #stage .red{fill:#B2423A} #stage .grn{fill:#3C7D4A} #stage .wht{fill:#fff}
+.a-pop{animation:pop .45s ease-out both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:center}
+.a-fade{animation:fade .5s ease-out both;animation-delay:var(--d,0s)}
+.a-grow{animation:grow .7s ease-out both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:left center}
+.a-up{animation:up .7s ease-out both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:center bottom}
+@keyframes pop{from{opacity:0;transform:scale(.94)}}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes up{from{transform:scaleY(0)}}
+.stamp{animation:stamp 1.6s ease forwards}
+@keyframes stamp{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){ .a-pop,.a-fade,.a-grow,.a-up,.stamp{animation:none} }
+</style></head><body>
+<script src="../audio/raising.js"></script>
+<a href="../index.html" style="position:fixed;top:10px;right:12px;z-index:50;font:700 13px/1 system-ui,sans-serif;color:#1F3A4A;background:#fff;border:2px solid #1F3A4A;border-radius:999px;padding:7px 12px;text-decoration:none;box-shadow:0 2px 0 #1F3A4A">&#8592; Hub</a>
+
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">A short course · For grown-ups</p>
+      <h1>Raising children who love to learn</h1>
+    </div>
+    <p class="progress">Exercises completed: <b id="starcount">0</b></p>
+  </header>
+  <nav class="parts" aria-label="Parts">
+    <button type="button" data-part="learn">Learn</button>
+    <button type="button" data-part="try">Practise</button>
+    <button type="button" data-part="check">Reflect</button>
+  </nav>
+  <section class="stage" aria-live="polite">
+    <div class="scene-head"><span class="scene-no" id="tag"></span><h2 id="title"></h2></div>
+    <svg id="stage" viewBox="0 0 640 400" role="img"></svg>
+    <div class="ui" id="ui"></div>
+    <div class="narr"><p id="say"></p></div>
+    <p class="ev" id="ev"></p>
+    <div class="more" id="more"></div>
+  </section>
+  <div class="controls">
+    <button id="prev" type="button">Back</button>
+    <div class="dots" id="dots" role="group" aria-label="Slides"></div>
+    <button id="read" type="button" aria-pressed="false">Read aloud</button>
+    <button id="replay" type="button">Replay</button>
+    <button id="next" type="button" class="primary">Next</button>
+  </div>
+  <p class="foot">Motivation, praise, screens, reading, sleep, discipline and feelings, each labelled with how strong its evidence is. Sources are on the last slide. Use the arrow keys or the buttons to move between slides.</p>
+</div>
+
+<script>
+const C={ink:'#1C2733',paper:'#FAFAF7',accent:'#2F5D50',sun:'#EADBB5',sky:'#3F6E8C',berry:'#9C4A4A',leaf:'#5C7F4E',grape:'#5E4F86',ochre:'#8F6418',good:'#3C7D4A',bad:'#B2423A',line:'#D3D7CF',muted:'#5D6670',tint:'#EAF0EC',tint2:'#F4ECDC',tint3:'#F7E9E6',tint4:'#E9F0F2'};
+const T=(x,y,s,cls='lab',ex='')=>`<text x="${x}" y="${y}" class="${cls}" ${ex}>${s}</text>`;
+const G=(inner,cls='',d=0,ex='')=>`<g class="${cls}" style="--d:${d}s" ${ex}>${inner}</g>`;
+const box=(x,y,w,h,fill='#fff',r=8,ex='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="#C9CEC6" stroke-width="1.5" ${ex}/>`;
+const arrow=(x1,y1,x2,y2,col=C.ink)=>{const a=Math.atan2(y2-y1,x2-x1),h=9;return `<path d="M${x1} ${y1} L${x2} ${y2} M${x2-h*Math.cos(a-.45)} ${y2-h*Math.sin(a-.45)} L${x2} ${y2} L${x2-h*Math.cos(a+.45)} ${y2-h*Math.sin(a+.45)}" stroke="${col}" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`};
+
+const PARTS={learn:'Learn',try:'Practise',check:'Reflect'};
+const LEVELS={strong:'Strong evidence',moderate:'Moderate evidence',mixed:'Mixed evidence',thin:'Thin evidence',guide:'Official guidance'};
+let i=0, earned=new Set(), reading=false, timers=[];
+const $=id=>document.getElementById(id);
+const svg=$('stage'), ui=$('ui'), sayEl=$('say');
+const VODD=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|kathy|fred|deranged|hysterical|princess|eddy|\bflo\b|grandma|grandpa|\breed\b|rocko|sandy|shelley|eloquence/i;
+const VQ=v=>{const s=v.name+' '+v.voiceURI;return /premium/i.test(s)?3:/enhanced|neural|natural/i.test(s)?2:0};
+var VTOK=0, VANDROID=/Android/i.test(navigator.userAgent);
+function vSay(make){const t=++VTOK; speechSynthesis.cancel(); const go=()=>{if(t===VTOK) make().forEach(u=>speechSynthesis.speak(u))};
+  if(!VANDROID) return go(); if(speechSynthesis.getVoices().length) return setTimeout(go,80);
+  let d=false; const f=()=>{if(!d){d=true;go()}}; speechSynthesis.addEventListener('voiceschanged',f,{once:true}); setTimeout(f,1000);}
+function denVoice(){let best=null,b=-1; speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&!VODD.test(v.name+' '+v.voiceURI)).forEach(v=>{const s=VQ(v)+(/(SG|GB|AU)/i.test(v.lang)?1:0); if(s>b){b=s;best=v}}); return best;}
+function speak(t){ if(!reading) return; try{ vSay(()=>{ const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,'')); u.rate=.98; const v=denVoice(); if(v) u.voice=v; return [u];}); }catch(e){} }
+function say(t){ sayEl.innerHTML=t; speak(t); }
+/* den-audio:start (pre-made character voices, generated by tools/den-voices.js) */
+var DEN_A=null, DEN_T=0, DEN_CJK=/([⺀-鿿　-〿＀-￯]+)/;
+function denKey(who,s){let h=2166136261;const k=who+'|'+s;for(let n=0;n<k.length;n++){h^=k.charCodeAt(n);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+/* a mixed line becomes English and Chinese parts (one clip each), as the device voices split it */
+function denParts(s){const parts=s.split(DEN_CJK).map(p=>p.trim()).filter(p=>/[\p{L}\p{N}]/u.test(p));
+  for(let k=parts.length-2;k>0;k--) if(/^[\s\dA-Z%.:,-]+$/.test(parts[k])&&DEN_CJK.test(parts[k-1])&&DEN_CJK.test(parts[k+1])) parts.splice(k-1,3,parts[k-1]+parts[k]+parts[k+1]);
+  return parts;}
+function denStop(){DEN_T++;if(DEN_A)try{DEN_A.pause()}catch(e){}}
+function denSay(s,who,device){
+  s=s.replace(/\s+/g,' ').trim(); denStop(); const parts=denParts(s); if(!parts.length) return;
+  if(window.__denCap) parts.forEach(p=>window.__denCap.push({who,s:p}));
+  const clips=window.DEN_AUDIO, ks=parts.map(p=>denKey(who,p));
+  if(!clips||!ks.every(k=>clips.has(k))) return device();
+  try{VTOK++;speechSynthesis.cancel();denStop()}catch(e){}
+  if(!DEN_A) DEN_A=new Audio();
+  const tok=DEN_T; let n=0;
+  const next=()=>{if(tok!==DEN_T||n>=ks.length) return; DEN_A.src=window.DEN_AUDIO_DIR+ks[n++]+'.mp3'; const p=DEN_A.play(); if(p&&p.catch) p.catch(()=>{if(n===1&&tok===DEN_T) device()})};
+  DEN_A.onended=next; next();
+}
+const speakDevice=speak;
+speak=function(t){ if(!reading) return; denSay(t.replace(/<[^>]+>/g,' ').replace(/ℓ/g,' litres').replace(/\bkg\b/g,'kilograms').replace(/\bmin\b/g,'minutes'),'otter',()=>speakDevice(t)); };
+/* den-audio:end */
+function later(fn,ms=60){ timers.push(setTimeout(fn,ms)); }
+function confetti(){ const g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.setAttribute('class','stamp'); g.style.transformOrigin='604px 36px';
+  g.innerHTML=`<circle cx="604" cy="36" r="20" fill="${C.good}"/><path d="M594 36 l7 7 l13 -14" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`; svg.appendChild(g); later(()=>g.remove(),1700); }
+function win(msg){ if(!earned.has(i)){earned.add(i); $('starcount').textContent=earned.size;} confetti(); if(msg) say(msg); drawDots(); }
+const api={svg,ui,say,win,later,confetti,q:s=>svg.querySelector(s),qa:s=>svg.querySelectorAll(s),
+  btn(label,fn,cls=''){const b=document.createElement('button');b.type='button';b.innerHTML=label;if(cls)b.className=cls;b.onclick=()=>fn(b);ui.appendChild(b);return b;}};
+function mountQuiz(sc){ const qz=sc.quiz; let done=false;
+  [...qz.options].sort(()=>Math.random()-.5).forEach(o=>api.btn(o,b=>{ if(done) return;
+    if(o===qz.answer){done=true;b.classList.add('ok');[...ui.children].forEach(x=>x.disabled=true);win('<b>Correct.</b> '+qz.why);}
+    else{b.classList.add('no');say('<b>Not quite.</b> '+qz.hint);} })); }
+function render(){
+  timers.forEach(clearTimeout); timers=[]; try{VTOK++;speechSynthesis.cancel()}catch(e){}
+  const sc=S[i]; $('tag').textContent=`${PARTS[sc.part]} · ${String(i+1).padStart(2,'0')} / ${S.length}`; $('title').textContent=sc.title;
+  svg.style.display=sc.nosvg?'none':''; $('more').innerHTML='';
+  svg.innerHTML=sc.draw?sc.draw(api):''; ui.innerHTML=''; say(sc.say);
+  $('ev').innerHTML=sc.ev?`<span class="badge b-${sc.ev[0]}">${LEVELS[sc.ev[0]]}</span><span>${sc.ev[1]}</span>`:'';
+  if(sc.quiz) mountQuiz(sc); if(sc.mount) sc.mount(api);
+  document.querySelectorAll('.parts button').forEach(b=>b.setAttribute('aria-current', b.dataset.part===sc.part));
+  $('prev').disabled=i===0; $('next').disabled=i===S.length-1; drawDots();
+}
+function drawDots(){ const d=$('dots'); d.innerHTML=''; S.forEach((s,k)=>{const b=document.createElement('button');b.type='button';b.className=s.part+(earned.has(k)?' done':'');
+  b.setAttribute('aria-label',`Slide ${k+1}: ${s.title}`); if(k===i) b.setAttribute('aria-current','true'); b.onclick=()=>go(k); d.appendChild(b)}); }
+function go(k){ if(k<0||k>=S.length) return; i=k; render(); }
+$('prev').onclick=()=>go(i-1); $('next').onclick=()=>go(i+1); $('replay').onclick=render;
+$('read').onclick=e=>{reading=!reading; e.currentTarget.setAttribute('aria-pressed',reading); if(reading) speak(sayEl.innerHTML); else try{speechSynthesis.cancel();denStop()}catch(x){}};
+document.querySelectorAll('.parts button').forEach(b=>b.onclick=()=>go(S.findIndex(s=>s.part===b.dataset.part)));
+document.addEventListener('keydown',e=>{ if(e.target.closest&&e.target.closest('input,textarea')) return; if(e.key==='ArrowRight') go(i+1); if(e.key==='ArrowLeft') go(i-1); });
+
+/* Raising Children Who Love to Learn — grown-ups edition. Every figure here is checked against the source listed on its slide. */
+function wr(x,y,str,max=40,cls='sm',lh=22,ex=''){const w=str.split(' '),L=[];let c='';w.forEach(t=>{if((c+' '+t).trim().length>max){L.push(c);c=t}else c=(c+' '+t).trim()});L.push(c);return L.map((l,k)=>T(x,y+k*lh,l,cls,ex)).join('')}
+const kicker=(x,y,t,cls='xs mut')=>T(x,y,t.toUpperCase(),cls);
+const rule=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.line}" stroke-width="1.5"/>`;
+const bullet=(x,y,txt,max=36,cls='sm',lh=22)=>`<rect x="${x}" y="${y-10}" width="8" height="8" fill="${C.accent}"/>`+wr(x+18,y,txt,max,cls,lh);
+const tick=(x,y,col=C.good)=>`<circle cx="${x}" cy="${y}" r="11" fill="${col}"/><path d="M${x-5} ${y} l3.5 4 l7 -8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const cross=(x,y,col=C.bad)=>`<circle cx="${x}" cy="${y}" r="11" fill="${col}"/><path d="M${x-4.5} ${y-4.5} l9 9 M${x+4.5} ${y-4.5} l-9 9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`;
+const pill=(x,y,w,txt,col)=>`<rect x="${x}" y="${y}" width="${w}" height="34" rx="17" fill="${col}"/>`+T(x+w/2,y+23,txt,'lab mid wht','style="font-size:16px"');
+const band=(x,y,w,h,fill,kick,kcol)=>box(x,y,w,h,fill,8)+kicker(x+16,y+28,kick,'xs','style="fill:'+kcol+'"');
+
+const S=[
+/* ===== OPENING ===== */
+{part:'learn',title:'Raising children who love to learn',say:`This short course has one goal: children who <b>love to learn</b> and grow up well. It sticks to what good evidence shows, and every slide carries a label saying how sure we can be. It ends with exercises, a short quiz and a plan for this week. Use Next or the arrow keys.`,
+ draw:()=>kicker(32,52,'A short course for parents')+T(32,112,'Children who','big')+T(32,160,'love to learn','big acc')+
+  wr(32,214,'What the research says, how sure we can be, and what to try this week.',28,'sm mut',24)+
+  G(box(32,268,262,106,C.tint2,8)+kicker(48,296,'The aim','xs och')+wr(48,324,'Not a child who does the lesson: a child who wants the next one.',30,'sm',21,'style="font-size:15.5px"'),'a-fade',.4)+
+  rule(322,36,322,374)+kicker(348,52,'In this course')+
+  ['Motivation and rewards','Praise and mistakes','Screens and play','Reading and talk','Sleep and routines','Warmth with limits','Feelings','This week'].map((a,k)=>G(T(348,92+k*38,String(k+1).padStart(2,'0'),'lab och')+T(386,92+k*38,a,'lab'),'a-fade',.1+k*.06)).join('')},
+
+{part:'learn',title:'How sure can we be?',say:`Parenting research is hard to do well. Most of it follows families over time and finds <b>links</b>, which cannot prove cause and effect, because families differ in many ways at once. Experiments are rarer. So each slide has a label: <b>strong</b> when many studies, including experiments, agree; <b>moderate</b> when results are consistent but mostly links; <b>mixed</b> when researchers disagree or repeat studies found less; <b>thin</b> when it rests on one or two small studies; and <b>official guidance</b> for the advice of expert bodies.`,
+ draw:()=>[['Strong',C.good,'Many studies agree, including experiments.'],['Moderate',C.accent,'Consistent, but mostly links, not proof.'],['Mixed',C.ochre,'Researchers disagree, or repeats found less.'],['Thin',C.bad,'One or two small studies. Promising at most.'],['Guidance',C.grape,'Expert bodies weighing the evidence.']]
+  .map(([l,c,t],k)=>G(pill(24,22+k*56,150,l,c)+T(194,45+k*56,t,'sm'),'a-fade',.05+k*.1)).join('')+
+  G(box(24,312,592,72,C.tint2,8)+kicker(40,338,'Remember','xs och')+T(40,366,'Linked is not the same as caused.','lab'),'a-fade',.7)},
+
+/* ===== MOTIVATION ===== */
+{part:'learn',title:'Three needs behind motivation',say:`Self-determination theory, from psychologists Richard Ryan and Edward Deci, proposes three basic needs: <b>autonomy</b>, feeling you have a say; <b>competence</b>, feeling able; and <b>relatedness</b>, feeling connected. When these are met, motivation tends to come from inside. A review of 36 studies found that parents who support autonomy have children with higher achievement and better well-being. Those studies show links, not proof of cause.`,
+ ev:['moderate','Ryan & Deci, 2000 (theory); Vasquez et al., 2016 (36 studies, mostly correlational)'],
+ draw:()=>[['Autonomy','I have a say',C.tint,'Let them choose the order of tonight’s lessons.'],['Competence','I can do this',C.tint2,'Work that is hard but doable. Point out progress.'],['Relatedness','I belong',C.tint4,'Sit nearby. Be curious about what they made.']]
+  .map(([n,t,f,e],k)=>{const x=112+k*208;return G(`<circle cx="${x}" cy="118" r="92" fill="${f}" stroke="#C9CEC6" stroke-width="1.5"/>`+T(x,112,n,'lab mid','style="font-size:21px"')+T(x,140,t,'sm mid mut'),'a-pop',.1+k*.15)+
+   G(kicker(x-92,248,'At home','xs acc')+wr(x-92,278,e,20,'sm',23),'a-fade',.5+k*.15)}).join('')},
+
+{part:'learn',title:'The magic-marker study',say:`In a classic 1973 experiment at Stanford's nursery school, children who already liked drawing with markers were put into three groups. One group was <b>promised</b> a "Good Player" award for drawing. One got the same award as a <b>surprise</b>. One got nothing. About two weeks later, when the markers came out again in free play, the children who had been promised the award showed much less interest: about <b>half as much</b>. A surprise award did not have that effect.`,
+ ev:['moderate','Lepper, Greene & Nisbett, 1973 (one experiment); the pattern held in later meta-analyses (Deci et al., 1999)'],
+ draw:()=>{const g=[['Promised award',C.tint3,0],['Surprise award',C.tint,1],['No award',C.tint4,1]];
+  return kicker(24,40,'Stanford nursery school, 1973')+g.map(([t,f,ok],k)=>{const x=24+k*204;return G(box(x,60,188,300,f,10)+
+   `<rect x="${x+54}" y="88" width="80" height="60" rx="6" fill="#fff" stroke="${C.ochre}" stroke-width="2"/><path d="M${x+84} 148 l-8 24 l18 -10 l18 10 l-8 -24" fill="${k===2?'#fff':C.berry}" stroke="${C.ochre}" stroke-width="2" stroke-linejoin="round"/>`+
+   (k===2?`<line x1="${x+50}" y1="84" x2="${x+138}" y2="152" stroke="${C.muted}" stroke-width="3"/>`:'')+T(x+94,206,t,'lab mid')+
+   (ok?T(x+94,262,k===1?'no such drop':'the comparison','sm mid')+T(x+94,286,k===1?'in later drawing':'group','sm mid'):T(x+94,262,'drew much','sm mid red','style="font-weight:700"')+T(x+94,286,'less later','sm mid red','style="font-weight:700"'))+
+   (ok?`<line x1="${x+64}" y1="324" x2="${x+124}" y2="324" stroke="${k===1?C.good:C.muted}" stroke-width="5" stroke-linecap="round"/>`:arrow(x+94,304,x+94,344,C.bad).replace('stroke-width="2.5"','stroke-width="5"')),'a-fade',.1+k*.2)}).join('')}},
+
+{part:'learn',title:'The great rewards debate',say:`Two camps argued about rewards for years. In 1999 Deci, Koestner and Ryan pooled 128 experiments. Tangible rewards lowered how much people later chose the activity on their own, by about a third of a standard deviation, and more so in children. Cameron and Pierce, in 1994 and again in 2001, read the same body of work differently: in general, they concluded, rewards are not harmful to motivation to perform a task, and the harm is limited to one narrow case. Both camps were pooling short experiments, mostly in laboratories, not family life.`,
+ ev:['mixed','Deci, Koestner & Ryan, 1999; Cameron & Pierce, 1994; Cameron, Banko & Pierce, 2001'],
+ draw:()=>G(band(16,16,290,368,C.tint3,'Deci, Koestner & Ryan, 1999',C.bad)+T(32,92,'128','big')+T(118,92,'experiments','lab')+
+   wr(32,136,'Tangible rewards lowered later free-choice interest.',24,'sm',23)+T(32,232,'d = −0.34','num red')+T(32,260,'(92 studies of tangible rewards)','sm mut','style="font-size:15px"')+
+   wr(32,306,'Stronger in children than in college students.',26,'sm',23),'a-fade',.1)+
+  T(320,206,'vs','h mid mut')+
+  G(band(334,16,290,368,C.tint,'Cameron & Pierce, 1994 · 2001',C.accent)+wr(350,80,'“In general, rewards are not harmful to motivation to perform a task”',22,'q',28,'style="font-size:22px"')+
+   wr(350,214,'Harm only in a narrow case: expected, tangible rewards for an already-interesting task, loosely tied to how well it is done.',30,'sm',23),'a-fade',.4)},
+
+{part:'learn',title:'Where both sides agree',say:`Strip away the argument and both camps agree on a lot. <b>Surprise</b> rewards, given after the work, did no harm: across nine studies the effect was about zero. Rewards for a <b>dull</b> task have little interest to undermine. And <b>praise</b> did not hurt, although it did not reliably raise children's later interest either. The risky case is the same for both camps: an <b>expected, tangible</b> reward for doing something the child <b>already enjoys</b>.`,
+ ev:['strong','Both rival meta-analyses agree on these points: Deci et al., 1999; Cameron et al., 2001'],
+ draw:()=>G(band(16,16,296,368,C.tint,'Rarely a problem',C.good)+[['Surprise rewards, given afterwards','d ≈ 0.01 across 9 studies'],['Rewards for a dull task','little interest to undermine'],['Praise for what was done','no harm; no reliable boost in children']]
+   .map(([a,b],k)=>tick(42,74+k*96)+wr(64,80+k*96,a,22,'lab',23)+T(64,104+k*96+(a.length>22?23:0),b,'sm mut','style="font-size:15px"')).join(''),'a-fade',.1)+
+  G(band(328,16,296,368,C.tint3,'The risky case',C.bad)+cross(354,74)+wr(376,80,'An expected, tangible reward for something the child already enjoys.',22,'lab',25)+
+   box(344,226,264,142,'#fff',8)+kicker(358,252,'Example','xs')+wr(358,282,'“Read a storybook and I’ll pay you a dollar”, to a child who already loves stories.',27,'q',24,'style="font-size:17px"'),'a-fade',.4)},
+
+{part:'learn',title:'Your new family rule, checked',say:`Your worry about game time as a prize has research behind it. When preschoolers had to drink a new drink to <b>earn</b> a reward, they liked the drink <b>less</b> afterwards; that was one small study. And in a study of over ten thousand American twelve- and thirteen-year-olds, children whose parents used screens as a reward or a punishment had <b>more</b> screen time and more problem gaming. That is a link, not proof. A <b>fixed</b> daily allowance takes the screen out of the bargaining, and stars that buy <b>family treats</b> point the prize at time together.`,
+ ev:['thin','Birch, Marlin & Rotter, 1984 (45 preschoolers); Nagata et al., 2025 (10,048 children, correlational)'],
+ draw:()=>G(band(16,16,296,206,C.tint3,'The old rule',C.bad)+box(34,60,108,52,'#fff',8)+T(88,93,'Lesson','lab mid')+arrow(146,86,184,86)+box(188,60,108,52,'#fff',8)+T(242,93,'Game time','lab mid')+
+   T(88,140,'the price','sm mid red','style="font-weight:700"')+T(242,140,'the prize','sm mid red','style="font-weight:700"')+wr(34,180,'The thing you want them to love becomes the cost.',32,'sm mut',21,'style="font-size:15.5px"'),'a-fade',.1)+
+  G(band(328,16,296,206,C.tint2,'What studies found',C.ochre)+wr(344,72,'Drink it to earn a reward: liked the drink less.',30,'sm',22)+T(344,118,'45 preschoolers, 1984','sm mut','style="font-size:14.5px"')+
+   wr(344,154,'Screens as reward or punishment: more screen time.',30,'sm',22)+T(344,200,'10,048 aged 12–13, 2025 (a link)','sm mut','style="font-size:14.5px"'),'a-fade',.3)+
+  G(band(16,238,608,146,C.tint,'Your new rule',C.accent)+tick(42,296)+T(64,302,'A fixed island allowance each day, after one lesson','lab')+tick(42,346)+T(64,352,'Stars that buy real-world family treats','lab'),'a-fade',.6)},
+
+{part:'learn',title:'Making the stars work',say:`Here is how the research translates for your stars. Keep the island allowance <b>fixed</b>: neither won nor taken away. Give stars for the parts a child finds dull or hard, not for things they already love, like free reading or building. Add the occasional <b>surprise</b> treat. Let the children help <b>choose</b> the treats. And when you give a star, say what it was for: "That star is for finishing your spelling even though it was hard."`,
+ ev:['moderate','Our application of the points both rewards camps agree on, plus Nagata et al., 2025 and Patall et al., 2008'],
+ draw:()=>kicker(24,40,'Five habits for the star chart')+[['Island time stays fixed','not won, not taken away'],['Stars for the dull or hard parts','not for what they already love'],['Now and then, a surprise','unexpected rewards did no harm'],['They help choose the treats','a say feeds motivation'],['Say what the star is for','"for finishing, even though it was hard"']]
+  .map(([a,b],k)=>G(T(24,86+k*64,String(k+1),'num och')+T(64,80+k*64,a,'lab','style="font-size:20px"')+T(64,104+k*64,b,'sm mut','style="font-size:16px"'),'a-fade',.05+k*.12)).join('')},
+
+{part:'learn',title:'Small choices, real motivation',say:`A review of 41 studies found that giving people choices raised their intrinsic motivation, effort and performance. The effect was stronger for <b>children</b>, with <b>two to four</b> choices in a row, and when no reward followed. Surprisingly, small choices that did not change the work itself, like which pen to use, had the largest effect. Most of these studies were short experiments.`,
+ ev:['moderate','Patall, Cooper & Robinson, 2008 (41 studies)'],
+ draw:()=>G(T(110,150,'2–4','big mid','style="font-size:76px;fill:#2F5D50"')+T(110,200,'small choices','lab mid')+T(110,226,'worked best','lab mid'),'a-pop',.1)+rule(224,36,224,364)+
+  kicker(252,48,'Try tonight')+['Maths or Chinese first?','Pencil or whiteboard pen?','Desk or dining table?','Which book at bedtime?'].map((t,k)=>G(box(252,70+k*62,368,48,k%2?C.tint:C.tint2,24)+T(276,101+k*62,t,'lab'),'a-fade',.2+k*.12)).join('')+
+  T(252,350,'Choices that do not change the work still count.','sm mut')},
+
+/* ===== PRAISE AND MISTAKES ===== */
+{part:'learn',title:'Praise for effort, or for being smart?',say:`In 1998 Claudia Mueller and Carol Dweck reported six studies in which fifth graders praised for being <b>smart</b>, rather than for their <b>effort</b>, enjoyed the task less and did worse after a failure. It became one of the best-known findings in education. In 2019 Yue Li and Timothy Bates repeated it closely with 624 children in China and found no effect on any of the eight motivation measures, and no effect in two further studies. So the famous praise effect is uncertain. Praising effort is harmless; just do not expect magic from it.`,
+ ev:['mixed','Mueller & Dweck, 1998; Li & Bates, 2019 (624 children; did not replicate)'],
+ draw:()=>G(band(16,16,296,368,C.tint2,'1998 · Mueller & Dweck',C.ochre)+wr(32,74,'Praised for being smart',18,'h',30)+
+   ['less persistence','less enjoyment','worse after failure'].map((t,k)=>T(32,166+k*34,'↓ '+t,'lab red','style="font-size:18px"')).join('')+T(32,292,'Six studies, US fifth graders','sm mut'),'a-fade',.1)+
+  G(band(328,16,296,368,C.tint4,'2019 · Li & Bates',C.sky)+wr(344,74,'A close repeat with 624 children',20,'h',30)+
+   T(344,166,'No effect on any of','lab','style="font-size:18px"')+T(344,192,'the 8 motivation measures','lab','style="font-size:18px"')+T(344,240,'Two more studies:','sm')+T(344,264,'no effect either','sm')+T(344,292,'Children aged 9–13, China','sm mut'),'a-fade',.4)},
+
+{part:'learn',title:'Growth mindset: smaller than the hype',say:`A growth mindset is the belief that ability can grow with effort. The big reviews find its effect on school results is <b>small</b>. One found that mindset and grades correlate at only 0.10, and that mindset programmes averaged an effect of 0.08. A stricter review found 0.05, which was no longer significant after correcting for publication bias; the six best studies averaged 0.02. Supporters point to larger effects for struggling students: a national US trial of two short online sessions raised lower-achieving teenagers' grades by about a tenth of a grade point. Worth believing; not a magic lever.`,
+ ev:['mixed','Sisk et al., 2018; Macnamara & Burgoyne, 2023; Burnette et al., 2023; Yeager et al., 2019'],
+ draw:()=>{const x0=262,sc=640,R=[['Programmes, 43 studies',.08,'Sisk 2018',C.sky],['All studies, 63',.05,'Macnamara 2023',C.sky],['Six best studies',.02,'Macnamara 2023',C.sky],['Targeted groups',.14,'Burnette 2023',C.leaf],['US trial, low achievers',.11,'Yeager 2019',C.leaf]];
+  let s=kicker(16,34,'Effect on school results (d)');
+  [[.2,'small'],[.5,'medium']].forEach(([v,l])=>s+=`<line x1="${x0+v*sc}" y1="48" x2="${x0+v*sc}" y2="318" stroke="${C.muted}" stroke-width="1.5" stroke-dasharray="5 5"/>`+T(x0+v*sc,340,l,'sm mid mut'));
+  s+=`<line x1="${x0}" y1="48" x2="${x0}" y2="318" stroke="${C.ink}" stroke-width="2"/>`+T(x0,340,'0','sm mid mut')+T(x0+.2*sc,362,'0.2','sm mid mut')+T(x0+.5*sc,362,'0.5','sm mid mut');
+  R.forEach(([l,v,src,c],k)=>{const y=60+k*52;s+=T(246,y+20,l,'sm end')+T(246,y+40,src,'sm end mut','style="font-size:14px"')+G(`<rect x="${x0}" y="${y+6}" width="${v*sc}" height="28" rx="3" fill="${c}"/>`,'a-grow',.1+k*.12)+T(x0+v*sc+8,y+27,v.toFixed(2),'lab','style="font-size:17px"')});
+  return s+T(16,392,'Cohen’s rule of thumb: 0.2 small, 0.5 medium. Green bars: the most favourable estimates.','sm mut','style="font-size:14px"')}},
+
+{part:'learn',title:'What still holds about praise and mistakes',say:`Three smaller findings point the same way. Children seem to pick up their parents' view of <b>failure</b>: parents who treat failure as damaging focus on performance, and their children tend to see ability as fixed. Over-the-top praise, like "incredibly beautiful", made children with low self-esteem <b>less likely</b> to choose a challenge. And toddlers who heard more praise for effort and strategy were doing better in Grade 4, in a study of just 53 children. None of these is settled; all are cheap to act on.`,
+ ev:['thin','Haimovitz & Dweck, 2016; Brummelman et al., 2014; Gunderson et al., 2018 (53 children)'],
+ draw:()=>[['How you treat failure','Children picked up their parents’ view of failure, not their view of intelligence.','“What did this mistake teach us?”',C.tint],['Do not inflate','“Incredibly beautiful!” made children with low self-esteem take fewer challenges.','“You used dark blue for the sea.”',C.tint2],['Praise the process','More effort-and-strategy praise as toddlers; better in Grade 4. Only 53 children.','“You tried three ways.”',C.tint4]]
+  .map(([t,b,e,f],k)=>{const x=16+k*208;return G(box(x,16,198,368,f,10)+wr(x+16,52,t,16,'lab',24,'style="font-size:20px"')+wr(x+16,122,b,21,'sm',22,'style="font-size:16px"')+
+   rule(x+16,278,x+182,278)+kicker(x+16,302,'Say','xs acc')+wr(x+16,330,e,20,'q',22,'style="font-size:17px"'),'a-fade',.1+k*.15)}).join('')},
+
+{part:'learn',title:'Mistakes in a Singapore home',say:`A National University of Singapore team followed about 300 Singapore children from age 7 to 11. Parents who took over while their child worked on a timed puzzle were more likely to have children whose self-criticism was high or rising, and those children had more anxiety and depression symptoms. It is one study, and it shows links. The researchers suggest asking "How did you do on your test?" rather than "Did you get full marks?" MOE gave a similar reason for the 2021 PSLE scoring change: to recognise each child's level of achievement, regardless of how their peers have done.`,
+ ev:['moderate','Hong et al., 2017 (302 Singapore children, longitudinal, correlational); MOE, PSLE scoring'],
+ draw:()=>{let s=kicker(16,38,'NUS study · about 300 children · age 7 to 11');
+  [['Parent takes over the task',C.tint3],['Child more self-critical',C.tint2],['More anxiety and low mood',C.tint4]].forEach(([t,f],k)=>{const y=58+k*104;s+=G(box(16,y,264,72,f,10)+wr(32,y+32,t,22,'lab',24),'a-fade',.1+k*.2)+(k<2?arrow(148,y+76,148,y+100,C.muted):'')});
+  s+=G(cross(316,72)+wr(338,78,'“Did you get full marks?”',26,'q',24)+tick(316,132)+wr(338,138,'“How did you do?”',26,'q',24),'a-fade',.7);
+  s+=G(box(304,178,320,206,'#fff',10)+kicker(320,206,'MOE, on the 2021 PSLE change','xs och')+wr(320,240,'“…recognise children’s level of achievement, regardless of how their peers have done.”',27,'q',27,'style="font-size:18px"'),'a-fade',.9);
+  return s}},
+
+{part:'learn',title:'The marshmallow test, re-run',say:`The marshmallow test is famous for linking a four-year-old's ability to wait with later success. In 2018 a much larger re-run, with 918 children, found the link with teenage achievement was <b>half the size</b> reported in the original studies, and two-thirds of that disappeared once family background and early ability were taken into account. A small 2013 study adds a twist: children waited about 12 minutes when the adult had kept earlier promises, and about 3 minutes when the adult had broken them. The adult's <b>reliability</b> mattered. Waiting is partly about trust. So keep your promises: if stars buy a treat, the treat happens.`,
+ ev:['mixed','Watts, Duncan & Quan, 2018; Kidd, Palmeri & Aslin, 2013 (28 children)'],
+ draw:()=>{let s=kicker(16,38,'Waiting at 4, results at 15');
+  const bars=[['Original studies',1,C.muted],['2018 re-run',.5,C.sky],['After family background',.5/3,C.sky]];
+  bars.forEach(([l,v,c],k)=>{const y=62+k*66;s+=T(16,y+22,l,'lab','style="font-size:17px"')+G(`<rect x="16" y="${y+32}" width="${Math.max(6,v*290)}" height="22" rx="3" fill="${c}"/>`,'a-grow',.1+k*.2)});
+  s+=T(16,288,'Bar lengths show proportions, not exact values.','sm mut','style="font-size:14px"');
+  s+=rule(330,36,330,364)+G(kicker(354,48,'Kidd et al., 2013')+wr(354,80,'Children waited longer when the adult had kept earlier promises.',24,'lab',25)+T(354,184,'28 children','sm mut'),'a-fade',.6);
+  s+=G(box(354,214,270,170,C.tint,10)+kicker(370,242,'So','xs acc')+wr(370,274,'Waiting is partly trust. When stars buy a treat, the treat happens.',24,'sm',24),'a-fade',.9);
+  return s}},
+
+/* ===== SCREENS AND PLAY ===== */
+{part:'learn',title:`Singapore's screen guidance, 2025`,say:`In January 2025 the Ministry of Health tightened its screen guidance. For children aged three to six: less than <b>one hour</b> a day outside school. For seven to twelve: less than <b>two hours</b> a day, unless it is schoolwork. Parents are also asked to keep screens away from meals and the hour before bed, not to give unrestricted access to devices, and no social media under 13. A fixed island allowance can sit comfortably inside these limits.`,
+ ev:['guide','Ministry of Health, Guidance on Screen Use in Children (updated January 2025); HealthHub (HPB)'],
+ draw:()=>G(band(16,16,296,206,C.tint2,'Ages 3 to 6 (your P1 child)',C.ochre)+T(32,124,'< 1 hour','big')+T(32,166,'a day, outside school','lab')+T(32,196,'recreational screens','sm mut'),'a-fade',.1)+
+  G(band(328,16,296,206,C.tint,'Ages 7 to 12 (your P3 child)',C.accent)+T(344,124,'< 2 hours','big')+T(344,166,'a day, outside school','lab')+T(344,196,'unless it is schoolwork','sm mut'),'a-fade',.3)+
+  G(kicker(16,262,'For both')+[['No screens while eating',16,292],['None in the hour before bed',328,292],['No social media under 13',16,344],['No unrestricted device access',328,344]].map(([t,x,y])=>tick(x+12,y-6,C.accent)+T(x+32,y,t,'lab','style="font-size:18px"')).join(''),'a-fade',.6)},
+
+{part:'learn',title:'How strong is the screen evidence?',say:`Screen research is noisier than headlines suggest. Across 355 thousand teenagers, technology use explained at most <b>0.4 per cent</b> of the differences in well-being. But a review of 67 studies found that in <b>90 per cent</b> of them, more screen time went with shorter or later sleep. In 2026 the American Academy of Pediatrics moved beyond counting minutes, to quality, context and conversation: make a family media plan, keep some places screen-free, and play alongside your children. So worry less about screens rotting brains, and more about sleep and what screens crowd out.`,
+ ev:['mixed','Orben & Przybylski, 2019; Hale & Guan, 2015 (67 studies); American Academy of Pediatrics, 2026'],
+ draw:()=>[['Well-being','0.4%','at most, of teenagers’ differences in well-being',C.tint4,'355,358 teens'],['Sleep','90%','of 67 studies linked screens to shorter or later sleep',C.tint2,'links, not proof'],['AAP, 2026','Plan','a family media plan, screen-free places, play alongside',C.tint,'beyond minutes']]
+  .map(([k0,n,b,f,foot],k)=>{const x=16+k*208;return G(box(x,16,198,368,f,10)+kicker(x+16,46,k0,'xs acc')+T(x+16,124,n,'big','style="font-size:52px"')+wr(x+16,172,b,19,'sm',24)+T(x+16,356,foot,'sm mut','style="font-size:15px"'),'a-fade',.1+k*.15)}).join('')},
+
+{part:'learn',title:'Play is not a break from learning',say:`The American Academy of Pediatrics puts it plainly: "Play is not frivolous." Harvard's Center on the Developing Child suggests games that stretch memory, attention and planning for seven- to twelve-year-olds: card and strategy games such as chess, Go and, for older children, mahjong; building and fantasy games, and it names Minecraft; sports, skipping games and music. Singapore's activity guidelines add at least an hour of moderate to vigorous activity a day, on average. Proof that any one game raises school results is thin; the case for play is broader than that.`,
+ ev:['guide','AAP clinical report (Yogman et al., 2018); Harvard Center on the Developing Child, 2014; Singapore 24-Hour Activity Guidelines, 2021'],
+ draw:()=>G(T(24,78,'“Play is not','big','style="font-size:36px"')+T(24,124,'frivolous.”','big acc','style="font-size:36px"')+T(24,158,'AAP, The Power of Play, 2018','sm mut'),'a-fade',.1)+
+  G(box(24,196,272,188,C.tint,10)+kicker(40,224,'Singapore guideline','xs acc')+T(40,282,'60 min','big')+wr(40,316,'of moderate to vigorous activity a day, on average, ages 7 to 18',30,'sm',22),'a-fade',.4)+
+  rule(316,36,316,384)+kicker(340,48,'Harvard ideas for ages 7–12')+[['Card and strategy games','chess, Go, mahjong'],['Building and fantasy','Minecraft is named'],['Sport and skipping games','rules, speed, focus'],['Music','attention, memory']]
+  .map(([a,b],k)=>G(bullet(340,92+k*74,a,26,'lab')+T(358,116+k*74,b,'sm mut'),'a-fade',.2+k*.12)).join('')},
+
+/* ===== READING AND TALK ===== */
+{part:'learn',title:'Readers read more, and get better',say:`A review of 99 studies looked at reading for pleasure from preschool to university. The link between how much children read and their language skills grows with age: leisure reading explained <b>12 per cent</b> of the differences in preschool, 13 in primary school, 19 in middle school, 30 in high school and <b>34 per cent</b> at university. The authors describe an upward spiral: better readers read more, and reading more makes them better. Struggling readers benefited too. These are links, but they fit together.`,
+ ev:['moderate','Mol & Bus, 2011 (99 studies, 7,669 people; correlational)'],
+ draw:()=>{const D=[['Preschool',12],['Primary',13],['Middle',19],['High school',30],['University',34]];let s=kicker(24,36,'How much of the difference in language skills goes with leisure reading');
+  s+=`<line x1="40" y1="330" x2="616" y2="330" stroke="${C.ink}" stroke-width="2"/>`;
+  D.forEach(([l,v],k)=>{const x=60+k*114,h=v*7.2;s+=G(`<rect x="${x}" y="${330-h}" width="80" height="${h}" rx="4" fill="${k<2?C.sky:C.accent}"/>`,'a-up',.1+k*.15)+T(x+40,322-h,v+'%','lab mid','style="font-size:22px"')+T(x+40,358,l,'sm mid')});
+  return s+T(24,390,'An upward spiral: better readers read more, and get better.','sm mut','style="font-size:15px"')}},
+
+{part:'learn',title:'Keep reading together after they can read',say:`The Education Endowment Foundation's guidance for parents says shared reading matters from a very early age and <b>stays</b> important as children start reading on their own. The talk is the key ingredient: ask questions, and link the story to their life. When your child reads to you, try <b>pause, prompt, praise</b>: pause to let them work out a hard word, give a clue rather than the answer, and praise them when they concentrate and solve it. Reading in Chinese counts too.`,
+ ev:['moderate','Education Endowment Foundation, Working with Parents to Support Children’s Learning, 2018 (evidence review)'],
+ draw:()=>[['Pause','Wait. Let them work out the hard word.',C.tint4],['Prompt','Give a clue, not the answer.',C.tint2],['Praise','Praise the concentrating and the solving.',C.tint]]
+  .map(([t,b,f],k)=>{const x=16+k*208;return G(box(x,16,198,206,f,10)+T(x+20,62,String(k+1),'num och')+T(x+20,112,t,'h','style="font-size:30px"')+wr(x+20,150,b,19,'sm',23),'a-fade',.1+k*.15)}).join('')+
+  G(box(16,238,608,146,'#fff',10)+kicker(32,266,'And when you read to them','xs acc')+bullet(32,306,'Keep going after they can read on their own.',60)+bullet(32,346,'Ask questions; connect the story to their own life.',60),'a-fade',.6)},
+
+{part:'learn',title:'Conversation beats word counts',say:`You may have heard of the "thirty million word gap". In 2019 a re-test across five American communities did not support it. What seems to matter more is <b>back-and-forth</b>. In a brain-imaging study of 36 children aged four to six, those who had more conversational turns with adults showed more activity in a language area of the brain, over and above how many words they heard. Small studies, but the advice is easy: ask, wait, listen, reply, ask again. A screen-free dinner is a good place for it.`,
+ ev:['thin','Romeo et al., 2018 (36 children); Sperry, Sperry & Miller, 2019 (re-test of Hart & Risley, 1995)'],
+ draw:()=>G(band(16,16,296,206,C.tint3,'The famous claim',C.bad)+T(32,96,'30 million','h','style="font-size:30px"')+T(32,124,'word gap (1995)','lab')+wr(32,166,'A 2019 re-test in five communities did not support it.',30,'sm',23),'a-fade',.1)+
+  G(band(328,16,296,206,C.tint,'What seems to matter',C.accent)+T(344,96,'Turns','h','style="font-size:30px"')+T(344,124,'not just words','lab')+wr(344,166,'More turns, more activity in a language area of the brain.',30,'sm',23),'a-fade',.3)+
+  G(kicker(16,262,'One conversation, five turns')+['Ask','Wait','Listen','Reply','Ask again'].map((t,k)=>{const x=16+k*124;return box(x,282,108,60,k%2?C.tint2:C.tint,30)+T(x+54,319,t,'lab mid')+(k<4?arrow(x+110,312,x+122,312,C.muted):'')}).join('')+T(16,376,'Try it at a screen-free dinner.','sm mut'),'a-fade',.6)},
+
+{part:'learn',title:'Two languages at home',say:`In bilingual families each language grows with its own share of input. In one study of bilingual toddlers, each language lagged behind that of children learning only one language, yet their total vocabulary was about the same, and each language tracked how much the child heard it. The often-claimed bilingual "brain boost" is marginal: a review of 143 comparisons in children found a tiny effect, probably inflated by unpublished null results. So give Chinese <b>warm, real use</b>, such as stories, songs and chat, and not only spelling drills.`,
+ ev:['moderate','Hoff et al., 2012; Gunnerud et al., 2020 (143 comparisons)'],
+ draw:()=>G(band(16,16,296,232,C.tint,'Input matters',C.accent)+`<rect x="40" y="176" width="44" height="40" fill="${C.sky}"/><rect x="92" y="136" width="44" height="80" fill="${C.sky}"/><rect x="144" y="96" width="44" height="120" fill="${C.sky}"/>`+
+   wr(200,104,'More hearing, more words',12,'lab',24)+T(32,76,'Each language grows','sm')+T(32,236,'with how much a child hears it','sm mut','style="font-size:15px"'),'a-fade',.1)+
+  G(band(328,16,296,232,C.tint2,'The “brain boost”',C.ochre)+T(344,120,'g = 0.06','big')+wr(344,160,'Tiny, and probably inflated. Not a reason, and not a worry.',28,'sm',23),'a-fade',.3)+
+  G(box(16,264,608,120,'#fff',10)+kicker(32,292,'So','xs acc')+T(32,326,'Give Chinese warm, real use: stories, songs, chat,','lab')+T(32,356,'jokes at dinner. Not only spelling drills.','lab'),'a-fade',.6)},
+
+{part:'learn',title:'Homework, tuition and the PSLE road',say:`For school-age children the Education Endowment Foundation advises that parents' <b>encouragement and interest</b> matter more than direct teaching. Help with a regular routine and a place to work; show interest; and be careful about taking over the teaching yourself. Our own suggestion, not a finding: when a child is truly stuck, a note to the teacher may help more than re-teaching it your way. A review of 36 studies links parents who support autonomy, by offering choices and explaining reasons, with higher achievement and better well-being. Coach from the side; do not become the second teacher.`,
+ ev:['moderate','Education Endowment Foundation, 2018; Vasquez et al., 2016 (36 studies, correlational)'],
+ draw:()=>T(24,64,'Coach from the side,','h','style="font-size:30px"')+T(24,104,'not the second teacher','h acc','style="font-size:30px"')+
+  [['Routine','same time, same place',C.tint],['Interest','“Show me what you did.”',C.tint2],['Hands off','do not take over the teaching',C.tint4]].map(([t,b,f],k)=>{const x=16+k*208;return G(box(x,136,198,130,f,10)+T(x+18,180,t,'lab','style="font-size:22px"')+wr(x+18,214,b,20,'sm',23),'a-fade',.2+k*.15)}).join('')+
+  G(box(16,282,608,102,'#fff',10)+kicker(32,310,'Autonomy support, 36 studies','xs acc')+T(32,342,'Offer choices, explain reasons, acknowledge feelings:','sm')+T(32,368,'linked to higher achievement and well-being.','sm'),'a-fade',.7)},
+
+/* ===== SLEEP AND ROUTINES ===== */
+{part:'learn',title:'Sleep is study time',say:`The American Academy of Sleep Medicine recommends <b>9 to 12 hours</b> of sleep a day for children aged 6 to 12, and Singapore's activity guidelines say at least 9 hours for ages 7 to 13. Sleep matters for learning: in a small experiment, 77 children aged 9 to 12 slept one hour more or one hour less for just three nights, and their scores on computer tests of thinking changed. Regular sleep of the recommended length is linked to better attention, learning, behaviour and mood.`,
+ ev:['strong','American Academy of Sleep Medicine (Paruthi et al., 2016); Singapore 24-Hour Activity Guidelines, 2021; Sadeh et al., 2003'],
+ draw:()=>{let s='';const cx=150,cy=200,r=130;s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C.tint4}" stroke="#C9CEC6" stroke-width="1.5"/>`;
+  const a=h=>(h/12*360-90)*Math.PI/180;s+=G(`<path d="M${cx} ${cy} L${(cx+r*Math.cos(a(8.5))).toFixed(1)} ${(cy+r*Math.sin(a(8.5))).toFixed(1)} A${r} ${r} 0 1 1 ${(cx+r*Math.cos(a(6.5))).toFixed(1)} ${(cy+r*Math.sin(a(6.5))).toFixed(1)} Z" fill="${C.grape}" opacity=".85"/>`,'a-fade',.2);
+  [12,3,6,9].forEach(h=>s+=T((cx+(r-22)*Math.cos(a(h))).toFixed(0),(cy+(r-22)*Math.sin(a(h))+7).toFixed(0),h,'lab mid wht'));
+  s+=T(cx,cy+r+32,'e.g. 8:30 pm to 6:30 am','sm mid mut');
+  s+=G(T(316,94,'9–12 h','big','style="font-size:52px"')+T(316,128,'a day for ages 6 to 12','lab')+T(316,152,'American Academy of Sleep Medicine','sm mut','style="font-size:15px"'),'a-fade',.4);
+  s+=G(box(316,180,308,96,C.tint2,10)+kicker(332,206,'Singapore, ages 7–13','xs och')+T(332,248,'at least 9 hours','h'),'a-fade',.6);
+  s+=G(box(316,290,308,94,'#fff',10)+wr(332,322,'One hour more or less, for three nights, changed test scores.',32,'sm',23),'a-fade',.8);
+  return s}},
+
+{part:'learn',title:'Routines that make sleep easy',say:`In a survey of more than ten thousand families in thirteen countries and regions, including Singapore, young children with a <b>consistent bedtime routine</b> went to bed earlier, fell asleep faster, woke less in the night and slept longer. The more nights a week the routine happened, the better: a dose effect, found in Asian and Western families alike. The children were under six, so this is a fair guide rather than proof for older children. Add Singapore's advice: no screens in the hour before bed. In a large American study, screens in the bedroom went with more screen time, so devices can sleep outside.`,
+ ev:['moderate','Mindell et al., 2015 (10,085 children aged 0 to 5; survey); HealthHub, HPB; Nagata et al., 2025'],
+ draw:()=>{const st=[['Screens off','an hour before bed',C.tint3],['Wash and teeth','same order nightly',C.tint4],['Book together','English or Chinese',C.tint2],['Lights out','same time each night',C.tint]];
+  let s=kicker(16,40,'A routine that repeats every night');
+  st.forEach(([t,b,f],k)=>{const x=16+k*156;s+=G(box(x,64,142,190,f,10)+T(x+71,116,String(k+1),'num mid och')+wr(x+71,166,t,12,'lab mid',24)+wr(x+71,222,b,14,'sm mid mut',21,'style="font-size:15px"'),'a-fade',.1+k*.15)+(k<3?arrow(x+144,159,x+154,159,C.muted):'')});
+  s+=G(box(16,276,608,108,'#fff',10)+kicker(32,304,'Dose effect','xs acc')+T(32,338,'More nights with the routine, better sleep.','lab')+T(32,366,'Found in Asian and Western families alike.','sm mut'),'a-fade',.8);
+  return s}},
+
+/* ===== WARMTH WITH LIMITS ===== */
+{part:'learn',title:'Warm and firm',say:`Researchers describe parenting on two dimensions: <b>warmth</b> and <b>structure</b>. A review of 1,435 studies found that warmth, clear rules with follow-through, and giving children age-appropriate say each went with fewer behaviour problems. The links were small. The strongest links ran the other way: <b>harsh</b> control and <b>psychological</b> control, such as guilt-tripping or withdrawing love, went with more problems. The links ran in both directions: difficult behaviour also draws harsher parenting. Warm and firm is the safest place to stand.`,
+ ev:['moderate','Pinquart, 2017 (1,435 studies; consistent but small, correlational and two-way)'],
+ draw:()=>{let s=`<line x1="80" y1="372" x2="80" y2="30" stroke="${C.ink}" stroke-width="2"/><line x1="80" y1="372" x2="400" y2="372" stroke="${C.ink}" stroke-width="2"/>`+T(240,389,'structure →','sm mid mut')+`<text x="62" y="200" class="sm mid mut" transform="rotate(-90 62 200)">warmth →</text>`;
+  [['Warm and firm',240,30,C.tint,1],['Warm, few limits',90,30,C.tint4,0],['Firm, not warm',240,200,C.tint2,0],['Neither',90,200,'#F1F1EE',0]].forEach(([t,x,y,f,best],k)=>s+=G(box(x,y,146,162,f,8,best?`stroke="${C.accent}" stroke-width="3"`:'')+wr(x+73,y+76,t,10,'lab mid',24)+(best?T(x+73,y+140,'★ safest','sm mid acc','style="font-weight:700"'):''),'a-fade',.1+k*.1));
+  s+=G(kicker(420,48,'1,435 studies')+T(420,86,'Fewer problems','lab grn')+['warmth','clear rules','age-right say'].map((t,k)=>T(420,114+k*26,'• '+t,'sm')).join('')+T(420,222,'More problems','lab red')+['harsh control','guilt and','withdrawing love'].map((t,k)=>T(420,250+k*26,(k===2?'  ':'• ')+t,'sm')).join('')+T(420,352,'Small, two-way links','sm mut','style="font-size:15px"'),'a-fade',.5);
+  return s}},
+
+{part:'learn',title:'Discipline that teaches',say:`The American Academy of Pediatrics lists discipline that teaches: set clear limits, give calm consequences, hear your child out, catch them being good, redirect, and use short time-outs, about one minute per year of age. It also states that "aversive disciplinary strategies, including all forms of corporal punishment and yelling at or shaming children, are minimally effective in the short-term and not effective in the long-term." A meta-analysis of studies covering over 160 thousand children found spanking linked to worse results on 13 of 17 outcomes, and to better results on none.`,
+ ev:['strong','American Academy of Pediatrics (Sege & Siegel, 2018; HealthyChildren.org); Gershoff & Grogan-Kaylor, 2016'],
+ draw:()=>G(band(16,16,296,368,C.tint,'Teaches',C.good)+['Set clear limits','Calm consequences','Hear them out first','Catch them being good','Redirect','Time-out: 1 min per year'].map((t,k)=>tick(42,72+k*50)+T(64,78+k*50,t,'lab','style="font-size:18px"')).join(''),'a-fade',.1)+
+  G(band(328,16,296,368,C.tint3,'Avoid',C.bad)+['Hitting','Yelling','Shaming'].map((t,k)=>cross(354,72+k*44)+T(376,78+k*44,t,'lab','style="font-size:18px"')).join('')+
+   wr(344,226,'“minimally effective in the short-term and not effective in the long-term”',30,'q',23,'style="font-size:17px"')+T(344,318,'Spanking: worse on 13 of 17','lab','style="font-size:17px"')+T(344,342,'outcomes, better on none','lab','style="font-size:17px"')+T(344,368,'160,927 children','sm mut','style="font-size:15px"'),'a-fade',.4)},
+
+{part:'learn',title:'Two children, three years apart',say:`Treating siblings differently is normal: an eight-year-old gets more freedom than a six-year-old. The risk is one child feeling <b>less favoured</b>. A review of studies covering over 26 thousand young people found that less-favoured treatment, and large differences in parenting between siblings, were linked to more worry and more acting out, and some links were stronger when siblings were closer in age. Another review found parents tend to favour daughters and easy-going, conscientious children. So compare each child with their <b>own</b> last month, never with each other.`,
+ ev:['moderate','Jensen & Thomsen, 2024 (26,451 participants); Jensen & Jorgensen-Wells, 2025 (correlational)'],
+ draw:()=>{const kid=(x,h,c,l)=>`<circle cx="${x}" cy="${290-h-22}" r="22" fill="#E9D5BD" stroke="${C.ink}" stroke-width="1.5"/><rect x="${x-26}" y="${290-h}" width="52" height="${h}" rx="12" fill="${c}"/>`+T(x,318,l,'lab mid');
+  let s=G(kid(90,96,C.sky,'P1, age 6')+kid(220,124,C.berry,'P3, age 8'),'a-fade',.1)+T(155,352,'Different is fine.','sm mid')+T(155,376,'Less loved is not.','sm mid red','style="font-weight:700"');
+  s+=rule(316,36,316,384)+kicker(340,48,'Try')+[['Own last month','not each other'],['Stars sized to each age','different targets'],['One-to-one time','a little, each week'],['Share out the jobs','and the special trips']].map(([a,b],k)=>G(bullet(340,92+k*76,a,26,'lab')+T(358,116+k*76,b,'sm mut'),'a-fade',.3+k*.12)).join('');
+  return s}},
+
+/* ===== FEELINGS ===== */
+{part:'learn',title:'Coaching feelings',say:`Emotion coaching means treating a big feeling as a moment to teach, not a problem to shut down. <b>Notice</b> the feeling, <b>name</b> it, <b>accept</b> it, then <b>limit</b> the behaviour and solve the problem together. In a trial in Australia, 216 parents of four- and five-year-olds took a six-session course called Tuning in to Kids. Afterwards they coached more and dismissed feelings less, their children understood emotions better, and parents and teachers reported fewer behaviour problems. The trials so far are mostly with younger children.`,
+ ev:['moderate','Havighurst et al., 2010 (randomised trial, 216 families); Wilson, Havighurst & Harley, 2012'],
+ draw:()=>{const st=[['Notice','the face, the voice',C.tint4],['Name','“You’re cross.”',C.tint2],['Accept','“That’s hard.”',C.tint],['Limit and solve','“Game stops now. Let’s note where you were.”',C.tint3]];
+  let s='';st.forEach(([t,b,f],k)=>{const x=16+k*156;s+=G(box(x,24,142,220,f,10)+T(x+16,64,String(k+1),'num och')+wr(x+16,110,t,10,'lab',25,'style="font-size:21px"')+wr(x+16,170,b,15,'sm',22,'style="font-size:16px"'),'a-fade',.1+k*.15)+(k<3?arrow(x+144,134,x+154,134,C.muted):'')});
+  s+=G(box(16,262,608,122,'#fff',10)+kicker(32,290,'Trial: 216 families, Australia','xs acc')+T(32,324,'Parents coached more and dismissed less.','lab')+T(32,354,'Children understood feelings better; fewer behaviour problems.','sm'),'a-fade',.8);
+  return s}},
+
+/* ===== PRACTISE ===== */
+{part:'try',title:'Reward or risk?',say:'',draw:()=>`<g class="play"></g>`,
+ mount:a=>{const R=[['A surprise ice-cream outing after a hard week of Chinese spelling','fine','Unexpected rewards, given afterwards, did not lower interest in the studies.'],['A dollar for every storybook, for a child who already loves reading','risky','An expected, tangible reward for something already enjoyed is the case both research camps agree can backfire.'],['Island time at the same hour every day, whatever happens','fine','A fixed allowance is not a prize, so the game never becomes the point of the lesson.'],[`"Finish your maths and you get an extra hour of games"`,'risky','That makes the screen the prize and the maths the price.'],['A star for finishing spelling practice he finds dull','fine','Rewards for dull tasks have little interest to undermine. Say what the star was for.'],['Taking away game time for answering back','risky','Using screens as a punishment was also linked to more screen time and problem gaming.']];let r=0,busy=false;
+  const show=()=>{busy=false;a.q('.play').innerHTML=kicker(24,40,`Situation ${r+1} of ${R.length}`)+G(box(24,60,592,160,'#fff',8)+wr(320,122,R[r][0],38,'h mid',36,'style="font-size:25px"'),'a-fade');a.say('Fine, or risky for their love of learning?')};
+  show();['fine','risky'].forEach(k=>a.btn(k==='fine'?'Fine':'Risky',b=>{if(busy)return;const [,ans,why]=R[r];
+   if(k===ans){busy=true;r++;a.q('.play').innerHTML+=G(box(24,236,592,140,C.tint,8)+kicker(40,264,'Why','xs acc')+wr(40,296,why,64,'sm',24),'a-fade');if(r<R.length){a.say('<b>Right.</b> Next one coming.');a.later(show,2800)}else a.win('<b>Right.</b> '+why+' Now look at your own family rules with the same eye.')}
+   else a.say('Think again: is the reward expected, tangible, and for something they already enjoy?')},'go'));}},
+
+{part:'try',title:'Rewrite the praise',say:'',draw:()=>`<g class="play"></g>`,
+ mount:a=>{const P=[[`"You're so clever!"`,`"You tried three different ways before it worked."`],[`"You're a natural at Chinese."`,`"You practised those characters every day this week, and it shows."`],[`"That's an incredibly beautiful drawing!"`,`"I like the dark blue you used for the sea. Tell me about it."`],[`"Full marks! Best in the class!"`,`"Full marks. Which question took the most thinking?"`]];const done=new Set();
+  const draw=k=>{a.q('.play').innerHTML=kicker(24,40,'Tap each saying below to rewrite it')+P.map(([f,t],j)=>{const y=60+j*82,on=done.has(j);return G(box(24,y,592,70,on?C.tint:'#fff',8)+(on?tick(50,y+35)+wr(74,y+30,t,58,'q',24,'style="font-size:18px"'):cross(50,y+35,C.muted)+T(74,y+42,f,'q','style="font-size:19px;fill:#5D6670"')),j===k?'a-fade':'')}).join('')};draw(-1);
+  P.forEach(([f,t],k)=>a.btn('Saying '+(k+1),b=>{done.add(k);draw(k);b.classList.add('ok');if(done.size===P.length)a.win('All four rewritten. Each one names what the child <b>did</b>: the strategy, the practice, the choice, the thinking. Pick one to use tomorrow.');else a.say(t)}));
+  a.say('Four common sayings. Each praises the <b>person</b>. Tap them one at a time to see a version that praises what the child <b>did</b>.');}},
+
+{part:'try',title:'Coach the feeling: the spelling test',say:'Your P3 child bursts into tears: "Six wrong in my spelling. I’m so stupid!" Which reply coaches the feeling?',
+ draw:()=>G(box(24,24,592,150,C.tint3,10)+kicker(44,56,'The moment','xs red')+wr(44,96,'“Six wrong in my spelling. I’m so stupid!”',36,'q',34,'style="font-size:26px"'),'a-fade')+
+  G(kicker(24,218,'Remember the four steps')+['Notice','Name','Accept','Limit and solve'].map((t,k)=>box(24+k*150,236,138,52,k%2?C.tint2:C.tint,26)+T(93+k*150,269,t,'lab mid')).join(''),'a-fade',.2),
+ quiz:{options:["Don't cry, it's only a spelling test.","You're upset. Six wrong feels bad when you worked hard. Shall we look at them together?","If you had practised more, this wouldn't happen."],answer:"You're upset. Six wrong feels bad when you worked hard. Shall we look at them together?",why:'It names the feeling, accepts it, and then moves to solving the problem together.',hint:'Look for the reply that names the feeling before trying to fix anything.'}},
+
+{part:'try',title:'Coach the feeling: island time is over',say:'Your P1 child is angry that island time has ended: "It’s not fair! I was building!" Which reply coaches the feeling and keeps the limit?',
+ draw:()=>G(box(24,24,592,150,C.tint4,10)+kicker(44,56,'The moment','xs acc')+wr(44,96,'“It’s not fair! I was building!”',36,'q',34,'style="font-size:26px"'),'a-fade')+
+  G(kicker(24,218,'Warm and firm at the same time')+box(24,236,288,128,C.tint,10)+T(44,276,'Warm','lab acc','style="font-size:22px"')+T(44,308,'accept the feeling','sm')+box(328,236,288,128,C.tint2,10)+T(348,276,'Firm','lab och','style="font-size:22px"')+T(348,308,'keep the limit','sm'),'a-fade',.2),
+ quiz:{options:["Stop whining, or no games tomorrow.","You're cross that it ended in the middle of building. That's hard. Time is up now; let's write down where you stopped.","Fine, ten more minutes then."],answer:"You're cross that it ended in the middle of building. That's hard. Time is up now; let's write down where you stopped.",why:'Warm about the feeling, firm about the limit, and a small plan for tomorrow.',hint:'One reply threatens, one gives in. Look for warm and firm together.'}},
+
+{part:'try',title:'Bedtime from the wake-up time',say:'',draw:()=>`<g class="play"></g>`,
+ mount:a=>{const W=[[6,0],[6,15],[6,30],[6,45]];
+  const fmt=m=>{m=(m+1440)%1440;let h=Math.floor(m/60),mm=m%60;const pm=h>=12;h=h%12||12;return `${h}:${String(mm).padStart(2,'0')} ${pm?'pm':'am'}`};
+  const draw=k=>{let s=kicker(24,40,'Choose the time your children wake on school days');
+   if(k<0){s+=T(320,200,'Tap a wake-up time below','h mid mut')}else{const w=W[k][0]*60+W[k][1];s+=T(24,98,'Wake at '+fmt(w),'h');
+    [[9,'at least 9 hours',C.tint2],[10,'10 hours',C.tint],[11,'11 hours',C.tint4]].forEach(([hrs,l,f],j)=>s+=G(box(24+j*202,128,190,150,f,10)+T(40+j*202,160,l,'lab')+T(40+j*202,220,fmt(w-hrs*60),'big','style="font-size:36px"')+T(40+j*202,256,'asleep by','sm mut'),'a-fade',.05*j));
+    s+=wr(24,318,'Ages 6 to 12 need 9 to 12 hours. Children also take a while to fall asleep, so start the routine before this.',70,'sm',24)}
+   a.q('.play').innerHTML=s};draw(-1);
+  W.forEach(([h,m],k)=>a.btn(`${h}:${String(m).padStart(2,'0')} am`,b=>{[...a.ui.children].forEach(x=>x.classList.remove('ok'));b.classList.add('ok');draw(k);a.win('<b>Write it on the fridge.</b> Count back from the wake-up time, and start the bedtime routine before the asleep-by time.')}));
+  a.say('Count back from wake-up time. Choose when your children wake on school days.');}},
+
+/* ===== REFLECT ===== */
+{part:'check',title:'Which reward is safest?',say:'Which of these is least likely to dampen a child’s love of an activity?',
+ draw:()=>T(320,150,'Expected? Tangible?','h mid')+T(320,190,'Already enjoyed?','h mid')+T(320,240,'Deci et al., 1999 · Cameron et al., 2001','sm mid mut'),
+ quiz:{options:['A surprise treat after the work is done','A promised prize for doing something they already love','Extra game time for finishing a lesson'],answer:'A surprise treat after the work is done',why:'Unexpected rewards, given afterwards, showed no harm in either camp’s analysis.',hint:'Think about which reward the child could not have been working for.'}},
+
+{part:'check',title:'Growth mindset, honestly',say:'In the strictest reviews, how big is the average effect of growth mindset programmes on school results?',
+ draw:()=>T(320,170,'“Ability can grow with effort.”','q mid','style="font-size:26px"')+T(320,220,'True and worth saying. But how much do programmes change grades?','sm mid mut'),
+ quiz:{options:['Large','Small, close to zero','Harmful'],answer:'Small, close to zero',why:'Averages of 0.02 to 0.08, with somewhat larger effects in some groups of struggling students.',hint:'Remember the bar chart: every bar sat left of the "small" line.'}},
+
+{part:'check',title:`Singapore's screen limit`,say:'Under the 2025 MOH guidance, recreational screen use for children aged 7 to 12 should be…',
+ draw:()=>T(320,170,'Ages 7 to 12','h mid')+T(320,214,'outside schoolwork','sm mid mut'),
+ quiz:{options:['Less than 1 hour a day','Less than 2 hours a day','Less than 3 hours a day'],answer:'Less than 2 hours a day',why:'Less than two hours a day, unless it is schoolwork. For ages 3 to 6, less than one hour.',hint:'The younger group, ages 3 to 6, has the one-hour limit.'}},
+
+{part:'check',title:'This week',nosvg:true,say:`Here is the course boiled down to one small step a day. By the end of the week your children will have a say in their lessons, a fixed island allowance, family treats to aim for, more stories, calmer evenings, and some time alone with you.`,
+ mount:()=>{const D=['Family meeting: fixed island time and star treats. Let the children suggest treats.','Offer two or three small choices around each lesson.','Swap one “You’re so clever” for what they did.','Read aloud for 15 minutes, to both children, in either language.','Screen-free dinner, and no screens in the hour before bed.','Ten minutes one-to-one with each child, doing what they choose.','Name one feeling out loud before fixing anything. Review the week together.'];
+  $('more').innerHTML='<ol class="days">'+D.map((t,k)=>`<li><b>Day ${k+1}</b><span>${t}</span></li>`).join('')+'</ol><p class="mut-note">These steps are suggestions built from the slides, not a tested programme. Keep the ones that fit your family.</p>'}},
+
+{part:'check',title:'Sources',nosvg:true,say:`Every study and guideline used in this course, with a link to each. Where a finding rests on one study, the slide says so.`,
+ mount:()=>{const G2=[['Motivation and rewards',[
+  ['Ryan, R. M., & Deci, E. L. (2000). Self-determination theory and the facilitation of intrinsic motivation, social development, and well-being. American Psychologist, 55(1), 68–78.','https://doi.org/10.1037/0003-066X.55.1.68'],
+  ['Lepper, M. R., Greene, D., & Nisbett, R. E. (1973). Undermining children’s intrinsic interest with extrinsic reward: A test of the “overjustification” hypothesis. Journal of Personality and Social Psychology, 28, 129–137.','https://doi.org/10.1037/h0035519'],
+  ['Bing Nursery School, Stanford University. Mark Lepper: intrinsic motivation, extrinsic motivation and process learning (summary of the 1973 study).','https://bingschool.stanford.edu/news/mark-lepper-intrinsic-motivation-extrinsic-motivation-and-process-learning'],
+  ['Deci, E. L., Koestner, R., & Ryan, R. M. (1999). A meta-analytic review of experiments examining the effects of extrinsic rewards on intrinsic motivation. Psychological Bulletin, 125(6), 627–668.','https://doi.org/10.1037/0033-2909.125.6.627'],
+  ['Cameron, J., & Pierce, W. D. (1994). Reinforcement, reward, and intrinsic motivation: A meta-analysis. Review of Educational Research, 64(3), 363–423.','https://doi.org/10.3102/00346543064003363'],
+  ['Cameron, J., Banko, K. M., & Pierce, W. D. (2001). Pervasive negative effects of rewards on intrinsic motivation: The myth continues. The Behavior Analyst, 24(1), 1–44.','https://doi.org/10.1007/BF03392017'],
+  ['Birch, L. L., Marlin, D. W., & Rotter, J. (1984). Eating as the “means” activity in a contingency: Effects on young children’s food preference. Child Development, 55(2), 431–439.','https://doi.org/10.2307/1129954'],
+  ['Nagata, J. M., et al. (2025). Associations between media parenting practices and early adolescent screen use. Pediatric Research, 97, 403–410.','https://doi.org/10.1038/s41390-024-03243-y'],
+  ['Patall, E. A., Cooper, H., & Robinson, J. C. (2008). The effects of choice on intrinsic motivation and related outcomes: A meta-analysis of research findings. Psychological Bulletin, 134(2), 270–300.','https://doi.org/10.1037/0033-2909.134.2.270'],
+  ['Vasquez, A. C., Patall, E. A., Fong, C. J., Corrigan, A. S., & Pine, L. (2016). Parent autonomy support, academic achievement, and psychosocial functioning: A meta-analysis of research. Educational Psychology Review, 28(3), 605–644.','https://doi.org/10.1007/s10648-015-9329-z']]],
+ ['Praise, mindset and mistakes',[
+  ['Mueller, C. M., & Dweck, C. S. (1998). Praise for intelligence can undermine children’s motivation and performance. Journal of Personality and Social Psychology, 75(1), 33–52.','https://doi.org/10.1037/0022-3514.75.1.33'],
+  ['Li, Y., & Bates, T. C. (2019). You can’t change your basic ability, but you work at things, and that’s how we get hard things done: Testing the role of growth mindset on response to setbacks, educational attainment, and cognitive ability. Journal of Experimental Psychology: General, 148(9), 1640–1655.','https://doi.org/10.1037/xge0000669'],
+  ['Sisk, V. F., Burgoyne, A. P., Sun, J., Butler, J. L., & Macnamara, B. N. (2018). To what extent and under which circumstances are growth mind-sets important to academic achievement? Two meta-analyses. Psychological Science, 29(4), 549–571.','https://doi.org/10.1177/0956797617739704'],
+  ['Macnamara, B. N., & Burgoyne, A. P. (2023). Do growth mindset interventions impact students’ academic achievement? A systematic review and meta-analysis with recommendations for best practices. Psychological Bulletin, 149(3–4), 133–173.','https://doi.org/10.1037/bul0000352'],
+  ['Burnette, J. L., et al. (2023). A systematic review and meta-analysis of growth mindset interventions: For whom, how, and why might such interventions work? Psychological Bulletin, 149(3–4), 174–205.','https://doi.org/10.1037/bul0000368'],
+  ['Yeager, D. S., et al. (2019). A national experiment reveals where a growth mindset improves achievement. Nature, 573, 364–369.','https://doi.org/10.1038/s41586-019-1466-y'],
+  ['Haimovitz, K., & Dweck, C. S. (2016). Parents’ views of failure predict children’s fixed and growth intelligence mind-sets. Psychological Science, 27(6), 859–869.','https://doi.org/10.1177/0956797616639727'],
+  ['Brummelman, E., Thomaes, S., Orobio de Castro, B., Overbeek, G., & Bushman, B. J. (2014). “That’s not just beautiful—that’s incredibly beautiful!”: The adverse impact of inflated praise on children with low self-esteem. Psychological Science, 25(3), 728–735.','https://doi.org/10.1177/0956797613514251'],
+  ['Gunderson, E. A., Sorhagen, N. S., Gripshover, S. J., Dweck, C. S., Goldin-Meadow, S., & Levine, S. C. (2018). Parent praise to toddlers predicts fourth grade academic achievement via children’s incremental mindsets. Developmental Psychology, 54(3), 397–409.','https://doi.org/10.1037/dev0000444'],
+  ['Hong, R. Y., Lee, S. S. M., Chng, R. Y., Zhou, Y., Tsai, F.-F., & Tan, S. H. (2017). Developmental trajectories of maladaptive perfectionism in middle childhood. Journal of Personality, 85(3), 409–422.','https://doi.org/10.1111/jopy.12249'],
+  ['ScienceDaily / National University of Singapore (2016). Children with intrusive parents likely to be overly self-critical.','https://www.sciencedaily.com/releases/2016/06/160621094248.htm'],
+  ['Ministry of Education, Singapore. How will the current PSLE scoring system benefit your child?','https://www.moe.gov.sg/psle-fsbb/psle/psle-scoring-system'],
+  ['Watts, T. W., Duncan, G. J., & Quan, H. (2018). Revisiting the marshmallow test: A conceptual replication investigating links between early delay of gratification and later outcomes. Psychological Science, 29(7), 1159–1177.','https://doi.org/10.1177/0956797618761661'],
+  ['Kidd, C., Palmeri, H., & Aslin, R. N. (2013). Rational snacking: Young children’s decision-making on the marshmallow task is moderated by beliefs about environmental reliability. Cognition, 126(1), 109–114.','https://doi.org/10.1016/j.cognition.2012.08.004']]],
+ ['Screens, play and sleep',[
+  ['Ministry of Health, Singapore (2025). Guidance on screen use in children (updated January 2025).','https://www.moh.gov.sg/resources-statistics/educational-resources/guidance-on-screen-use-in-children'],
+  ['Ministry of Health, Singapore (21 January 2025). Grow Well SG to support families in building healthy habits in children.','https://www.moh.gov.sg/newsroom/grow-well-sg-to-support-families--in-building-healthy-habits-in-children-/'],
+  ['HealthHub, Health Promotion Board. How parents can foster healthy screen use.','https://www.healthhub.sg/live-healthy/how-parents-can-foster-healthy-screen-use'],
+  ['Munzer, T., et al., AAP Council on Communications and Media (2026). Digital ecosystems, children, and adolescents. Pediatrics (February 2026); explained for parents at HealthyChildren.org.','https://www.healthychildren.org/English/family-life/Media/Pages/helping-kids-thrive-in-a-digital-world-AAP-Policy-Explained.aspx'],
+  ['Orben, A., & Przybylski, A. K. (2019). The association between adolescent well-being and digital technology use. Nature Human Behaviour, 3, 173–182.','https://doi.org/10.1038/s41562-018-0506-1'],
+  ['Hale, L., & Guan, S. (2015). Screen time and sleep among school-aged children and adolescents: A systematic literature review. Sleep Medicine Reviews, 21, 50–58.','https://doi.org/10.1016/j.smrv.2014.07.007'],
+  ['Yogman, M., Garner, A., Hutchinson, J., Hirsh-Pasek, K., & Golinkoff, R. M. (2018). The power of play: A pediatric role in enhancing development in young children. Pediatrics, 142(3), e20182058.','https://doi.org/10.1542/peds.2018-2058'],
+  ['Center on the Developing Child, Harvard University (2014). Executive function activities for 7- to 12-year-olds.','https://developingchild.harvard.edu/wp-content/uploads/2024/10/Executive-Function-Activities-for-7-to-12-year-olds.pdf'],
+  ['College of Paediatrics and Child Health, Singapore, and partners (2021). Singapore Integrated 24-Hour Activity Guidelines for Children and Adolescents (summary).','https://www.kkh.com.sg/patient-care/areas-of-care/childrens-services/Documents/Summary-the-Singapore-Integrated-24-Hour-Activity-Guidelines-for-Children-and-Adolescents.pdf'],
+  ['Paruthi, S., et al. (2016). Recommended amount of sleep for pediatric populations: A consensus statement of the American Academy of Sleep Medicine. Journal of Clinical Sleep Medicine, 12(6), 785–786.','https://doi.org/10.5664/jcsm.5866'],
+  ['Sadeh, A., Gruber, R., & Raviv, A. (2003). The effects of sleep restriction and extension on school-age children: What a difference an hour makes. Child Development, 74(2), 444–455.','https://doi.org/10.1111/1467-8624.7402008'],
+  ['Mindell, J. A., Li, A. M., Sadeh, A., Kwon, R., & Goh, D. Y. T. (2015). Bedtime routines for young children: A dose-dependent association with sleep outcomes. Sleep, 38(5), 717–722.','https://doi.org/10.5665/sleep.4662']]],
+ ['Reading, talk and languages',[
+  ['Mol, S. E., & Bus, A. G. (2011). To read or not to read: A meta-analysis of print exposure from infancy to early adulthood. Psychological Bulletin, 137(2), 267–296.','https://doi.org/10.1037/a0021890'],
+  ['van Poortvliet, M., Axford, N., & Lloyd, J. (2018). Working with parents to support children’s learning: Guidance report. Education Endowment Foundation.','https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/supporting-parents'],
+  ['Romeo, R. R., et al. (2018). Beyond the 30-million-word gap: Children’s conversational exposure is associated with language-related brain function. Psychological Science, 29(5), 700–710.','https://doi.org/10.1177/0956797617742725'],
+  ['Sperry, D. E., Sperry, L. L., & Miller, P. J. (2019). Reexamining the verbal environments of children from different socioeconomic backgrounds. Child Development, 90(4), 1303–1318.','https://doi.org/10.1111/cdev.13072'],
+  ['Hoff, E., Core, C., Place, S., Rumiche, R., Señor, M., & Parra, M. (2012). Dual language exposure and early bilingual development. Journal of Child Language, 39(1), 1–27.','https://doi.org/10.1017/S0305000910000759'],
+  ['Gunnerud, H. L., ten Braak, D., Reikersås, E. K. L., Donolato, E., & Melby-Lervåg, M. (2020). Is bilingualism related to a cognitive advantage in children? A systematic review and meta-analysis. Psychological Bulletin, 146(12), 1059–1083.','https://doi.org/10.1037/bul0000301']]],
+ ['Warmth, discipline, siblings and feelings',[
+  ['Pinquart, M. (2017). Associations of parenting dimensions and styles with externalizing problems of children and adolescents: An updated meta-analysis. Developmental Psychology, 53(5), 873–932.','https://doi.org/10.1037/dev0000295'],
+  ['Sege, R. D., Siegel, B. S., AAP Council on Child Abuse and Neglect, & Committee on Psychosocial Aspects of Child and Family Health (2018). Effective discipline to raise healthy children. Pediatrics, 142(6), e20183112.','https://doi.org/10.1542/peds.2018-3112'],
+  ['American Academy of Pediatrics, HealthyChildren.org (2018). What’s the best way to discipline my child?','https://www.healthychildren.org/English/family-life/family-dynamics/communication-discipline/Pages/Disciplining-Your-Child.aspx'],
+  ['Gershoff, E. T., & Grogan-Kaylor, A. (2016). Spanking and child outcomes: Old controversies and new meta-analyses. Journal of Family Psychology, 30(4), 453–469.','https://doi.org/10.1037/fam0000191'],
+  ['Jensen, A. C., & Thomsen, A. E. (2024). Parental differential treatment of siblings linked with internalizing and externalizing behavior: A meta-analysis. Child Development, 95(4), 1384–1405.','https://doi.org/10.1111/cdev.14091'],
+  ['Jensen, A. C., & Jorgensen-Wells, M. A. (2025). Parents favor daughters: A meta-analysis of gender and other predictors of parental differential treatment. Psychological Bulletin, 151(1), 33–47.','https://doi.org/10.1037/bul0000458'],
+  ['Havighurst, S. S., Wilson, K. R., Harley, A. E., Prior, M. R., & Kehoe, C. (2010). Tuning in to Kids: Improving emotion socialization practices in parents of preschool children. Journal of Child Psychology and Psychiatry, 51(12), 1342–1350.','https://doi.org/10.1111/j.1469-7610.2010.02303.x'],
+  ['Wilson, K. R., Havighurst, S. S., & Harley, A. E. (2012). Tuning in to Kids: An effectiveness trial of a parenting program targeting emotion socialization of preschoolers. Journal of Family Psychology, 26(1), 56–65.','https://doi.org/10.1037/a0026480']]],
+ ['Singapore help for parents',[
+  ['Health Promotion Board, MOE and MSF. Parenting for Wellness (launched September 2024).','https://parentingforwellness.hpb.gov.sg/']]]];
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  $('more').innerHTML=G2.map(([h,L])=>`<h3>${h}</h3><ol>${L.map(([t,u])=>`<li>${esc(t)} <a href="${u}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//,''))}</a></li>`).join('')}</ol>`).join('');}}
+];
+
+
+render();
+</script>
+
+<script src="../stars.js" defer></script>
+</body></html>
