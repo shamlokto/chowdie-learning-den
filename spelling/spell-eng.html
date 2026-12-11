@@ -474,7 +474,7 @@ function pick(a,R,intro,who='flame'){let r=0,busy=false;const NM=who==='flame'?F
 /* ---- hear-and-spell with letter tiles ---- */
 function spellTiles(a,W,intro){let r=0,got='',miss=0,done=false;const decoy='aeiourstlnmcdkbhpwy';
   const show=()=>{done=false;got='';miss=0;const {w,s}=W[r];const extra=shuf2([...decoy].filter(c=>!w.includes(c))).slice(0,2);const tiles=shuf2([...w,...extra]);
-   a.q('.play').innerHTML=T(320,30,`${r+1} of ${W.length}`,'sm mid mut')+G(flame(110,370,1.35,{pencil:true}),'')+G(box(250,70,360,110,'#FFF4D6',18)+T(430,112,'Listen, then spell the word.','lab mid')+T(430,146,s?'"'+s+'"':'','sm mid mut'),'a-pop');
+   a.q('.play').innerHTML=T(320,30,`${r+1} of ${W.length}`,'sm mid mut')+G(flame(110,370,1.35,{pencil:true}),'')+G(box(250,70,360,110,'#FFF4D6',18)+T(430,112,'Listen, then spell the word.','lab mid')+T(430,146,s?'"'+s.replace(new RegExp('\\b'+w+'\\b','i'),'＿＿＿')+'"':'','sm mid mut'),'a-pop');
    const say=()=>a.hear(w+'. '+(s||'')+'. '+w);say();
    a.ui.innerHTML='';const sl=document.createElement('div');sl.className='slots';a.ui.appendChild(sl);const upd=()=>{sl.innerHTML=[...w].map((_,i)=>`<span>${got[i]||''}</span>`).join('')};upd();
    const row=document.createElement('div');row.className='row';a.ui.appendChild(row);
@@ -522,6 +522,9 @@ const S=[
 
 {part:'try',title:'Hear it, spell it!',who:'flame',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>spellTiles(a,[{w:'cake',s:'I ate a slice of cake'},{w:'shop',s:'We went to the shop'},{w:'knee',s:'I hurt my knee'},{w:'running',s:'He is running fast'},{w:'boxes',s:'There are three boxes'},{w:'friend',s:'She is my best friend'},{w:'because',s:'I smiled because I was happy'},{w:'hoping',s:'I am hoping for sunshine'}],FL+'Listen to the word, then tap the letter tiles to spell it. Careful: there are 2 extra letters to trick you!')},
+
+{part:'try',title:'P3 words: hear and spell',who:'flame',say:'',draw:()=>`<g class="play"></g>`,
+ mount:a=>spellTiles(a,[{w:'bought',s:'Mum bought some fruit at the market'},{w:'caught',s:'Zack caught the ball'},{w:'swimming',s:'The ducks are swimming in the pond'},{w:'happier',s:'Hana looks happier today'},{w:'carefully',s:'Carry the soup carefully'},{w:'although',s:'Although it was late, I was not sleepy'},{w:'favourite',s:'Blue is my favourite colour'},{w:'neighbour',s:'Our neighbour has a friendly dog'}],FL+'Primary 3 words now! Listen to the word and the sentence, then tap the letters to spell it.')},
 
 {part:'try',title:'Which spelling is right?',who:'flame',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>pick(a,[['because',['becuase','becaus','beacause','becouse','bicause']],['friend',['freind','frend','friand','frined','freend']],['people',['peaple','peple','poeple','peopel','pepole']],['said',['sed','siad','sayd','saide','sead']],['babies',['babys','babyes','babis','babbies','babeis']],['writing',['writting','wryting','writeing','riting','wrighting']]]
