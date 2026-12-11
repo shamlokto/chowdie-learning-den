@@ -179,3 +179,37 @@ test('debug round: no tree in a robot zone (a robot on a tree top could never be
   for (const q of ROBOT_ZONES) for (let z = Math.floor(q.z - q.r - 3); z <= q.z + q.r + 3; z++) for (let x = Math.floor(q.x - q.r - 3); x <= q.x + q.r + 3; x++)
     if (Math.hypot(x - q.x, z - q.z) <= q.r + 3) for (let y = 0; y < 28; y++) assert.notEqual(w.get(x, y, z), B.LEAVES, `${q.id} ${x},${y},${z}`);
 });
+
+/* ---------- remake A: the regions ---------- */
+import { LAIRS, ARCHES, archSpot, BEACON, regionAt, POOL, FALLS, SPIRAL_FOOT } from '../js/regions.js';
+import { HILL_TOP } from '../js/regionworld.js';
+test('remake: every arch and every lair is reachable on foot from home once the bridge is built (no Bouncy Tea)', () => {
+  const { w: w2 } = withBridge();
+  for (const a of ARCHES) assert.equal(reachable(w2, info.start, archSpot(a)), true, `arch ${a.region}`);
+  for (const l of Object.values(LAIRS)) assert.equal(reachable(w2, info.start, l), true, `lair ${l.id}`);
+  assert.equal(reachable(w2, SPIRAL_FOOT, LAIRS.beacon), true, 'the spiral climbs to Beacon Top');
+});
+test('remake: lair yards are flat at their height; the Beacon stands on the hilltop', () => {
+  for (const l of Object.values(LAIRS)) for (let a = 0; a < 16; a++) {
+    const x = l.x + Math.cos(a / 16 * Math.PI * 2) * (l.r - 0.6), z = l.z + Math.sin(a / 16 * Math.PI * 2) * (l.r - 0.6);
+    assert.equal(floorAt(w, x, z, 20), l.y, `${l.id} at ${x.toFixed(1)},${z.toFixed(1)}`);
+  }
+  for (let x = BEACON.x0; x <= BEACON.x1; x++) for (let z = BEACON.z0; z <= BEACON.z1; z++) assert.equal(w.top(x, z), BEACON.y0, `tower foot ${x},${z}`);
+  assert.ok(BEACON.x0 >= HILL_TOP.x0 && BEACON.x1 <= HILL_TOP.x1 && BEACON.z0 >= HILL_TOP.z0 && BEACON.z1 <= HILL_TOP.z1);
+});
+test('remake: the highland has snow and a waterfall into the pool; the meadows have blossom and the cove has ink', () => {
+  let snow = 0, blossom = 0, ink = 0;
+  for (let z = 0; z < 128; z++) for (let x = 0; x < 128; x++) {
+    const t = w.top(x, z), b = w.get(x, t - 1, z);
+    if (b === B.SNOW && regionAt(x, z) === 'frost') snow++;
+    if (b === B.BLOSSOM && regionAt(x, z) === 'meadows') blossom++;
+    if (b === B.INK && regionAt(x, z) === 'ink') ink++;
+  }
+  assert.ok(snow > 300, `snow ${snow}`); assert.ok(blossom > 100, `blossom ${blossom}`); assert.ok(ink > 10, `ink ${ink}`);
+  for (let x = FALLS.x0; x <= FALLS.x1; x++) assert.equal(w.get(x, 6, FALLS.z), B.WATERFALL);
+  assert.equal(floorAt(w, POOL.x0 + 2.5, POOL.z0 + 2.5, 20), null, 'the pool is water');
+});
+test('remake: no step of more than one block on the highland paths (a child never needs to jump)', () => {
+  const { w: w2 } = withBridge();
+  assert.equal(reachable(w2, { x: 64.5, z: 55.5 }, LAIRS.frost, { stepUp: 1 }), true);
+});

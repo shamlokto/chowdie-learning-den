@@ -93,7 +93,7 @@ export const SPIRAL_FOOT = { x: 85.5, z: 57 };
    path runs through it ('x' or 'z'); the posts stand either side of the two-wide path. */
 export const ARCHES = [
   { region: 'gear',    x: 52, z: 56, axis: 'x' },   // the east road leaves the village
-  { region: 'meadows', x: 36, z: 77, axis: 'z' },   // the meadow road leaves the square
+  { region: 'meadows', x: 36, z: 88, axis: 'z' },   // the meadow road, past the Workshop Yard
   { region: 'frost',   x: 64, z: 40, axis: 'z' },   // the north path climbs to the highland
   { region: 'beacon',  x: 85, z: 56, axis: 'x' },   // the foot of Beacon Hill's stairs
   { region: 'ink',     x: 88, z: 70, axis: 'z' },   // the cove path heads south
@@ -108,3 +108,28 @@ export function archCells(a, y = 6) {
 }
 /* where to stand to be "at" an arch (its middle, on the path) */
 export const archSpot = a => (a.axis === 'z' ? { x: a.x + 1, z: a.z + 0.5 } : { x: a.x + 0.5, z: a.z + 1 });
+
+/* Frostpeak Falls' water (cut down to the sea plane, so the island's water shows): the pool under the waterfall, the falls'
+   face (the row north of the pool), the stream on the plateau that feeds it, and the river out to the sea at Falls Beach */
+export const POOL = { x0: 69, x1: 75, z0: 16, z1: 21 };
+export const FALLS = { x0: 73, x1: 74, z: 15 };
+export const STREAM = { x0: 73, x1: 74, z0: 5, z1: 14 };
+export const RIVER = [{ x0: 73, x1: 75, z0: 22, z1: 28 }, { x0: 50, x1: 75, z0: 26, z1: 28 }];
+/* Inkwater Cove: Captain Inkblot's beached ship, east of Shipwreck Beach */
+export const SHIP = { x0: 116, x1: 122, z0: 107, z1: 118 };
+
+/* robots to reboot in a region before its lair opens (spec 4.1; saga.js may read these) */
+export const REBOOT_NEED = { meadows: 3, gear: 4, frost: 4, ink: 5 };
+/* the default rule for an open lair (its ring glows): the chapter is past, or this chapter's reboots are done, or its Big
+   Bot is beaten; Beacon Top once all four gems are home. An old save that beat Robo-Daddy has every lair open. */
+export function lairOpen(save, region) {
+  const s = save && save.saga && typeof save.saga === 'object' ? save.saga : null;
+  if (save && save.robotQuest && save.robotQuest.bossDone) return true;
+  if (!s) return false;
+  const gems = Array.isArray(s.gems) ? s.gems : [], beaten = Array.isArray(s.beaten) ? s.beaten : [];
+  if (region === 'beacon') return STORY_REGIONS.every(r => gems.includes(GEMS[r])) || (s.ch | 0) >= 5;
+  const l = LAIRS[region], ch = REGIONS[region] && REGIONS[region].chapter;
+  if (!l || ch == null) return false;
+  if (beaten.includes(l.boss) || gems.includes(GEMS[region]) || (s.ch | 0) > ch) return true;
+  return (s.ch | 0) === ch && ((s.reboots && s.reboots[region]) | 0) >= REBOOT_NEED[region];
+}

@@ -2,7 +2,8 @@
    (heights), then dressRegions once the columns are filled (top blocks, the waterfall and river, the Beacon Hill stairs,
    paths, arches, lair yards, the ship, trees and decor). Pure apart from the world it writes; world.js passes its helpers
    in (h: { B, fbm, hash, SEA, H, N, rng, roundTree, palmTree }) so this module never imports world.js. */
-import { REGIONS, regionAt, LAIRS, BEACON, PATHS, ARCHES, archCells } from './regions.js';
+import { REGIONS, regionAt, LAIRS, BEACON, PATHS, ARCHES, archCells, POOL, FALLS, STREAM, RIVER, SHIP } from './regions.js';
+export { POOL, FALLS, STREAM, RIVER, SHIP };
 import { MESA, SQUARE, HEDGE, LEARN, VILLAGE, WORKSHOP, STRAIT } from './layout.js';
 import { PLOTS } from './state.js';
 import { DEEP, APRON } from './deep.js';
@@ -32,16 +33,11 @@ export const HILL_LANES = [
 
 /* Frostpeak Falls: the highland rises from the gear lands (feet 6 at z 44) to 12 by z 25, with a gentle wobble (never a
    step of more than one between neighbours, so a child walks up anywhere). The pool, the waterfall and the river cut it. */
-export const POOL = { x0: 69, x1: 75, z0: 16, z1: 21 };
-export const FALLS = { x0: 73, x1: 74, z: 15 };            // the waterfall's face: the row north of the pool
-export const STREAM = { x0: 73, x1: 74, z0: 5, z1: 14 };   // the stream on the plateau that feeds it
-export const RIVER = [{ x0: 73, x1: 75, z0: 22, z1: 28 }, { x0: 50, x1: 75, z0: 26, z1: 28 }];
 export const inWater = (x, z) => inRect(x, z, POOL) || RIVER.some(r => inRect(x, z, r));
 const BEACH_P = { x0: PLOTS.beach.x0 - 1, x1: PLOTS.beach.x0 + PLOTS.beach.w, z0: PLOTS.beach.z0 - 1, z1: PLOTS.beach.z0 + PLOTS.beach.d };
 const DEEP_RING = { x0: DEEP.x0 - 1, x1: DEEP.x1 + 1, z0: DEEP.z0 - 1, z1: DEEP.z1 };
 
 /* Inkwater Cove: Captain Inkblot's beached ship, south-east of Shipwreck Beach */
-export const SHIP = { x0: 116, x1: 122, z0: 107, z1: 118 };
 const RING = { x0: Math.floor(RUMBLE.x) - 10, x1: Math.floor(RUMBLE.x) + 10, z0: Math.floor(RUMBLE.z) - 8, z1: Math.floor(RUMBLE.z) + 9 };
 
 /* columns that are part of a lair's flat yard (feet LAIRS[id].y), with a ring blend */
@@ -95,7 +91,7 @@ export function dressRegions(world, hm, kind, h) {
       continue;
     }
     if (reg === 'frost' || reg === 'beacon') {
-      if (t >= 12) world.set(x, t - 1, z, B.SNOW);
+      if (t >= 12 || (t >= 11 && fbm(x * 0.2, z * 0.2, 47) > 0.42)) world.set(x, t - 1, z, B.SNOW);
       for (let y = Math.max(0, t - 3); y < t - 1; y++) world.set(x, y, z, y >= t - 2 ? B.DIRT : B.STONE);
     } else if (reg === 'gear') {
       if (fbm(x * 0.16, z * 0.16, 51) > 0.63) world.set(x, t - 1, z, B.ORANGEROCK);
@@ -226,7 +222,7 @@ export function treeKind(world, x, z, B, H) {
 export function treeBlocked(x, z) {
   if (PATHS.some(p => { const [a, b, c, e] = p.cells; return x >= a - 2 && x <= c + 2 && z >= b - 2 && z <= e + 2; })) return true;
   if (ARCHES.some(a => Math.abs(a.x - x) <= 3 && Math.abs(a.z - z) <= 3)) return true;
-  if (Object.values(LAIRS).some(l => Math.hypot(x + 0.5 - l.x, z + 0.5 - l.z) < l.r + 3)) return true;
+  if (Object.values(LAIRS).some(l => Math.hypot(x + 0.5 - l.x, z + 0.5 - l.z) < l.r + 4)) return true;   // leaves never overhang a yard
   if (POOL && (inRect(x, z, POOL, 3) || RIVER.some(r => inRect(x, z, r, 2)) || inRect(x, z, STREAM, 2) || inRect(x, z, SHIP, 3))) return true;
   if (hillE(x, z) < HILL_Y.length + 1) return true;
   if (inRect(x, z, FARM, 2) || inRect(x, z, RING, 2) || inRect(x, z, BEACH_P, 2) || inRect(x, z, APRON, 1) || inRect(x, z, DEEP_RING, 1)) return true;

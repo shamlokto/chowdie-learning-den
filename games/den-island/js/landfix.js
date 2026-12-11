@@ -2,8 +2,7 @@
    Hill, Inkblot's ship, the lair yards, the paths and the arches); a land column a child made there, and every block built
    on it, goes back to the bag (land to counts.land, each block to its type), so nothing is lost. Pure: a new save back.
    Runs once per save (saga.landFixed), and only touches land and landBuilt. */
-import { REGIONS, LAIRS, PATHS, ARCHES, archCells } from './regions.js';
-import { SHIP, POOL, RIVER } from './regionworld.js';
+import { REGIONS, LAIRS, PATHS, ARCHES, archCells, SHIP, POOL, RIVER } from './regions.js';
 
 export const REFUND_TOAST = 'The island changed! Your blocks are safe in your bag.';
 const inBox = (x, z, r, m = 0) => x >= r.x0 - m && x <= r.x1 + m && z >= r.z0 - m && z <= r.z1 + m;

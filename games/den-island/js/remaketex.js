@@ -23,7 +23,7 @@ export function remakePainters({ px, speckle, P }) {
     snowSide(ctx, r) {   // grey rock under a lumpy cap of snow
       P.stone(ctx, r);
       for (let x = 0; x < 16; x++) {
-        const d = 3 + (r() < 0.5 ? 1 : 0) + (r() < 0.25 ? 2 : 0);
+        const d = 7 + (r() < 0.5 ? 1 : 0) + (r() < 0.3 ? 2 : 0);
         for (let y = 0; y < d; y++) px(ctx, x, y, y === d - 1 ? '#c9dbee' : (r() < 0.15 ? '#e4eefa' : '#f6faff'));
       }
     },
@@ -38,12 +38,9 @@ export function remakePainters({ px, speckle, P }) {
       blob.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') px(ctx, x, y + 1, r() < 0.12 ? '#7a58c0' : '#8d68d4'); }));
       px(ctx, 4, 4, '#c9b4f5', 3, 1); px(ctx, 3, 5, '#c9b4f5', 1, 2); px(ctx, 10, 9, '#b39ae8', 2, 1);
     },
-    orangeRock(ctx, r) {   // warm canyon rock in soft layers
-      for (let y = 0; y < 16; y++) {
-        const base = ['#e9964a', '#df8a40', '#f0a65e', '#d47c38'][(y >> 2) % 4];
-        for (let x = 0; x < 16; x++) px(ctx, x, y, r() < 0.14 ? '#c46e30' : r() < 0.08 ? '#f7bd80' : base);
-      }
-      for (let k = 0; k < 2; k++) { const y = (r() * 14 + 1) | 0; px(ctx, 0, y, '#b8642a', 16, 1); }
+    orangeRock(ctx, r) {   // warm canyon rock: blotchy, with a few darker cracks and pale grains
+      speckle(ctx, r, '#e9964a', [[0.16, '#df8a40'], [0.14, '#f0a65e'], [0.06, '#d47c38'], [0.04, '#f7bd80']]);
+      for (let k = 0; k < 3; k++) { const x = (r() * 12 + 2) | 0, y = (r() * 12 + 2) | 0; px(ctx, x - 2, y, '#b8642a', 4, 1); px(ctx, x - 1, y - 1, '#f9c890', 3, 1); }
     },
     glow(ctx, r) {   // a warm glowing stone with a bright heart
       speckle(ctx, r, '#ffd45a', [[0.14, '#ffc23a'], [0.12, '#ffe48a']]);
