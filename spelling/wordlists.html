@@ -168,6 +168,36 @@ thought | I thought about my answer.`},
 公园 | 星期六我们去公园。`}};
 /* ready-made lists: level + name + text (same format as a typed list). Other levels and 听写 lists can be added here. */
 const READY={en:[
+ {lv:'P1',title:'P1 · Short vowel words',text:`cat | The cat sat on the mat.
+hat | I have a red hat.
+bed | I sleep in my bed.
+pen | I write with a pen.
+pig | The pig is pink.
+sit | Please sit down.
+dog | My dog can run.
+hot | The sun is hot.
+sun | The sun is up.
+bus | We go to school by bus.`},
+ {lv:'P1',title:'P1 · Words I know by sight',text:`the | The cat is big.
+and | Mei and Zack play.
+is | It is a ball.
+said | Mum said hello.
+was | It was fun.
+you | I like you.
+they | They are friends.
+come | Come and play!
+here | I am here.
+my | This is my bag.`},
+ {lv:'P1',title:'P1 · Naming, doing and describing words',text:`ball | Zack has a ball.
+book | Arjun reads a book.
+run | I can run fast.
+jump | A frog can jump.
+swim | Hana can swim.
+big | The elephant is big.
+small | The mouse is small.
+happy | Mei is happy.
+under | The cat is under the table.
+where | Where is my hat?`},
  {lv:'P3',title:'P3 · Past tense verbs',text:`bought | Mum bought some fruit at the market.
 caught | Zack caught the ball with both hands.
 taught | Our teacher taught us a new song.
@@ -219,6 +249,18 @@ right | Turn right at the corner.
 piece | May I have a piece of cake?
 peace | The garden was full of peace and quiet.`}
 ],zh:[
+ {lv:'P1',title:'P1 · 听写 1：我的家人',text:`爸爸 | 我爱爸爸。
+妈妈 | 妈妈很好。
+哥哥 | 我有一个哥哥。
+妹妹 | 这是我的妹妹。
+你好 | 老师，你好！
+再见 | 老师再见！`},
+ {lv:'P1',title:'P1 · 听写 2：我的学校',text:`老师 | 我的老师很好。
+学校 | 我爱我的学校。
+上学 | 我每天上学。
+朋友 | 他是我的朋友。
+早上 | 早上好！
+今天 | 今天是星期一。`},
  /* P3 听写: 词语 built from the 识写字 of each 欢乐伙伴 2.0 lesson (MOE 生字表). Not a school's own 听写 list. */
  {lv:'P3',title:'P3 · 听写 三上 第一课',text:`功课 | 我每天做完功课才去玩。
 成为 | 我想成为一名医生。
@@ -333,7 +375,7 @@ function show(){$('ttl').value=D[tab].title;$('words').value=D[tab].text;$('word
   $('edh').textContent=tab==='en'?'English spelling list':'华文 听写 list';
   $('fmt').innerHTML=tab==='en'?'Add a sentence after a bar if you like: <b>because | I was late because it rained.</b> Flamecharge reads it so your child knows which word is meant.':'One 词语 per line. Add a sentence after a bar if you like: <b>朋友 | 他是我的好朋友。</b>';
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));readyFill()}
-function readyFill(){const L=READY[tab]||[],r=$('readyrow');r.style.display=L.length?'':'none';const v=+$('ready').value||0;$('ready').innerHTML=L.map((x,k)=>`<option value="${k}">${x.title}</option>`).join('');if(v<L.length)$('ready').value=v}
+function readyFill(){const L=READY[tab]||[],r=$('readyrow');r.style.display=L.length?'':'none';let me='';try{me={willis:'P1',megan:'P3'}[localStorage.getItem('denUser')]||''}catch(e){}const v=$('ready').value!==''?+$('ready').value:Math.max(0,L.findIndex(x=>x.lv===me));$('ready').innerHTML=L.map((x,k)=>`<option value="${k}">${x.title}</option>`).join('');if(v<L.length)$('ready').value=v}
 function store(msg){pull();try{localStorage.setItem(KEY,JSON.stringify(D));if(msg)note('Saved on this device. 🔥')}catch(e){if(msg)note('This browser won\'t let me save here. Use 🔗 Copy share link to keep your list instead.')}}
 let nt;const note=t=>{$('note').textContent=t;clearTimeout(nt);nt=setTimeout(()=>$('note').textContent='',5000)};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{pull();tab=b.dataset.t;show();stopPractice()});
