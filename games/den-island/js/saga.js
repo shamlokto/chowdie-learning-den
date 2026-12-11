@@ -6,7 +6,7 @@
 import { cloneSave, addTool, addCoins } from './state.js';
 import { SAGA_DEFAULT, GEMS, SAGA_REGIONS, copySaga } from './sagasave.js';
 import { BRIDGE } from './layout.js';
-import { SCENES, CARDS } from './saga-lines.js';
+import { SCENES, CARDS, sagaLineText } from './saga-lines.js';
 
 export { SAGA_DEFAULT, GEMS };
 /* the chapters, by save.saga.ch (5 is the finale; the finale chapter is played while ch is 4 and all four gems are home) */
@@ -26,7 +26,9 @@ const sagaOf = save => (save && save.saga) || SAGA_DEFAULT;
 const withSaga = (save, f) => { const s = cloneSave(save); s.saga = copySaga(sagaOf(save)); f(s.saga, s); return s; };
 export const sagaDone = save => sagaOf(save).ch >= 5;
 /* the chapter the child is on now: CHAPTERS[0..4], or the finale once the four gems are home (and after) */
-export function chapterOf(save) {
+/* the chapter number (save.saga.ch) as Stream D's code reads it */
+export const chapterOf = save => sagaOf(save).ch;
+export function chapterInfo(save) {
   const g = sagaOf(save);
   if (g.ch >= 5 || (g.ch === 4 && g.gems.includes('ink'))) return { ...CHAPTERS[5], done: g.ch >= 5 };
   return { ...CHAPTERS[Math.max(0, Math.min(4, g.ch))], done: false };
@@ -91,7 +93,12 @@ function openChapter(s, n) {
 }
 
 export function noteSaga(save, ev, arg) {
-  const g = sagaOf(save), ch = chapterOf(save), none = { save, play: [], toast: null };
+  const r = noteSagaIds(save, ev, arg);
+  return { ...r, toastId: r.toast, toast: r.toast ? sagaLineText(r.toast, save && save.hero) : null };
+}
+/* the same, with toast as a line id (saga-lines.js) */
+export function noteSagaIds(save, ev, arg) {
+  const g = sagaOf(save), ch = chapterInfo(save), none = { save, play: [], toast: null };
   if (ev === 'bridge') {
     if (g.ch !== 0 || !bridged(save)) return none;
     const s = withSaga(save, () => {});
@@ -105,14 +112,13 @@ export function noteSaga(save, ev, arg) {
     if (rc.n > g.ch) return { save, play: [], toast: 'region.wrong' };   // a robot of a chapter not open yet
     if (rc.n !== g.ch || ch.n !== rc.n || lairReady(save, r)) return none;   // free play, or the lair is open already
     const s = withSaga(save, gg => { gg.reboots[r] = rebootsIn(save, r) + 1; });
-    return { save: s, play: [], toast: lairReady(s, r) ? 'lair.open' : null };
+    return { save: s, play: [], toast: null };   // the lair opening is its own event ('lairOpen', from the robots' code)
   }
   if (ev === 'lairOpen') {
     const r = regionOfArg(arg), c = chapterByRegion(r);
     if (!c || c.n < 1 || c.n > 4) return none;
     if (!lairReady(save, r)) return { save, play: [], toast: 'lair.locked' };
-    if (g.ch !== c.n || sceneSeen(save, c.bossScene)) return none;   // the boss scene plays once; re-fights go straight in
-    return { save, play: [c.bossScene], toast: null };
+    return { save, play: [], toast: g.ch === c.n && !g.beaten.includes(c.boss) ? 'lair.open' : null };   // the boss scene plays when the bout reaches the Big Bot
   }
   if (ev === 'bossBeaten') {
     const c = CHAPTERS.find(x => x.boss === arg && x.n >= 1 && x.n <= 4);
@@ -137,15 +143,15 @@ export function noteSaga(save, ev, arg) {
 
 /* what the banner says and where the guide points (the count is shown, never voiced) */
 export function objective(save) {
-  const g = sagaOf(save), c = chapterOf(save);
-  if (c.n === 0) return { n: 0, region: 'cove', step: 'bridge', count: 0, need: 0, lair: null, text: 'Prologue · Den Cove — Fix the bridge' };
+  const g = sagaOf(save), c = chapterInfo(save);
+  if (c.n === 0) return { n: 0, region: 'cove', step: 'bridge', count: 0, need: 0, target: null, lair: null, text: 'Prologue · Den Cove — Fix the bridge' };
   if (c.n === 5) return c.done
-    ? { n: 5, region: 'beacon', step: 'free', count: 0, need: 0, lair: null, text: 'Free play · The Beacon shines!' }
-    : { n: 5, region: 'beacon', step: 'beacon', count: 0, need: 0, lair: 'beacon', text: 'Finale · Beacon Hill — Climb to the Beacon' };
+    ? { n: 5, region: 'beacon', step: 'free', count: 0, need: 0, target: null, lair: null, text: 'Free play · The Beacon shines!' }
+    : { n: 5, region: 'beacon', step: 'beacon', count: 0, need: 0, target: 'beacon', lair: 'beacon', text: 'Finale · Beacon Hill — Climb to the Beacon' };
   const head = `Chapter ${c.n} · ${c.name} — `;
-  if (lairReady(save, c.region)) return { n: c.n, region: c.region, step: 'lair', count: c.need, need: c.need, lair: c.region, text: head + 'Find ' + c.bossName };
+  if (lairReady(save, c.region)) return { n: c.n, region: c.region, step: 'lair', count: c.need, need: c.need, target: c.region, lair: c.region, text: head + 'Find ' + c.bossName };
   const k = Math.min(rebootsIn(save, c.region), c.need);
-  return { n: c.n, region: c.region, step: 'reboot', count: k, need: c.need, lair: null, text: `${head}Reboot robots ${k}/${c.need}` };
+  return { n: c.n, region: c.region, step: 'reboot', count: k, need: c.need, target: c.region, lair: null, text: `${head}Reboot robots ${k}/${c.need}` };
 }
 
 /* the scenes the game owes the child when it starts: the intro once, the "new story" card for an old save, and the open
@@ -161,7 +167,7 @@ export function startScenes(save) {
 export const storySoFar = (save, order) => order.filter(id => sceneSeen(save, id));
 /* "Chapters": each chapter with its gem and whether it is won */
 export function chapterList(save) {
-  const g = sagaOf(save), cur = chapterOf(save).n;
+  const g = sagaOf(save), cur = chapterInfo(save).n;
   return CHAPTERS.slice(1).map(c => ({ n: c.n, name: c.name, title: c.title, gem: c.gem, won: c.gem ? g.gems.includes(c.gem) : g.ch >= 5,
     now: c.n === cur && g.ch < 5, open: c.n === 5 ? regionOpen(save, 'beacon') : g.ch >= c.n }));
 }

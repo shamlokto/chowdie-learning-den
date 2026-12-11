@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emptySave, loadSave, cloneSave } from '../js/state.js';
 import { BRIDGE } from '../js/layout.js';
-import { noteSaga, chapterOf, objective, sceneSeen, markScene, startScenes, lairReady, regionOpen, chapterList, storySoFar, CHAPTERS, DASH_POUCH, pickStaff } from '../js/saga.js';
+import { noteSagaIds as noteSaga, noteSaga as noteSagaText, chapterInfo as chapterOf, chapterOf as chapterNum, objective, sceneSeen, markScene, startScenes, lairReady, regionOpen, chapterList, storySoFar, CHAPTERS, DASH_POUCH, pickStaff } from '../js/saga.js';
 import { deriveSaga, salvageSaga } from '../js/sagasave.js';
 import { SAGA_LINES, SCENES, STORY_ORDER, sagaLineText, sagaSpeaker, sceneLines, CARDS, cardText } from '../js/saga-lines.js';
 import { ART, ART_FILES, artUrl, artPath } from '../js/art.js';
@@ -104,10 +104,12 @@ test('noteSaga runs all chapters to the finale', () => {
   // the lair is locked until 3 reboots
   assert.equal(noteSaga(s, 'lairOpen', 'meadows').toast, 'lair.locked');
   for (let i = 1; i <= 3; i++) { r = noteSaga(s, 'reboot', 'meadows-' + i); s = r.save; assert.match(objective(s).text, i < 3 ? new RegExp(`Reboot robots ${i}/3`) : /Find Chonk King/); }
-  assert.equal(r.toast, 'lair.open'); assert.ok(lairReady(s, 'meadows'));
+  assert.ok(lairReady(s, 'meadows'));
   assert.equal(noteSaga(s, 'reboot', 'meadows-4').save, s);   // no more counting once open
-  r = noteSaga(s, 'lairOpen', 'meadows'); assert.deepEqual(r.play, ['ch1.boss']);
-  s = markScene(s, 'ch1.boss'); assert.deepEqual(noteSaga(s, 'lairOpen', 'chonkking').play, []);
+  assert.equal(r.toast, null, 'the lair opening is its own event');
+  r = noteSaga(s, 'lairOpen', 'meadows'); assert.deepEqual(r.play, []); assert.equal(r.toast, 'lair.open');
+  assert.equal(noteSagaText(s, 'lairOpen', 'meadows').toast, 'The way to the Big Bot is open!');   // Stream D toasts the text
+  assert.equal(noteSagaText(s, 'reboot', 'meadows-11').save, s); assert.equal(chapterNum(s), 1);
   assert.equal(noteSaga(s, 'bossBeaten', 'magnet').save.saga.ch, 1);   // out of turn: no jump
   r = noteSaga(s, 'bossBeaten', 'chonkking'); s = r.save;
   assert.deepEqual(r.play, ['ch1.end', 'ch2.open']);

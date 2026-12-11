@@ -1,8 +1,14 @@
-/* Den Island wave 3: the Robo-Daddy boss at the workshop arena. A tin copy of Baddie Daddy who insists he is the real one.
+/* Den Island wave 3: the Robo-Daddy boss, now at Beacon Top (remake). A tin copy of Baddie Daddy who insists he is the real one.
    Funny, not scary: he waddles near the middle of the arena, never chases and never bumps. Three phases (fire, ice, earth),
    each needing two zaps from the right staff (fight.js bossStep). The fight state lives in memory only: a knock-back or a
    reload starts the current phase again, and only the end (bossDone) is saved. */
-import { ARENA, WORKSHOP } from './layout.js';
+import { LAIRS } from './regions.js';
+/* remake (Stream D): the finale moved to Beacon Top, the end of the journey. ARENA is the beacon lair (regions.js). */
+const lairs = Array.isArray(LAIRS) ? LAIRS : Object.values(LAIRS);
+const BL = lairs.find(l => (l.region || l.id) === 'beacon') || { x: 97.5, z: 51.5, r: 6 };
+export const ARENA = { x: BL.x, z: BL.z, r: BL.r || 6 };
+/* after the finale Robo-Daddy is the Beacon polisher: he potters about at the tower's foot */
+export const POLISH_SPOT = { x: ARENA.x - 3, z: ARENA.z + 2 };   // the yard south of the tower (its footprint is north)
 import { BOSS_PHASES, BOSS_BARS, ELEMENT_COLOR, FRIENDLY_COLOR } from './fight.js';
 
 export const BUILD_R = 30;
@@ -13,7 +19,7 @@ export function createBoss(ctx) {
   const { scene, player, floorAt, reduceMotion } = ctx;
   let rig = null, intro = false, fight = { phase: 0, bars: BOSS_BARS }, spin = 0, goal = null, wait = 1, face = 0, t = 0;
   const pos = { x: ARENA.x, z: ARENA.z, y: 6 };
-  const home = () => (ctx.stage() === 'done' ? { x: WORKSHOP.x - 3, z: WORKSHOP.z + 3 } : { x: ARENA.x, z: ARENA.z });
+  const home = () => (ctx.stage() === 'done' ? { x: POLISH_SPOT.x, z: POLISH_SPOT.z } : { x: ARENA.x, z: ARENA.z });
   function build() {
     rig = ctx.makeRoboDaddy(); scene.add(rig.root);
     const h = home(); pos.x = h.x; pos.z = h.z; pos.y = floorAt(pos.x, pos.z, 9) ?? 6;
@@ -34,7 +40,7 @@ export function createBoss(ctx) {
         if (d < 0.1) { goal = null; wait = 1 + Math.random() * 2; }
         else { const s = Math.min(d, 0.9 * dt); pos.x += dx / d * s; pos.z += dz / d * s; face = Math.atan2(dx, dz); moving = 0.6; }
       }
-      if (Math.hypot(pos.x - h.x, pos.z - h.z) > WADDLE_R + 0.5) { pos.x = h.x; pos.z = h.z; }   // (done: he walks over to the workshop)
+      if (Math.hypot(pos.x - h.x, pos.z - h.z) > WADDLE_R + 0.5) { pos.x = h.x; pos.z = h.z; }   // (done: he goes to the tower to polish)
     }
     pos.y += ((floorAt(pos.x, pos.z, pos.y + 1.1) ?? pos.y) - pos.y) * Math.min(1, dt * 10);
     rig.root.position.set(pos.x, pos.y, pos.z); rig.root.rotation.y = face + (reduceMotion ? 0 : Math.sin(t * 6) * 0.06 * moving);
