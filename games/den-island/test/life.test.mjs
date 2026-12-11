@@ -89,7 +89,7 @@ test('pets: three favourite crops make a pet that walks; swap and rest', () => {
   assert.deepEqual(s.pets.owned, ['bun']); assert.equal(s.pets.walking, 'bun'); assert.equal(s.farm.bag.carrot, 2);
   assert.equal(feed(s, 'bun').treat, true);
   assert.equal(walkWith(s, 'pip'), null); assert.equal(walkWith(s, null).pets.walking, null);
-  assert.equal(Object.keys(FAVS).length, 4);
+  assert.equal(Object.keys(FAVS).length, 5);   // four critters and Twinkle (the Den Portal's egg)
 });
 test('errands: three a day, the same all day; giving pays coins and blocks once', () => {
   assert.deepEqual(pickErrands('p1', '2026-12-10'), pickErrands('p1', '2026-12-10'));

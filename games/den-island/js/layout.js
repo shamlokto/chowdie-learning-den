@@ -139,6 +139,7 @@ export const CRITTERS = [
   { id: 'pip', name: 'Pip', look: 'mango', x: 72.5, z: 106.5 },
   { id: 'dot', name: 'Dot', look: 'fizz', x: 108.5, z: 104.5 },
   { id: 'shelly', name: 'Shelly', look: 'pebble', x: 38.5, z: 104.5 },
+  { id: 'twinkle', name: 'Twinkle', look: 'twinkle', x: 60.5, z: 100.5, egg: true },   // the Den Portal: hatches from the mystery egg (hidden until then)
 ];
 /* tiled paths over the new land: [x0, z0, x1, z1] strips two wide */
 export const PATHS = [

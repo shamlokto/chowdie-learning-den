@@ -103,6 +103,11 @@ export const PAGES = [
     ['✅', 'Do the jobs on it.'],
     ['🪙', 'Each job pays coins. New jobs every day.'],
   ] },
+  { id: 'portal', title: 'The Den Portal', pic: ['🚪', '📚'], open: bridged, lockedSay: AFTER_BRIDGE, steps: [
+    ['🚪', 'Find the glowing door in the village.'],
+    ['👆', ['Tap it to see a Den lesson.', 'Click it to see a Den lesson.']],
+    ['📚', 'Let\'s go opens the lesson. Not now keeps playing.'],
+  ] },
   { id: 'map', title: 'Map and guide', pic: ['btn:miniMap', '📍'], open: always, steps: [
     ['btn:miniMap', ['Tap the map to make it big.', 'Click the map to make it big, or press M.']],
     ['📍', ['Tap a place. A yellow trail shows the way.', 'Click a place. A yellow trail shows the way.']],

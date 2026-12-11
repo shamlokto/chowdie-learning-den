@@ -5,7 +5,9 @@ import { CRITTERS } from './layout.js';
 import { takeCrop, cropOf } from './farm.js';
 
 export const FEED_N = 3;
-export const FAVS = { bun: 'carrot', pip: 'sunflower', dot: 'strawberry', shelly: 'tomato' };
+export const FAVS = { bun: 'carrot', pip: 'sunflower', dot: 'strawberry', shelly: 'tomato', twinkle: 'strawberry' };
+export const EGG_PETS = CRITTERS.filter(c => c.egg).map(c => c.id);   // the Den Portal's mystery egg: a pet only by hatching
+export const hatched = (save, id) => !EGG_PETS.includes(id) || owns(save, id);
 export const PET_IDS = CRITTERS.map(c => c.id);
 export const petName = id => (CRITTERS.find(c => c.id === id) || {}).name || id;
 export const favOf = id => FAVS[id] || 'carrot';

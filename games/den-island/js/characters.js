@@ -367,6 +367,8 @@ export const VILLAGER_LOOKS = {
   kiki: { id: 'kiki', animal: 'parrot', body: '#f2c230', bodyD: '#d9a81c', head: '#2d6fd0', beak: '#f6e7b4', wing: '#e8412e', wingTip: '#3fb04c', tail: '#8a3fd0' },
   lily: { id: 'lily', animal: 'frog', skin: '#4fb8a0', skinD: '#3a9a84', belly: '#d8f4e0', apron: '#ffd8e6', apronD: '#efb8cc', eye: '#fff8d0', cheek: '#f29aa0' },
   mossy: { id: 'mossy', animal: 'tortoise', skin: '#8cbf5a', skinD: '#73a346', shell: '#5d8a3a', shellD: '#4a702e', rim: '#c9d27a', belly: '#eadfa8' },
+  /* the Den Portal: Twinkle, the pet that hatches from Chowdie's mystery egg (our own: a round moon-puff with a star antenna) */
+  twinkle: { id: 'twinkle', animal: 'moonpuff', fluff: '#b9a8ff', fluffD: '#9d8af0', fluffL: '#d6ccff', belly: '#f4efff', star: '#ffd84a', cheek: '#ff9ec4', wing: '#e8f6ff' },
   digby: { id: 'digby', animal: 'mole', fur: '#5a3d2b', furD: '#47301f', snout: '#f2a0a8', paw: '#f0c0b0', helmet: '#f2c230', helmetD: '#c99a14', lamp: '#fff6b0' },
 };
 
@@ -529,6 +531,35 @@ function goat(k) {
   });
 }
 
+/* Twinkle: a round lavender moon-puff with a big face, pink cheeks, little cloud wings and a star on an antenna */
+function moonpuff(k) {
+  return buildCritter({
+    scale: 0.95, idleT: 2.7,
+    paint(ctx, closed) {
+      cellFill(ctx, 0, k.fluff, k.fluffD, k.fluffL, 121);
+      cellFill(ctx, 1, k.fluff, k.fluffD, k.fluffL, 122); for (let y = 3; y < 15; y++) for (let x = 3; x < 13; x++) if (!((y < 5 || y > 12) && (x < 5 || x > 10))) cp(ctx, 1, x, y, (x + y * 2) % 9 === 0 ? '#e6defc' : k.belly);
+      cellFill(ctx, 2, k.fluff, k.fluffD, k.fluffL, 123);                              // face
+      if (closed) { cp(ctx, 2, 3, 7, '#2a1840', 3, 1); cp(ctx, 2, 10, 7, '#2a1840', 3, 1); }
+      else for (const x of [3, 10]) { cp(ctx, 2, x, 5, '#2a1840', 3, 4); cp(ctx, 2, x, 5, '#ffffff'); cp(ctx, 2, x + 1, 7, '#6a58b0'); }
+      cp(ctx, 2, 1, 10, k.cheek, 3, 2); cp(ctx, 2, 12, 10, k.cheek, 3, 2);
+      cp(ctx, 2, 6, 11, '#2a1840', 4, 1); cp(ctx, 2, 7, 12, '#ff7aa8', 2, 1);              // a little smile
+      cellFill(ctx, 3, k.wing, '#cfe6f8', '#ffffff', 124);
+      cellFill(ctx, 4, k.star, '#e8b820', '#fff3a0', 125); cp(ctx, 4, 6, 6, '#fffbe0', 4, 4);
+      cellFill(ctx, 5, '#8a78dc', '#7462c8', '#a898f0', 126);
+    },
+    legs: { pivot: [0.15, 0.2, 0], parts: [{ s: [0.2, 0.2, 0.24], c: 5, p: [0, -0.1, 0.02] }] },
+    arms: { pivot: [0.4, 0.62, -0.04], parts: [{ s: [0.08, 0.26, 0.34], c: 3, p: [0.04, -0.04, -0.04], r: [0.2, 0, -0.5] }] },
+    torso: [{ s: [0.66, 0.5, 0.56], c: [0, 0, 0, 0, 1, 0], p: [0, 0.44, 0] }],
+    head: {
+      pivot: [0, 0.68, 0], parts: [
+        { s: [0.74, 0.62, 0.64], c: [0, 0, 0, 0, 2, 0], p: [0, 0.3, 0] },
+        { s: [0.04, 0.28, 0.04], c: 5, p: [0, 0.74, -0.04] },
+        { s: [0.2, 0.2, 0.08], c: 4, p: [0, 0.94, -0.04] }, { s: [0.08, 0.32, 0.08], c: 4, p: [0, 0.94, -0.04] }, { s: [0.32, 0.08, 0.08], c: 4, p: [0, 0.94, -0.04] },
+      ],
+    },
+  });
+}
+
 export function makeVillager(look) {
   const k = typeof look === 'string' ? VILLAGER_LOOKS[look] : look;
   if (!k) throw new Error('unknown villager look');
@@ -537,6 +568,7 @@ export function makeVillager(look) {
   if (k.animal === 'goat') return goat(k);
   if (k.animal === 'mole') return mole(k);
   if (k.animal === 'frog') return frog(k);
+  if (k.animal === 'moonpuff') return moonpuff(k);
   throw new Error('unknown villager animal: ' + k.animal);
 }
 
