@@ -96,6 +96,13 @@ win=function(){const k=i,first=!done.has(k),firstWin=!won.has(k);won.add(k);cons
    if(b.stars)setTimeout(()=>toast(`🎉 ${{deck:'Deck finished',boss:'Baddie beaten',daddy:'Baddie Daddy beaten',story:'Story finished'}[g]}! +${b.stars} bonus stars`),3200)}}
  return r};
 api.win=win;
+/* Island time: a finished lesson (every question of one part right) earns Den Island minutes (island-time.js has the rules) */
+const itSrc=(document.currentScript&&document.currentScript.src||'').replace(/stars\.js(\?.*)?$/,'island-time.js');
+if(itSrc&&!window.DenIslandTime){const sc=document.createElement('script');sc.src=itSrc;document.head.appendChild(sc)}
+addEventListener('den:finish',()=>{const T=window.DenIslandTime;if(!T)return;
+ const r=T.update(localStorage,st=>{const before=T.status(st,who());const n=T.noteLesson(st,who(),path);return {n,before,after:T.status(st,who())}});
+ const got=r.after.earned-r.before.earned;
+ if(r.n.added&&got>0)setTimeout(()=>toast(`🏝️ Lesson done! +${got} minutes of Den Island time.`),6400)});
 if(SYNC_URL&&USERS[who()])sync();
 addEventListener('online',()=>sync());
 })();
