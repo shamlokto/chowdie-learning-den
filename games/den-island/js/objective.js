@@ -27,7 +27,7 @@ export function createObjective({ THREE, scene, player, getSave, objective = () 
   bText.append(bTop, bMain); banner.append(bIcon, bText);
   document.body.appendChild(banner);
   /* ---------- the chapter card and the region name ---------- */
-  const card = el('div', 'ch-card'); card.id = 'chapterCard'; card.hidden = true; card.setAttribute('role', 'dialog'); card.setAttribute('aria-live', 'polite');
+  const card = el('div', 'ch-card'); card.id = 'objCard'; card.hidden = true; card.setAttribute('role', 'dialog'); card.setAttribute('aria-live', 'polite');
   document.body.appendChild(card);
   const arrive = el('div', 'region-name'); arrive.id = 'regionName'; arrive.hidden = true; arrive.setAttribute('aria-live', 'polite');
   document.body.appendChild(arrive);

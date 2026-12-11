@@ -22,6 +22,7 @@ export function picSvg(pic, found = true) {
 
 const CSS = `
 .life-book-btn { right: calc(max(12px, env(safe-area-inset-right)) + 62px); top: calc(max(12px, env(safe-area-inset-top)) + 64px); }
+@media (max-width: 600px) { .life-book-btn { right: max(12px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 128px); } }   /* phones: the objective banner has the second row */
 .life-book-btn .life-dot { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; background: #e6494f; color: #fff; font: 900 13px/20px system-ui, sans-serif; text-align: center; }
 .life-book-btn .life-dot[hidden] { display: none; }
 #lifePanel .life-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }

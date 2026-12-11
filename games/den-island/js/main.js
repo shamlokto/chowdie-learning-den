@@ -85,6 +85,8 @@ const storage = {
 };
 const denUser = storage.getItem('denUser');
 let save = loadSave(storage, denUser);
+// final: loadSave refunded any old land that needed it; from here on land the child builds is never refunded (kept with the next save)
+if (save && save.saga && save.saga.landFixed !== true) save = { ...save, saga: { ...save.saga, landFixed: true } };
 const STAR_PATH = 'games/den-island/index.html';
 
 // ---------- renderer ----------
@@ -280,14 +282,14 @@ const steam = [];
 // ---------- props: the plot fence, the plot's house sign, the level signpost ----------
 const fenceCells = new Set();
 /* a fence ring one block outside a plot box, with a two-block gate on one side ('s', 'n', 'e'); two InstancedMeshes */
-function fenceRing(P, side) {
+function fenceRing(P, side, open = () => false) {
   const x0 = P.x0 - 1, x1 = P.x0 + P.w, z0 = P.z0 - 1, z1 = P.z0 + P.d;
   const mx = P.x0 + Math.floor(P.w / 2), mz = P.z0 + Math.floor(P.d / 2);
   const gate = new Set(side === 's' ? [`${mx - 1},${z1}`, `${mx},${z1}`] : side === 'n' ? [`${mx - 1},${z0}`, `${mx},${z0}`] : [`${x1},${mz - 1}`, `${x1},${mz}`]);
   const ring = [];
   for (let x = x0; x <= x1; x++) ring.push([x, z0], [x, z1]);
   for (let z = z0 + 1; z < z1; z++) ring.push([x0, z], [x1, z]);
-  const posts = ring.filter(([x, z]) => !gate.has(`${x},${z}`));
+  const posts = ring.filter(([x, z]) => !gate.has(`${x},${z}`) && !open(x, z));
   const mine = new Set(posts.map(([x, z]) => `${x},${z}`));
   mine.forEach(k => fenceCells.add(k));
   const y = P.y0;
@@ -310,7 +312,7 @@ function fenceRing(P, side) {
   for (const im of [postI, railI]) { im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.needsUpdate = true; scene.add(im); }
   return [postI, railI];
 }
-fenceRing(PLOT, 's');
+fenceRing(PLOT, 's', (x, z) => (x === PLOT.x0 - 1 && z <= PLOT.z0 + 3) || (z === PLOT.z0 - 1 && x <= PLOT.x0 + 1));   // final: no fence through the Hawker Stall's money tray (the plot grew under it)
 function houseTexture() {  // a little house pictogram (no words)
   const [c, ctx] = canvas(16, 16);
   px(ctx, 0, 0, '#8e5a2c', 16, 16); px(ctx, 1, 1, '#fff4dc', 14, 14);
@@ -369,7 +371,8 @@ const PLOT_SIGNS = {
 const plotSignFaces = {};
 for (const [id, P] of Object.entries(PLOTS)) {
   const cx = P.x0 + P.w / 2, cz = P.z0 + P.d / 2, r = Math.max(P.w, P.d) / 2 + 4;
-  if (id !== 'garden') for (const o of fenceRing(P, id === 'meadow' ? 'n' : 'e')) farProps.push({ o, x: cx, z: cz, r });
+  const gardenWay = (x, z) => id === 'meadow' && x === P.x0 - 1 && z >= SAGA_GATE.cells[0][2] - 1 && z <= SAGA_GATE.cells[2][2] + 1;   // final: the meadow fence leaves Pebble's garden gate open
+  if (id !== 'garden') for (const o of fenceRing(P, id === 'meadow' ? 'n' : 'e', gardenWay)) farProps.push({ o, x: cx, z: cz, r });
   const sg = PLOT_SIGNS[id], y = floorAt(sg.x, sg.z, 9) ?? 6;
   const face = new THREE.MeshLambertMaterial({ map: plotSignTexture(P.name, sg.sub()), emissive: 0xffffff, emissiveIntensity: 0.15 });
   plotSignFaces[id] = { face, sub: sg.sub() };
@@ -398,6 +401,24 @@ function setHeroRig(name) {
   heroName = name;
 }
 const chowdie = makeChowdie(); scene.add(chowdie.root);
+// remake final: the hero holds a staff once one is owned; its tip glows softly in the staff's colour (3 small meshes)
+const STAFF_GLOW = { ice: 0x8fe3ff, fire: 0xffa040, earth: 0x9be36a };
+let heroStaff = null;
+function updateHeroStaff(t) {
+  const st = save.inventory.tools.find(x => /^staff-(ice|fire|earth)$/.test(x)), el = st ? st.slice(6) : null;
+  if (heroStaff && (heroStaff.el !== el || heroStaff.rig !== heroRig)) {
+    heroStaff.g.removeFromParent(); heroStaff.g.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); heroStaff = null;
+  }
+  if (!heroStaff && el && heroRig.arms && heroRig.arms[1]) {
+    const g = new THREE.Group(); g.name = 'heroStaff'; g.position.set(0, -0.36, 0.14);
+    const stick = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.8, 0.06), new THREE.MeshLambertMaterial({ color: 0x8e5a2c })); g.add(stick);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: STAFF_GLOW[el], toneMapped: false })); tip.position.y = 0.46; g.add(tip);
+    const halo = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshBasicMaterial({ color: STAFF_GLOW[el], transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    halo.position.y = 0.46; g.add(halo);
+    heroRig.arms[1].add(g); heroStaff = { g, halo, el, rig: heroRig };
+  }
+  if (heroStaff && !reduceMotion) { const k = 1 + 0.18 * Math.sin(t * 3); heroStaff.halo.scale.setScalar(k); heroStaff.halo.material.opacity = 0.22 + 0.12 * Math.sin(t * 3); }
+}
 const robot = makeRobot(); scene.add(robot.root);
 function blob(size) {
   const [c, ctx] = canvas(64, 64);
@@ -1726,6 +1747,7 @@ function frame() {
   deep.update(dt);
   chowdie.root.position.set(compS.x, compS.y, compS.z); chowdie.root.rotation.y = compS.face;
   animateCritter(heroRig, dt, player.speed01, reduceMotion, time);
+  updateHeroStaff(time);
   animateCritter(chowdie, dt, compS.speed01, reduceMotion, time);
   heroBlob.position.set(player.x, (floorAt(player.x, player.z, player.y + 0.2) ?? player.y) + 0.02, player.z);
   chowBlob.position.set(compS.x, (floorAt(compS.x, compS.z, compS.y + 0.2) ?? compS.y) + 0.02, compS.z);

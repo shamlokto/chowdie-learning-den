@@ -148,7 +148,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
      card, a scene, a chapter card, the title or a hint (the queue waits). */
   const toasts = makeToastQueue();
   let toastNow = 0;
-  const BLOCKERS = ['howCard', 'scene', 'chapterCard', 'title', 'hint', 'storybook'];
+  const BLOCKERS = ['howCard', 'scene', 'chapterCard', 'objCard', 'title', 'hint', 'storybook'];
   const toastBlocked = () => BLOCKERS.some(id => { const e = $(id); return !!e && !e.hidden; }) || !!document.querySelector('.storybook:not([hidden])');
   function applyToast(a) {
     if (!a) return;
