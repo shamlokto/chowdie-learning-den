@@ -2541,7 +2541,7 @@ try {
       check(`${name}: the old corner help paragraph is gone`, await page.locator('#help').count() === 0);
       await page.click('#howBtn'); await wait(300);
       const s0 = await den(page, () => __den.howto);
-      check(`${name}: "?" opens the book at the list of pages, and the world waits`, s0.book && s0.page === null && await page.locator('#howBook .hb-tile').count() === 18 && await den(page, () => __den.paused));
+      check(`${name}: "?" opens the book at the list of pages, and the world waits`, s0.book && s0.page === null && await page.locator('#howBook .hb-tile').count() === 20 && await den(page, () => __den.paused));
       const card = await page.locator('#howBook .hb-card').boundingBox(), vp = page.viewportSize();
       check(`${name}: the book is on screen`, card.x >= 0 && card.y >= 0 && card.x + card.width <= vp.width + 1 && card.y + card.height <= vp.height + 1, JSON.stringify(card));
       await page.screenshot({ path: path.join(shots, `howto-book-${name.replace(' ', '-')}.png`) });
@@ -3217,7 +3217,7 @@ try {
   const CLASSIC = `http://127.0.0.1:${port}/games/den-island-classic/index.html`;
   const oldIsland = await (async () => {   // an old (pre-remake) save as the island stores it: coins, blocks, tools, stickers
     const S = await import('../js/state.js');
-    const b = S.emptySave('p1', 'wala');
+    const { saga: _newField, ...b } = S.emptySave('p1', 'wala');   // from before the saga field (remake b)
     return JSON.stringify({ ...b, coins: 1234, counts: { ...b.counts, brick: 7, glass: 3 }, inventory: { tools: ['twig', 'staff-ice'], potions: [] }, stickers: { looked: ['robot'] } });
   })();
   const migratedIsland = oldIsland.replace('"coins":1234', '"coins":5').replace(/}$/, ',"saga":{"ch":1}}');
@@ -3259,7 +3259,8 @@ try {
       S.writeSave(localStorage, 'megan', { ...__den.save, coins: 3, saga: { ch: 1 } });
       return { before, beforeKeep, first, keep: localStorage.getItem('denIsland:megan:keep.backup-2026-12-11'), again: localStorage.getItem('denIsland:megan.backup-2026-12-11'), now: localStorage.getItem('denIsland:megan') };
     });
-    check('the backup holds the stored old save byte for byte, keep copy too', !!after.before && after.first === after.before && after.keep === after.beforeKeep);
+    check('the backup holds the stored old save byte for byte, keep copy too', got.saga ? after.first === oldIsland && after.keep === oldIsland   // remake b: the load already migrated, after backing up
+      : !!after.before && after.first === after.before && after.keep === after.beforeKeep);
     check('a later write never overwrites the backup', after.again === after.first && /"saga"/.test(after.now));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
