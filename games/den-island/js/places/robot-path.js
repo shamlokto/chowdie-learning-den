@@ -2,7 +2,7 @@
 // question. The child walks Chowdie into a gate. No timer: the robot waits for as long as it takes.
 // The question sets are RobotQ (games/robot-rush/questions.js) and P1SumsQ (js/gen/p1-sums.js), which have one shape.
 // Pure helpers (answerOnce, nearMisses, gateChoices) are exported for the node tests; createRobotPath(ctx) needs the browser.
-import { award, markPassed, rewardFor, stageResult } from '../state.js';
+import { award, markPassed, rewardFor, stageResult, P3_BASE } from '../state.js';
 
 const globalOf = name => (typeof globalThis !== 'undefined' ? globalThis[name] : undefined);
 
@@ -159,7 +159,7 @@ export function createRobotPath(ctx) {
   const astate = { answered: new Set(), hintShowing: false, lock: 0 };
   let unanswerOnClose = null;
 
-  const levelStages = () => (ctx.level === 'p3' ? { Q: globalOf('RobotQ'), first: 3, n: 3, base: 4 } : { Q: globalOf('P1SumsQ'), first: 1, n: 4, base: 0 });
+  const levelStages = () => (ctx.level === 'p3' ? { Q: globalOf('RobotQ'), first: 3, n: 3, base: P3_BASE.robot } : { Q: globalOf('P1SumsQ'), first: 1, n: 4, base: 0 });
   /* progress is stored per place as stage numbers. P1 uses 1-4; P3 uses 5-7 (shown as stages 1-3), so the two levels never share a tick. */
   function pickStage() {
     const L = levelStages(), passed = ctx.state.save.places.robot.passed;

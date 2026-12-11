@@ -6,16 +6,48 @@
 <meta name="color-scheme" content="light">
 <title>Den Island</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="market.css">
+<link rel="stylesheet" href="minimap.css">
+<link rel="stylesheet" href="rumble.css">
+<link rel="stylesheet" href="howto.css">
 </head>
 <body>
 <canvas id="world" aria-label="Den Island: a blocky island to walk around"></canvas>
 
 <a class="back" href="../../index.html">&larr; Den</a>
-<button type="button" id="signBtn" class="sign-btn" aria-label="Change maths level">
-  <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="4" width="3" height="26" rx="1" fill="#8e5a2c"/><path d="M17 7h9l4 3.5-4 3.5h-9z" fill="#22b8b0" stroke="#147a74" stroke-width="1.2"/><path d="M15 15H6l-4 3.5 4 3.5h9z" fill="#ff6b5e" stroke="#c94a40" stroke-width="1.2"/><rect x="13" y="2" width="6" height="4" rx="1.5" fill="#ffcf3a"/></svg>
+<button type="button" id="signBtn" class="sign-btn lab" aria-label="Change maths level">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="4" width="3" height="26" rx="1" fill="#8e5a2c"/><path d="M17 7h9l4 3.5-4 3.5h-9z" fill="#22b8b0" stroke="#147a74" stroke-width="1.2"/><path d="M15 15H6l-4 3.5 4 3.5h9z" fill="#ff6b5e" stroke="#c94a40" stroke-width="1.2"/><rect x="13" y="2" width="6" height="4" rx="1.5" fill="#ffcf3a"/></svg><span class="lbl">Maths</span>
 </button>
+<button type="button" id="voiceBtn" class="sign-btn voice-btn lab" aria-label="Voices on" aria-pressed="true">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h6l7-6v20l-7-6H5z" fill="#ffcf3a" stroke="#8e5a2c" stroke-width="2" stroke-linejoin="round"/><path class="wave" d="M22 11q4 5 0 10M25 8q7 8 0 16" fill="none" stroke="#22b8b0" stroke-width="2.6" stroke-linecap="round"/><path class="mute" d="M21 12l8 8M29 12l-8 8" stroke="#e0473b" stroke-width="3" stroke-linecap="round"/></svg><span class="lbl">Sound</span>
+</button>
+<button type="button" id="howBtn" class="sign-btn how-btn lab" aria-label="Help: how to play" aria-haspopup="dialog"><span class="q" aria-hidden="true">?</span><span class="lbl">Help</span></button>
 <div class="fps-tag" hidden aria-hidden="true"><span id="fps"></span></div>
+<button type="button" id="checkBtn" class="sign-btn check-btn lab" aria-label="House checklist" aria-pressed="false" aria-controls="checklist">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 4l12 11" fill="#d0613f" stroke="#7d2f1f" stroke-width="2" stroke-linejoin="round"/><rect x="7" y="14" width="18" height="14" fill="#f6d9a4" stroke="#8e5a2c" stroke-width="1.6"/><rect x="14" y="19" width="5" height="9" fill="#8e5a2c"/><rect x="9" y="17" width="4" height="4" fill="#9fdcef"/><rect x="20" y="17" width="4" height="4" fill="#9fdcef"/></svg><span class="lbl">House</span>
+</button>
+<div id="checklist" class="checklist" role="region" aria-label="What your house still needs" hidden>
+  <ul id="checkRows"></ul>
+</div>
 
+<div id="coins" class="coins" role="status" aria-label="Your money">0¢</div>
+<div id="pickBadge" class="pick-badge" role="img" aria-label="Your pickaxe" hidden><img alt=""></div>
+<div id="potionBar" class="potion-bar" role="toolbar" aria-label="Your potions" hidden></div>
+<div id="dark" class="dark" aria-hidden="true"></div>
+<div id="bounces" class="bounces" role="img" aria-label="Bounces left" hidden></div>
+<div id="fade" class="fade" aria-hidden="true"></div>
+<div id="talk" class="talk" role="dialog" aria-live="polite" aria-labelledby="talkName" hidden>
+  <div class="talk-pic" id="talkPic" hidden></div>
+  <p class="talk-name" id="talkName"></p>
+  <p class="talk-say" id="talkSay"></p>
+  <div class="talk-acts" id="talkActs"></div>
+</div>
+
+<div id="scene" class="scene" role="dialog" aria-modal="true" aria-labelledby="sceneName" hidden>
+  <div class="scene-pic" id="scenePic"></div>
+  <div class="scene-body"><p class="scene-name" id="sceneName"></p><p class="scene-say" id="sceneSay"></p>
+  <button type="button" class="scene-next" id="sceneNext">Next</button></div>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <div id="hint" class="hint" role="dialog" aria-label="Hint" hidden>
@@ -31,17 +63,20 @@
     <button type="button" id="pageNext" class="page" aria-label="More blocks" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2 12 8l-6.5 6z"/></svg></button>
   </div>
   <div class="tools">
-    <button type="button" id="takeBtn" class="tool take" aria-label="Take a block back" aria-pressed="false" hidden>
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 14l10-5 10 5-10 5z" fill="#f2d391"/><path d="M6 14v10l10 5V19z" fill="#c98b4c"/><path d="M26 14v10l-10 5V19z" fill="#a46c3f"/><path d="M16 2v11M11 7l5-5 5 5" fill="none" stroke="#e0473b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <button type="button" id="takeBtn" class="tool take lab" aria-label="Take a block back" aria-pressed="false" hidden>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 14l10-5 10 5-10 5z" fill="#f2d391"/><path d="M6 14v10l10 5V19z" fill="#c98b4c"/><path d="M26 14v10l-10 5V19z" fill="#a46c3f"/><path d="M16 2v11M11 7l5-5 5 5" fill="none" stroke="#e0473b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Take</span>
     </button>
-    <button type="button" id="buildBtn" class="tool build" aria-label="Build mode" aria-pressed="false">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14" y="11" width="5" height="19" rx="2" transform="rotate(35 16.5 20.5)" fill="#a46c3f" stroke="#6b4423" stroke-width="1.2"/><path d="M6 6.5 17.5 2l6.5 4.5-3 4.5-4-1.5-6.5 6-4-3z" fill="#9aa4b0" stroke="#4b5563" stroke-width="1.2" stroke-linejoin="round"/></svg>
+    <button type="button" id="buildBtn" class="tool build lab" aria-label="Build mode" aria-pressed="false">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14" y="11" width="5" height="19" rx="2" transform="rotate(35 16.5 20.5)" fill="#a46c3f" stroke="#6b4423" stroke-width="1.2"/><path d="M6 6.5 17.5 2l6.5 4.5-3 4.5-4-1.5-6.5 6-4-3z" fill="#9aa4b0" stroke="#4b5563" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="lbl">Build</span>
     </button>
   </div>
 </div>
 
+<button type="button" id="helpBtn" class="help-btn" aria-label="Chowdie, help!" hidden>
+  <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="10" cy="11" r="5" fill="#8a5a36"/><circle cx="30" cy="11" r="5" fill="#8a5a36"/><circle cx="20" cy="22" r="14" fill="#a46c43"/><ellipse cx="20" cy="27" rx="9" ry="7" fill="#f1d9b5"/><circle cx="14" cy="19" r="2.6" fill="#2b1a10"/><circle cx="26" cy="19" r="2.6" fill="#2b1a10"/><ellipse cx="20" cy="24" rx="3" ry="2.2" fill="#2b1a10"/><path d="M17 29q3 2.5 6 0" fill="none" stroke="#2b1a10" stroke-width="1.6" stroke-linecap="round"/></svg><span class="lbl">Chowdie</span>
+</button>
+<div id="belt" class="belt" role="toolbar" aria-label="Your tools" hidden></div>
 <div id="stick" class="stick" aria-hidden="true"><div class="knob"></div></div>
-<p class="help" id="help"></p>
 
 <div id="levelDialog" class="level" role="dialog" aria-modal="true" aria-labelledby="levelTitle" hidden>
   <div class="level-card">
@@ -56,6 +91,17 @@
   </div>
 </div>
 
+<div id="heroDialog" class="level hero" role="dialog" aria-modal="true" aria-labelledby="heroTitle" hidden>
+  <div class="level-card">
+    <h2 id="heroTitle">Who will you play?</h2>
+    <div class="level-choices">
+      <button type="button" data-hero="wala" class="lv hero-pick wala"><img src="../../img/crew/wala.webp" alt=""><span>Wala</span></button>
+      <button type="button" data-hero="flamecharge" class="lv hero-pick flamecharge"><img src="../../img/crew/flamecharge.webp" alt=""><span>Flamecharge</span></button>
+    </div>
+    <p class="level-note">Chowdie comes too!</p>
+  </div>
+</div>
+
 <div id="loading" class="loading">Building the island&hellip;</div>
 <script src="../shared/den-games-core.js"></script>
 <script src="../shared/den-games-ui.js"></script>
@@ -63,7 +109,10 @@
 <script src="js/gen/p1-sums.js"></script>
 <script src="../hawker-stall/questions.js"></script>
 <script src="js/gen/p1-money.js"></script>
+<script src="../bridge-builder/questions.js"></script>
+<script src="js/gen/p3-length.js"></script>
 <script src="../../stars.js"></script>
+<script src="../../audio/den-island.js" onerror="void 0"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

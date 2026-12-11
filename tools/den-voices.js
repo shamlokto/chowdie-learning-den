@@ -21,10 +21,10 @@
    Needs XAI_API_KEY in the environment (never written anywhere), ffmpeg, curl and Playwright. */
 const fs = require('fs'), path = require('path'), os = require('os'), {execFile} = require('child_process');
 const run = (cmd, args, input) => new Promise((ok, bad) => { const c = execFile(cmd, args, (e, so, se) => e ? bad(new Error(cmd + ': ' + (se || e.message).toString().slice(0, 300))) : ok()); c.stdin.end(input || ''); });
-const {chromium} = require(fs.existsSync('/opt/node-tools/node_modules/playwright') ? '/opt/node-tools/node_modules/playwright' : 'playwright');
+const loadPlaywright = () => require(fs.existsSync('/opt/node-tools/node_modules/playwright') ? '/opt/node-tools/node_modules/playwright' : 'playwright');
 
 const ROOT = path.resolve(__dirname, '..');
-const {playSlide} = require('./den-play.js');
+const playSlide = (...a) => require('./den-play.js').playSlide(...a);
 /* who -> xAI voice; pitch >1 is higher (and younger), tempo is the speaking speed after the pitch change. */
 const CAST = {
   wala:   {voice: 'eve',    pitch: 1.19, tempo: 1.05},  // little koala: young and bouncy
@@ -57,6 +57,9 @@ const CAST = {
   son:    {voice: 'leo',    pitch: 1.04, tempo: 1.0},   // Bible stories: the younger son
   jesus:  {voice: 'helios', pitch: 0.97, tempo: 0.93},  // Bible stories: Jesus, warm and gentle
   peter:  {voice: 'atlas',  pitch: 1.0,  tempo: 0.97},  // Bible stories: Peter
+  robot:  {voice: 'eve',    pitch: 1.3,  tempo: 1.1},   // Den Island: a little beeping helper robot
+  robodaddy:{voice: 'atlas', pitch: 0.95, tempo: 1.05}, // Den Island: Robo-Daddy, Baddie Daddy's growl a little higher and quicker
+  toffee: {voice: 'eve',    pitch: 1.12, tempo: 1.08},  // Den Island: Toffee, a bouncy goat
 };
 const FALLBACK = 'otter';
 
@@ -113,6 +116,14 @@ function shape(src, dst, {pitch, tempo}) {
 
 /* The same key the player computes in the page (FNV-1a of who|text, base 36). */
 function denKey(who, s) { let h = 2166136261; const k = who + '|' + s; for (let n = 0; n < k.length; n++) { h ^= k.charCodeAt(n); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+/* The same split as CORE's denParts (a mixed line becomes English and Chinese parts). */
+const DEN_CJK = /([⺀-鿿　-〿＀-￯]+)/;
+function denParts(s) {
+  const parts = s.split(DEN_CJK).map(p => p.trim()).filter(p => /[\p{L}\p{N}]/u.test(p));
+  for (let k = parts.length - 2; k > 0; k--) if (/^[\s\dA-Z%.:,-]+$/.test(parts[k]) && DEN_CJK.test(parts[k - 1]) && DEN_CJK.test(parts[k + 1])) parts.splice(k - 1, 3, parts[k - 1] + parts[k] + parts[k + 1]);
+  return parts;
+}
+module.exports = { denKey, denParts };
 
 /* Play the deck headlessly with read-aloud on and record every line it would say. Timers run on a fake clock, so
    each quiz can be played through all its rounds (rounds move on after a delay) without real waiting. */
@@ -194,11 +205,54 @@ async function doDeck(browser, deck) {
   console.log(`${deck}: ${lines.length} lines found, ${keep.size} clips, ${Math.round(kb)} KB`);
 }
 
-(async () => {
+/* --lines <module> --id <id>: a game's own line list (voiceLines() -> [{who, s}], one part each), not a deck.
+   Clips go to audio/<id>/<key>.mp3 and the list to audio/<id>.js. Unused clips are only reported (PRUNE=1). */
+async function doLines(mod, id) {
+  const { voiceLines, denKey: dk } = await import(require('url').pathToFileURL(path.resolve(ROOT, mod)).href);
+  const lines = voiceLines().map(l => ({ ...l, k: denKey(l.who, l.s) }));
+  if (dk && lines.some(l => dk(l.who, l.s) !== l.k)) throw new Error('the module and the tool disagree on clip keys');
+  const dir = path.join(ROOT, 'audio', id), keys = new Set(lines.map(l => l.k));
+  const unused = () => fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.mp3') && !keys.has(f.slice(0, -4))) : [];
+  const todo = lines.filter(l => !fs.existsSync(path.join(dir, l.k + '.mp3')) || (process.env.REDO && l.s.includes(process.env.REDO)));
+  if (process.env.DRY) {
+    chars += todo.reduce((n, l) => n + l.s.length, 0); made += todo.length;
+    console.log(`${id}: ${lines.length} lines, ${todo.length} to make, ${unused().length} unused clips`); return;
+  }
+  fs.mkdirSync(dir, {recursive: true});
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'den-voices-'));
+  const failed = [];
+  await Promise.all(Array.from({length: +(process.env.JOBS || 6)}, async () => {
+    for (let l; (l = todo.shift());) {
+      const cast = CAST[l.who] || CAST[FALLBACK], raw = path.join(tmp, l.k + '.raw.mp3'), out = path.join(dir, l.k + '.mp3');
+      try { await curlTts(l.s, cast.voice, raw); await shape(raw, out, cast); chars += l.s.length; made++; }
+      catch (e) { failed.push(l.k); console.error('FAILED', l.who, l.k, String(e.message).replace(/Bearer\s+\S+/g, 'Bearer ***')); }
+      if (fs.existsSync(raw)) fs.unlinkSync(raw);
+    }
+  }));
+  fs.rmdirSync(tmp);
+  const gone = unused();
+  if (gone.length) console.log(`${id}: ${gone.length} clips no line uses (left in place): ${gone.map(f => f.slice(0, -4)).join(' ')}`);
+  const keep = fs.readdirSync(dir).filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).filter(k => keys.has(k)).sort();
+  fs.writeFileSync(path.join(ROOT, 'audio', id + '.js'),
+    `/* clip list for ${mod}, generated by tools/den-voices.js --lines */\nwindow.DEN_AUDIO_DIR='../../audio/${id}/';\nwindow.DEN_AUDIO=new Set(${JSON.stringify(keep)});\n`);
+  console.log(`${id}: ${lines.length} lines, ${keep.length} clips, ${failed.length} failed`);
+  if (failed.length) process.exitCode = 1;
+}
+
+if (require.main === module) (async () => {
+  const li = process.argv.indexOf('--lines');
+  if (li >= 0) {
+    const mod = process.argv[li + 1], ii = process.argv.indexOf('--id'), id = ii >= 0 ? process.argv[ii + 1] : path.basename(mod, '.js');
+    if (!process.env.XAI_API_KEY && !process.env.DRY) { console.error('XAI_API_KEY is not set'); process.exit(1); }
+    await doLines(mod, id);
+    console.log(process.env.DRY ? `DRY: ${made} lines, ${chars} characters (about $${(chars * 15 / 1e6).toFixed(2)} at $15 per million)`
+                                : `new clips: ${made}, characters sent to xAI: ${chars} (about $${(chars * 15 / 1e6).toFixed(2)})`);
+    return;
+  }
   const decks = process.argv.slice(2);
   if (!decks.length) { console.error('usage: node tools/den-voices.js <deck.html> ...'); process.exit(1); }
   if (!process.env.XAI_API_KEY && !process.env.DRY) { console.error('XAI_API_KEY is not set'); process.exit(1); }
-  const browser = await chromium.launch();
+  const browser = await loadPlaywright().chromium.launch();
   const queue = [...decks], failed = [];
   await Promise.all(Array.from({length: Math.min(+(process.env.JOBS || 6), decks.length)}, async () => {
     for (let d; (d = queue.shift());) { try { await doDeck(browser, d); } catch (e) { failed.push(d); console.error('FAILED', d, e.message); } }
