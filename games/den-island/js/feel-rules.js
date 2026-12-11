@@ -65,14 +65,16 @@ export function normalizeObjective(obj, save) {
     const [a, b] = obj.text.split(/\s+[—–]\s+/);
     if (b) { out.topText = a; out.text = b; } else out.text = a;
   }
-  const lair = typeof obj.lair === 'string' ? LAIRS[obj.lair] || Object.values(LAIRS).find(l => l.id === obj.lair) : obj.lair && Number.isFinite(obj.lair.x) ? obj.lair : null;
-  if (lair && !obj.target) out.target = { kind: out.step === 'reboot' ? 'robot' : 'lair', x: lair.x, z: lair.z, lair: lair.id };
-  if (out.step === 'free') out.target = null;
   const count = obj.count ?? obj.have ?? obj.done, need = obj.need ?? obj.of ?? obj.total;
   if (Number.isFinite(count)) out.count = count;
   if (Number.isFinite(need)) out.need = need;
-  if (obj.target && Number.isFinite(obj.target.x) && Number.isFinite(obj.target.z)) out.target = { kind: obj.target.kind || base.target?.kind || 'spot', ...obj.target };
-  else if (obj.target === null) out.target = null;
+  if (obj.target && typeof obj.target === 'object' && Number.isFinite(obj.target.x) && Number.isFinite(obj.target.z)) out.target = { kind: obj.target.kind || (out.step === 'reboot' ? 'robot' : 'spot'), ...obj.target };
+  else if (out.step === 'free') out.target = null;
+  else if (out.step === 'bridge') out.target = { kind: 'bridge', ...BRIDGE_SPOT };
+  else {   // saga.js names a region or a lair: the guide goes to that region's lair (a reboot step looks for a robot first)
+    const l = LAIRS[typeof obj.lair === 'string' ? obj.lair : out.region] || LAIRS[out.region];
+    if (l) out.target = { kind: out.step === 'reboot' ? 'robot' : 'lair', x: l.x, z: l.z, lair: l.id };
+  }
   return out;
 }
 

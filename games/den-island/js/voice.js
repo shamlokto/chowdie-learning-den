@@ -4,6 +4,7 @@
    There is no way to say free text, so a live value the child makes (an answer, a count, coins) is never voiced. */
 import { LINES, lineText } from './quest.js';
 import { bankVoice } from './spells/spells.js';
+import { SAGA_LINES, sagaLineText } from './saga-lines.js';   // remake b: the saga's scenes and small lines
 
 const DEN_CJK = /([⺀-鿿　-〿＀-￯]+)/;
 export function denKey(who, s) { let h = 2166136261; const k = who + '|' + s; for (let n = 0; n < k.length; n++) { h ^= k.charCodeAt(n); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
@@ -13,12 +14,15 @@ export function denParts(s) {
   return parts;
 }
 const clean = s => String(s).replace(/\s+/g, ' ').trim();
+/* a quest line or a saga line (remake b): { who, text } for this hero, or null */
+const lineOf = (id, hero) => (LINES[id] ? { who: LINES[id].who, text: lineText(id, hero) } : SAGA_LINES[id] ? { who: SAGA_LINES[id].who, text: sagaLineText(id, hero) } : null);
 
 /* every {who, s} part the game may voice: each wave 3 line for both heroes, and the spell banks */
 export function voiceLines() {
   const out = new Map();
   const add = (who, text) => { for (const s of denParts(clean(text))) out.set(denKey(who, s), { who, s }); };
   for (const [id, l] of Object.entries(LINES)) for (const hero of ['wala', 'flamecharge']) add(l.who, lineText(id, hero));
+  for (const id of Object.keys(SAGA_LINES)) for (const hero of ['wala', 'flamecharge']) add(SAGA_LINES[id].who, sagaLineText(id, hero));   // remake b
   for (const l of bankVoice()) add(l.who, l.s);
   return [...out.values()];
 }
@@ -57,13 +61,13 @@ export function createVoice({ dir, clips, enabled = true, helpText = null } = {}
     return true;
   }
   return {
-    sayLine(id, hero) { const l = LINES[id]; return l ? play(l.who, lineText(id, hero)) : false; },
+    sayLine(id, hero) { const l = lineOf(id, hero); return l ? play(l.who, l.text) : false; },
     /* several pieces one after another: [{ line: id } | { item, part }]; a piece with no clip is skipped */
     sayAll(list, hero) {
       if (!on || !dir) return false;
       const keys = [];
       for (const x of list) {
-        const k = x.line ? (LINES[x.line] ? keysOf(LINES[x.line].who, lineText(x.line, hero)) : null) : keysOf('otter', itemText(x.item, x.part));
+        const k = x.line ? (lineOf(x.line, hero) ? keysOf(lineOf(x.line, hero).who, lineOf(x.line, hero).text) : null) : keysOf('otter', itemText(x.item, x.part));
         if (k) keys.push(...k);
       }
       return keys.length ? run(keys) : false;

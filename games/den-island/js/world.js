@@ -8,6 +8,8 @@ import { LAIRS } from './regions.js';   // remake D
 import { mineCells, isDug } from './mine.js';
 import { DEEP_B, DEEP_FACE_TEX, DEEP_BLOCK_ID, SEE_THROUGH, TEX_OPTS } from './deepvox.js';
 import { addDeepHill, inDeepGround } from './deepworld.js';
+import { shapeHeight, dressRegions, treeKind, treeBlocked, decorKind } from './regionworld.js';   // remake A: the regions
+import { REMAKE_TEX_OPTS } from './remaketex.js';
 
 export { N };
 export const H = 28, SEA = 4, WATER_Y = SEA + 0.62, CHUNK = 16;
@@ -21,6 +23,9 @@ export const B = {
   MINEROCK: 26, TOUGHROCK: 27, DEEPROCK: 28, SUNORE: 29, MOONORE: 30, MINEFLOOR: 31,
   RED: 32, BLUE: 33, YELLOW: 34, WHITE: 35,
   LAND: 36, LANDFILL: 37,
+  /* remake A: the region blocks (append only) */
+  SNOW: 38, BLOSSOM: 39, INK: 40, ORANGEROCK: 41, GLOW: 42, WATERFALL: 43, COG: 44,
+  BAN_PINK: 45, BAN_ORANGE: 46, BAN_BLUE: 47, BAN_PURPLE: 48, BAN_GOLD: 49,
 };
 Object.assign(B, DEEP_B);   // the Deep Mine (deepvox.js: ids from 60)
 /* mine.js KINDS -> voxel id */
@@ -64,6 +69,10 @@ const FACE_TEX = {
   [B.RED]: ['paintRed', 'paintRed', 'paintRed'], [B.BLUE]: ['paintBlue', 'paintBlue', 'paintBlue'],
   [B.YELLOW]: ['paintYellow', 'paintYellow', 'paintYellow'], [B.WHITE]: ['paintWhite', 'paintWhite', 'paintWhite'],
   [B.LAND]: ['landTop', 'grassSide', 'dirt'], [B.LANDFILL]: ['dirt', 'dirt', 'dirt'],
+  [B.SNOW]: ['snow', 'snowSide', 'dirt'], [B.BLOSSOM]: ['blossom', 'blossom', 'blossom'], [B.INK]: ['ink', 'sand', 'sand'],
+  [B.ORANGEROCK]: ['orangeRock', 'orangeRock', 'orangeRock'], [B.GLOW]: ['glow', 'glow', 'glow'], [B.WATERFALL]: ['waterfall', 'waterfall', 'waterfall'],
+  [B.COG]: ['cog', 'cog', 'cog'], [B.BAN_PINK]: ['banPink', 'banPink', 'banPink'], [B.BAN_ORANGE]: ['banOrange', 'banOrange', 'banOrange'],
+  [B.BAN_BLUE]: ['banBlue', 'banBlue', 'banBlue'], [B.BAN_PURPLE]: ['banPurple', 'banPurple', 'banPurple'], [B.BAN_GOLD]: ['banGold', 'banGold', 'banGold'],
 };
 Object.assign(FACE_TEX, DEEP_FACE_TEX); Object.assign(BLOCK_ID, DEEP_BLOCK_ID);
 /* see-through voxels (deepvox.js) hide no neighbour's face. CUT: the Deep Mine's cutaway: inside x0..x1, z0..z1 every voxel
@@ -281,6 +290,7 @@ function addMainland(world, hm) {
     if (d < 0) h = 0;
     else if (d === 0 || (outer <= 2 && outer < inner && (x > 92 || z > 90))) { h = SEA + 1; kind[at(x, z)] = 3; }   // M3: a wider beach on the new coast
     else { h = fbm(x * 0.08, z * 0.08, 27) > 0.6 ? 7 : 6; kind[at(x, z)] = 1; }   // mostly flat: few side faces to draw
+    if (kind[at(x, z)] === 1) h = shapeHeight(x, z, h, d, fbm);   // remake A: the highland, Beacon Hill and the lair yards
     if (flatAreas.some(r => inRect(x, z, r))) { h = 6; kind[at(x, z)] = 1; }
     if (inRect(x, z, beachP)) { h = 6; kind[at(x, z)] = 3; }   // M2: the beach plot: flat sand at ground level
     if (inRect(x, z, MESA)) {
@@ -306,11 +316,7 @@ function addMainland(world, hm) {
       world.set(x, y, z, b);
     }
   }
-  // more-to-do M3: tiled paths over the new land (never through the hills, the plots or the learning places)
-  for (const [x0, z0, x1, z1] of PATHS) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
-    if (x >= N || z >= N || kind[at(x, z)] !== 1 || hm[at(x, z)] !== 6 || inRect(x, z, MESA, 1) || inRect(x, z, flatAreas[flatAreas.length - 1]) || LEARN.some(l => inRect(x, z, l, 1))) continue;
-    world.set(x, 5, z, B.TILE);
-  }
+  // (remake A: the paths are tiled by dressRegions, from regions.js)
   // a tiled path from the bridge to the middle of the square
   for (let z = STRAIT.mainlandZ; z <= VILLAGE.z; z++) for (const x of [24, 25]) world.set(x, 5, z, B.TILE);
   for (let z = VILLAGE.z - 2; z <= VILLAGE.z + 2; z++) for (let x = VILLAGE.x - 3; x <= VILLAGE.x + 3; x++) world.set(x, 5, z, B.TILE);
@@ -373,6 +379,7 @@ function addMainland(world, hm) {
   }
 
   addLearnPlaces(world);
+  dressRegions(world, hm, kind, { B, fbm, hash, SEA, H, N });   // remake A: region tops, water, lairs, paths, arches, the ship, cogs
 
   // trees on the wild ground (not in the village, the garden, the hills or by the bridge)
   const r = rng(2025);
@@ -380,12 +387,14 @@ function addMainland(world, hm) {
   const keepClear = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < 24 || inRect(x, z, SQUARE, 2) || inRect(x, z, HEDGE, 3) || inRect(x, z, MESA, 2) || inRect(x, z, flatAreas[2], 1) || inRect(x, z, WORKSHOP, 3) || inRect(x, z, flatAreas[4], 2) || LEARN.some(l => inRect(x, z, l, 3)) || inRect(x, z, flatAreas[flatAreas.length - 1], 3) || inRect(x, z, beachP, 3)
     || ROBOT_ZONES.some(q => Math.hypot(x - q.x, z - q.z) < q.r + 6)   // debug round: no tree tops for robots to get stuck on
     || Object.values(LAIRS).some(l => Math.hypot(x - l.x, z - l.z) < l.r + 6);   // remake D: no trees on a Big Bot lair
-  for (let i = 0; i < 6000 && trees.length < (N > 96 ? 64 : 30); i++) {   // M3: more trees for the new land
+  for (let i = 0; i < 9000 && trees.length < (N > 96 ? 84 : 30); i++) {   // M3: more trees for the new land
     const x = (r() * N) | 0, z = (r() * N) | 0;
-    if (!isMain(x, z) || kind[at(x, z)] !== 1 || keepClear(x, z) || x < 3 || z < 3 || x > N - 4 || z > N - 4) continue;
+    if (!isMain(x, z) || kind[at(x, z)] !== 1 || hm[at(x, z)] < 6 || keepClear(x, z) || x < 3 || z < 3 || x > N - 4 || z > N - 4) continue;
     if (trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 4.2)) continue;
-    if (PATHS.some(([a, b, c, e]) => x >= a - 2 && x <= c + 2 && z >= b - 2 && z <= e + 2)) continue;   // M3: keep the paths clear
-    roundTree(world, x, hm[at(x, z)], z, r);
+    if (treeBlocked(x, z)) continue;   // remake A: the paths, arches, lairs, water, the hill and the kept places stay clear
+    const tk = treeKind(world, x, z, B, H); if (!tk) continue;
+    const ty = world.top(x, z);
+    if (tk === 'pine') pineTree(world, x, ty, z, r); else if (tk === 'blossom') blossomTree(world, x, ty, z, r); else if (tk === 'palm') palmTree(world, x, ty, z, r); else roundTree(world, x, ty, z, r);
     trees.push([x, z]);
   }
   // decorations on the mainland grass
@@ -398,11 +407,8 @@ function addMainland(world, hm) {
     if (inRect(x, z, MINE)) continue;   // the mine floor stays bare
     if (LEARN.some(l => inRect(x, z, l))) continue;   // the learning places keep their own look
     if (inRect(x, z, flatAreas[flatAreas.length - 1]) || inRect(x, z, HEDGE)) continue;   // M2: the plots stay clean
-    const v = hash(x, z, 99);
-    if (v < 0.12) decor.push([x, y, z, 0]);
-    else if (v < 0.16) decor.push([x, y, z, 1]);
-    else if (v < 0.18) decor.push([x, y, z, 2]);
-    else if (v < 0.21) decor.push([x, y, z, 3]);
+    const dk = decorKind(x, z, hash(x, z, 99));   // remake A: more flowers in the meadows, ferns in the canyon and the highland
+    if (dk >= 0) decor.push([x, y, z, dk]);
   }
   return {
     decor,
@@ -555,6 +561,33 @@ function roundTree(world, x, y0, z, r) {
   world.set(x, top + 2, z, B.LEAVES);
 }
 
+/* remake A: a snowy pine for the highland and a pink blossom tree for the meadows */
+function pineTree(world, x, y0, z, r) {
+  const th = 2 + (r() < 0.5 ? 1 : 0);
+  for (let y = y0; y < y0 + th + 3; y++) world.set(x, y, z, B.LOG);
+  const t = y0 + th;
+  for (const [dy, rad] of [[0, 2], [1, 1], [2, 1], [3, 0]]) for (let dz = -rad; dz <= rad; dz++) for (let dx = -rad; dx <= rad; dx++) {
+    if (rad === 2 && Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+    if (!world.get(x + dx, t + dy, z + dz) || (dx === 0 && dz === 0 && dy < 3)) world.set(x + dx, t + dy, z + dz, dy === 3 ? B.SNOW : B.LEAVES);
+  }
+  world.set(x, t + 1, z, B.LOG); world.set(x, t + 4, z, B.SNOW);
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (world.get(x + dx, t + 2, z + dz) === B.LEAVES) world.set(x + dx, t + 2, z + dz, B.SNOW);
+}
+function blossomTree(world, x, y0, z, r) {
+  const th = 3 + (r() < 0.4 ? 1 : 0);
+  for (let y = y0; y < y0 + th; y++) world.set(x, y, z, B.LOG);
+  const top = y0 + th;
+  for (let dy = -1; dy <= 1; dy++) {
+    const rad = dy === 1 ? 1 : 2;
+    for (let dz = -rad; dz <= rad; dz++) for (let dx = -rad; dx <= rad; dx++) {
+      if (Math.abs(dx) === rad && Math.abs(dz) === rad && (rad === 2 || r() < 0.5)) continue;
+      if (dy === -1 && Math.abs(dx) + Math.abs(dz) > 2 && r() < 0.5) continue;
+      if (!world.get(x + dx, top + dy, z + dz)) world.set(x + dx, top + dy, z + dz, B.BLOSSOM);
+    }
+  }
+  world.set(x, top + 2, z, B.BLOSSOM);
+}
+
 function palmTree(world, x, y0, z, r) {
   const th = 5 + (r() < 0.5 ? 1 : 0);
   const lx = r() < 0.5 ? (r() < 0.5 ? 1 : -1) : 0, lz = lx ? 0 : (r() < 0.5 ? 1 : -1);
@@ -595,7 +628,7 @@ export function makeBlockMaterials(textures) {
     if (name === 'star') Object.assign(opts, { emissive: 0xffb020, emissiveIntensity: 0.45 });
     if (name === 'pad') Object.assign(opts, { emissive: 0x1fbfb0, emissiveIntensity: 0.35 });
     if (name === 'lantern') Object.assign(opts, { emissive: 0xff5a2a, emissiveIntensity: 0.4 });
-    const d = TEX_OPTS[name];   // the Deep Mine: cut-out holes and glows
+    const d = TEX_OPTS[name] || REMAKE_TEX_OPTS[name];   // the Deep Mine: cut-out holes and glows (remake A: the glow block, the falls)
     if (d && d.alpha) Object.assign(opts, { alphaTest: 0.5, side: THREE.DoubleSide });
     if (d && d.glow) Object.assign(opts, { emissive: d.glow, emissiveIntensity: d.k || 0.5 });
     mats[name] = new THREE.MeshLambertMaterial(opts);

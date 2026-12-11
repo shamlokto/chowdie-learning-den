@@ -5,9 +5,11 @@ import { deepDefault, cloneDeep, salvageDeep } from './deepsave.js';
 import { battleDefault, salvageBattle, cloneBattle } from './battle-save.js';
 import { lifeEmpty, lifeClone, lifeSalvage } from './lifesave.js';   // island life: farm, fish, pets, errands, stickers
 import { howtoEmpty, howtoClone, howtoSalvage } from './howtosave.js';
+import { sagaEmpty, sagaClone, sagaSalvage } from './sagasave.js';   // remake b: the saga (chapters, gems, scenes seen)
 import { portalEmpty, portalClone, portalSalvage } from './portalsave.js';   // the Den Portal: gifts seen, the egg   // the how-to help: first-time cards seen
-import { SAGA_DEFAULT, cloneSaga, salvageSaga } from './saga.js';   // remake B (stub by D): the story chapters
 import { backupBeforeMigrate } from './backup.js';   // remake S: the old island's saves are kept safe
+import { backupKeys } from './backup.js';   // remake A
+import { refundLand, reshaped } from './landfix.js';   // remake A: the one-time land refund
 
 export const SAVE_VERSION = 2;
 /* Version 2 (Den Island 2) adds hero, coins (integer cents), inventory, house, village and unlocks, and stores plot cells
@@ -79,8 +81,8 @@ export function emptySave(level, hero = null) {
     critterNaps: {},   // debug round: critter id -> when it last gave a gift (ms since 1970), so a nap survives a reload
     ...lifeEmpty(),   // island life (lifesave.js)
     ...howtoEmpty(),   // the how-to help (howtosave.js)
+    ...sagaEmpty(),   // remake b: the saga (sagasave.js)
     ...portalEmpty(),   // the Den Portal (portalsave.js)
-    saga: SAGA_DEFAULT(),   // remake B: the story chapters (saga.js)
   };
 }
 
@@ -109,8 +111,8 @@ const clone = s => ({
   critterNaps: { ...(s.critterNaps || {}) },
   ...lifeClone(s),
   ...howtoClone(s),
+  ...sagaClone(s),   // remake b
   ...portalClone(s),
-  saga: cloneSaga(s.saga),   // remake B
 });
 export const cloneSave = s => clone(s);
 
@@ -217,8 +219,8 @@ function salvage(s, denUser) {
   if (isObj(s.critterNaps)) for (const [id, ms] of Object.entries(s.critterNaps)) if (/^[a-z]+$/.test(id) && isInt(ms) && ms > 0) out.critterNaps[id] = ms;
   Object.assign(out, lifeSalvage(s));   // island life: each field on its own
   Object.assign(out, howtoSalvage(s));   // the how-to help
+  Object.assign(out, sagaSalvage(s));   // remake b: the saga (an old save gets a derived one)
   Object.assign(out, portalSalvage(s));   // the Den Portal
-  out.saga = salvageSaga(s);   // remake B: an old save gets its chapter from the bridge and the boss
   return out;
 }
 
@@ -247,10 +249,14 @@ function readSave(storage, denUser) {
 }
 /* remake S: the load/write wrapper. An old save (no `saga` stored) is backed up byte for byte (backup.js) before the new
    island changes it: at load once the loaded save carries `saga`, and again (a no-op once written) before a write. */
+/* remake A: does the refund move anything? (only then is the save changed, so only then is a backup needed) */
+const refundWouldChange = s => !(s.saga && s.saga.landFixed === true) && Array.isArray(s.land) && s.land.some(c => Array.isArray(c) && reshaped(c[0], c[1]));
+const backupKeysBeforeRefund = (storage, denUser) => backupKeys(storage, childKey(denUser));   // never overwrites; the raw stored bytes
 export function loadSave(storage, denUser) {
   let s = readSave(storage, denUser);
   if (s && 'saga' in s) backupBeforeMigrate(storage, denUser);
   // remake A: the land refund goes here, after the backup (refundLand(s) from landfix.js)
+  if (s && refundWouldChange(s)) { backupKeysBeforeRefund(storage, denUser); s = refundLand(s).save; }   // remake A: back up first, always
   return s;
 }
 export function writeSave(storage, denUser, save) {
