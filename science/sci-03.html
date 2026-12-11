@@ -346,7 +346,7 @@ const S=[
   draw();a.say('Can you grow a bean? Choose <b>water</b> and <b>light</b>, then tap <b>Next day</b>. Watch what happens!');
   a.btn('Water: on/off',()=>{water=1-water;draw();a.say(water?'Watering the soil.':'No water today.')});a.btn('Light: on/off',()=>{light=1-light;draw();a.say(light?'Sunny spot!':'In a dark cupboard.')});
   a.btn('Next day',()=>{day++;if(water&&light)size+=1;else if(water&&!light&&size<1)size+=.5;else if(!water)size=Math.max(0,size-.3);draw();
-   if(size>=4)a.win(`<b>Day ${day}: a healthy bean plant!</b> Water + light + air = growth.`);else if(day>=8&&size<2)a.say(!water?'Day '+day+': no water, the seed cannot sprout and the plant wilts. Turn the water on!':'Day '+day+': it sprouted in the dark but now it is pale and weak. It needs light to make food!');else a.say(`Day ${day}. ${water&&light?'Growing well!':water?'It sprouted, but it is getting pale without light.':'Dry soil. Nothing is happening.'}`)},'go');}},
+   if(size>=4)a.win('<b>A healthy bean plant!</b> Water + light + air = growth.');else if(day>=8&&size<2)a.say(!water?'No water: the seed cannot sprout and the plant wilts. Turn the water on!':'It sprouted in the dark, but now it is pale and weak. It needs light to make food!');else a.say(water&&light?'Another day: growing well!':water?'Another day: it sprouted, but it is getting pale without light.':'Another day: dry soil. Nothing is happening.')},'go');}},
 
 {part:'try',title:'Match the part to the job',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>{const pairs=[['roots','soak up water'],['stem','carries water up'],['leaves','make food from light'],['flower','makes seeds'],['fruit','protects the seeds']];const R=pairs.map(p=>p[1]).sort(()=>Math.random()-.5);let sel=null;const done=new Set();

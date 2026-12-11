@@ -611,7 +611,7 @@ function chStage(who,subj,q,art='',n,bg=null){const L=wrapT(q,34),h=Math.max(L.l
    +L.map((l,k)=>T(216,92+k*30,l,'lab',/[一-鿿]/.test(l)?'style="font-size:21px"':'')).join(''),'a-pop',.15)+(art?G(art,'a-fade',.5):'')+(bg!=null?bag(bg,20):'')}
 let CHN=0;
 const praise=['Brilliant!','Super brain!','You got it!','Amazing!','Wonderful!','Spot on!'];
-const winCh=(a,who,why)=>{a.win(CAST[who][1]+'<b>'+praise[Math.floor(Math.random()*praise.length)]+'</b> '+why)};
+const winCh=(a,who,why)=>{a.win(CAST[who][1]+'<b>'+praise[i%praise.length]+'</b> '+why)};
 const missCh=(a,who,hint,b)=>{if(b){b.classList.remove('no');void b.offsetWidth;b.classList.add('no')}a.as(who,CAST[who][1]+'Not quite! '+hint)};
 function mc(part,who,subj,title,{q,options,answer,why,hint,art='',zh=false,bg=null}){const n=++CHN;return {part,title,who,say:CAST[who][1]+q,_ans:answer,draw:()=>chStage(who,subj,q,art,n,bg),
   mount:a=>{let done=false;shuf2(options).forEach(o=>a.btn(o,b=>{if(done)return;if(o===answer){done=true;b.classList.add('ok');[...a.ui.children].forEach(x=>x.disabled=true);winCh(a,who,why)}else missCh(a,who,hint,b)},zh?'zh':'opt'))}}}
