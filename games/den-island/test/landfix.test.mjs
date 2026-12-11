@@ -44,8 +44,9 @@ test('loadSave: an old save without saga is backed up byte for byte before the r
   assert.equal(st.getItem('denIsland:willis'), raw, 'loading writes nothing to the save itself');
 });
 
-test('loadSave: a save with nothing to refund is left alone and gets no backup from the refund', () => {
+test('loadSave: a save with nothing to refund keeps its land, and any backup is the untouched original', () => {
   const o = { ...old, land: [[3, 40]], landBuilt: [] }, raw = JSON.stringify(o), st = mem({ 'denIsland:megan': raw });
-  loadSave(st, 'megan');
-  assert.equal(st.getItem('denIsland:megan' + BACKUP_SUFFIX), null);
+  const s = loadSave(st, 'megan');
+  assert.deepEqual(s.land, [[3, 40]]); assert.equal(s.counts.land, 2);
+  const b = st.getItem('denIsland:megan' + BACKUP_SUFFIX); assert.ok(b === null || b === raw);
 });

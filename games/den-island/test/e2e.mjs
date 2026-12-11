@@ -47,10 +47,11 @@ const fullSave = (extra = {}) => JSON.stringify({
 });
 
 /* a page with localStorage set before any script runs; collects console errors */
-async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_, howto = false, ready = true } = {}) {
+async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_, howto = false, ready = true, saga = false } = {}) {
   const context = await browser.newContext({ ...device });
   await context.route('https://script.google.com/**', r => r.abort());
-  if (!howto) await context.addInitScript(() => { window.__denHowtoOff = true; });   // the first-time cards stay away unless a section is about them
+  if (!howto) await context.addInitScript(() => { window.__denHowtoOff = true; });
+  if (!saga) await context.addInitScript(() => { window.__denSagaOff = true; });   // remake b: the story scenes stay away unless a section is about them   // the first-time cards stay away unless a section is about them
   await context.addInitScript(() => {   // clips are logged, never played
     window.__denVoiceLog = [];
     HTMLMediaElement.prototype.play = function () { window.__denVoiceLog.push(this.src); return Promise.resolve(); };
@@ -2275,9 +2276,9 @@ try {
     const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
     const s44 = JSON.parse(w3Save({ inventory: { tools: ['twig', 'staff-ice', 'staff-fire', 'staff-earth'], potions: [] } }));
     const { context, page, errors } = await open('Debug round: robots on the ground, the toast on a phone (q=low)', { device: phone, url: URL_ + '?q=low', storage: { denUser: 'megan', 'denIsland:megan': JSON.stringify({ ...s44, level: 'p3', hero: 'flamecharge', coins: 2345 }) } });
-    await den(page, () => __den.teleport(66, 49)); await wait(1500);
-    const east = (await den(page, () => __den.robots)).filter(r => r.zone === 'east');
-    check('every robot in the first zone stands on the ground (none on a tree top)', east.length === 5 && east.every(r => r.y <= 7.6), JSON.stringify(east.map(r => [r.id, r.y])));
+    await den(page, () => __den.teleport(46, 98)); await wait(1500);
+    const east = (await den(page, () => __den.robots)).filter(r => r.zone === 'm2');   // remake D: the first chapter's zones
+    check('every robot in the first zone stands on the ground (none on a tree top)', east.length === 4 && east.every(r => r.y <= 7.6), JSON.stringify(east.map(r => [r.id, r.y])));
     await den(page, () => __den.selectTool('staff-fire'));
     const r = east[0]; await den(page, r => __den.teleport(r.x + 1.5, r.z), r); await wait(300);
     check('a staff tap on it opens a question', await den(page, id => __den.cast(id), r.id) === 'open');
@@ -2540,7 +2541,7 @@ try {
       check(`${name}: the old corner help paragraph is gone`, await page.locator('#help').count() === 0);
       await page.click('#howBtn'); await wait(300);
       const s0 = await den(page, () => __den.howto);
-      check(`${name}: "?" opens the book at the list of pages, and the world waits`, s0.book && s0.page === null && await page.locator('#howBook .hb-tile').count() === 18 && await den(page, () => __den.paused));
+      check(`${name}: "?" opens the book at the list of pages, and the world waits`, s0.book && s0.page === null && await page.locator('#howBook .hb-tile').count() === 20 && await den(page, () => __den.paused));
       const card = await page.locator('#howBook .hb-card').boundingBox(), vp = page.viewportSize();
       check(`${name}: the book is on screen`, card.x >= 0 && card.y >= 0 && card.x + card.width <= vp.width + 1 && card.y + card.height <= vp.height + 1, JSON.stringify(card));
       await page.screenshot({ path: path.join(shots, `howto-book-${name.replace(' ', '-')}.png`) });
@@ -3062,12 +3063,161 @@ try {
     await context.close();
   }
 
+  // ---------- remake b: the story (130 to 136) ----------
+  const sagaPhone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const sagaSave = (extra = {}) => JSON.stringify({ version: 2, level: 'p1', hero: 'wala', coins: 0, counts: {}, plot: [], places: {}, ...extra });
+  const sagaWait = (page, fn, arg, ms = 15000) => page.waitForFunction(fn, arg, { timeout: ms }).catch(() => {});
+  if (want(130)) {
+    for (const [name, device] of [['laptop', { viewport: { width: 1280, height: 800 } }], ['phone', sagaPhone]]) {
+      const { context, page, errors } = await open(`Story: the intro storybook (${name})`, { device, saga: true, storage: { denUser: 'willis' } });
+      await sagaWait(page, () => __den.saga.scene.scene === 'intro');
+      const s0 = await den(page, () => __den.saga);
+      check(`${name}: a new child sees the intro on the first start`, s0.scene.scene === 'intro' && s0.scene.page === 'intro-1' && await page.locator('#storybook').isVisible());
+      check(`${name}: the first line, word for word`, s0.scene.text === "Welcome to Den Island! See the tall tower on the hill? That's the Friend Beacon." && s0.scene.name === 'Chowdie');
+      check(`${name}: the world waits behind the story`, await den(page, () => __den.paused) === true);
+      check(`${name}: code-drawn page until the art lands, no missing files asked for`, s0.scene.fallback === true);
+      await page.screenshot({ path: path.join(shots, `saga-intro-${name}.png`) });
+      const nb = await page.locator('#storybook .sb-next').boundingBox(), sb = await page.locator('#storybook .sb-skip').boundingBox();
+      check(`${name}: Next is big, Skip is small and both are on screen`, nb && sb && nb.width >= 60 && sb.height >= 44 && nb.x + nb.width <= device.viewport.width && sb.x >= 0);
+      if (name === 'laptop') {
+        const pagesSeen = new Set([s0.scene.page]); let lines = 1;
+        for (let i = 0; i < 12; i++) {
+          await page.locator('#storybook .sb-next').click();
+          const sc = (await den(page, () => __den.saga)).scene;
+          if (!sc.scene) break;
+          pagesSeen.add(sc.page); lines++;
+          if (sc.page === 'intro-3' && sc.line === 'intro.5') await page.screenshot({ path: path.join(shots, 'saga-intro-3.png') });
+        }
+        check('Next turns through all 5 pages and 10 lines', pagesSeen.size === 5 && lines === 10, `${[...pagesSeen]} ${lines}`);
+        const s1 = await den(page, () => __den.saga);
+        check('the intro ends: the island plays', !s1.scene.open && s1.seen.includes('intro') && await den(page, () => __den.paused) === false);
+        await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 }); await wait(1500);
+        check('after a reload the intro does not play again', !(await den(page, () => __den.saga)).scene.open);
+      } else {
+        await page.locator('#storybook .sb-skip').click();
+        const s1 = await den(page, () => __den.saga);
+        check('phone: Skip closes the intro at once and remembers it', !s1.scene.open && s1.seen.includes('intro') && await page.locator('#storybook').isHidden());
+      }
+      check(`${name}: no console errors`, errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    // a guest: the signpost and the hero first, then the intro, with Flamecharge's name
+    const { context, page, errors } = await open('Story: a guest picks, then the intro', { saga: true, storage: {} });
+    await page.locator('#levelDialog [data-level="p3"]').click();
+    await page.locator('#heroDialog [data-hero="flamecharge"]').click();
+    await sagaWait(page, () => __den.saga.scene.scene === 'intro');
+    check('guest: the intro follows the hero pick', (await den(page, () => __den.saga)).scene.scene === 'intro');
+    for (let i = 0; i < 8; i++) await den(page, () => __den.sagaAct('next'));
+    check('guest: Dash names Flamecharge', (await den(page, () => __den.saga)).scene.text.startsWith('Flamecharge, answer well'));
+    await page.keyboard.press('Escape');
+    check('guest: Escape skips', !(await den(page, () => __den.saga)).scene.open);
+    check('guest: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(131)) {
+    const save = sagaSave({ unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false, boulder: false, beach: false }, saga: { ch: 0, seen: ['intro'] } });
+    const { context, page, errors } = await open('Story: the bridge is fixed, chapter 1 opens in the village', { saga: true, storage: { denUser: 'willis', 'denIsland:willis': save } });
+    await wait(1200);
+    check('away from the village, nothing yet', !(await den(page, () => __den.saga)).scene.open);
+    await den(page, () => __den.teleport(26.5, 60.5));
+    await sagaWait(page, () => __den.saga.scene.scene === 'ch1.open');
+    let g = await den(page, () => __den.saga);
+    check('ch1.open plays in the village', g.scene.scene === 'ch1.open' && g.scene.text === 'You fixed the bridge! Welcome to Sunny Village.' && g.ch === 1);
+    check("the old arrival is replaced (Baddie's quest has started)", await den(page, () => __den.quest) === 'robots');
+    await page.locator('#storybook .sb-next').click();
+    g = await den(page, () => __den.saga);
+    check('Dash asks for a staff and the staff pick opens', g.scene.line === 'ch1.2' && g.scene.picking && await page.locator('#storybook .sb-pick').isVisible());
+    await page.screenshot({ path: path.join(shots, 'saga-staff-pick.png') });
+    check('Skip cannot skip the choice', await page.locator('#storybook .sb-skip').isDisabled());
+    await page.locator('#storybook .sb-staff[data-el="fire"]').click();
+    check('choosing gives the Fire Staff', (await den(page, () => __den.save.inventory.tools)).includes('staff-fire'));
+    await page.locator('#storybook .sb-next').click();
+    check('then Chowdie: chapter one', (await den(page, () => __den.saga)).scene.line === 'ch1.3');
+    await page.locator('#storybook .sb-next').click();
+    await sagaWait(page, () => __den.saga.scene.card === '1', null, 3000);
+    check('the chapter card shows', (await den(page, () => __den.saga)).scene.card === '1' && /Blossom Meadows/.test(await page.locator('#chapterCard').innerText()));
+    await page.screenshot({ path: path.join(shots, 'saga-card-1.png') });
+    await sagaWait(page, () => !__den.saga.scene.open, null, 5000);
+    g = await den(page, () => __den.saga);
+    check('the card goes by itself; the banner objective is chapter 1', !g.scene.open && g.objective.text === 'Chapter 1 · Blossom Meadows — Reboot robots 0/3' && g.seen.includes('ch1.open'));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(132)) {
+    const save = sagaSave({ unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false, boulder: false, beach: false }, saga: { ch: 0, seen: ['intro'] } });
+    const { context, page, errors } = await open('Story: noteSaga through every chapter to the finale (test hooks)', { saga: true, storage: { denUser: 'megan', 'denIsland:megan': save.replace('"p1"', '"p3"').replace('"wala"', '"flamecharge"') } });
+    const skipAll = () => den(page, () => { for (let i = 0; i < 6 && __den.saga.scene.open; i++) { if (__den.saga.scene.picking) __den.sagaAct('choose', 'ice'); __den.sagaAct('skip'); } return __den.saga.scene.open; });
+    let r = await den(page, () => __den.sagaNote('bridge')); await skipAll();
+    check('bridge: chapter 1', r.ch === 1 && r.play[0] === 'ch1.open');
+    const regions = ['meadows', 'gear', 'frost', 'ink'], bosses = ['chonkking', 'magnet', 'snowglobe', 'inkblot'], need = [3, 4, 4, 5];
+    let ok = true;
+    for (let c = 0; c < 4; c++) {
+      for (let i = 1; i <= need[c]; i++) r = await den(page, a => __den.sagaNote('reboot', a), `${regions[c]}-1${i}`);
+      r = await den(page, a => __den.sagaNote('lairOpen', a), regions[c]); ok = ok && r.toast === 'The way to the Big Bot is open!';
+      await den(page, a => __den.sagaPlay(a, false), `ch${c + 1}.boss`); ok = ok && (await den(page, () => __den.saga)).scene.scene === `ch${c + 1}.boss`;
+      await skipAll();
+      r = await den(page, a => __den.sagaNote('bossBeaten', a), bosses[c]); ok = ok && r.play[0] === `ch${c + 1}.end`;
+      if (c === 0) { await wait(400); check("chapter 1's end opens Pebble's gate in the world", await den(page, () => __den.gateOpenNow)); }
+      if (c === 0) { await sagaWait(page, () => __den.saga.scene.scene === 'ch1.end', null, 3000); await page.screenshot({ path: path.join(shots, 'saga-ch1-end.png') }); }
+      await skipAll();
+    }
+    check('each chapter: reboots open the lair, the boss scene, the gem', ok);
+    let g = await den(page, () => __den.saga);
+    check('four gems; the finale objective', g.gems.length === 4 && /Climb to the Beacon/.test(g.objective.text));
+    check('staffs from Dash (Earth, Ice; Fire chosen at chapter 1 or coins)', (await den(page, () => __den.save.inventory.tools)).includes('staff-earth'));
+    r = await den(page, () => __den.sagaNote('finale'));
+    await sagaWait(page, () => __den.saga.scene.scene === 'fin', null, 3000);
+    g = await den(page, () => __den.saga);
+    check('the finale plays the Beacon pages', r.play[0] === 'fin' && g.scene.scene === 'fin' && g.scene.pages === 3);
+    await page.screenshot({ path: path.join(shots, 'saga-finale.png') });
+    for (let i = 0; i < 5; i++) await den(page, () => __den.sagaAct('next'));
+    g = await den(page, () => __den.saga);
+    check('the finale ends in free play', !g.scene.open && g.ch === 5 && g.objective.step === 'free' && await den(page, () => __den.quest) === 'done');
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(133)) {
+    const save = sagaSave({ unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false, boulder: false, beach: false }, saga: { ch: 2, seen: ['intro', 'ch1.open', 'ch1.boss', 'ch1.end', 'ch2.open'], gems: ['leaf'], beaten: ['chonkking'], reboots: { meadows: 3, gear: 1 } } });
+    for (const [name, device] of [['iPad', devices['iPad (gen 7)']], ['laptop', { viewport: { width: 1280, height: 800 } }]]) {
+      const { context, page, errors } = await open(`Story: replay from the help book (${name})`, { device, saga: true, howto: false, storage: { denUser: 'willis', 'denIsland:willis': save } });
+      await wait(1000);
+      check(`${name}: nothing plays on a start with every scene seen`, !(await den(page, () => __den.saga)).scene.open);
+      await den(page, () => __den.howtoAct('open', 'story'));
+      await page.waitForSelector('#howBook .hb-story button', { timeout: 5000 }).catch(() => {});
+      const titles = await page.locator('#howBook .hb-story button').allInnerTexts();
+      check(`${name}: Story so far lists the five scenes seen`, titles.length === 5 && titles[0] === 'The Friend Beacon', titles.join(','));
+      await page.screenshot({ path: path.join(shots, `saga-story-so-far-${name}.png`) });
+      await page.locator('#howBook .hb-story button[data-scene="ch1.end"]').click();
+      const g = await den(page, () => __den.saga);
+      check(`${name}: a tap replays it; the book closes`, g.scene.scene === 'ch1.end' && await page.locator('#howBook').isHidden());
+      await page.screenshot({ path: path.join(shots, `saga-replay-${name}.png`) });
+      for (let i = 0; i < 3; i++) await page.locator('#storybook .sb-next').click();
+      const g2 = await den(page, () => __den.saga);
+      check(`${name}: the replay ends and changes nothing`, !g2.scene.open && g2.ch === 2 && g2.gems.length === 1 && !g2.scene.queue.length);
+      await den(page, () => __den.howtoAct('open', 'chapters'));
+      const rows = await page.locator('#howBook .hb-chapters li').allInnerTexts();
+      check(`${name}: Chapters shows chapter 1 done, chapter 2 now`, rows.length === 5 && /Done/.test(rows[0]) && /Now/.test(rows[1]), rows.join(' / '));
+      await page.screenshot({ path: path.join(shots, `saga-chapters-${name}.png`) });
+      check(`${name}: no console errors`, errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    // an old save with the bridge fixed: the intro, the new-story card, then chapter 1
+    const old = sagaSave({ unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false, boulder: false, beach: false }, coins: 340, inventory: { tools: ['staff-ice'], potions: [] } });
+    const { context, page, errors } = await open('Story: an old save gets the intro and "a new story"', { saga: true, storage: { denUser: 'willis', 'denIsland:willis': old } });
+    await sagaWait(page, () => __den.saga.scene.scene === 'intro');
+    check('old save: the intro plays', (await den(page, () => __den.saga)).scene.scene === 'intro');
+    check('old save: queued after it, the new story card and chapter 1', JSON.stringify((await den(page, () => __den.saga)).scene.queue) === '["newstory","ch1.open"]');
+    await den(page, () => __den.sagaAct('skip'));
+    check('old save: kept coins and its staff', await den(page, () => __den.save.coins) === 340 && (await den(page, () => __den.save.inventory.tools)).includes('staff-ice'));
+    check('old save: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // ---------- 110 to 112. remake S: the old island and the kids' progress (backup, the classic copy, the parent restore) ----------
   const BK = '.backup-2026-12-11';
   const CLASSIC = `http://127.0.0.1:${port}/games/den-island-classic/index.html`;
   const oldIsland = await (async () => {   // an old (pre-remake) save as the island stores it: coins, blocks, tools, stickers
     const S = await import('../js/state.js');
-    const b = S.emptySave('p1', 'wala');
+    const { saga: _noSaga, ...b } = S.emptySave('p1', 'wala');   // an old save has no saga (remake D: emptySave has one now)
     return JSON.stringify({ ...b, coins: 1234, counts: { ...b.counts, brick: 7, glass: 3 }, inventory: { tools: ['twig', 'staff-ice'], potions: [] }, stickers: { looked: ['robot'] } });
   })();
   const migratedIsland = oldIsland.replace('"coins":1234', '"coins":5').replace(/}$/, ',"saga":{"ch":1}}');
@@ -3109,7 +3259,7 @@ try {
       S.writeSave(localStorage, 'megan', { ...__den.save, coins: 3, saga: { ch: 1 } });
       return { before, beforeKeep, first, keep: localStorage.getItem('denIsland:megan:keep.backup-2026-12-11'), again: localStorage.getItem('denIsland:megan.backup-2026-12-11'), now: localStorage.getItem('denIsland:megan') };
     });
-    check('the backup holds the stored old save byte for byte, keep copy too', !!after.before && after.first === after.before && after.keep === after.beforeKeep);
+    check('the backup holds the stored old save byte for byte, keep copy too', got.saga ? after.first === oldIsland && after.keep === oldIsland : !!after.before && after.first === after.before && after.keep === after.beforeKeep);   // remake D: with saga, the load already wrote it
     check('a later write never overwrites the backup', after.again === after.first && /"saga"/.test(after.now));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
@@ -3212,6 +3362,131 @@ try {
     await page.screenshot({ path: path.join(shots, 'remake-ipad.png') });
     const fps = await den(page, () => __den.fps);
     check(`the frame rate holds on the iPad size (${Math.round(fps)} fps headless)`, fps >= 12, String(fps));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---------- 150-156. remake D: robots by region and chapter, the Big Bot lairs, the finale at Beacon Top ----------
+  const rdAnswer = page => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+  const rdWrong = page => den(page, () => { const s = __den.spell; const w = s.options.map((o, k) => k).filter(k => s.options[k] !== s.answer); return __den.spellAct('choose', s.tries ? w[w.length - 1] : w[0]); });
+  /* a chapter save: the bridge fixed, the mine open; saga fields on top (absent: derived from the old save) */
+  const rdSave = (saga, over = {}) => { const s = JSON.parse(w3Save(over)); if (saga) s.saga = { ch: 1, seen: [], gems: [], beaten: [], reboots: {}, landFixed: true, ...saga }; return JSON.stringify(s); };
+  /* tap a field robot from close by and answer right; returns the outcome */
+  const rdReboot = async (page, id) => {
+    const r = await den(page, id => __den.robots.find(x => x.id === id), id);
+    await den(page, r => __den.teleport(r.x + 2, r.z), r); await wait(250);
+    const t = await den(page, id => __den.cast(id), id);
+    if (t !== 'open') { await wait(1500); await den(page, id => __den.cast(id), id); }
+    if (!(await den(page, () => __den.spell)).open) return 'not-open';
+    const o = await rdAnswer(page); await wait(200); return o;
+  };
+  /* cast at the lair bout's robots until it is won (or n tries) */
+  const rdBout = async (page, region, n = 30) => {
+    for (let k = 0; k < n; k++) {
+      const l = (await den(page, () => __den.lairs)).find(x => x.region === region);
+      if (l.mode !== 'fight') return l.mode;
+      const b = l.bots.find(x => x.haywire && !x.leaving && !x.hidden);
+      if (!b) { await wait(400); continue; }
+      const r = await den(page, a => __den.lairAct(a.region, 'cast', a.id), { region, id: b.id });
+      if (r !== 'open') { await wait(300); continue; }
+      await rdAnswer(page); await wait(250);
+    }
+    return (await den(page, () => __den.lairs)).find(x => x.region === region).mode;
+  };
+
+  if (want(150)) {
+    const a = await open('Remake D: no robots before the bridge (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': rdSave(null, { unlocks: { bridge: [], gate: false, chest: false, boulder: false, beach: false } }) } });
+    await den(a.page, () => __den.teleport(48, 100)); await wait(800);
+    check('chapter 0: the meadow robots are hidden', (await den(a.page, () => __den.saga)).ch === 0 && (await den(a.page, () => __den.robots)).every(r => !r.open) && !(await den(a.page, () => __den.robotsShown)));
+    check('no console errors', a.errors.length === 0, a.errors.join(' | '));
+    await a.context.close();
+    const { context, page, errors } = await open('Remake D: the bridge fixed, the meadow robots appear (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': rdSave(null) } });
+    await den(page, () => __den.teleport(46, 98)); await wait(1200);
+    const rs = await den(page, () => __den.robots);
+    check('an old save with the bridge fixed is in chapter 1', (await den(page, () => __den.saga)).ch === 1);
+    check('36 robots: chapter 1 (meadows) shown, the other regions not yet', rs.length === 36 && rs.filter(r => r.open).every(r => r.region === 'meadows') && rs.filter(r => r.region === 'meadows').every(r => r.open) && await den(page, () => __den.robotsShown), JSON.stringify(rs.filter(r => r.open).map(r => r.id)));
+    check('meadow robots take any spell and need one zap', rs.filter(r => r.region === 'meadows' && r.haywire).every(r => r.weak.length === 3 && r.bars === 1));
+    await page.screenshot({ path: path.join(shots, 'remake-d-meadows.png') });
+    await den(page, () => __den.sagaSet({ ch: 2 })); await den(page, () => __den.teleport(70, 56)); await wait(1200);
+    const r2 = await den(page, () => __den.robots);
+    check('chapter 2 opens the canyon robots; the meadows stay', r2.filter(r => r.region === 'gear').every(r => r.open) && r2.filter(r => r.region === 'meadows').every(r => r.open) && r2.filter(r => r.region === 'frost').every(r => !r.open));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(151)) {
+    const { context, page, errors } = await open('Remake D: three reboots open Picnic Hill (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': rdSave({ ch: 1 }) } });
+    await den(page, () => __den.robotSpeed(0));
+    const lm = () => den(page, () => __den.lairs.find(l => l.region === 'meadows'));
+    check('the lair is locked at first (no place to walk into)', !(await lm()).open && (await lm()).radius === 0);
+    const out = [];
+    for (const id of ['meadows-21', 'meadows-22', 'meadows-23']) out.push(await rdReboot(page, id));
+    await wait(400);
+    const sv = await den(page, () => __den.save);
+    check('three right answers reboot three meadow robots', out.join() === 'zap,zap,zap' && ['meadows-21', 'meadows-22', 'meadows-23'].every(id => sv.robots.rebooted.includes(id)), out.join());
+    check('the saga counts them and Picnic Hill opens', sv.saga.reboots.meadows === 3 && (await lm()).open && (await lm()).radius > 0, JSON.stringify(sv.saga));
+    check('a light pillar stands on the open lair', await den(page, () => __den.lairPillar) === 'meadows');
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(152)) {
+    const { context, page, errors } = await open('Remake D: the Chonk King bout gives the Leaf Gem (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': rdSave({ ch: 1, reboots: { meadows: 3 } }) } });
+    const c0 = (await den(page, () => __den.save)).coins;
+    const L = (await den(page, () => __den.lairs)).find(l => l.region === 'meadows');
+    await den(page, l => __den.teleport(l.x, l.z + 2), L); await wait(800);
+    check('walking in enters the lair; the bar shows the Big Bot', (await den(page, () => __den.lairs)).find(l => l.region === 'meadows').inside && await page.locator('#lairBar-meadows').isVisible());
+    check('Start: two helpers come first', await den(page, () => __den.lairAct('meadows', 'go')) === true && (await den(page, () => __den.lairs)).find(l => l.region === 'meadows').bots.filter(b => b.haywire).length === 2);
+    await page.screenshot({ path: path.join(shots, 'remake-d-lair.png') });
+    const mode = await rdBout(page, 'meadows');
+    const sv = await den(page, () => __den.save);
+    check('the helpers, then the Chonk King, are rebooted: the bout is won', mode === 'won', mode);
+    check('the Leaf Gem is won and the Chonk King beaten; coins and star blocks', sv.saga.gems.includes('leaf') && sv.saga.beaten.includes('chonkking') && sv.coins > c0 && sv.counts.star >= 3, JSON.stringify([sv.saga, sv.coins, c0]));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(153)) {
+    const { context, page, errors } = await open('Remake D: the finale at Beacon Top (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': rdSave({ ch: 4, gems: ['leaf', 'gear', 'snow', 'ink'], beaten: ['chonkking', 'magnet', 'snowglobe', 'inkblot'] }, { robotQuest: { started: true, bumped: true, bossDone: false, said: ['spell.first'] } }) } });
+    check('four gems: the finale waits', await den(page, () => __den.finale) === 'boss');
+    await den(page, () => __den.teleport(90.5, 51.5)); await wait(600);
+    await den(page, () => __den.teleport(93.5, 51.5));
+    await page.waitForFunction(() => __den.scene.open, null, { timeout: 20000 }).catch(() => {});
+    const said = [];
+    for (let k = 0; k < 6 && (await den(page, () => __den.scene)).open; k++) { said.push((await den(page, () => __den.scene)).lineId); await page.locator('#sceneNext').click(); await wait(150); }
+    const bp = (await den(page, () => __den.boss)).pos;
+    check('Robo-Daddy is at Beacon Top and the two-daddies scene plays', said.join() === 'boss.1,boss.2,boss.3,boss.4,boss.5,boss.6' && Math.hypot(bp.x - 97.5, bp.z - 51.5) < 5, JSON.stringify([said, bp]));
+    await page.screenshot({ path: path.join(shots, 'remake-d-finale.png') });
+    const order = [];
+    for (let k = 0; k < 6; k++) { await den(page, () => __den.tapBoss()); if (!(await den(page, () => __den.spell)).open) { await wait(1500); await den(page, () => __den.tapBoss()); } order.push(await rdAnswer(page)); await wait(200); }
+    check('six right casts reboot him', order.every(x => x === 'zap') && (await den(page, () => __den.scene)).lineId === 'boss.end.1', order.join());
+    for (let k = 0; k < 4; k++) { await page.locator('#sceneNext').click(); await wait(150); }
+    const sv = await den(page, () => __den.save);
+    check('the finale is done: the Beacon lights (chapter 5), bossDone kept for old code', sv.saga.ch === 5 && sv.robotQuest.bossDone === true && await den(page, () => __den.finale) === 'done', JSON.stringify(sv.saga));
+    check('afterwards he is the Beacon polisher', await den(page, () => __den.tapBoss()) === 'helper');
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(154)) {
+    const { context, page, errors } = await open('Remake D: a lost bout bumps back to the gate, everything kept (q=low)', { url: URL_ + '?q=low', storage: { denUser: 'megan', 'denIsland:megan': rdSave({ ch: 2, gems: ['leaf'], beaten: ['chonkking'], reboots: { meadows: 3, gear: 4 } }, { level: 'p3', hero: 'flamecharge', coins: 1234, counts: { stone: 5 } }) } });
+    const before = await den(page, () => __den.save);
+    const L = (await den(page, () => __den.lairs)).find(l => l.region === 'gear');
+    check('chapter 2 with four reboots: the Workshop Yard is open', L.open && L.radius > 0);
+    await den(page, l => __den.teleport(l.x, l.z + 2), L); await wait(800);
+    await den(page, () => __den.lairAct('gear', 'go'));
+    for (let k = 0; k < 6; k++) {
+      const l = (await den(page, () => __den.lairs)).find(x => x.region === 'gear');
+      if (l.mode !== 'fight') break;
+      const b = l.bots.find(x => x.haywire && !x.leaving && !x.hidden); if (!b) { await wait(400); continue; }
+      if (await den(page, id => __den.lairAct('gear', 'cast', id), b.id) !== 'open') { await wait(400); continue; }
+      await rdWrong(page); await wait(150); if ((await den(page, () => __den.spell)).open) await rdWrong(page); await wait(250);
+    }
+    await wait(1200);
+    const p = await den(page, () => __den.player), after = await den(page, () => __den.save);
+    check('out of bounces: back at the gate, outside the yard', Math.hypot(p.x - L.x, p.z - L.z) > L.radius + 1, JSON.stringify(p));
+    check('everything kept: coins, blocks, gems, the reboot count', after.coins === before.coins && after.counts.stone === before.counts.stone && after.saga.gems.join() === 'leaf' && after.saga.reboots.gear === 4, JSON.stringify([after.coins, after.saga]));
+    await den(page, l => __den.teleport(l.x, l.z + 2), L); await wait(800);
+    check('and the bout can start again at once', await den(page, () => __den.lairAct('gear', 'go')) === true);
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }

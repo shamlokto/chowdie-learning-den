@@ -5,6 +5,7 @@
 import { LAIRS, LAIR_IDS, regionAt, lairOpen as defaultLairOpen } from './regions.js';
 import { lairRingCells } from './regionworld.js';
 import { createBeacon } from './beacon.js';
+import { lairOpen as storyLairOpen } from './lair-rules.js';   // Stream D's rule: one truth for when a lair is open
 import { reachable } from './world.js';
 import { takeRefund, REFUND_TOAST } from './landfix.js';
 
@@ -12,7 +13,7 @@ export function createRegionRun(ctx) {
   const { world, B, getSave, player } = ctx;
   const beacon = createBeacon({ THREE: ctx.THREE, scene: ctx.scene, getSave, reduceMotion: ctx.reduceMotion });
   const open = {};
-  const isOpen = id => { try { return !!(ctx.lairOpen ? ctx.lairOpen(getSave(), id) : defaultLairOpen(getSave(), id)); } catch (e) { return false; } };
+  const isOpen = id => { try { const s = getSave(); return !!(ctx.lairOpen ? ctx.lairOpen(s, id) : id === 'beacon' ? defaultLairOpen(s, id) : storyLairOpen(s, id)); } catch (e) { return false; } };
   function setRing(id, on) {
     const l = LAIRS[id]; if (!l) return;
     const v = on ? B.GLOW : B.CUTSTONE, cells = lairRingCells(l);
