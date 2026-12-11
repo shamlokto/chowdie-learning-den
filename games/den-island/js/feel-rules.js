@@ -94,24 +94,24 @@ export function bannerFor(o) {
 }
 
 /* ---------- the toast queue: one toast at a time ----------
-   push(text, secs, { story }) queues a toast. Story lines win: one jumps ahead of every plain toast and takes over from
-   a plain toast on show. A plain toast takes over from a plain toast that has been up MIN s; else it waits its turn.
-   While blocked (a how-to card, a scene, the title) nothing shows and the clock waits. tick(dt, blocked) returns
-   { show: item } | { hide: true } | null for the DOM to follow. */
-export const TOAST_MIN = 1.2, TOAST_MAX_WAIT = 5;
+   push(text, secs, { story }) queues a toast. Story lines go ahead of every plain toast and take over from a plain toast
+   at once. A newer toast takes over from one that has been up MIN s (a child's tap gets its answer quickly); a story line
+   cut short this way comes back right after, with the time it had left, so a story line is never lost. Only the newest
+   plain toast waits. While blocked (a how-to card, a scene, the title, a hint) nothing shows and the clock waits.
+   tick(dt, blocked) returns { show: item } | { hide: true } | null for the DOM to follow. dt: real seconds. */
+export const TOAST_MIN = 0.8, TOAST_MAX_WAIT = 5;
 export function makeToastQueue() {
   let cur = null, shownFor = 0, left = 0, hidden = false;
   const q = [];
-  const same = (a, text) => a && a.text === text;
   return {
     push(text, secs = 3, { story = false } = {}) {
       text = String(text || ''); if (!text) return false;
-      if (same(cur, text)) { left = Math.max(left, secs); return true; }
+      if (cur && cur.text === text) { left = Math.max(left, secs); return true; }
       if (q.some(i => i.text === text)) return true;
       const item = { text, secs: Math.max(0.8, +secs || 3), story: !!story };
       if (story) { const i = q.findIndex(x => !x.story); if (i < 0) q.push(item); else q.splice(i, 0, item); }
-      else { for (let i = q.length - 1; i >= 0; i--) if (!q[i].story) q.splice(i, 1); q.push(item); }   // only the newest plain toast waits
-      if (q.length > TOAST_MAX_WAIT) q.splice(q.findIndex(x => !x.story) >= 0 ? q.findIndex(x => !x.story) : 0, 1);
+      else { for (let i = q.length - 1; i >= 0; i--) if (!q[i].story) q.splice(i, 1); q.push(item); }
+      while (q.length > TOAST_MAX_WAIT) { const i = q.findIndex(x => !x.story); q.splice(i >= 0 ? i : 0, 1); }
       return true;
     },
     tick(dt, blocked = false) {
@@ -120,8 +120,13 @@ export function makeToastQueue() {
       if (cur) {
         shownFor += dt; left -= dt;
         const next = q[0];
-        const handOver = next && ((next.story && !cur.story) || shownFor >= TOAST_MIN && !cur.story);
-        if (left <= 0 || handOver) { cur = null; if (!q.length) return { hide: true }; }
+        const handOver = !!next && (shownFor >= TOAST_MIN || (next.story && !cur.story));
+        if (left <= 0 || handOver) {
+          const back = left > 0.5 && cur.story && next && !next.story ? { ...cur, secs: Math.max(1.5, left) } : null;
+          cur = null;
+          if (back) q.splice(1, 0, back);   // the story line comes back after the quick answer
+          if (!q.length) return { hide: true };
+        }
       }
       if (!cur && q.length) { cur = q.shift(); shownFor = 0; left = cur.secs; hidden = false; return { show: cur }; }
       return null;

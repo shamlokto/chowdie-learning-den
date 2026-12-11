@@ -51,21 +51,25 @@ test("saga.js's objective in any shape folds onto ours", () => {
   assert.equal(bannerFor(o).main, 'Reboot robots 2/3');
 });
 
-test('the toast queue: one at a time, story lines win, nothing while blocked', () => {
+test('the toast queue: one at a time, story lines first and never lost, nothing while blocked', () => {
   const q = makeToastQueue();
-  q.push('a', 3); assert.deepEqual(q.tick(0).show.text, 'a');
+  q.push('a', 3); assert.equal(q.tick(0).show.text, 'a');
   q.push('b', 3);
-  assert.equal(q.tick(0.5), null, 'a plain toast waits until the one showing has been up a moment');
+  assert.equal(q.tick(0.3), null, 'a new toast waits until the one showing has been up a moment');
   assert.equal(q.tick(TOAST_MIN).show.text, 'b');
   q.push('story', 4, { story: true });
-  assert.equal(q.tick(0.1).show.text, 'story', 'a story line takes over at once');
-  q.push('c', 3);
-  for (let t = 0; t < 3.5; t += 0.5) { q.tick(0.5); assert.notEqual(q.current.text, 'c', 'a plain toast never cuts a story line'); }
-  q.push('d', 3); assert.equal(q.waiting.filter(i => !i.story).length, 1, 'only the newest plain toast waits');
+  assert.equal(q.tick(0.1).show.text, 'story', 'a story line takes over from a plain toast at once');
+  q.push('c', 3); q.push('d', 3);
+  assert.equal(q.waiting.filter(i => !i.story).length, 1, 'only the newest plain toast waits');
+  assert.equal(q.tick(0.2), null, 'the story line stays a moment');
+  assert.equal(q.tick(TOAST_MIN).show.text, 'd', 'then the quick answer shows');
+  assert.equal(q.waiting[0].text, 'story', 'and the story line comes back after it');
+  q.push('s2', 3, { story: true });
+  assert.deepEqual(q.waiting.map(i => i.text), ['story', 's2']);
   assert.deepEqual(q.tick(0, true), { hide: true }, 'blocked: hidden');
   assert.equal(q.tick(10, true), null, 'and the clock waits');
-  assert.equal(q.tick(0).show.text, 'story', 'unblocked: the same toast comes back');
-  q.push('story', 4, { story: true }); assert.equal(q.waiting.filter(i => i.text === 'story').length, 0, 'the same line is not queued twice');
+  assert.equal(q.tick(0).show.text, 'd', 'unblocked: the same toast comes back');
+  q.push('s2', 4, { story: true }); assert.equal(q.waiting.filter(i => i.text === 's2').length, 1, 'the same line is not queued twice');
 });
 
 test('loot: a reboot pops 3 to 5 pickups with one block; a Big Bot drops a chest and the gem', () => {

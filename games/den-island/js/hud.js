@@ -147,6 +147,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   /* remake C: the toast queue. One toast at a time; story lines ({ story: true }) win; nothing shows on top of a how-to
      card, a scene, a chapter card, the title or a hint (the queue waits). */
   const toasts = makeToastQueue();
+  let toastNow = 0;
   const BLOCKERS = ['howCard', 'scene', 'chapterCard', 'title', 'hint', 'storybook'];
   const toastBlocked = () => BLOCKERS.some(id => { const e = $(id); return !!e && !e.hidden; }) || !!document.querySelector('.storybook:not([hidden])');
   function applyToast(a) {
@@ -214,7 +215,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   });
 
   function tick(dt) {
-    applyToast(toasts.tick(dt, toastBlocked()));
+    { const now = performance.now(); applyToast(toasts.tick(Math.min(1, (now - (toastNow || now)) / 1000), toastBlocked())); toastNow = now; }   // real seconds: toasts last as long on a slow device
     if (hintTimer > 0 && !hintEl.hidden) { hintTimer -= dt; if (hintTimer <= 0) hideHint(); }
     if (shakeTimer > 0) { shakeTimer -= dt; if (shakeTimer <= 0) hotbar.classList.remove('shake'); }
   }
