@@ -62,6 +62,14 @@ import { inHill, LIFT_FOOT } from './deep.js';
 import { createPortal } from './portal.js';   // the Den Portal: a door to the Den's lessons, gentle suggestions, the egg
 import { createRegionRun } from './regionsrun.js';   // remake A: the Beacon, lair rings, the region the hero is in
 import { hatched } from './pets.js';
+// remake C: game feel (the title, the objective banner and chapter cards, region music and sounds, loot pickups)
+import { createTitle } from './title.js';
+import { createObjective } from './objective.js';
+import { createTunes } from './tunes.js';
+import { sfx, setOn as setSfxOn } from './sfx.js';
+import { createLoot } from './loot.js';
+import { titleNeeds, comboStep } from './feel-rules.js';
+import { POTION_IDS } from './state.js';
 
 const params = new URLSearchParams(location.search);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1133,6 +1141,20 @@ var digging = createDigging({
   busy: () => build.on || !!active,
 });
 hud.setCoins(save.coins, save.level);
+// remake C: loot pickups, made here so the robots and the lairs (remake D) find ctx.loot when they are built.
+// ctx.loot.burst({ x, y?, z, kind? }) on a reboot rolls, grants and shows the pickups; with big: true (a Big Bot, whose
+// reward the lair grants) or with items, it only shows them.
+const loot = createLoot({ project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
+  iconFor, getSave: () => save, commit: (s, o) => state.commit(s, o), sfx: n => sfx(n), reduceMotion, potionIds: POTION_IDS });
+ctx.loot = {
+  burst(at, items) {
+    const p = { x: at.x, z: at.z, y: Number.isFinite(at.y) ? at.y + 1 : (floorAt(at.x, at.z, 30) ?? 6) + 1 };
+    if (items) return loot.burst(p, items);
+    if (at.big) return loot.burst(p, [{ type: 'chest', n: 1 }, { type: 'coin', n: 1 }, { type: 'coin', n: 1 }, { type: 'gem', n: 1 }]);
+    return loot.give(p, 'robot');
+  },
+  give: (at, kind, items) => loot.give(at, kind, items), snapshot: () => loot.snapshot(),
+};
 ctx.registerPlace(createRobotPath(ctx));
 ctx.registerPlace(createHawker(ctx));
 ctx.registerPlace(createRiver(ctx));
@@ -1197,6 +1219,7 @@ function rebooted(r) {
   const before = save;
   state.commit(markFixed(save, r.id, r.kind)); quest('reboot');
   if (remakeD) remakeD.rebooted(before, r);   // remake D: the chapter's count and its lair
+  feelReboot();   // remake C: "2 in a row!"
   sayQuest('spell.reboot'); sayQuest('spell.fixed');
   if (bumpDue(save)) bumpToffee();
 }
@@ -1302,7 +1325,7 @@ function updatePendingCast() {
   else if (!controls.walking) pendingCast = null;   // the child walked off: forget it
 }
 const spell = createSpellPanel({
-  voice, level: () => save.level, rng: Math.random, hero: () => save.hero,
+  voice, level: () => save.level, rng: Math.random, hero: () => save.hero, sfx: n => sfx(n),
   setPaused: on => { ctx.paused = on; if (on) { controls.clearWalk(); document.getElementById('helpBtn').hidden = true; } },
   firstTime: () => { if (saidOnce(save, 'spell.first')) return false; state.commit(markSaid(save, 'spell.first')); return true; },
 });
@@ -1375,6 +1398,7 @@ function castDone(id, el, res) {
   if (out.bounced) { hud.toast("That spell bounced off. Look at the robot's badge colour.", 4); return; }
   robots.set(id, { bars: out.robot.bars, stunned: out.robot.stunned || 0 });
   burst(new THREE.Vector3(r.x, r.y + 1, r.z), res.outcome === 'zap' ? 16 : 8);
+  feelCast(r, el, res.outcome);   // remake C: the beam
   if (out.rebooted) rebooted(r);
   else if (res.outcome === 'zap') hud.toast(out.robot.bars === 1 ? 'Zap! One more spell to reboot it.' : `Zap! ${out.robot.bars} more spells.`, 3);
   if (out.bounce > 0) {
@@ -1439,7 +1463,7 @@ function sayOnceQ(ids) { const first = [].concat(ids)[0]; if (saidOnce(save, fir
 function moment(key, arg) { const r = momentLine(save, key, arg); if (r) { state.commit(r.save); say(r.line.text); } }
 let storyStarted = false;
 function updateStory() {
-  if (hud.levelOpen || hud.heroOpen || !save.level || !save.hero) return;
+  if (hud.levelOpen || hud.heroOpen || !save.level || !save.hero || title.open) return;
   if (!storyStarted) {
     storyStarted = true;
     const r = startLines(save);
@@ -1455,7 +1479,7 @@ function updateStory() {
     state.commit(markSeen(save, 'nearBoulder'));
     if (pickTier(save) < 1 && !save.unlocks.boulder) say(mineSay(LINES.boulderNoPick));
   }
-  if (speech.length && !hud.toastVisible) { const n = speech.shift(); hud.toast(n.text, n.secs); if (n.id) sayLine(n.id); }
+  if (speech.length && !hud.toastVisible && !hud.toastBlocked) { const n = speech.shift(); hud.toast(n.text, n.secs, { story: true }); if (n.id) sayLine(n.id); }   // remake C: story lines win the toast queue
 }
 document.querySelector('.back').addEventListener('click', e => {   // the save is written on every change; say so on the way out
   const href = e.currentTarget.href; e.preventDefault();
@@ -1539,6 +1563,55 @@ const portal = createPortal({ THREE, scene, camera, player, floorAt: (x, z, feet
 });
 portal.watchSpell(spell);
 
+// ---------- remake C: game feel. The title (the world loads behind it), the objective banner, chapter cards, the region
+// arrival (name, fog tint, music), the quest arrow, sounds, loot pickups, the spell beam and the combo. ----------
+const titleOff = !!window.__denTitleOff || params.get('title') === '0';
+const title = createTitle({ needs: titleNeeds(save), hero: save.hero, level: save.level, off: titleOff, sfx,
+  onPlay({ hero, level }) {
+    if (level) { state.commit(setLevel(save, level)); newQuestion(); }
+    if (hero) chooseHero(hero);
+    tunes.start();
+    ctx.paused = false;
+  } });
+if (title.open) { ctx.paused = true; controls.clearWalk(); title.setArt('art/title.webp'); if (!reduceMotion) title.setVideo('art/title.mp4'); }   // Pod B's art
+const tunes = createTunes({ voiceBusy: () => !!voice.busy });
+tunes.setOn(hud.voiceOn); setSfxOn(hud.voiceOn);
+hud.on('voice', on => { tunes.setOn(on); setSfxOn(on); });
+const feelHidden = () => title.open || hud.scene.open || hud.levelOpen || hud.heroOpen || !!active || spell.snapshot().open || !!round || howto.open
+  || !!(ctx.saga && ctx.saga.open) || !!document.querySelector('.storybook:not([hidden]), #storybook:not([hidden])');
+const objective = createObjective({ THREE, scene, player, getSave: () => save, reduceMotion, sfx, tunes,
+  objective: () => (ctx.saga && typeof ctx.saga.objective === 'function' ? ctx.saga.objective() : null),   // B's saga.js, when there
+  robots: () => robots.list(), guideTo: (t, quiet) => minimap.guideTo(t, quiet), guiding: () => !!minimap.guide,
+  hidden: feelHidden, busy: () => !!ctx.paused || !!document.querySelector('#howCard:not([hidden])'),
+  fog: scene.fog, horizon: HORIZON, sky: sky.material.uniforms.horizon.value, sayLine: id => sayLine(id),
+  autoCards: () => !ctx.saga,   // B's chapter scenes carry their own cards; ours shows only without saga.js
+  cardHook: ch => (ctx.saga && typeof ctx.saga.card === 'function' ? (ctx.saga.card(ch >= 5 ? 'fin' : ch), true) : false) });
+{ const hb = document.querySelector('#howBook .hb-card');   // the help book: a way back to the old island
+  if (hb) { const a = document.createElement('a'); a.className = 'hb-old'; a.href = '../den-island-classic/index.html'; a.textContent = 'Old island'; hb.appendChild(a); } }
+ctx.sfx = sfx; ctx.tunes = tunes; ctx.feel = { card: ch => objective.card(ch), get titleOpen() { return title.open; } };
+/* the spell beam: a right answer fires a beam from the hero to the robot, then a burst; a wrong one fizzles (spellpanel) */
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+beam.visible = false; beam.frustumCulled = false; beam.renderOrder = 5; scene.add(beam);
+const BEAM_COL = { ice: 0x7fd3ff, fire: 0xff8a30, earth: 0xc99a5e };
+let beamT = 0, combo = null;
+function feelCast(r, el, outcome) {
+  if (!r || !(outcome === 'zap' || outcome === 'stun')) return;
+  const from = new THREE.Vector3(player.x, player.y + 1.2, player.z), to = new THREE.Vector3(r.x, r.y + 0.8, r.z);
+  beam.position.copy(from); beam.lookAt(to); beam.scale.set(outcome === 'zap' ? 1.6 : 1, outcome === 'zap' ? 1.6 : 1, from.distanceTo(to));
+  beam.material.color.setHex(BEAM_COL[el] || 0xffffff); beam.material.opacity = 0.9; beam.visible = true; beamT = reduceMotion ? 0.15 : 0.45;
+  sfx('zap');
+}
+function feelReboot() {
+  const c = comboStep(combo, time); combo = c.state;
+  if (c.say) hud.toast(c.say, 2);   // "2 in a row!": shown, never voiced
+}
+function updateFeel(dt) {
+  objective.update(dt);
+  if (beamT > 0) { beamT -= dt; beam.material.opacity = Math.max(0, beamT / 0.45) * 0.9; if (beamT <= 0) beam.visible = false; }
+  quiz.group.visible = Math.hypot(player.x - info.quiz.x, player.z - info.quiz.z) < 10;   // the sample question shows only near its spot
+  tunes.setBoss(!!ctx.bossFight || (!!active && active.id === 'rumble' && rumble.snapshot().mode === 'fight') || (boss.snapshot().phase > 0 && !save.robotQuest.bossDone));
+}
 // remake A: the map at run time: the Friend Beacon, the lair rings, the land refund toast, the hero's region (regionsrun.js)
 const regionRun = createRegionRun({ THREE, scene, world, B, getSave: () => save, rebuildAround, toast: (m, s) => hud.toast(m, s), reduceMotion, player });
 // remake A end
@@ -1642,6 +1715,7 @@ function frame() {
   rumble.tick();
   if (remakeD) remakeD.tick();   // remake D
   updateStory();
+  updateFeel(dt);   // remake C
   minimap.update(dt);
   howto.update(dt);
   portal.update(dt);
@@ -1694,7 +1768,8 @@ hud.setCounts(save.counts);
 showPick();
 hud.setBuild(false);
 document.getElementById('loading').classList.add('gone');
-if (!save.level) hud.openLevel(null);  // a guest or a parent picks P1 or P3 first
+if (title.open) { /* remake C: the title asks a guest for the level and the hero */ }
+else if (!save.level) hud.openLevel(null);  // a guest or a parent picks P1 or P3 first
 else if (save.hero === null) hud.openHero();   // then a hero, once
 requestAnimationFrame(frame);
 
@@ -1834,6 +1909,17 @@ window.__den = {
   get portal() { return portal.snapshot(); },
   portalAct(name, arg) { return portal.act(name, arg); },
   lifeAct(name, arg) { return life.act(name, arg); },
+  // remake C: game feel
+  get title() { return title.snapshot(); },
+  titleAct(name, arg) { if (name === 'play') return title.play(); if (name === 'choose') return title.choose(arg.name, arg.value); return null; },
+  get objective() { return objective.snapshot(); },
+  objectiveAct(name, arg) { return objective.act(name, arg); },
+  get tunes() { return tunes.snapshot(); },
+  get toastQueue() { return hud.toastQueue; },
+  toastPush(text, secs, story) { hud.toast(text, secs, { story: !!story }); return hud.toastQueue; },
+  get loot() { return loot.snapshot(); },
+  lootGive(x, z, kind) { return loot.give({ x, y: (floorAt(x, z, 30) ?? 6) + 1, z }, kind); },
+  setSaga(saga) { state.commit({ ...JSON.parse(JSON.stringify(save)), saga }); return save.saga; },
   get regions() { return regionRun.snapshot(); },   // remake A
   get beacon() { return regionRun.beacon.snapshot(); },   // remake A
   beaconRefresh() { regionRun.refresh(); return regionRun.snapshot(); },   // remake A

@@ -47,8 +47,9 @@ const fullSave = (extra = {}) => JSON.stringify({
 });
 
 /* a page with localStorage set before any script runs; collects console errors */
-async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_, howto = false, ready = true, saga = false } = {}) {
-  const context = await browser.newContext({ ...device });
+async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_, howto = false, ready = true, saga = false, title = false, ctxOpts = {} } = {}) {
+  const context = await browser.newContext({ ...device, ...ctxOpts });
+  if (!title) await context.addInitScript(() => { window.__denTitleOff = true; });   // remake C: the title screen stays away unless a section is about it (140+)
   await context.route('https://script.google.com/**', r => r.abort());
   if (!howto) await context.addInitScript(() => { window.__denHowtoOff = true; });
   if (!saga) await context.addInitScript(() => { window.__denSagaOff = true; });   // remake b: the story scenes stay away unless a section is about them   // the first-time cards stay away unless a section is about them
@@ -3491,6 +3492,153 @@ try {
     check('and the bout can start again at once', await den(page, () => __den.lairAct('gear', 'go')) === true);
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
+  }
+
+  // ---------- remake C: game feel (140 to 146) ----------
+  const FEEL_SIZES = [['laptop', { viewport: { width: 1280, height: 800 } }], ['ipad', devices['iPad (gen 7)']], ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }]];
+  const sagaOf = o => ({ ch: 0, seen: [], gems: [], beaten: [], reboots: {}, landFixed: true, ...o });
+  /* the visible HUD boxes that overlap each other (ids) */
+  const hudClash = page => page.evaluate(() => {
+    const ids = ['objective', 'toast', 'coins', 'signBtn', 'voiceBtn', 'howBtn', 'checkBtn', 'miniMap', 'dock', 'stick', 'regionName'];
+    const vis = e => { if (!e || e.hidden) return false; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    const back = document.querySelector('.back');
+    const boxes = ids.map(id => [id, document.getElementById(id)]).concat([['back', back]]).filter(([, e]) => vis(e)).map(([id, e]) => [id, e.getBoundingClientRect()]);
+    const out = [];
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i][1], b = boxes[j][1]; if (a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom) out.push(boxes[i][0] + '/' + boxes[j][0]); }
+    return out;
+  });
+
+  if (want(140)) {
+    const { context, page, errors } = await open('Title: a guest picks a hero and P3, then Play opens the world', { title: true });
+    check('the title shows first, with the hero and level picks', await page.locator('#title').isVisible() && (await den(page, () => __den.title)).pickShown);
+    check('no level card behind the title', await page.locator('#levelDialog').isHidden() && await page.locator('#heroDialog').isHidden());
+    check('the "Old island" link goes to the classic copy', /den-island-classic\/index\.html$/.test(await page.locator('#titleOld').getAttribute('href')));
+    check('the world is paused behind the title', await den(page, () => __den.paused) === true);
+    await page.click('.t-hero[data-hero="flamecharge"]'); await page.click('.t-lv[data-level="p3"]');
+    await page.screenshot({ path: path.join(shots, 'feel-title.png') });
+    await page.click('#titlePlay');
+    await page.waitForFunction(() => !__den.title.open, null, { timeout: 5000 }).catch(() => {});
+    check('Play closes the title', await page.locator('#title').isHidden());
+    check('the guest plays Flamecharge at P3', await den(page, () => __den.hero) === 'flamecharge' && await den(page, () => __den.level) === 'p3');
+    check('Play starts the music', (await den(page, () => __den.tunes)).started === true);
+    check('the world runs again', await den(page, () => __den.paused) === false);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+    const w = await open('Title: Willis skips the picks', { title: true, storage: { denUser: 'willis' } });
+    check('Willis sees no picks, only his hero ready', !(await den(w.page, () => __den.title)).pickShown && /Wala is ready/.test(await w.page.locator('#titleReady').innerText()));
+    await w.page.click('#titlePlay');
+    await w.page.waitForFunction(() => !__den.title.open, null, { timeout: 5000 }).catch(() => {});
+    check('Play goes straight to the world, no level card', await w.page.locator('#levelDialog').isHidden() && await w.page.locator('#title').isHidden());
+    check('no console errors (Willis)', w.errors.length === 0, w.errors.join(' | '));
+    await w.context.close();
+  }
+
+  if (want(141)) {
+    const { context, page, errors } = await open('Objective banner: the chapter and the count; the chapter card; loot', { storage: { denUser: 'willis' } });
+    await page.waitForFunction(() => __den.objective.banner, null, { timeout: 5000 }).catch(() => {});
+    check('a new save: the banner says fix the bridge', /Fix the bridge/.test((await den(page, () => __den.objective)).main));
+    await den(page, s => __den.setSaga(s), sagaOf({ ch: 1, reboots: { meadows: 1 } }));
+    await den(page, () => __den.objectiveAct('card', 1));   // the chapter card (the storybook's, with the chapter picture)
+    const cardSel = '#chapterCard:not([hidden]), #storybook:not([hidden])';
+    await page.waitForSelector(cardSel, { timeout: 5000 }).catch(() => {});
+    check('a chapter shows its title card', /Blossom Meadows/.test(await page.locator(cardSel).first().innerText().catch(() => '')));
+    await wait(600);
+    await page.screenshot({ path: path.join(shots, 'feel-card.png') });
+    await page.waitForFunction(s => !document.querySelector(s), cardSel, { timeout: 8000 }).catch(() => {});
+    check('the card goes by itself', await page.locator(cardSel).count() === 0);
+    let o = await den(page, () => __den.objective);
+    check('the banner shows the chapter and the count', o.banner && o.top === 'Chapter 1 · Blossom Meadows' && o.main === 'Reboot robots 1/3', JSON.stringify(o));
+    await den(page, s => __den.setSaga(s), sagaOf({ ch: 1, reboots: { meadows: 2 } }));
+    await page.waitForFunction(() => /2\/3/.test(__den.objective.main), null, { timeout: 3000 }).catch(() => {});
+    check('the count rises after a reboot', (await den(page, () => __den.objective)).main === 'Reboot robots 2/3');
+    await den(page, s => __den.setSaga(s), sagaOf({ ch: 1, reboots: { meadows: 3 } }));
+    await page.waitForFunction(() => /Chonk King/.test(__den.objective.main), null, { timeout: 3000 }).catch(() => {});
+    o = await den(page, () => __den.objective);
+    check('three reboots: find the Big Bot, and a light stands on the lair', o.main === 'Find Chonk King' && o.pillar === true, JSON.stringify(o));
+    const c0 = await den(page, () => __den.coins), b0 = await den(page, () => Object.values(__den.save.counts).reduce((a, b) => a + b, 0));
+    const p = await den(page, () => __den.player);
+    const items = await den(page, q => __den.lootGive(q.x + 2, q.z + 2, 'robot'), p);
+    await wait(200);
+    check('a reboot pops 3 to 5 pickups on screen', items.length >= 3 && items.length <= 5 && (await den(page, () => __den.loot)).live === items.length);
+    check('the pickups are in the bag', await den(page, () => __den.coins) > c0 - 1 && await den(page, () => Object.values(__den.save.counts).reduce((a, b) => a + b, 0)) === b0 + 1);
+    await page.waitForFunction(() => __den.loot.live === 0, null, { timeout: 4000 }).catch(() => {});
+    check('and fly to the HUD', (await den(page, () => __den.loot)).live === 0);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(142)) {
+    const { context, page, errors } = await open('Banner tap starts the guide; the quest arrow; a region arrival', { storage: { denUser: 'willis' } });
+    await page.waitForFunction(() => __den.objective.banner, null, { timeout: 5000 }).catch(() => {});
+    await page.click('#objective');
+    let g = (await den(page, () => __den.minimap)).guide;
+    check('tapping the banner starts the guide to the bridge', !!g && g.id === 'objective' && Math.abs(g.z - 44) < 3, JSON.stringify(g));
+    await den(page, () => __den.minimapAct('stop'));
+    await den(page, () => __den.objectiveAct('idle', 25));
+    await page.waitForFunction(() => !!__den.minimap.guide, null, { timeout: 3000 }).catch(() => {});
+    check('20 s without progress: the guide turns on by itself', !!(await den(page, () => __den.minimap)).guide && (await den(page, () => __den.objective)).autoCount === 1);
+    await den(page, () => __den.minimapAct('stop'));
+    const fog0 = (await den(page, () => __den.objective)).fog;
+    await den(page, () => __den.teleport(20.5, 100.5));
+    await page.waitForFunction(() => __den.objective.regionName === 'Blossom Meadows', null, { timeout: 4000 }).catch(() => {});
+    check('entering a region shows its name big', (await den(page, () => __den.objective)).regionName === 'Blossom Meadows');
+    await page.screenshot({ path: path.join(shots, 'feel-region.png') });
+    await wait(1300);
+    const o = await den(page, () => __den.objective);
+    check('the fog tints to the region colour and the music changes', JSON.stringify(o.fog) !== JSON.stringify(fog0) && (await den(page, () => __den.tunes)).motif === 'meadows', JSON.stringify([fog0, o.fog]));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(143)) {
+    const { context, page, errors } = await open('Toast queue: one at a time, story first, never on a how-to card', { storage: { denUser: 'willis' }, howto: true });
+    await page.waitForSelector('#howCard:not([hidden])', { timeout: 15000 }).catch(() => {});
+    check('a how-to card is up', await page.locator('#howCard').isVisible());
+    await den(page, () => __den.toastPush('Plain one', 3));
+    await wait(300);
+    check('no toast on top of the how-to card', await page.locator('#toast').isHidden());
+    await page.click('#howCard .hc-ok');
+    await page.waitForFunction(() => !document.getElementById('toast').hidden, null, { timeout: 4000 }).catch(() => {});
+    check('the toast shows once the card is gone', await page.locator('#toast').isVisible());
+    await page.waitForFunction(() => !__den.toastQueue.current && !__den.toastQueue.waiting.length && !__den.speech.length, null, { timeout: 30000 }).catch(() => {});
+    const trail = []; let most = 0;
+    await den(page, () => { __den.toastPush('A story line', 3, true); __den.toastPush('First plain', 2); __den.toastPush('Second plain', 2); });
+    for (let i = 0; i < 40; i++) {
+      const v = await page.evaluate(() => [...document.querySelectorAll('.toast, [role="status"].toast')].filter(e => !e.hidden).map(e => e.textContent));
+      most = Math.max(most, v.length); if (v.length && trail[trail.length - 1] !== v[0]) trail.push(v[0]); await wait(150);
+    }
+    check('never two toasts at once', most <= 1);
+    check('a tap\'s answer shows at once, and the story line comes back after it', trail.indexOf('Second plain') >= 0 && trail.lastIndexOf('A story line') > trail.indexOf('Second plain'), JSON.stringify(trail));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(144)) {
+    for (const [name, device] of FEEL_SIZES) {
+      const { context, page, errors } = await open(`Reduce motion and touch: ${name}`, { title: true, device, ctxOpts: { reducedMotion: 'reduce' }, storage: { denUser: 'megan' } });
+      const anim = await page.evaluate(() => getComputedStyle(document.querySelector('.title-play'), '::after').animationName);
+      check(`${name}: reduce-motion stops the Play pulse`, anim === 'none', anim);
+      const pr = await page.locator('#titlePlay').boundingBox();
+      check(`${name}: Play is big and on screen`, pr && pr.height >= 56 && pr.y + pr.height <= device.viewport.height);
+      await page.screenshot({ path: path.join(shots, `feel-title-${name}.png`) });
+      if (touchyTap(device)) await page.tap('#titlePlay'); else await page.click('#titlePlay');
+      await page.waitForFunction(() => !__den.title.open, null, { timeout: 5000 }).catch(() => {});
+      check(`${name}: Play works by ${touchyTap(device) ? 'touch' : 'click'}`, await page.locator('#title').isHidden());
+      await page.waitForFunction(() => __den.objective.banner && !__den.objective.regionName, null, { timeout: 6000 }).catch(() => {});
+      await wait(400);
+      const clash = await hudClash(page);
+      check(`${name}: the banner and the toast sit clear of the buttons`, clash.length === 0, clash.join(', '));
+      if (touchyTap(device)) await page.tap('#objective'); else await page.click('#objective');
+      check(`${name}: the banner answers a ${touchyTap(device) ? 'tap' : 'click'}`, !!(await den(page, () => __den.minimap)).guide);
+      await den(page, () => __den.minimapAct('stop'));
+      await den(page, () => __den.toastPush('Look, a long line to check that the toast fits under the banner well.', 4));
+      await wait(500);
+      const clash2 = await hudClash(page);
+      check(`${name}: a toast under the banner overlaps nothing`, clash2.length === 0, clash2.join(', '));
+      await page.screenshot({ path: path.join(shots, `feel-hud-${name}.png`) });
+      check(`${name}: no console errors`, errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
   }
 
 } catch (e) {

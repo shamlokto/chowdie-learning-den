@@ -171,6 +171,16 @@ export function createMinimap({ THREE, scene, world, sea, player, start, getSave
     toast(`${gd.icon} Follow the yellow arrow!`, 3);
     return true;
   }
+  /* remake C: the guide to any spot (the objective banner, the quest arrow): { id, name, icon, x, z }; quiet: no toast */
+  function guideTo(t, quiet = false) {
+    if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.z)) return false;
+    const gd = { id: t.id || 'objective', name: t.name || 'There', icon: t.icon || '⭐', x: t.x, z: t.z };
+    if (Math.hypot(gd.x - player.x, gd.z - player.z) <= 3) return 'here';
+    guide = gd; step = guideStep(guide, player, sideAt);
+    closeBig(); refreshMarks(true); placeTrail();
+    if (!quiet) toast(`${gd.icon} Follow the yellow arrow!`, 3);
+    return true;
+  }
   function stopGuide() { guide = null; step = null; pointer.visible = false; refreshMarks(true); placeTrail(); stopBtn.hidden = true; }
   function tapMark(id) {
     const m = marks.find(k => k.id === id);
@@ -217,7 +227,7 @@ export function createMinimap({ THREE, scene, world, sea, player, start, getSave
   }
 
   return {
-    update, touch, openBig, closeBig, setGuide, stopGuide,
+    update, touch, openBig, closeBig, setGuide, stopGuide, guideTo,
     get guide() { return guide ? { ...guide } : null; },
     snapshot() {
       const r = mini.getBoundingClientRect();
