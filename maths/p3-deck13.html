@@ -294,6 +294,12 @@ const parQ=(am,angs,ans)=>({draw:()=>lineAt(170,215,am,230,C.ink,8)+T(170,330,'M
   say:'Which numbered line is parallel to the main line?',opts:NUM,ans:NUM[ans],ok:`Line ${ans+1} goes in the same direction as the main line, so it is parallel to it. The other two lean a different way.`,hint:'Parallel lines go the same way and stay the same distance apart. Which numbered line goes the same way as the main line?'});
 const perpQ=(am,angs,ans)=>({draw:()=>{const P=PT(320,250,am,-20),cols=[LA,C.accent,LC];return paper(P[0],P[1],am,70)+lineAt(320,250,am,460,C.ink,8)+angs.map((a,k)=>{const e=PT(P[0],P[1],a,170),t=PT(P[0],P[1],a,196);return ln(P,e,cols[k],7)+tagN(t[0],t[1],k+1,cols[k])}).join('')+dotAt(P[0],P[1])},
   say:'Which numbered line is perpendicular to the main line?',opts:NUM,ans:NUM[ans],ok:`Line ${ans+1} meets the main line at a right angle, so it is perpendicular. The paper corner fits it exactly.`,hint:'Perpendicular lines meet at a right angle. Which numbered line fits along the edge of the dashed paper corner?'});
+/* squared paper with a blue line and a yellow dot; three numbered lines go through the dot: across, up and down, and slanting.
+   vert puts the blue line up and down; ask is 'parallel' or 'perpendicular'; nums gives the numbers of [across, up and down, slanting] */
+const gridQ=(vert,ask,nums,ans,ok)=>({draw:()=>{const L=[[[220,190],[440,190],C.accent],[[320,90],[320,290],LC],[[230,280],[410,100],LB]];
+   return grid(160,70,8,6)+(vert?ln([200,110],[200,270],LA,8):ln([200,110],[440,110],LA,8))+L.map(([p,q,col],k)=>ln(p,q,col,7)+tagN(k===1?q[0]:q[0]+22,k===1?q[1]+24:q[1],nums[k],col)).join('')+dotAt(320,190)},
+  say:`Mei wants to draw a line through the yellow dot that is ${ask} to the blue line. Which numbered line should she draw?`,opts:NUM,ans:'Line '+ans,ok,
+  hint:ask==='parallel'?'Parallel lines go the same way and never meet. Which numbered line goes along the grid the same way as the blue line?':'Perpendicular lines meet at a right angle. Which numbered line would make a square corner with the blue line?'});
 const SH=['The bottom side','The left side','The right side'];
 const sideQ=(draw,say,opts,ans,ok,hint)=>({draw,say,opts,ans,ok,hint});
 const poly=(pts,fill=C.sky)=>`<path d="M${pts.map(p=>p.join(' ')).join(' L')} Z" fill="${fill}" fill-opacity=".55" stroke="${C.ink}" stroke-width="5" stroke-linejoin="round"/>`;
@@ -340,9 +346,9 @@ try3('Perpendicular, parallel or neither?',[
 
 try3('Which line?',[
  parQ(20,[60,20,-20],1),
- parQ(-35,[-35,10,70],0),
  perpQ(10,[60,145,100],2),
- perpQ(-15,[30,75,115],1)]),
+ gridQ(true,'parallel',[3,1,2],1,'Line 1 goes up and down along the grid, the same way as the blue line, so it is parallel to the blue line.'),
+ gridQ(false,'perpendicular',[2,3,1],3,'Line 3 goes up and down the grid, and the blue line goes across, so they meet at a right angle. Line 3 is perpendicular to the blue line.')]),
 
 try3('Lines in shapes',[
  sideQ(()=>poly([[170,110],[470,110],[470,300],[170,300]]),'Which side of this rectangle is parallel to the top side?',SH,SH[0],'The bottom side goes the same way as the top side and stays the same distance away. The left and right sides are perpendicular to the top side.','Parallel sides go the same way and never meet. Which side goes the same way as the top side?'),
@@ -358,7 +364,7 @@ try3('Lines in shapes',[
  draw:()=>panel(110,'A',cross2(110,195,15,105,{L:150}))+panel(320,'B',par2(320,195,20,70,170))+panel(530,'C',cross2(530,195,0,50,{L:150})),
  quiz:{options:['A','B','C'],answer:'A',why:'The lines in pair <b>A</b> meet at a right angle. Pair B never meets, and pair C meets at an angle that is not a right angle.',hint:'Perpendicular lines meet at a right angle, like the corner of a piece of paper. Which pair meets that way?'}},
 
-{part:'check',title:'Star check 3',say:'Hana looks at a window. The two red bars go straight up and down. What are the two red bars?',
+{part:'check',title:'Star check 3',say:'Hana looks at a window. Are the two red bars perpendicular, parallel or neither?',
  draw:()=>rect(190,60,260,280,'#EAF6FB',8,6)+ln([270,60],[270,340],C.berry,9)+ln([370,60],[370,340],C.berry,9)+ln([190,200],[450,200],C.ink,7),
  quiz:{options:['Parallel','Perpendicular','Neither'],answer:'Parallel',why:'The two red bars go the same way and are always the same distance apart. They are <b>parallel</b>.',hint:'Do the two red bars ever meet? Are they always the same distance apart?'}},
 

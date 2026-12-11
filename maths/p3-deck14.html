@@ -275,6 +275,15 @@ function dims(x,y,w,h,o={}){let s=`<rect x="${x}" y="${y}" width="${w}" height="
   if(o.l) s+=T(x-14,y+h/2+7,o.l,'lab end acc'); if(o.r) s+=T(x+w+14,y+h/2+7,o.r,'lab acc'); return s}
 /* a rectangle L by B (in cm or m), at s pixels per unit, centred at (320,cy); side labels on all four sides or only the top and left */
 const rectLB=(L,B,u,s,cy,all=true)=>{const w=L*s,h=B*s;return dims(320-w/2,cy-h/2,w,h,{t:`${L} ${u}`,l:`${B} ${u}`,b:all?`${L} ${u}`:'',r:all?`${B} ${u}`:''})};
+/* an L-shaped figure with right-angled corners, s pixels to the unit, top-left corner at (x,y).
+   Going round from the top-left: top a, down b, across c, down d; so the bottom is a+c and the left side is b+d. Every side is labelled. */
+function lfig(x,y,a,b,c,d,u,s,o={}){const X1=x+a*s,X2=x+(a+c)*s,Y1=y+b*s,Y2=y+(b+d)*s;
+  return `<path d="M${x} ${y} H${X1} V${Y1} H${X2} V${Y2} H${x} Z" fill="${o.fill||'#CDEBFA'}" stroke="${C.ink}" stroke-width="4" stroke-linejoin="round"/>`
+   +(o.walk?`<path d="M${x} ${y} H${X1} V${Y1} H${X2} V${Y2} H${x} Z" fill="none" stroke="${C.accent}" stroke-width="8" stroke-dasharray="14 8" stroke-linejoin="round"/>`:'')
+   +T((x+X1)/2,y-12,`${a} ${u}`,'lab mid acc')+T(X1+10,(y+Y1)/2+7,`${b} ${u}`,'lab acc')+T((X1+X2)/2,Y1-12,`${c} ${u}`,'lab mid acc')
+   +T(X2+12,(Y1+Y2)/2+7,`${d} ${u}`,'lab acc')+T((x+X2)/2,Y2+28,`${a+c} ${u}`,'lab mid acc')+T(x-12,(y+Y2)/2+7,`${b+d} ${u}`,'lab end acc')}
+/* unit squares at the given [column, row] places, each c px, top-left of the grid at (x,y) */
+const cells=(x,y,list,c)=>list.map(([k,r])=>`<rect x="${x+k*c}" y="${y+r*c}" width="${c}" height="${c}" fill="#CDEBFA" stroke="${C.ink}" stroke-width="3"/>`).join('');
 const S=[
 {part:'learn',title:'Maths around us',say:`Hana's family has a rectangular garden. The fence goes all the way round the edge. The distance round the edge is called the <b>perimeter</b>. The grass covers the inside. The space inside is called the <b>area</b>.`,
  draw:()=>{const x0=140,y0=120,x1=500,y1=290;let p='';
@@ -285,11 +294,12 @@ const S=[
 {part:'learn',title:'Perimeter',say:'The <b>perimeter</b> is the distance all the way round a figure. Go round the edge and add the length of every side. 5 + 3 + 5 + 3 = 16. So the perimeter is 16 centimetres.',
  draw:()=>units(220,110,5,3,40)+`<rect x="220" y="110" width="200" height="120" fill="none" stroke="${C.accent}" stroke-width="8" stroke-dasharray="14 8" stroke-linejoin="round"/>`+T(320,98,'5 cm','lab mid')+T(204,178,'3 cm','lab end')+T(320,262,'5 cm','lab mid')+T(436,178,'3 cm','lab')+eqn('5 + 3 + 5 + 3 = 16 cm',320,330,.9,'h','acc')},
 
-{part:'learn',title:'Perimeter of a rectangle',say:'A rectangle has two lengths and two breadths. Add the length and the breadth, then double it. 7 + 4 = 11, and 11 + 11 = 22. So the perimeter is 22 metres.',
- draw:()=>G(dims(215,110,210,120,{t:'7 m',l:'4 m'}),'a-fade',.1)+eqn('7 + 4 = 11',320,285,.8,'h')+eqn('11 + 11 = 22 m',320,335,1.5,'h','acc')},
+{part:'learn',title:'Perimeter of rectangles and squares',say:'A rectangle has two lengths and two breadths. This one is 7 metres by 4 metres. 7 + 4 + 7 + 4 = 22, so its perimeter is 22 metres. A square has four sides that are all the same length. 6 + 6 + 6 + 6 = 24, or 4 × 6 = 24. Its perimeter is 24 metres.',
+ draw:()=>G(dims(55,110,210,120,{t:'7 m',l:'4 m',b:'7 m',r:'4 m'})+T(160,320,'7 + 4 + 7 + 4 = 22 m','lab mid acc'),'a-fade',.1)
+   +G(dims(400,95,150,150,{t:'6 m',l:'6 m',b:'6 m',r:'6 m',fill:'#E5F3E1'})+T(475,320,'4 × 6 = 24 m','lab mid acc'),'a-fade',.9)},
 
-{part:'learn',title:'Perimeter of a square',say:'A square has four sides that are all the same length. This square has sides of 6 metres. We can add the four sides, 6 + 6 + 6 + 6 = 24. Or we can say 4 × 6 = 24. The perimeter is 24 metres.',
- draw:()=>G(dims(230,90,180,180,{t:'6 m',b:'6 m',l:'6 m',r:'6 m'}),'a-fade',.1)+eqn('4 × 6 = 24 m',320,350,.9,'h','acc')},
+{part:'learn',title:'Perimeter of other figures',say:'This figure has six straight sides, and every corner is a right angle. To find its perimeter, start at one corner and go all the way round, adding the length of every side. Do not miss a side. 5 + 4 + 3 + 2 + 8 + 6 = 28. The perimeter is 28 centimetres.',
+ draw:()=>G(lfig(200,80,5,4,3,2,'cm',30,{walk:true}),'a-fade',.1)+eqn('5 + 4 + 3 + 2 + 8 + 6 = 28 cm',320,350,.9,'h','acc')},
 
 {part:'learn',title:'Area',say:'The <b>area</b> is the amount of flat space inside a figure. We measure it by counting squares. A square with sides of 1 centimetre has an area of 1 <b>square centimetre</b>, which we write with a small 2 after the cm. This rectangle is covered by 12 squares, so its area is 12 square centimetres.',
  draw:()=>G(units(110,100,4,3,50,{nums:1}),'a-fade',.1)+G(units(430,150,1,1,50)+T(455,228,'1 cm²','lab mid')+T(455,252,'one square','sm mid mut')+T(455,270,'centimetre','sm mid mut'),'a-pop',.8)+eqn('Area = 12 cm²',210,330,1.5,'h','acc')},
@@ -306,7 +316,7 @@ const S=[
 
 try3('Count the squares',[
  {draw:()=>units(180,100,3,4,48),say:'Each small square is 1 square centimetre. What is the area of this rectangle?',opts:['12 cm²','14 cm²','7 cm²'],ans:'12 cm²',ok:'There are 4 rows of 3 squares. 4 × 3 = 12, so the area is 12 square centimetres.',hint:'Count the squares in one row, then think about how many rows there are.'},
- {draw:()=>units(180,110,5,2,48),say:'Each small square is 1 square centimetre. What is the area of this rectangle?',opts:['10 cm²','14 cm²','7 cm²'],ans:'10 cm²',ok:'There are 2 rows of 5 squares. 2 × 5 = 10, so the area is 10 square centimetres.',hint:'Count the squares in one row, then think about how many rows there are.'},
+ {draw:()=>cells(200,80,[[0,0],[1,0],[0,1],[1,1],[0,2],[1,2],[2,2],[3,2],[4,2]],48),say:'Each small square is 1 square centimetre. What is the area of this figure?',opts:['9 cm²','15 cm²','11 cm²'],ans:'9 cm²',ok:'There are 2 squares in the top row, 2 in the middle row and 5 in the bottom row. 2 + 2 + 5 = 9, so the area is 9 square centimetres.',hint:'Count every square inside the figure, row by row. Count each square only once.'},
  {draw:()=>units(140,110,7,2,48),say:'Each small square is 1 square centimetre. What is the area of this rectangle?',opts:['14 cm²','18 cm²','9 cm²'],ans:'14 cm²',ok:'There are 2 rows of 7 squares. 2 × 7 = 14, so the area is 14 square centimetres.',hint:'Count the squares in one row, then think about how many rows there are.'},
  {draw:()=>units(160,90,6,4,42),say:'Each small square is 1 square centimetre. What is the area of this rectangle?',opts:['24 cm²','20 cm²','10 cm²'],ans:'24 cm²',ok:'There are 4 rows of 6 squares. 4 × 6 = 24, so the area is 24 square centimetres.',hint:'Count the squares in one row, then think about how many rows there are.'}]),
 
@@ -314,7 +324,7 @@ try3('Find the perimeter',[
  {draw:()=>rectLB(8,3,'cm',24,200),say:'A rectangle is 8 centimetres long and 3 centimetres wide. What is its perimeter?',opts:['22 cm','24 cm','11 cm'],ans:'22 cm',ok:'8 + 3 + 8 + 3 = 22. The perimeter is 22 centimetres.',hint:'Add the length of every side, all the way round the shape.'},
  {draw:()=>rectLB(5,5,'m',24,200),say:'A square has sides of 5 metres. What is its perimeter?',opts:['20 m','25 m','10 m'],ans:'20 m',ok:'A square has 4 equal sides. 5 + 5 + 5 + 5 = 20. The perimeter is 20 metres.',hint:'Add the length of every side, all the way round the shape.'},
  {draw:()=>rectLB(9,6,'m',24,200),say:'A rectangle is 9 metres long and 6 metres wide. What is its perimeter?',opts:['30 m','54 m','15 m'],ans:'30 m',ok:'9 + 6 + 9 + 6 = 30. The perimeter is 30 metres.',hint:'Add the length of every side, all the way round the shape.'},
- {draw:()=>rectLB(12,5,'cm',22,200),say:'A rectangle is 12 centimetres long and 5 centimetres wide. What is its perimeter?',opts:['34 cm','60 cm','17 cm'],ans:'34 cm',ok:'12 + 5 + 12 + 5 = 34. The perimeter is 34 centimetres.',hint:'Add the length of every side, all the way round the shape.'}]),
+ {draw:()=>lfig(203,100,4,3,5,4,'m',26),say:'Every corner of this figure is a right angle. What is its perimeter?',opts:['32 m','27 m','63 m'],ans:'32 m',ok:'4 + 3 + 5 + 4 + 9 + 7 = 32. The perimeter is 32 metres.',hint:'Add the length of every side, all the way round the shape. This figure has six sides.'}]),
 
 try3('Find the area',[
  {draw:()=>rectLB(7,3,'cm',26,200,false),say:'A rectangle is 7 centimetres long and 3 centimetres wide. What is its area?',opts:['21 cm²','20 cm²','10 cm²'],ans:'21 cm²',ok:'7 × 3 = 21. The area is 21 square centimetres.',hint:'The area is the space inside. Multiply the length by the breadth.'},
@@ -326,23 +336,23 @@ try3('Find the area',[
  draw:()=>rectLB(9,5,'cm',28,200),
  quiz:{options:['28 cm','45 cm','14 cm'],answer:'28 cm',why:'9 + 5 + 9 + 5 = 28, so the perimeter of the card is <b>28 centimetres</b>.',hint:'The perimeter is the distance all the way round. Add every side of the card.'}},
 
-{part:'check',title:'Star check 2',say:'Arjun walks once all the way round a square playground. Each side of the playground is 15 metres long. How far does Arjun walk?',
- draw:()=>dims(240,80,170,170,{fill:'#E5F3E1',r:'15 m'})+T(325,175,'playground','lab mid')+T(325,330,'Arjun walks round the edge.','lab mid mut'),
- quiz:{options:['60 m','45 m','30 m'],answer:'60 m',why:'A square has 4 equal sides. 15 + 15 + 15 + 15 = 60. Arjun walks <b>60 metres</b>.',hint:'A square has 4 sides that are all the same length. Count every side Arjun walks along.'}},
+{part:'check',title:'Star check 2',say:`The picture shows the shape of Arjun's garden. Every corner is a right angle. Arjun walks once all the way round the edge. How far does he walk?`,
+ draw:()=>lfig(200,95,6,2,4,5,'m',24,{fill:'#E5F3E1'}),
+ quiz:{options:['34 m','30 m','70 m'],answer:'34 m',why:'Add every side: 6 + 2 + 4 + 5 + 10 + 7 = 34. Arjun walks <b>34 metres</b>.',hint:'The distance round the edge is the perimeter. Add the length of every side. The garden has six sides.'}},
 
 {part:'check',title:'Star check 3',say:'The floor of a classroom is a rectangle. It is 8 metres long and 6 metres wide. What is the area of the floor?',
  draw:()=>rectLB(8,6,'m',30,200,false).replace(/#CDEBFA/,'#F3E3C8'),
  quiz:{options:['48 m²','28 m²','14 m²'],answer:'48 m²',why:'8 × 6 = 48, so the area of the floor is <b>48 square metres</b>.',hint:'The area is the space inside the floor. Multiply the length by the breadth.'}},
 
 {part:'check',title:'Star check 4',say:'Which is the best unit for the area of a postage stamp?',
- draw:()=>`<rect x="250" y="100" width="140" height="170" rx="4" fill="#FFF4D6" stroke="${C.ink}" stroke-width="4" stroke-dasharray="8 5"/><rect x="270" y="120" width="100" height="130" fill="${C.sky}" fill-opacity=".6" stroke="${C.ink}" stroke-width="3"/>`+T(320,195,'stamp','lab mid')+T(320,330,'A postage stamp is very small.','lab mid mut'),
+ draw:()=>`<rect x="250" y="100" width="140" height="170" rx="4" fill="#FFF4D6" stroke="${C.ink}" stroke-width="4" stroke-dasharray="8 5"/><rect x="270" y="120" width="100" height="130" fill="${C.sky}" fill-opacity=".6" stroke="${C.ink}" stroke-width="3"/>`+T(320,195,'stamp','lab mid'),
  quiz:{options:['cm²','m²','cm'],answer:'cm²',why:'A stamp is very small, and area uses square units. We measure its area in <b>square centimetres</b>.',hint:'Area is the space inside, so it uses a square unit. Is a stamp small or big?'}},
 
 {part:'check',title:'Star check 5',say:`Mei's rectangle is 6 centimetres long and 3 centimetres wide. Zack's square has sides of 4 centimetres. Whose shape has the greater area?`,
  draw:()=>dims(100,130,6*28,3*28,{t:'6 cm',l:'3 cm',fill:'#FBE3EA'})+T(184,262,"Mei's rectangle",'lab mid')+dims(410,102,4*28,4*28,{t:'4 cm',l:'4 cm',fill:'#E5F3E1'})+T(466,262,"Zack's square",'lab mid'),
  quiz:{options:['Mei','Zack','The same'],answer:'Mei',why:`Mei's area is 6 × 3 = 18 square centimetres. Zack's area is 4 × 4 = 16 square centimetres. 18 is greater than 16, so <b>Mei's</b> shape has the greater area.`,hint:'Find the area of each shape. Multiply the length by the breadth for each, then compare.'}},
 
-{part:'check',title:'You did it!',say:'Fantastic! You know how to find the perimeter and the area of rectangles and squares. Flamecharge and I are cheering for you!',
+{part:'check',title:'You did it!',say:'Fantastic! You can find the perimeter of figures with straight sides, and the area of rectangles and squares. Flamecharge and I are cheering for you!',
  draw:()=>finish('Area star!'),
  mount:a=>a.later(()=>a.confetti(),400)}
 ];

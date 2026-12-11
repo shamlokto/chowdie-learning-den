@@ -299,7 +299,7 @@ const S=[
 
 {part:'learn',title:'Parts of a bar graph',say:'Every bar graph has a <b>title</b> that tells us what it is about. Each bar has a <b>label</b> under it. The <b>scale</b> is the row of numbers up the side. The <b>bars</b> show how many.',
  draw:()=>{const B=bars([['Cat',5],['Dog',8],['Fish',3],['Rabbit',6]],{max:10,step:1,title:'Favourite pets',x:150,w:380});
-  return B.s+G(T(592,56,'title','lab mid acc')+ln(560,52,412,46,C.accent,3)+T(592,150,'bars','lab mid acc')+ln(560,146,326,146,C.accent,3)+T(56,180,'scale','lab mid acc')+ln(90,176,124,176,C.accent,3)+T(592,350,'labels','lab mid acc')+ln(560,344,520,334,C.accent,3),'a-fade',.7)}},
+  return B.s+G(T(592,56,'title','lab mid acc')+ln(560,52,412,46,C.accent,3)+T(592,200,'bars','lab mid acc')+ln(562,196,514,196,C.accent,3)+T(56,180,'scale','lab mid acc')+ln(90,176,124,176,C.accent,3)+T(592,350,'labels','lab mid acc')+ln(560,344,520,334,C.accent,3),'a-fade',.7)}},
 
 {part:'learn',title:'Reading a bar',say:'To read a bar, start at the top of the bar. Go straight across to the scale. The top of the running bar lines up with 8 on the scale, so 8 children chose running.',
  draw:()=>{const B=bars([['Swimming',7],['Football',10],['Badminton',5],['Running',8]],{max:10,step:1,title:'Favourite sport',axis:'Number of children',read:3,hi:[3]});
@@ -307,7 +307,7 @@ const S=[
 
 {part:'learn',title:'A scale in 2s',say:'Here the scale goes up in 2s: 0, 2, 4, 6, 8. Some bars end halfway between two numbers. The top of the bar for Arjun is halfway between 6 and 8, so Arjun read 7 books. The bar for Mei ends at 6.',
  draw:()=>{const B=bars([['Mei',6],['Zack',10],['Arjun',7],['Hana',12]],{max:14,step:2,title:'Books read in a month',axis:'Number of books',read:2,hi:[2]});
-  return B.s+G(T(B.bx(2)+B.bw/2,B.yv(7)-52,'halfway between','lab mid acc')+T(B.bx(2)+B.bw/2,B.yv(7)-30,'6 and 8','lab mid acc'),'a-fade',.9)}},
+  return B.s+G(T(B.bx(2)+B.bw/2,B.yv(7)-46,'halfway between','sm mid acc')+T(B.bx(2)+B.bw/2,B.yv(7)-26,'6 and 8','sm mid acc'),'a-fade',.9)}},
 
 {part:'learn',title:'A scale in 5s',say:'This scale goes up in 5s: 0, 5, 10, 15, 20. Count up in fives to read a bar. The top of the green bar lines up with the line for 20, so there are 20 green stickers.',
  draw:()=>{const B=bars([['Red',15],['Blue',30],['Green',20],['Yellow',35]],{max:40,step:5,title:'Stickers collected',axis:'Number of stickers',read:2,hi:[2],cols:[C.bad,C.sky,C.leaf,C.sun]});
@@ -347,9 +347,9 @@ try3('Totals and problems',[
  draw:()=>bars([['Monday',40],['Tuesday',70],['Wednesday',50],['Thursday',90]],{max:100,step:10,title:'Cars in the car park',axis:'Number of cars',x:120,w:440}).s,
  quiz:{options:['70','7','60'],answer:'70',why:'The top of the bar for Tuesday lines up with 70 on the scale. There were <b>70 cars</b>.',hint:'Start at the top of the bar for Tuesday. Go across to the scale. How much is each step of the scale worth?'}},
 
-{part:'check',title:'Star check 2',say:'Which team scored the fewest points?',
+{part:'check',title:'Star check 2',say:'Which team scored 6 points more than Green team?',
  draw:()=>bars([['Red',12],['Blue',18],['Green',8],['Yellow',14]],{max:20,step:2,title:'Sports day points',axis:'Number of points',x:120,w:440,cols:[C.bad,C.sky,C.leaf,C.sun]}).s,
- quiz:{options:['Red','Blue','Green','Yellow'],answer:'Green',why:'The bar for Green team is the shortest, so Green team scored the fewest points.',hint:'The fewer the points, the shorter the bar. Which bar is the shortest?'}},
+ quiz:{options:['Red','Blue','Yellow'],answer:'Yellow',why:'Green team scored 8 points. 8 + 6 = 14, and the bar for Yellow team ends at 14. So <b>Yellow team</b> scored 6 points more than Green team.',hint:'Read the bar for Green team first. Add 6 to it. Then find the bar that ends at that number.'}},
 
 {part:'check',title:'Star check 3',say:'How many more cookies were baked on Tuesday than on Wednesday?',
  draw:()=>bars([['Monday',25],['Tuesday',40],['Wednesday',15],['Thursday',35]],{max:45,step:5,title:'Cookies baked',axis:'Number of cookies',horiz:true}).s,

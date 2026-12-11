@@ -354,7 +354,7 @@ const rope=`<rect x="330" y="220" width="240" height="26" rx="6" fill="${C.sun}"
 const fbar=(y,n,s,lab)=>Array.from({length:n},(_,k)=>`<rect x="${380+k*240/n}" y="${y}" width="${240/n}" height="46" fill="${k<s?C.sky:'#fff'}" stroke="${C.ink}" stroke-width="3"/>`).join('')+T(350,y+32,lab,'h end');
 const fr=fbar(205,4,2,'2/4')+fbar(285,3,1,'1/3');
 /* lie 6 (deck 13): two lines that make a right angle */
-const perp=ln(PT(470,290,20,-110),PT(470,290,20,110),'#2E8FD0',7)+ln(PT(470,290,110,-110),PT(470,290,110,110),'#3B9B52',7)+(()=>{const m1=PT(470,290,20,24),m3=PT(470,290,110,24);return `<path d="M${m1[0]} ${m1[1]} L${(m1[0]+m3[0]-470).toFixed(1)} ${(m1[1]+m3[1]-290).toFixed(1)} L${m3[0]} ${m3[1]}" fill="none" stroke="${C.berry}" stroke-width="3"/>`})();
+const perp=ln(PT(470,300,20,-110),PT(470,300,20,110),'#2E8FD0',7)+ln(PT(470,300,110,-80),PT(470,300,110,80),'#3B9B52',7)+(()=>{const m1=PT(470,300,20,24),m3=PT(470,300,110,24);return `<path d="M${m1[0]} ${m1[1]} L${(m1[0]+m3[0]-470).toFixed(1)} ${(m1[1]+m3[1]-300).toFixed(1)} L${m3[0]} ${m3[1]}" fill="none" stroke="${C.berry}" stroke-width="3"/>`})();
 /* lie 7 (deck 14): a rectangle 7 cm by 3 cm, drawn at 24 px to the centimetre */
 const recd=`<rect x="372" y="220" width="168" height="72" fill="#CDEBFA" stroke="${C.ink}" stroke-width="4"/>`+T(456,208,'7 cm','lab mid')+T(358,263,'3 cm','lab end');
 /* lie 8 (deck 15): a bar graph with a scale in 2s, cat 7, dog 10, fish 4 */
@@ -389,7 +389,7 @@ boss('Lie 7 · Perimeter',{lines:['A 7 cm by 3 cm rectangle','has a perimeter of
 boss('Lie 8 · Bar graphs',{lines:['The cat bar ends between 6 and 8,','so 6 children chose cats!'],claim:'The cat bar ends halfway between 6 and 8, so six children chose cats!',options:['7 children','6 children','8 children'],answer:'7 children',
  why:'The scale goes up in 2s. The cat bar ends halfway between 6 and 8, so <b>7 children</b> chose cats.',taunt:'Hehehe! Halfway is too hard for me!',hint:'The scale goes up in 2s. What number is halfway between 6 and 8?',
  hints:{'6 children':'That is Baddie\'s answer. The bar goes past the line for 6.','8 children':'The bar does not reach the line for 8.'},art:mini}),
-{part:'boss',_door:true,title:'Baddie is beaten!',who:'otter',say:CH+'You caught <b>all 8 lies</b>! Baddie\'s tricks: a remainder that was too big, forgetting to change metres into centimetres, and adding the sides of a rectangle by multiplying them.',
+{part:'boss',_door:true,title:'Baddie is beaten!',who:'otter',say:CH+'You caught <b>all 8 lies</b>! Baddie\'s tricks: a remainder that was too big, forgetting to change metres into centimetres, and multiplying the sides of a rectangle instead of adding them.',
  draw:()=>G(baddie(320,388,1.2,{busted:true}),'a-pop',.1)+G(otter(110,388,1.3,{wave:true})+`<image href="../img/crew/flamecharge.webp" x="440" y="150" width="170" height="230" preserveAspectRatio="xMidYMid meet"/>`,'a-pop',.4)+G(star(320,70,40),'a-pop',.8)+T(320,150,'Maths champion!','h mid acc'),
  mount:a=>a.later(()=>a.win(),600)}];
 
