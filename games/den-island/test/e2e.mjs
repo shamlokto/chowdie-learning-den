@@ -3167,15 +3167,14 @@ try {
     await page.waitForFunction(() => !document.getElementById('toast').hidden, null, { timeout: 4000 }).catch(() => {});
     check('the toast shows once the card is gone', await page.locator('#toast').isVisible());
     await page.waitForFunction(() => !__den.toastQueue.current && !__den.toastQueue.waiting.length && !__den.speech.length, null, { timeout: 30000 }).catch(() => {});
-    let seen = new Set(), most = 0, first = null;
-    await den(page, () => { __den.toastPush('First plain', 3); __den.toastPush('Second plain', 3); __den.toastPush('A story line', 3, true); });
+    const trail = []; let most = 0;
+    await den(page, () => { __den.toastPush('A story line', 3, true); __den.toastPush('First plain', 2); __den.toastPush('Second plain', 2); });
     for (let i = 0; i < 40; i++) {
       const v = await page.evaluate(() => [...document.querySelectorAll('.toast, [role="status"].toast')].filter(e => !e.hidden).map(e => e.textContent));
-      most = Math.max(most, v.length); v.forEach(t => seen.add(t)); if (!first && v.length) first = v[0]; await wait(150);
+      most = Math.max(most, v.length); if (v.length && trail[trail.length - 1] !== v[0]) trail.push(v[0]); await wait(150);
     }
     check('never two toasts at once', most <= 1);
-    const order = [...seen];
-    check('the story line shows before the plain toasts', order.includes('A story line') && order.filter(t => /plain/.test(t)).every(t => order.indexOf(t) > order.indexOf('A story line')), JSON.stringify(order));
+    check('a tap\'s answer shows at once, and the story line comes back after it', trail.indexOf('Second plain') >= 0 && trail.lastIndexOf('A story line') > trail.indexOf('Second plain'), JSON.stringify(trail));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }

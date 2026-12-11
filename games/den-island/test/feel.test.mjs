@@ -55,20 +55,20 @@ test('the toast queue: one at a time, story lines first and never lost, nothing 
   const q = makeToastQueue();
   q.push('a', 3); assert.equal(q.tick(0).show.text, 'a');
   q.push('b', 3);
-  assert.equal(q.tick(0.3), null, 'a new toast waits until the one showing has been up a moment');
-  assert.equal(q.tick(TOAST_MIN).show.text, 'b');
+  assert.equal(q.tick(0.3).show.text, 'b', 'the answer to a tap shows at once');
   q.push('story', 4, { story: true });
   assert.equal(q.tick(0.1).show.text, 'story', 'a story line takes over from a plain toast at once');
   q.push('c', 3); q.push('d', 3);
   assert.equal(q.waiting.filter(i => !i.story).length, 1, 'only the newest plain toast waits');
-  assert.equal(q.tick(0.2), null, 'the story line stays a moment');
-  assert.equal(q.tick(TOAST_MIN).show.text, 'd', 'then the quick answer shows');
+  assert.equal(q.tick(0.2).show.text, 'd', 'the quick answer shows at once');
   assert.equal(q.waiting[0].text, 'story', 'and the story line comes back after it');
   q.push('s2', 3, { story: true });
   assert.deepEqual(q.waiting.map(i => i.text), ['story', 's2']);
+  assert.equal(q.tick(0.1).show.text, 'story', 'a story line takes over from a plain toast');
+  assert.equal(q.tick(0.1), null, 'and the next story line waits for it');
   assert.deepEqual(q.tick(0, true), { hide: true }, 'blocked: hidden');
   assert.equal(q.tick(10, true), null, 'and the clock waits');
-  assert.equal(q.tick(0).show.text, 'd', 'unblocked: the same toast comes back');
+  assert.equal(q.tick(0).show.text, 'story', 'unblocked: the same toast comes back');
   q.push('s2', 4, { story: true }); assert.equal(q.waiting.filter(i => i.text === 's2').length, 1, 'the same line is not queued twice');
 });
 
