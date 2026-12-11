@@ -78,6 +78,7 @@ export function createVoice({ dir, clips, enabled = true, helpText = null } = {}
     },
     stop,
     get enabled() { return on; },
+    get busy() { try { return (!!audio && !audio.paused && !audio.ended) || (spoke && speechSynthesis.speaking); } catch (e) { return false; } },   // remake C: the music ducks under a clip
     setEnabled(b) { on = !!b; if (!on) stop(); },
     get log() { return log.slice(); },
   };

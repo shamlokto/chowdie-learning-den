@@ -15,7 +15,8 @@ const PICS = {
 };
 
 /* createSpellPanel({ voice, level, rng, setPaused, hero, firstTime, root }) */
-export function createSpellPanel({ voice, level, rng = Math.random, setPaused = () => {}, hero = () => null, firstTime = () => false, root }) {
+export function createSpellPanel({ voice, level, rng = Math.random, setPaused = () => {}, hero = () => null, firstTime = () => false, root, sfx = () => {} }) {   // remake C: sfx, the element frame and the fizzle
+  let fizzleNow = false;   // remake C: a wrong answer puffs once
   let po = {}, isOpen = false, element = null, item = null, tries = 0, greyed = new Set(), hintShowing = false, note = '', onDone = null, spoken = true;
   const recent = {}, missed = {};
   const lv = () => (level() === 'p3' ? 'p3' : 'p1');
@@ -30,7 +31,8 @@ export function createSpellPanel({ voice, level, rng = Math.random, setPaused = 
 
   function render() {
     p.hidden = !isOpen;
-    if (!isOpen) { p.replaceChildren(); return; }
+    if (!isOpen) { p.replaceChildren(); delete p.dataset.el; document.body.removeAttribute('data-casting'); return; }
+    p.dataset.el = element; document.body.dataset.casting = element;   // remake C: the element frame and the staff glow (feel.css)
     const head = el('div', 'sp-head');
     const pic = document.createElementNS(SVGNS, 'svg'); pic.setAttribute('viewBox', '0 0 40 40'); pic.setAttribute('class', 'sp-el sp-' + element); pic.setAttribute('aria-hidden', 'true'); pic.innerHTML = PICS[element] || '';
     head.appendChild(pic);
@@ -45,6 +47,7 @@ export function createSpellPanel({ voice, level, rng = Math.random, setPaused = 
     const opts = el('div', 'sp-opts' + (item.options.length > 3 ? ' four' : ''));
     item.options.forEach((o, i) => { const b = btn('sp-opt' + (CJK.test(o) ? ' zh' : ''), o, 'choose', i); b.disabled = greyed.has(i); opts.appendChild(b); });
     p.appendChild(opts);
+    if (fizzleNow) { fizzleNow = false; p.appendChild(el('div', 'sp-fizzle', 'Fizzle!')); }
     if (note) p.appendChild(el('p', 'sp-note', note));
     if (hintShowing) p.appendChild(el('p', 'sp-hint', hintText(item)));
     const foot = el('div', 'sp-foot');
@@ -98,7 +101,7 @@ export function createSpellPanel({ voice, level, rng = Math.random, setPaused = 
     if (!(i >= 0 && i < item.options.length) || greyed.has(i)) return null;
     const right = checkItem(item, item.options[i]);
     if (tries === 0 && !right) {
-      tries = 1; greyed.add(i); hintShowing = true; note = `Not ${item.options[i]}.`;
+      tries = 1; greyed.add(i); hintShowing = true; note = `Not ${item.options[i]}.`; fizzleNow = true; sfx('fizzle');
       if (voice) voice.sayAll((po.spellLines ? [{ line: 'spell.wrong' }] : []).concat([{ item, part: 'hint' }]), hero());
       render(); return 'wrong';
     }

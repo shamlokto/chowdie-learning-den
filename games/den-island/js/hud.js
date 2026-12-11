@@ -2,6 +2,7 @@
 // DOM only: no three.js, no game rules. main.js wires the callbacks.
 import { BLOCK_TYPES } from './state.js';
 import { moneyText } from './economy.js';
+import { makeToastQueue } from './feel-rules.js';   // remake C: one toast at a time
 
 const PAGE = 5;
 const $ = id => document.getElementById(id);
@@ -14,7 +15,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   const subs = {};  // event name -> listeners; hud.on adds one, so several parts of the game can listen to one event
   const emit = (name, ...args) => (subs[name] || []).forEach(fn => fn(...args));
   let counts = {}, page = 0, selected = null, build = false, take = false, buildEnabled = true;
-  let toastTimer = 0, hintTimer = 0, shakeTimer = 0;
+  let hintTimer = 0, shakeTimer = 0;
   const iconCache = {};
 
   const owned = () => BLOCK_TYPES.filter(t => counts[t] > 0);
@@ -143,10 +144,21 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   }
   function hideTalk() { talkEl.hidden = true; talkActs.replaceChildren(); }
 
-  function toast(msg, secs = 3) {
-    toastEl.textContent = msg; toastEl.hidden = false;
+  /* remake C: the toast queue. One toast at a time; story lines ({ story: true }) win; nothing shows on top of a how-to
+     card, a scene, a chapter card, the title or a hint (the queue waits). */
+  const toasts = makeToastQueue();
+  const BLOCKERS = ['howCard', 'scene', 'chapterCard', 'title', 'hint', 'storybook'];
+  const toastBlocked = () => BLOCKERS.some(id => { const e = $(id); return !!e && !e.hidden; }) || !!document.querySelector('.storybook:not([hidden])');
+  function applyToast(a) {
+    if (!a) return;
+    if (a.hide) { toastEl.hidden = true; toastEl.classList.remove('story'); return; }
+    const it = a.show;
+    toastEl.textContent = it.text; toastEl.hidden = false; toastEl.classList.toggle('story', !!it.story);
     toastEl.style.animation = 'none'; void toastEl.offsetWidth; toastEl.style.animation = '';
-    toastTimer = secs;
+  }
+  function toast(msg, secs = 3, opts = {}) {
+    if (!toasts.push(msg, secs, opts)) return;
+    applyToast(toasts.tick(0, toastBlocked()));
   }
   function shake() {
     hotbar.classList.remove('shake'); void hotbar.offsetWidth; hotbar.classList.add('shake');
@@ -156,7 +168,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   /* the old games' picture hints, drawn by DenGame.drawHint (games/shared/den-games-ui.js) */
   function showHint(picture, ctx = {}) {
     if (!window.DenGame || !picture) return false;
-    toastEl.hidden = true; toastTimer = 0;   // the hint panel and a toast share the top of the screen
+    toastEl.hidden = true;   // the hint panel and a toast share the top of the screen (the queue waits while it shows)
     window.DenGame.drawHint(hintPic, picture, ctx);
     hintSay.textContent = ctx.say || '';
     hintSay.hidden = !ctx.say;
@@ -202,7 +214,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
   });
 
   function tick(dt) {
-    if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) toastEl.hidden = true; }
+    applyToast(toasts.tick(dt, toastBlocked()));
     if (hintTimer > 0 && !hintEl.hidden) { hintTimer -= dt; if (hintTimer <= 0) hideHint(); }
     if (shakeTimer > 0) { shakeTimer -= dt; if (shakeTimer <= 0) hotbar.classList.remove('shake'); }
   }
@@ -278,7 +290,7 @@ export function makeHud({ iconFor, names, reduceMotion }) {
     selectSlot(i) { const t = owned()[page * PAGE + i]; if (t) { selected = selected === t ? null : t; if (selected) clearTool(); render(); emit('select', selected); } },
     setBuild(on, takeOn = false) { build = on; take = on && takeOn; paintBuild(); },
     setBuildEnabled(on) { buildEnabled = on; paintBuild(); },
-    toast, hideToast() { toastEl.hidden = true; toastTimer = 0; }, shake, showHint, hideHint, tick, openLevel, closeLevel,
+    toast, hideToast() { toasts.clear(); toastEl.hidden = true; }, get toastBlocked() { return toastBlocked(); }, get toastQueue() { return { current: toasts.current, waiting: toasts.waiting }; }, shake, showHint, hideHint, tick, openLevel, closeLevel,
     get hintVisible() { return !hintEl.hidden; },
     get levelOpen() { return !dialog.hidden; },
     openHero, get heroOpen() { return !heroDialog.hidden; },

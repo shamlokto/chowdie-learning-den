@@ -1,0 +1,147 @@
+/* Den Island remake, game feel (Stream C): the title, the objective banner, the chapter card, the region name, loot
+   pickups, the spell frame and fizzle, and the toast under the banner. */
+
+/* ---------- the title ---------- */
+.title { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: #6fb6f0; display: flex; flex-direction: column; }
+.title[hidden] { display: none; }
+.title-art { position: absolute; inset: 0; background: center / cover no-repeat; }
+.title-art.has-art .title-scene { display: none; }
+.title-scene { width: 100%; height: 100%; display: block; }
+.title-glow { transform-box: fill-box; transform-origin: center; animation: tGlow 3.2s ease-in-out infinite; }
+@keyframes tGlow { 50% { opacity: .65; transform: scale(.92); } }
+.title-body {
+  position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  gap: 12px; padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+.title-name { margin: 2vh 0 0; display: flex; flex-direction: column; align-items: center; line-height: 1; text-align: center; }
+.t-den {
+  font-family: "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif; font-weight: 900; letter-spacing: .02em;
+  font-size: clamp(48px, 11vw, 112px); color: #fff6e6; -webkit-text-stroke: clamp(2px, .5vw, 5px) #5a3216; paint-order: stroke fill;
+  text-shadow: 0 6px 0 #5a3216, 0 10px 24px rgba(60, 30, 0, .35);
+}
+.t-sub {
+  margin-top: 10px; padding: 6px 18px; border-radius: 999px; font-weight: 900; font-size: clamp(18px, 3.4vw, 28px);
+  color: #5a3216; background: #ffd45a; border: 3px solid #5a3216; box-shadow: 0 4px 0 #5a3216;
+}
+.title-pick { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: auto; }
+.title-heroes { display: flex; gap: 14px; }
+.title-heroes[hidden], .title-levels[hidden] { display: none; }
+.t-hero {
+  width: clamp(128px, min(36vw, 16vh), 150px); padding: 8px 8px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+  background: rgba(255, 246, 230, .92); border: 4px solid var(--wood-d); border-radius: 20px; box-shadow: 0 5px 0 var(--wood-d); font-weight: 900; font-size: 18px;
+}
+.t-hero img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.t-hero span { max-width: 100%; white-space: nowrap; font-size: clamp(15px, 2.2vh, 18px); }
+.t-hero.sel { background: #fff3c4; border-color: #e0a100; box-shadow: 0 5px 0 #b07a12, 0 0 0 5px #ffd45a; transform: translateY(-3px); }
+.title-levels { display: flex; gap: 10px; padding: 6px; border-radius: 18px; background: rgba(255, 246, 230, .85); border: 3px solid var(--wood-d); }
+.t-lv { min-width: 76px; min-height: 48px; border-radius: 12px; border: 3px solid transparent; background: transparent; font-weight: 900; font-size: 20px; cursor: pointer; }
+.t-lv.sel { background: var(--teal); color: #fff; border-color: #178a84; }
+.title-ready { margin: auto 0 0; padding: 6px 16px; border-radius: 999px; background: rgba(255, 246, 230, .9); border: 3px solid var(--wood-d); font-weight: 900; font-size: 20px; }
+.title-play {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 72px; padding: 0 44px 0 34px; cursor: pointer;
+  font-weight: 900; font-size: 34px; color: #fff; background: #ff6b5e; border: 4px solid #b8392e; border-radius: 26px;
+  box-shadow: 0 7px 0 #b8392e, 0 12px 28px rgba(80, 20, 0, .3); position: relative;
+}
+.title-play::after { content: ""; position: absolute; inset: -6px; border-radius: 30px; border: 4px solid #fff3c4; opacity: 0; animation: tPulse 1.8s ease-out infinite; pointer-events: none; }
+.title-play svg { width: 34px; height: 34px; }
+.title-play:active { transform: translateY(5px); box-shadow: 0 2px 0 #b8392e; }
+@keyframes tPulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.18, 1.35); } }
+.title-old {
+  position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+  min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 12px;
+  color: #5a3216; background: rgba(255, 246, 230, .8); border: 2px solid var(--wood-d); font-weight: 800; font-size: 15px; text-decoration: none;
+}
+.title-play { margin-bottom: 52px; }
+@media (max-height: 560px) {   /* a phone on its side */
+  .title-body { justify-content: flex-start; gap: 8px; }
+  .title-name { margin: 0; } .t-den { font-size: 44px; } .t-sub { font-size: 16px; margin-top: 6px; }
+  .title-pick { flex-direction: row; margin-top: 0; } .t-hero { width: 92px; font-size: 15px; } .t-hero img { width: 64px; }
+  .title-play { min-height: 56px; font-size: 26px; margin-bottom: 0; } .title-ready { margin: 0; }
+}
+.title-on .back, .title-on .sign-btn, .title-on #coins, .title-on .minimap { visibility: hidden; }
+
+/* ---------- the objective banner: a pill under the top bar ---------- */
+.obj-banner {
+  position: fixed; z-index: 4; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  max-width: min(calc(100vw - 360px), 520px); min-height: 52px; padding: 5px 16px 5px 6px; display: flex; align-items: center; gap: 10px; cursor: pointer;
+  background: var(--cream); border: 3px solid var(--wood-d); border-radius: 999px; box-shadow: 0 4px 0 var(--wood-d);
+  text-align: left; touch-action: manipulation;
+}
+.obj-banner[hidden] { display: none; }
+.obj-banner:active { transform: translateX(-50%) translateY(3px); box-shadow: 0 1px 0 var(--wood-d); }
+.ob-icon { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--rc, #ffd45a) 70%, #fff); border: 2px solid color-mix(in srgb, var(--rc, #ffd45a) 60%, #3b2414); }
+.ob-icon svg { width: 30px; height: 30px; }
+.ob-text { display: flex; flex-direction: column; min-width: 0; }
+.ob-top { font-size: 13px; font-weight: 800; color: #8e5a2c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ob-main { font-size: 18px; font-weight: 900; line-height: 1.15; }
+.obj-banner.bump { animation: obBump .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes obBump { 40% { transform: translateX(-50%) scale(1.12); } }
+.obj-on .toast { top: calc(max(12px, env(safe-area-inset-top)) + 64px); }   /* the toast goes under the banner */
+.title-on .obj-banner, .building .obj-banner { display: none; }
+@media (max-width: 600px) {
+  .obj-banner { top: calc(max(12px, env(safe-area-inset-top)) + 58px); left: 80px; right: 76px; transform: none; max-width: none; min-height: 48px; padding: 4px 10px 4px 4px; gap: 6px; border-radius: 18px; }
+  .obj-banner:active { transform: translateY(3px); }
+  .obj-banner.bump { animation-name: obBumpPhone; }
+  .ob-icon { width: 30px; height: 30px; } .ob-icon svg { width: 24px; height: 24px; }
+  .ob-top { font-size: 11px; } .ob-main { font-size: 15px; }
+  .obj-on .toast { top: calc(max(12px, env(safe-area-inset-top)) + 124px); }
+}
+@keyframes obBumpPhone { 40% { transform: scale(1.08); } }
+
+/* ---------- the chapter card (2.5 s) and the region name (2 s) ---------- */
+.ch-card {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; cursor: pointer;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--rc, #ffd45a) 70%, #fff) 0%, var(--rc, #ffd45a) 60%, color-mix(in srgb, var(--rc, #ffd45a) 70%, #000) 130%);
+  animation: ccIn .45s ease-out;
+}
+.ch-card[hidden] { display: none; }
+.cc-box { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; max-width: 640px; }
+.cc-icon { width: clamp(96px, 22vw, 150px); height: clamp(96px, 22vw, 150px); border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .75); border: 5px solid #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); animation: ccPop .6s cubic-bezier(.3, 1.6, .5, 1) .1s both; }
+.cc-icon svg { width: 70%; height: 70%; }
+.cc-label { margin: 10px 0 0; font-weight: 900; font-size: clamp(20px, 4vw, 30px); color: #fff; text-shadow: 0 2px 0 rgba(60, 30, 0, .5); letter-spacing: .06em; text-transform: uppercase; }
+.cc-name { margin: 0; font-weight: 900; font-size: clamp(40px, 9vw, 80px); line-height: 1.05; color: #fff6e6; -webkit-text-stroke: 3px #5a3216; paint-order: stroke fill; text-shadow: 0 5px 0 #5a3216; }
+.cc-goal { margin: 8px 0 0; padding: 6px 18px; border-radius: 999px; background: #fff6e6; border: 3px solid #5a3216; font-weight: 900; font-size: clamp(18px, 3.6vw, 26px); }
+.cc-line { margin: 6px 0 0; font-weight: 800; font-size: clamp(16px, 3vw, 20px); color: #3b2414; }
+@keyframes ccIn { from { opacity: 0; transform: scale(1.06); } }
+@keyframes ccPop { from { transform: scale(.3) rotate(-20deg); opacity: 0; } }
+.region-name {
+  position: fixed; z-index: 4; left: 50%; top: 26%; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  font-family: "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; font-weight: 900; font-size: clamp(34px, 8vw, 72px);
+  color: #fff6e6; -webkit-text-stroke: 3px color-mix(in srgb, var(--rc, #fff) 45%, #3b2414); paint-order: stroke fill;
+  text-shadow: 0 5px 0 color-mix(in srgb, var(--rc, #fff) 40%, #3b2414), 0 10px 30px rgba(0, 0, 0, .25);
+}
+.region-name[hidden] { display: none; }
+.region-name.go { animation: rnGo 2s ease-out both; }
+@keyframes rnGo { 0% { opacity: 0; transform: translateX(-50%) translateY(16px) scale(.9); } 15%, 75% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%) translateY(-10px); } }
+
+/* ---------- loot pickups ---------- */
+.loot-layer { position: fixed; inset: 0; z-index: 7; pointer-events: none; }
+.loot { position: fixed; width: 34px; height: 34px; margin: -17px 0 0 -17px; display: grid; place-items: center;
+  animation: lootHop .55s cubic-bezier(.3, 1.5, .5, 1) both; transition: left .5s cubic-bezier(.5, 0, .7, .4), top .5s cubic-bezier(.3, -.4, .7, 1), transform .5s; }
+.loot svg, .loot img { width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgba(60, 30, 0, .35)); }
+.loot-block img { image-rendering: pixelated; }
+.loot-chest { width: 96px; height: 96px; margin: -48px 0 0 -48px; }
+.loot-gem { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+.loot.fly { animation: none; transform: scale(.6); }
+@keyframes lootHop { 0% { transform: translate(0, 0) scale(.3); } 60% { transform: translate(var(--ox), calc(var(--oy) - 40px)) scale(1.15); } 100% { transform: translate(var(--ox), var(--oy)) scale(1); } }
+.loot:not(.fly) { transform: translate(var(--ox), var(--oy)); }
+
+/* ---------- spells feel like spells: an element frame, the staff glow, the fizzle ---------- */
+.spell[data-el="ice"] { border-color: #2a86c0; box-shadow: 0 8px 0 #2a86c0, 0 0 0 6px #bfe9ff, 0 16px 40px rgba(20, 80, 140, .4); background: linear-gradient(#f2fbff, var(--cream) 40%); }
+.spell[data-el="fire"] { border-color: #c9531a; box-shadow: 0 8px 0 #c9531a, 0 0 0 6px #ffd2a8, 0 16px 40px rgba(160, 60, 0, .4); background: linear-gradient(#fff2e4, var(--cream) 40%); }
+.spell[data-el="earth"] { border-color: #6e4a22; box-shadow: 0 8px 0 #6e4a22, 0 0 0 6px #e6cfa8, 0 16px 40px rgba(90, 60, 20, .4); background: linear-gradient(#f7efe2, var(--cream) 40%); }
+.spell[data-el] .sp-el { animation: spGlow 1.4s ease-in-out infinite; }
+@keyframes spGlow { 50% { filter: drop-shadow(0 0 8px #fff3a0) brightness(1.15); transform: scale(1.08); } }
+.sp-fizzle { position: relative; margin: 4px auto -2px; width: max-content; padding: 2px 14px; border-radius: 999px; font-weight: 900; font-size: 20px; color: #6b5a6a; background: #eee6ee; animation: spPuff .7s ease-out both; }
+.sp-fizzle::before, .sp-fizzle::after { content: ""; position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: #d9cfd9; animation: spPuffBall .7s ease-out both; }
+.sp-fizzle::before { left: -10px; } .sp-fizzle::after { right: -10px; }
+@keyframes spPuff { 0% { transform: scale(.4); opacity: 0; } 40% { transform: scale(1.15); opacity: 1; } }
+@keyframes spPuffBall { 0% { transform: translateY(-50%) scale(.2); opacity: 1; } 100% { transform: translateY(-120%) scale(1.5); opacity: 0; } }
+
+.hb-old { display: block; width: max-content; margin: 8px auto 0; min-height: 44px; line-height: 40px; padding: 0 14px; border-radius: 12px; color: #5a3216; border: 2px solid var(--wood-d); font-weight: 800; font-size: 15px; text-decoration: none; }
+.toast.story { border-color: #22b8b0; box-shadow: 0 5px 0 #178a84; }
+
+@media (prefers-reduced-motion: reduce) {
+  .title-glow, .title-play::after, .obj-banner.bump, .ch-card, .cc-icon, .region-name.go, .loot, .spell[data-el] .sp-el, .sp-fizzle, .sp-fizzle::before, .sp-fizzle::after { animation: none !important; }
+  .loot { transition: none; }
+}
