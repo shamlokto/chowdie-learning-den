@@ -77,6 +77,7 @@ async function open(name, { device = { viewport: { width: 1280, height: 800 } },
 }
 const den = (page, fn, arg) => page.evaluate(fn, arg);
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const touchyTap = d => !!(d && d.hasTouch);
 const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 try {
@@ -2539,7 +2540,7 @@ try {
       check(`${name}: the old corner help paragraph is gone`, await page.locator('#help').count() === 0);
       await page.click('#howBtn'); await wait(300);
       const s0 = await den(page, () => __den.howto);
-      check(`${name}: "?" opens the book at the list of pages, and the world waits`, s0.book && s0.page === null && await page.locator('#howBook .hb-tile').count() === 17 && await den(page, () => __den.paused));
+      check(`${name}: "?" opens the book at the list of pages, and the world waits`, s0.book && s0.page === null && await page.locator('#howBook .hb-tile').count() === 18 && await den(page, () => __den.paused));
       const card = await page.locator('#howBook .hb-card').boundingBox(), vp = page.viewportSize();
       check(`${name}: the book is on screen`, card.x >= 0 && card.y >= 0 && card.x + card.width <= vp.width + 1 && card.y + card.height <= vp.height + 1, JSON.stringify(card));
       await page.screenshot({ path: path.join(shots, `howto-book-${name.replace(' ', '-')}.png`) });
@@ -2765,6 +2766,7 @@ try {
   if (want(93)) {
     for (const [label, device] of [['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['iPad', devices['iPad (gen 7)']]]) {
       const m1 = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] } }));
+      m1.portal = { seen: [TODAY + '|maths/p1-deck01.html'], done: ['maths/p1-deck01.html'], egg: 'none', boost: null, gifts: 1 };   // the Den Portal greeted this lesson already (no gift card)
       // one lesson opens 1800 s; 1460 s used: 340 s left; the test clock runs 30 times fast
       const { context, page, errors } = await open(`Island time: the clock runs down and ends politely (${label}, q=low)`, { device, url: URL_ + '?q=low',
         storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(m1), denIslandTime: TIME({ willis: { lessons: ['maths/p1-deck01.html'], used: 1460 } }), denIslandTimeSpeed: '30' } });
@@ -2859,6 +2861,74 @@ try {
     check('the hub door updates', /Island open today/.test(await page.locator('.it-door').first().innerText()));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
+  }
+
+  // ---------- 95. the Den Portal: the card, "Not now" quiets suggestions, a finished lesson's gift (once), the egg hatches ----------
+  if (want(95)) {
+    const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const pSave = w2Save({ unlocks: { ...BR2, gate: true }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] } });
+    for (const [label, device] of [['laptop', { viewport: { width: 1280, height: 800 } }], ['iPad', devices['iPad (gen 7)']], ['phone', PHONE]]) {
+      const { context, page, errors } = await open(`Den Portal: the door and its card (${label})`, { device, storage: { denUser: 'willis', 'denIsland:willis': pSave } });
+      await page.waitForFunction(() => __den.portal.loaded, null, { timeout: 10000 });
+      check('the portal is on the big map', (await den(page, () => __den.minimap)).marks.some(m => m.id === 'portal' && m.open));
+      await den(page, () => { __den.teleport(26.5, 51.5); __den.setCam(-Math.PI / 2, 0.75, 12); });
+      let at = await den(page, () => __den.portalAct('screen'));
+      for (let k = 0; k < 20; k++) { await wait(300); const b = await den(page, () => __den.portalAct('screen')); const still = Math.hypot(b.x - at.x, b.y - at.y) < 1; at = b; if (still && k > 1) break; }   // the camera has settled
+      if (touchyTap(device)) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
+      await page.waitForFunction(() => !!__den.portal.card, null, { timeout: 15000 }).catch(() => {});
+      const c = (await den(page, () => __den.portal)).card;
+      check('a tap on the door shows the card with Willis\'s next lesson', c && c.kind === 'portal' && c.lesson && c.lesson.level === 'p1' && c.lesson.kind === 'new', JSON.stringify(c));
+      const go = await page.locator('.pt-go').boundingBox(), no = await page.locator('.pt-no').boundingBox(), card = await page.locator('.pt-card').boundingBox(), vw = page.viewportSize().width;
+      check('"Let\'s go!" and "Not now" are equally big and easy to tap', go && no && Math.abs(go.width - no.width) < 1.5 && Math.abs(go.height - no.height) < 1.5 && go.height >= 44, JSON.stringify([go, no]));
+      check('the card fits the screen', card && card.x >= 0 && card.x + card.width <= vw + 1);
+      check('the card promises nothing (no coins, minutes, gifts or eggs)', !/coin|minute|gift|egg|\$|¢/i.test(await page.locator('.pt-say').innerText()));
+      check('the game waits while the card is open', await den(page, () => __den.paused));
+      await page.screenshot({ path: path.join(shots, `portal-card-${label}.png`) });
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    {
+      const { context, page, errors } = await open('Den Portal: suggestions at a pause, "Not now", a lesson, the gift and the egg (Willis, phone)', { device: PHONE, storage: { denUser: 'willis', 'denIsland:willis': pSave } });
+      await page.waitForFunction(() => __den.portal.loaded, null, { timeout: 10000 });
+      await den(page, () => { __den.portalAct('visit', 100); __den.portalAct('trigger', 'rumble'); }); await wait(800);
+      check('no suggestion in the first 5 minutes', !(await den(page, () => __den.portal.card)));
+      await den(page, () => { __den.portalAct('visit', 400); __den.portalAct('trigger', 'learn'); });
+      await page.waitForFunction(() => !!__den.portal.card, null, { timeout: 5000 }).catch(() => {});
+      let p = await den(page, () => __den.portal);
+      check('after a pause, Chowdie suggests a lesson with a curious line', p.card && p.card.kind === 'suggest' && p.card.lesson && !/coin|minute|gift|egg/i.test(p.card.text), JSON.stringify(p.card));
+      check('Chowdie found the egg a little while ago', p.portal.egg === 'found', JSON.stringify(p.portal));
+      await page.screenshot({ path: path.join(shots, 'portal-suggest-phone.png') });
+      await page.locator('.pt-no').tap(); await wait(300);
+      await den(page, () => __den.portalAct('trigger', 'idle')); await wait(1200);
+      p = await den(page, () => __den.portal);
+      check('"Not now": the card goes, the game runs, and no suggestion again this visit', !p.card && p.quiet && !(await den(page, () => __den.paused)), JSON.stringify({ card: p.card, quiet: p.quiet }));
+      // three wrong first tries in Chinese: the door suggests a Chinese lesson that makes the Ice spell stronger
+      await den(page, () => { for (let k = 0; k < 3; k++) __den.portalAct('spell', { el: 'ice', res: { firstRight: false } }); __den.portalAct('tap'); });
+      p = await den(page, () => __den.portal);
+      check('spell help: a Chinese lesson for a stronger Ice spell', p.card && p.card.lesson.subject === 'chinese' && /Ice spell/.test(p.card.text), JSON.stringify(p.card));
+      const coins0 = (await den(page, () => __den.save)).coins;
+      await Promise.all([page.waitForURL(/chinese\/.*\.html$/, { timeout: 15000 }), page.locator('.pt-go').tap()]);
+      check('"Let\'s go!" saves and opens the lesson', /chinese\/[^/]+\.html$/.test(page.url()) && JSON.parse(await page.evaluate(() => localStorage.getItem('denIsland:willis'))).portal.boost === 'ice', page.url());
+      const lesson = new URL(page.url()).pathname.split('/').slice(-2).join('/');
+      await page.waitForFunction(() => !!window.DenIslandTime, null, { timeout: 10000 });
+      await page.evaluate(l => DenIslandTime.update(localStorage, st => { DenIslandTime.noteLesson(st, 'willis', l); }), lesson);   // what stars.js does when a deck is finished
+      await page.goto(URL_); await page.waitForFunction(() => window.__den && window.__den.ready && __den.portal.loaded, null, { timeout: 30000 });
+      await page.waitForFunction(() => !!__den.portal.card, null, { timeout: 8000 }).catch(() => {});
+      p = await den(page, () => __den.portal);
+      const sv = await den(page, () => __den.save);
+      check('back on the island: Chowdie\'s traveller\'s gift, talking about the lesson', p.card && p.card.kind === 'gift' && /^You did “.+”! Welcome back!/.test(p.card.text) && sv.coins === coins0 + 50 && sv.counts.sunstone === 1, JSON.stringify(p.card));
+      check('the Ice spell got a star', sv.battle.stars.ice === 1 && p.card.gift.star === 'ice');
+      check('the egg hatched into Twinkle, who walks with Wala', p.card.gift.hatch && sv.pets.owned.includes('twinkle') && sv.pets.walking === 'twinkle');
+      await page.screenshot({ path: path.join(shots, 'portal-gift-phone.png') });
+      await page.locator('.pt-ok').tap(); await wait(1500);
+      check('Twinkle is in the world', (await den(page, () => __den.critters())).find(c => c.id === 'twinkle')?.visible === true);
+      await page.screenshot({ path: path.join(shots, 'portal-twinkle-phone.png') });
+      await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready && __den.portal.loaded, null, { timeout: 30000 }); await wait(1500);
+      p = await den(page, () => __den.portal);
+      check('going and coming back with no new lesson: no gift', !p.card && (await den(page, () => __den.save)).coins === coins0 + 50, JSON.stringify(p.card));
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
   }
   // ---------- 100 to 104. Family treats: stars buy time with the family; a ticket to show a parent ----------
   const BANK = `http://127.0.0.1:${port}/bank.html`;

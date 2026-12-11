@@ -32,7 +32,7 @@ test('the bridge opens the island pages; spells open once Baddie has started the
 });
 
 test('pages keep the book order, have 2 to 4 short steps, and every step names a real control for the device', () => {
-  assert.deepEqual(PAGES.map(p => p.id), ['walk', 'blocks', 'build', 'plans', 'coins', 'spells', 'rumble', 'pick', 'deep', 'forge', 'learn', 'farm', 'fish', 'pets', 'board', 'map', 'potions']);
+  assert.deepEqual(PAGES.map(p => p.id), ['walk', 'blocks', 'build', 'plans', 'coins', 'spells', 'rumble', 'pick', 'deep', 'forge', 'learn', 'farm', 'fish', 'pets', 'board', 'portal', 'map', 'potions']);
   const all = questOn();
   for (const touch of [true, false]) {
     for (const p of pagesFor(all, touch)) {
