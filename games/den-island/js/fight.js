@@ -136,3 +136,16 @@ export function standOff(from, to, d) {
   if (len <= d) return { x: from.x, z: from.z };
   return { x: to.x + dx / len * d, z: to.z + dz / len * d };
 }
+
+/* remake (Stream D): a cast on a field robot that carries its own weakness list and bar count (robots by chapter: a
+   chapter 1 robot takes any spell and needs one zap; a Chonkbot needs one more). The same rules as applyCast. */
+export function applyCastOn(robot, element, outcome) {
+  const r = { ...robot }, weak = Array.isArray(r.weak) && r.weak.length ? r.weak : (KINDS[r.kind] && KINDS[r.kind].weak) || [];
+  if (!weak.includes(element)) return { robot: r, bounce: 0, rebooted: false, bounced: true };
+  const max = r.max || BARS;
+  let bounce = 0;
+  if (outcome === 'zap') r.bars = Math.max(0, r.bars - 1);
+  else if (outcome === 'stun') { r.stunned = STUN_S; bounce = 1; }
+  else { r.bars = Math.min(max, r.bars + 1); bounce = 2; }
+  return { robot: r, bounce, rebooted: r.bars <= 0, bounced: false };
+}

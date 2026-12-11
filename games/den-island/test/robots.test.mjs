@@ -22,7 +22,7 @@ test('a haywire robot never leaves its leash in 10 minutes with the hero circlin
 });
 
 test('approaches at 1.6 and a hero walking away at 4.3 always gets away', () => {
-  const zone = zoneOf('east'), dt = 1 / 60;
+  const zone = zoneOf('m2'), dt = 1 / 60;
   let r = { x: zone.x, z: zone.z, face: 0, haywire: true, stunned: 0, goal: null, wait: 0 };
   let h = { x: zone.x + 3, z: zone.z };
   r = stepRobot(r, 1, h, zone, Math.random);
@@ -31,7 +31,7 @@ test('approaches at 1.6 and a hero walking away at 4.3 always gets away', () => 
 });
 
 test('a stunned robot stands still; a friendly one never approaches', () => {
-  const zone = zoneOf('north');
+  const zone = zoneOf('m1');
   const s = stepRobot({ x: zone.x, z: zone.z, haywire: true, stunned: 2, goal: null }, 0.5, { x: zone.x + 2, z: zone.z }, zone);
   assert.equal(s.x, zone.x); assert.equal(s.stunned, 1.5);
   const rng = seeded(3);

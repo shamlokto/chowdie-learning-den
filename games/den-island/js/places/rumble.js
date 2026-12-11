@@ -5,7 +5,7 @@
    at the top. Robots are rebooted, never destroyed: they spin, turn green, say thank you and roll home. */
 import { B, H } from '../world.js';
 import * as R from '../rumble.js';
-import { partsOf } from '../robots.js';
+import { botParts, OLD, HAYWIRE_LIGHT as LIGHT } from '../botlook.js';
 import { ELEMENT_COLOR, FRIENDLY_COLOR, KIND_NAMES, STUN_S } from '../fight.js';
 import { makeRoboDaddy, animateCritter } from '../characters.js';
 import { moneyText } from '../economy.js';
@@ -40,53 +40,19 @@ export function addRumble(world) {
   for (const [dx, dz] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) world.set(A.cx + dx + 1, 5, A.cz + dz + 1, B.YELLOW);
 }
 
-/* ---------- the look of the Rumble's own kinds and bosses (robot-local units, feet at y 0, facing +z) ---------- */
-const OLD = new Set(['tidybot', 'beepbeep', 'frostbot', 'sparkbot', 'clunkbot', 'wobblebot']);
-const BODY = { foambot: 0xf4f7fb, splitbot: 0x9fe3c9, bitbot: 0xbfe7ff, peekabot: 0xffe0a8, mixbot: 0xf2f2f2, chonkbot: 0xa7b0bd,
-  snowglobe: 0xf4fbff, inkblot: 0x3a4a8a, magnet: 0xd9d4cc, chonkking: 0xc0a0ff };
-const LIGHT = 0xffa030;
-function botParts(kind, boss) {
-  if (!boss && OLD.has(kind)) return partsOf(kind).map(p => ({ ...p, role: p.role || null }));
-  const key = boss || kind, c = BODY[key] || 0xdddddd, P = [];
-  const add = (mesh, pos, scale, color, role = null) => P.push({ mesh, pos, scale, color, role });
-  const wide = kind === 'chonkbot' || boss === 'snowglobe' || boss === 'magnet';
-  const bodyY = wide ? 0.6 : 0.55, bodyS = wide ? [1.05, 0.74, 0.82] : [0.8, 0.56, 0.6];
-  const headY = bodyY + bodyS[1] / 2 + 0.24, headS = wide ? [0.56, 0.42, 0.5] : [0.6, 0.46, 0.52];
-  if (kind === 'splitbot') { add(0, [-0.205, bodyY, 0], [0.39, bodyS[1], bodyS[2]], c); add(0, [0.205, bodyY, 0], [0.39, bodyS[1], bodyS[2]], 0x6fcaa8); add(5, [0, bodyY, 0], [0.03, 0.6, 0.62], 0x2b2b3a); }
-  else if (kind === 'mixbot') { add(0, [-0.2, bodyY, 0], [0.4, bodyS[1], bodyS[2]], c, 'half0'); add(0, [0.2, bodyY, 0], [0.4, bodyS[1], bodyS[2]], c, 'half1'); }
-  else add(0, [0, bodyY, 0], bodyS, c);
-  if (boss === 'snowglobe') add(1, [0, headY + 0.08, 0], [0.86, 0.64, 0.76], 0xbfe8ff);   // the glass dome
-  else add(1, [0, headY, 0], headS, c);
-  const eyeZ = (boss === 'snowglobe' ? 0.38 : headS[2] / 2) + 0.005;
-  for (const s of [-1, 1]) { add(2, [s * 0.14, headY + 0.02, eyeZ], [1, 1, 1], 0xffffff); add(3, [s * 0.14, headY + 0.02, eyeZ + 0.025], [1, 1, 1], 0x2b2b3a); }
-  for (const s of [-1, 1]) add(4, [s * (bodyS[0] / 2 + 0.04), 0.2, 0], [1, 1, 1], 0x3b3f4a);
-  const top = boss === 'snowglobe' ? headY + 0.4 : headY + headS[1] / 2;
-  add(5, [0, top + 0.13, 0], [0.12, 0.12, 0.12], LIGHT, 'light');
-  add(5, [0, top + 0.03, 0], [0.04, 0.16, 0.04], 0x8a8f99);
-  add(5, [0, bodyY + 0.02, bodyS[2] / 2 + 0.02], [0.22, 0.22, 0.04], 0xffffff, 'badge');
-  if (kind === 'foambot') { add(5, [0.18, headY + 0.3, 0.05], [0.16, 0.16, 0.42], 0x9fb4c8); for (const [x, z] of [[-0.25, 0.1], [0.05, -0.15], [0.28, 0.12]]) add(5, [x, bodyY + bodyS[1] / 2 + 0.06, z], [0.16, 0.12, 0.16], 0xffffff); }
-  if (kind === 'peekabot') add(5, [0, 0.42, 0], [0.98, 0.84, 0.86], 0xc8955a, 'crate');
-  if (kind === 'chonkbot' && !boss) for (const s of [-1, 1]) add(5, [s * 0.3, 0.08, 0.1], [0.36, 0.16, 0.56], 0x6d5a48);
-  if (boss === 'chonkking') { add(5, [0, top + 0.3, 0], [0.5, 0.16, 0.5], 0xffd84a); for (const s of [-1, 1]) add(5, [s * 0.19, top + 0.44, 0], [0.1, 0.14, 0.1], 0xffd84a); }
-  if (boss === 'snowglobe') { add(5, [0, headY + 0.42, 0], [0.7, 0.1, 0.62], 0xffffff); add(5, [0, headY - 0.06, 0.42], [0.07, 0.07, 0.18], 0xff8a30); for (const s of [-1, 1]) add(5, [s * 0.62, bodyY, 0], [0.2, 0.2, 0.2], 0xffffff); }
-  if (boss === 'inkblot') {
-    add(5, [0, top + 0.07, 0], [0.8, 0.08, 0.62], 0x20202a); add(5, [0, top + 0.24, 0], [0.5, 0.3, 0.46], 0x20202a); add(5, [0, top + 0.18, 0.24], [0.16, 0.12, 0.02], 0xffd84a);
-    add(5, [0.62, bodyY + 0.6, 0], [0.04, 1.2, 0.04], 0x6b4423); add(5, [0.62, bodyY + 1.22, 0], [1.1, 0.08, 1.1], 0x8b5bd6, 'brolly');
-  }
-  if (boss === 'magnet') {
-    for (const s of [-1, 1]) { add(5, [s * 0.28, top + 0.36, 0], [0.16, 0.48, 0.16], 0xe23b3b); add(5, [s * 0.28, top + 0.66, 0], [0.17, 0.14, 0.17], 0xd8dde3); }
-    add(5, [0, top + 0.14, 0], [0.72, 0.16, 0.16], 0xe23b3b);
-  }
-  return P;
-}
 const KIND_LIST = [...OLD].filter(k => k !== 'tidybot' && k !== 'beepbeep').concat(R.RUMBLE_KINDS);
 const SHAPES = [...KIND_LIST.map(k => botParts(k, null)), ...Object.keys(R.BOSSES).filter(b => b !== 'robodaddy2').map(b => botParts(b === 'chonkking' ? 'chonkbot' : b, b))];
 const CAP = [0, 1, 2, 3, 4, 5].map(k => Math.max(...SHAPES.map(P => P.filter(p => p.mesh === k).length)));
 const SLOTS = 12, BARMAX = 10;
 
-/* ex: { spell, walkTo, selectTool, questRight, noteReboot, bankBonus, reduceMotion } */
-export function createRumble(ctx, ex) {
+/* ex: { spell, walkTo, selectTool, questRight, noteReboot, bankBonus, reduceMotion }
+   opt (remake, Stream D): the same engine at another centre for a story bout at a Big Bot lair (lairs.js).
+   opt.arena: { x, z, r, ring, radius, castR, megaR } (default the Rumble ring); opt.id: the place id; opt.story: {
+   region, name, boss, helpers: [kind], open() -> bool, onStart(), onBoss(boss), onWin(), onLose() }. A story bout is two
+   helpers, then the Big Bot (its own trick, no extra bars); losing calls onLose (the bump back to the gate). */
+export function createRumble(ctx, ex, opt = {}) {
   const { THREE, scene, camera, player } = ctx;
+  const A = opt.arena || R.RUMBLE, story = opt.story || null, placeId = opt.id || 'rumble';
   const reduceMotion = !!ex.reduceMotion;
   const save = () => ctx.state.save;
   const commit = (s, o) => ctx.state.commit(s, o);
@@ -103,14 +69,15 @@ export function createRumble(ctx, ex) {
 
   /* ---------- the bar at the top ---------- */
   const bar = document.createElement('div');
-  bar.id = 'rumbleBar'; bar.className = 'rumble-bar'; bar.hidden = true; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Robot Rumble');
+  bar.id = story ? 'lairBar-' + story.region : 'rumbleBar'; bar.className = 'rumble-bar'; bar.hidden = true; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', story ? story.name : 'Robot Rumble');
   bar.innerHTML = '<p class="rb-title"></p><p class="rb-sub"></p><div class="rb-row"><span class="rb-pillows" role="img"></span><span class="rb-streak" role="img"></span></div>'
     + '<div class="rb-acts"><button type="button" class="rb-go" data-act="go"></button><button type="button" class="rb-mega" data-act="mega">Mega Spell!</button></div>';
   document.body.appendChild(bar);
   bar.addEventListener('click', ev => { const b = ev.target.closest('button[data-act]'); if (b && !b.disabled) act(b.dataset.act); });
   const $ = q => bar.querySelector(q);
-  let sub = '';
+  let sub = '', stage = 0, turn = 0;   // story: stage 0 the helpers, 1 the Big Bot; turn: a many-spell robot's next spell
   function paint() {
+    if (story) return paintStory();
     const best = save().battle.best, own = owned();
     $('.rb-title').textContent = mode === 'fight' || mode === 'cleared' ? `Robot Rumble · Round ${round}` : `Robot Rumble · Best round ${best}`;
     const left = bots.filter(b => b.haywire).length;
@@ -125,6 +92,23 @@ export function createRumble(ctx, ex) {
     const go = $('.rb-go');
     go.hidden = !['idle', 'cleared', 'over'].includes(mode);
     go.textContent = mode === 'cleared' ? `Round ${round + 1}` : `Start round ${R.startRound(best)}`;
+    $('.rb-mega').hidden = !(mode === 'fight' && streak.mega);
+  }
+
+  function paintStory() {
+    const Bo = R.BOSSES[story.boss];
+    $('.rb-title').textContent = `${story.name} · ${Bo ? Bo.name : 'Big Bot'}`;
+    const left = bots.filter(b => b.haywire && !b.leaving).length;
+    $('.rb-sub').textContent = mode === 'fight' ? (sub || (stage === 0 ? `Helpers first! ${left} to reboot` : `${Bo.name}! ${Bo.tip}`)) : sub || 'A Big Bot lives here. Tap Start when you are ready.';
+    const pill = $('.rb-pillows'); pill.hidden = mode !== 'fight';
+    pill.setAttribute('aria-label', `${guard.left} bounces left`);
+    pill.innerHTML = Array.from({ length: guard.max }, (_, i) => `<i class="${i < guard.left ? '' : 'gone'}"></i>`).join('') + (guard.shield ? '<b class="rb-shield" title="Shield"></b>' : '');
+    const st = $('.rb-streak'); st.hidden = mode !== 'fight';
+    st.setAttribute('aria-label', streak.mega ? 'Mega Spell ready' : `Streak ${streak.n} of ${R.MEGA_AT}`);
+    st.innerHTML = Array.from({ length: R.MEGA_AT }, (_, i) => `<i class="${streak.mega || i < streak.n ? 'on' : ''}"></i>`).join('');
+    const go = $('.rb-go');
+    go.hidden = !['idle', 'won', 'over'].includes(mode);
+    go.textContent = mode === 'over' ? 'Try again' : mode === 'won' ? 'Fight again' : 'Start';
     $('.rb-mega').hidden = !(mode === 'fight' && streak.mega);
   }
 
@@ -224,7 +208,30 @@ export function createRumble(ctx, ex) {
   }
   const near = (b, x, z, r) => Math.hypot(b.x - x, b.z - z) <= r;
   const live = () => bots.filter(b => b.haywire && !b.leaving);
+  /* a story bout: two helpers of the region come in first; the Big Bot drops in once they are rebooted */
+  function startBout() {
+    const own = owned();
+    for (const b of bots) b.leaving = true;
+    round = 0; stage = 0; guard = R.freshGuard(save().inventory.tools); sub = ''; turn = 0;
+    story.helpers.forEach((kind, i) => {
+      const a = Math.atan2(player.z - A.z, player.x - A.x) + Math.PI + (i - (story.helpers.length - 1) / 2) * 0.9;
+      spawn(R.makeBot(kind, own, rng), A.x + Math.cos(a) * 4, A.z + Math.sin(a) * 4);
+    });
+    mode = 'fight'; sfx('level');
+    if (story.onStart) story.onStart();
+    else toast('Helpers first! Tap a robot to cast a spell.', 3);
+    paint();
+    return true;
+  }
+  function bossIn() {
+    const own = owned(), b = R.makeBoss(story.boss, own, 0, rng);
+    if (story.boss === 'chonkking') b.weak = own.slice();   // chapter 1: any spell works on the Chonk King
+    stage = 1; spawn(b, A.x, A.z);
+    if (story.onBoss) story.onBoss(story.boss); else toast(`${R.BOSSES[story.boss].name}: ${R.BOSSES[story.boss].hi}`, 5);
+    paint();
+  }
   function startRun(n) {
+    if (story) return startBout();
     const own = owned();
     if (!own.length) { mode = 'nostaff'; paint(); return false; }
     for (const b of bots) b.leaving = true;
@@ -260,7 +267,8 @@ export function createRumble(ctx, ex) {
     if (!b || !b.haywire || b.leaving || mode !== 'fight' || ctx.paused) return 'none';
     const own = owned();
     if (!own.length) { toast('You need a staff to cast spells.', 3); return 'nostaff'; }
-    const el = R.weakNow(b)[0] || own[0];   // simple spells: always the spell this robot needs right now
+    const wn = R.weakNow(b);
+    const el = (story && wn.length > 1 ? wn[turn++ % wn.length] : wn[0]) || own[0];   // simple spells: always the spell this robot needs right now (story: a many-spell robot takes turns)
     if (b.hidden) { toast('It is hiding in its box! Wait for it to peek out.', 2.5); return 'hidden'; }
     if (!near(b, player.x, player.z, A.castR)) {   // walk up and stop short (never into the robot), then tap again
       const dx = player.x - b.x, dz = player.z - b.z, d = Math.hypot(dx, dz) || 1, k = (A.castR - 3) / d;
@@ -330,13 +338,21 @@ export function createRumble(ctx, ex) {
     if (guard.left <= 0) over();
   }
   function over() {
-    mode = 'over'; sub = `Boing! Out of bounces in round ${round}. Rest, then try again!`;
+    mode = 'over'; sub = story ? 'Boing! Out of bounces. Try again whenever you like!' : `Boing! Out of bounces in round ${round}. Rest, then try again!`;
     for (const b of bots) b.leaving = true;
     if (ex.spell.snapshot().open) ex.spell.close();
+    if (story) { stage = 0; paint(); if (story.onLose) story.onLose(); return; }
     toast('Boing! Out of bounces. Everything you won is saved.', 4); paint();
   }
   function checkClear() {
     if (mode !== 'fight' || live().length) return;
+    if (story) {
+      if (stage === 0) { bossIn(); return; }
+      mode = 'won'; sub = `${R.BOSSES[story.boss].name} is rebooted!`; sfx('win');
+      burstAt({ x: player.x, y: player.y, z: player.z, scale: 1 }, reduceMotion ? 16 : 40);
+      paint(); if (story.onWin) story.onWin();
+      return;
+    }
     const w = R.winRound(save(), round); commit(w.save, { pop: w.reward.blocks[0] ? w.reward.blocks[0].type : null });
     mode = 'cleared';
     const blocks = w.reward.blocks.map(x => ` and ${x.n} ${BLOCK_NAMES[x.type].toLowerCase()}${x.n > 1 ? 's' : ''}`).join('');
@@ -485,6 +501,7 @@ export function createRumble(ctx, ex) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
   function tick() {
+    if (story) return;
     const d = Math.hypot(player.x - 112, player.z - 86);
     if (d < BUILD_R && !sign) {
       const wood = new THREE.MeshLambertMaterial({ color: 0x8e5a2c }), face = new THREE.MeshLambertMaterial({ map: signTexture(), emissive: 0xffffff, emissiveIntensity: 0.15 });
@@ -514,6 +531,7 @@ export function createRumble(ctx, ex) {
   function act(name, arg) {
     if (name === 'go' || name === 'start') {
       if (!inside || mode === 'fight' || ctx.paused) return false;
+      if (story) return story.open() ? startBout() : false;
       return startRun(name === 'start' && Number.isInteger(arg) ? arg : mode === 'cleared' ? round + 1 : R.startRound(save().battle.best));
     }
     if (name === 'mega') return mega();
@@ -524,22 +542,26 @@ export function createRumble(ctx, ex) {
     return null;
   }
   const place = {
-    id: 'rumble', anchor: { x: A.x, z: A.z }, radius: A.radius,
+    id: placeId, anchor: { x: A.x, z: A.z },
+    /* a story lair is a place only while it is open (a locked lair is walked past, not entered) */
+    get radius() { return story && !inside && !story.open() ? 0 : A.radius; },
     enter() {
       inside = true; build(); bar.hidden = false;
+      if (story) { mode = 'idle'; sub = ''; stage = 0; paint(); return; }
       mode = owned().length ? 'idle' : 'nostaff'; paint();
       if (owned().length) toast('Robot Rumble! Tap Start, then tap a robot to cast a spell.', 4);
     },
     leave() {
       inside = false;
-      if (mode === 'fight') toast('You left the Rumble. Everything you won is saved.', 3);
+      if (mode === 'fight') toast(story ? 'You left the Big Bot. Come back any time!' : 'You left the Rumble. Everything you won is saved.', 3);
       for (const b of bots.slice()) clearSlot(b.slot);
-      bots = []; mode = 'idle'; streak = R.freshStreak(); drop(); bar.hidden = true;
+      bots = []; mode = 'idle'; streak = R.freshStreak(); drop(); bar.hidden = true; stage = 0;
     },
     update(dt, t) { step(dt, t); if (last !== mode) { last = mode; paint(); } },
     tap, act, record, tick,
     title: el => title(el, false),
-    snapshot: () => ({ mode, round, best: save().battle.best, start: R.startRound(save().battle.best), built, inside, barShown: !bar.hidden,
+    story: story ? { region: story.region, boss: story.boss } : null,
+    snapshot: () => ({ id: placeId, stage, mode, round, best: save().battle.best, start: R.startRound(save().battle.best), built, inside, barShown: !bar.hidden,
       guard: { ...guard }, streak: { ...streak }, stars: { ...save().battle.stars }, trophies: save().battle.trophies.slice(), sfx: sfxLog.slice(),
       bots: bots.map(b => ({ id: b.id, kind: b.kind, name: b.boss ? R.BOSSES[b.boss].name : KIND_NAMES[b.kind], boss: b.boss, x: b.x, y: b.y, z: b.z, bars: b.bars, max: b.max,
         weak: R.weakNow(b), haywire: b.haywire, leaving: b.leaving, hidden: b.hidden, stunned: b.stunned })),
