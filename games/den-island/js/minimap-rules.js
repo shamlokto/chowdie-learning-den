@@ -4,12 +4,13 @@
    Other streams add a place with one line:
      addMark({ id: 'forge', name: 'Forge', icon: '🔥', x: 110, z: 26, open: save => !!save.unlocks.boulder });
    id: unique; name: a short name for the big map (a child reads it); icon: one emoji; x, z: the spot a guide walks to
-   (standing ground); open(save): true when this child may be guided there (a locked one shows greyed with a padlock);
+   (standing ground); open(save): true when this child may be guided there (a locked one is hidden on the big map);
    mini: true to show it on the small corner map too (keep that list short). */
 import { N, BRIDGE, VILLAGE, STALLS, BOARD, LEARN, ARENA, CANYON, ROBOT_ZONES } from './layout.js';
 import { PLOT, PLOTS, plotOpen } from './state.js';
 import { LIFT_FOOT, FORGE_CELLS, BENCH_CELLS } from './deep.js';
 import { RUMBLE } from './rumble.js';
+import { REGION_NAME, REGION_COLOR, LAIRS, CHAPTER_REGION, lairOpen as defaultLairOpen, regionAt } from './regions.js';
 
 export const ARRIVE = 3;   // within this many blocks of a mark the guide is done
 const bridgeFixed = save => !!(save && save.unlocks && Array.isArray(save.unlocks.bridge) && save.unlocks.bridge.length >= BRIDGE.cells.length);
@@ -47,6 +48,31 @@ addMark({ id: 'bench', name: 'Bench', icon: '🔨', x: BENCH_CELLS[0][0] + 1, z:
 /* the Robot Rumble arena (south-east) */
 addMark({ id: 'rumble', name: 'Robot Rumble', icon: '🥊', x: RUMBLE.x, z: RUMBLE.z, mini: true, open: bridgeFixed });
 for (const z of ROBOT_ZONES) addMark({ id: 'robots-' + z.id, name: 'Robots', icon: '🤖', x: z.x, z: z.z, open: bridgeFixed });
+
+/* remake A: the current chapter's lair, with a star. Only the objective shows (the others stay hidden). */
+const LAIR_SHORT = { meadows: 'Picnic Hill', gear: 'Workshop Yard', frost: 'Frost Pool', ink: 'Shipwreck', beacon: 'Beacon Top' };
+export function objectiveRegion(save) {
+  const ch = save && save.saga ? save.saga.ch | 0 : 0;
+  if (ch >= 5 || !bridgeFixed(save)) return null;
+  if (defaultLairOpen(save, 'beacon')) return 'beacon';
+  return ch >= 1 && ch <= 4 ? CHAPTER_REGION[ch] : null;
+}
+for (const r of Object.keys(LAIR_SHORT)) if (LAIRS[r]) addMark({ id: 'lair-' + r, name: LAIR_SHORT[r], icon: '⭐', x: LAIRS[r].x, z: LAIRS[r].z, mini: true, open: s => objectiveRegion(s) === r });
+
+/* the big map: region names in region colours (map spots in open ground) */
+const LABEL_AT = { cove: [22, 4], village: [22, 42.5], meadows: [24, 124], gear: [67, 79], frost: [100, 5], ink: [105, 124], beacon: [101, 65] };
+export const REGION_LABELS = Object.entries(LABEL_AT).map(([id, [x, z]]) => ({ id, name: REGION_NAME[id], color: REGION_COLOR[id], x, z }));
+/* the marks the big map shows: locked ones are hidden, not grey (home and the guide's target always show), and the
+   robot spots fold to one per region */
+export function bigMarks(marks, target = null) {
+  const robots = new Set();
+  return marks.filter(m => {
+    if (m.id === target || m.id === 'home') return true;
+    if (!m.open) return false;
+    if (m.id.startsWith('robots-')) { const r = regionAt(m.x, m.z); if (robots.has(r)) return false; robots.add(r); }
+    return true;
+  });
+}
 
 /* every mark with open worked out for this save (a mark whose open() throws counts as locked) */
 export function marksFor(save) {
