@@ -825,7 +825,7 @@ Q('Trill','Which ornament is in bar 7, and how is it played?',5,8,[7],['a trill:
  draw:()=>`<rect width="640" height="400" fill="#FBF7F2"/><g class="res"></g>`,
  mount:a=>{const tot=16,ok=Object.values(EXRES).filter(Boolean).length,pc=Math.round(ok/tot*100),gr=pc>=87?'Distinction':pc>=80?'Merit':pc>=66?'Pass':'Keep practising',col=pc>=66?C.good:C.bad;
   a.q('.res').innerHTML=G(box(120,40,400,230,'#fff',20)+T(320,96,'Mock exam score','h mid','style="font-size:26px"')+T(320,170,`${ok} / ${tot}`,'big mid',`style="fill:${col};font-size:56px"`)+T(320,214,pc+'%','lab mid mut')+T(320,250,gr+(pc>=66?'! 🎉':''),'h mid',`style="fill:${col};font-size:26px"`),'a-pop',.1)+G(mommy(560,392,.75,{trombone:true}),'a-pop',.3)+T(300,318,'ABRSM: Pass 66% · Merit 80% · Distinction 87%','sm mid mut');
-  a.say(MM+(pc>=66?`<b>${gr}!</b> ${ok} out of ${tot} on the first try. Brilliant work!`:`${ok} out of ${tot} on the first try. Go back over the questions you missed, then try again!`));if(pc>=66){fanfare();a.win()}}},
+  a.say(MM+(pc>=66?`<b>${gr}!</b> Brilliant work!`:'Go back over the questions you missed, then try again!'));if(pc>=66){fanfare();a.win()}}},
 ];
 
 
