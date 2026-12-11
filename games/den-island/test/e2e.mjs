@@ -2313,7 +2313,8 @@ try {
       await page.click('#miniMap'); await wait(300);
       const box = await page.locator('#bigMap .bm-map').boundingBox(), vp = page.viewportSize();
       check(`${name}: a tap opens the big map, on screen`, (await den(page, () => __den.minimap)).big && box && box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height && box.width >= Math.min(vp.width, vp.height) * 0.6);
-      check(`${name}: locked places show a padlock (the beach plot waits for its deed)`, await page.locator('.bm-mark.locked[data-id="plot-beach"] i').count() === 1);
+      check(`${name}: locked places are hidden, not grey (the beach plot waits for its deed)`, await page.locator('.bm-mark[data-id="plot-beach"]').count() === 0 && await page.locator('.bm-mark.locked').count() === 0);
+      check(`${name}: the region names are on the big map`, await page.locator('.bm-regions text').count() === 7);
       await page.screenshot({ path: path.join(shots, `minimap-${name}-big.png`) });
       await page.click('.bm-close'); await wait(200);
       check(`${name}: the close button shuts it`, !(await den(page, () => __den.minimap)).big && await page.locator('#bigMap').isHidden());

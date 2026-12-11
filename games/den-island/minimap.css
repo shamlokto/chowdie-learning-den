@@ -55,3 +55,7 @@
 .bm-mark:active { transform: translate(-50%, -50%) scale(.94); }
 @media (max-width: 600px) { .bm-btn { height: 48px; font-size: 15px; } .bm-mark { padding: 1px; } .bm-mark b { font-size: 17px; } .bm-mark span { font-size: 10px; } }
 @media (min-width: 700px) and (min-height: 700px) { .bm-mark b { font-size: 26px; } .bm-mark span { font-size: 12.5px; } }
+/* remake A: region names in region colours, the objective's star, fewer marks */
+.bm-regions text { font-size: 4.6px; font-weight: 900; stroke: #3b2414; stroke-width: .9px; paint-order: stroke; letter-spacing: .1px; }
+.bm-mark.star { background: #ffd65a; border-color: #b8860b; box-shadow: 0 0 0 3px #fff7c2, 0 2px 0 #8a6408; z-index: 2; }
+.bm-mark.star b { font-size: 28px; }

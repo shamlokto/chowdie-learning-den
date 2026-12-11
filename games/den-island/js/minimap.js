@@ -3,7 +3,7 @@
 // Cost: the land is painted once to a 128 x 128 canvas and repainted per column only when the land changes; each frame
 // moves one SVG arrow when the hero has moved, and the guide adds one three.js mesh (one draw call) while it is on.
 import { N } from './layout.js';
-import { MARKS, marksFor, arrowDeg, colourOf, sides, SIDE, startGuide, guideStep, spread } from './minimap-rules.js';
+import { MARKS, marksFor, arrowDeg, colourOf, sides, SIDE, startGuide, guideStep, spread, bigMarks as bigMarksOf, REGION_LABELS } from './minimap-rules.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -80,7 +80,9 @@ export function createMinimap({ THREE, scene, world, sea, player, start, getSave
   const bigLeads = svgEl('g', { class: 'bm-leads' });
   const bigTrail = svgEl('polyline', { class: 'mm-trail', fill: 'none' });
   const bigHero = svgEl('g', { class: 'mm-hero' }); bigHero.append(svgEl('circle', { class: 'mm-halo', r: 7.5 }), svgEl('path', { d: ARROW }));
-  bigSvg.append(bigLeads); bigMap.appendChild(bigSvg);
+  const bigNames = svgEl('g', { class: 'bm-regions' });   // remake A: region names in region colours
+  for (const l of REGION_LABELS) { const t = svgEl('text', { x: l.x, y: l.z, fill: l.color, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }); t.textContent = l.name; t.dataset.id = l.id; bigNames.appendChild(t); }
+  bigSvg.append(bigNames, bigLeads); bigMap.appendChild(bigSvg);
   const bigMarks = el('div', 'bm-marks'); bigMap.appendChild(bigMarks);
   const bigTop = svgEl('svg', { class: 'mm-over', viewBox: `0 0 ${N} ${N}`, 'aria-hidden': 'true' });   // the trail and the hero sit over the labels
   bigTop.append(bigTrail, bigHero); bigMap.appendChild(bigTop);
@@ -110,13 +112,14 @@ export function createMinimap({ THREE, scene, world, sea, player, start, getSave
   function renderBigMarks() {
     bigMarks.innerHTML = ''; bigLeads.innerHTML = '';
     const size = bigMap.clientWidth || 300, k = N / size;
-    const w = Math.max(58, Math.min(84, size * 0.14)), h = Math.max(48, Math.min(66, size * 0.12));
-    const pos = spread(marks.map(m => ({ x: m.x / k, y: m.z / k })), w, h, size);
-    marks.forEach((m, i) => {
+    const w = Math.max(54, Math.min(74, size * 0.12)), h = Math.max(46, Math.min(58, size * 0.105));   // remake A: a little smaller
+    const shownMarks = bigMarksOf(marks, guide && guide.id);
+    const pos = spread(shownMarks.map(m => ({ x: m.x / k, y: m.z / k })), w, h, size);
+    shownMarks.forEach((m, i) => {
       const p = pos[i], isTarget = guide && guide.id === m.id;
       bigLeads.appendChild(svgEl('line', { x1: m.x, y1: m.z, x2: p.x * k, y2: p.y * k }));
       bigLeads.appendChild(svgEl('circle', { cx: m.x, cy: m.z, r: 0.9 }));
-      const b = el('button', 'bm-mark' + (m.open ? '' : ' locked') + (isTarget ? ' target' : ''),
+      const b = el('button', 'bm-mark' + (m.open ? '' : ' locked') + (isTarget ? ' target' : '') + (m.id.startsWith('lair-') ? ' star' : ''),
         `<b aria-hidden="true">${m.icon}</b>${m.open ? '' : '<i aria-hidden="true">🔒</i>'}<span>${m.name}</span>`);
       b.type = 'button'; b.dataset.id = m.id;
       b.setAttribute('aria-label', m.open ? `Go to ${m.name}` : `${m.name}: not open yet`);
@@ -234,6 +237,7 @@ export function createMinimap({ THREE, scene, world, sea, player, start, getSave
         hero: miniHero.getAttribute('transform'),
         mini: [...miniMarks.children].map(s => s.dataset.id),
         marks: marks.map(m => ({ id: m.id, open: m.open })),
+        bigMarks: [...bigMarks.children].map(b => b.dataset.id), regions: REGION_LABELS.map(l => l.name),
         trail: miniTrail.getAttribute('points') || '',
         side: sideAt(player.x, player.z),
       };

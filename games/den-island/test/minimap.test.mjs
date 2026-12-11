@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MARKS, addMark, removeMark, marksFor, startGuide, guideStep, nextStop, arrowDeg, toMap, fromMap, colourOf, sides, SIDE, spread, ARRIVE, BRIDGE_N, BRIDGE_S } from '../js/minimap-rules.js';
+import { MARKS, addMark, removeMark, marksFor, startGuide, guideStep, nextStop, arrowDeg, toMap, fromMap, colourOf, sides, SIDE, spread, ARRIVE, BRIDGE_N, BRIDGE_S, bigMarks, REGION_LABELS, objectiveRegion } from '../js/minimap-rules.js';
 import { World, generate, SEA, B } from '../js/world.js';
 import { N, BRIDGE } from '../js/layout.js';
 import { emptySave } from '../js/state.js';
@@ -101,4 +101,25 @@ test('spread: labels end up apart and inside the map', () => {
     assert.ok(p[i].x >= w / 2 - 0.01 && p[i].x <= size - w / 2 + 0.01 && p[i].y >= h / 2 - 0.01 && p[i].y <= size - h / 2 + 0.01);
     for (let j = i + 1; j < p.length; j++) assert.ok(Math.abs(p[i].x - p[j].x) >= w - 0.5 || Math.abs(p[i].y - p[j].y) >= h - 0.5, `${i} and ${j} overlap`);
   }
+});
+
+test('remake: the big map hides locked marks, folds robots to one per region and stars only the current lair', () => {
+  const s = emptySave('p1', 'wala');
+  for (const id of bigMarks(marksFor(s))) assert.ok(id.open || id.id === 'home', id.id);
+  assert.ok(bigMarks(marksFor(s)).some(m => m.id === 'home'));
+  const fixed = { ...s, unlocks: { ...s.unlocks, bridge: BRIDGE.cells.map((c, i) => i) } };
+  assert.equal(objectiveRegion(fixed), null, 'the prologue has no lair');
+  const ch2 = { ...fixed, saga: { ch: 2, seen: [], gems: ['leaf'], beaten: [], reboots: {}, landFixed: true, old: false } };
+  assert.equal(objectiveRegion(ch2), 'gear');
+  const shown = bigMarks(marksFor(ch2)).map(m => m.id);
+  assert.deepEqual(shown.filter(id => id.startsWith('lair-')), ['lair-gear']);
+  const robots = bigMarks(marksFor(ch2)).filter(m => m.id.startsWith('robots-'));
+  assert.ok(robots.length >= 1 && robots.length < marksFor(ch2).filter(m => m.id.startsWith('robots-')).length);
+  const allGems = { ...ch2, saga: { ...ch2.saga, ch: 4, gems: ['leaf', 'gear', 'snow', 'ink'] } };
+  assert.equal(objectiveRegion(allGems), 'beacon');
+  assert.equal(objectiveRegion({ ...allGems, saga: { ...allGems.saga, ch: 5 } }), null);
+  // the guide's target always shows, even if it is locked
+  assert.ok(bigMarks(marksFor(s), 'plot-beach').some(m => m.id === 'plot-beach'));
+  assert.equal(REGION_LABELS.length, 7);
+  for (const l of REGION_LABELS) assert.ok(l.name && /^#[0-9A-F]{6}$/i.test(l.color) && l.x > 0 && l.x < N && l.z > 0 && l.z < N, l.id);
 });
