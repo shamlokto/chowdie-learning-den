@@ -3067,7 +3067,7 @@ try {
   const CLASSIC = `http://127.0.0.1:${port}/games/den-island-classic/index.html`;
   const oldIsland = await (async () => {   // an old (pre-remake) save as the island stores it: coins, blocks, tools, stickers
     const S = await import('../js/state.js');
-    const b = S.emptySave('p1', 'wala');
+    const { saga: _noSaga, ...b } = S.emptySave('p1', 'wala');   // an old save has no saga (remake D: emptySave has one now)
     return JSON.stringify({ ...b, coins: 1234, counts: { ...b.counts, brick: 7, glass: 3 }, inventory: { tools: ['twig', 'staff-ice'], potions: [] }, stickers: { looked: ['robot'] } });
   })();
   const migratedIsland = oldIsland.replace('"coins":1234', '"coins":5').replace(/}$/, ',"saga":{"ch":1}}');
@@ -3109,7 +3109,7 @@ try {
       S.writeSave(localStorage, 'megan', { ...__den.save, coins: 3, saga: { ch: 1 } });
       return { before, beforeKeep, first, keep: localStorage.getItem('denIsland:megan:keep.backup-2026-12-11'), again: localStorage.getItem('denIsland:megan.backup-2026-12-11'), now: localStorage.getItem('denIsland:megan') };
     });
-    check('the backup holds the stored old save byte for byte, keep copy too', !!after.before && after.first === after.before && after.keep === after.beforeKeep);
+    check('the backup holds the stored old save byte for byte, keep copy too', got.saga ? after.first === oldIsland && after.keep === oldIsland : !!after.before && after.first === after.before && after.keep === after.beforeKeep);   // remake D: with saga, the load already wrote it
     check('a later write never overwrites the backup', after.again === after.first && /"saga"/.test(after.now));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
