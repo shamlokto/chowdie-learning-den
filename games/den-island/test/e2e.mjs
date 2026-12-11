@@ -1104,11 +1104,12 @@ try {
     await den(page, () => __den.walkTo(26, 58)); await wait(4000);
     check('walking away hides it; walking past changed nothing', await page.locator('#talk').isHidden() && JSON.stringify(await den(page, () => __den.save)) === before);
     await den(page, () => __den.teleport(17.5, 49.2));
-    const coins0 = await den(page, () => __den.coins);   // the bridge's own reward may already be in the pill
+    const coins0 = await den(page, () => __den.coins), paid0 = ((await den(page, () => __den.board)) || { paid: [] }).paid.filter(Boolean).length;   // the bridge's own reward may already be in the pill
     const types = (await den(page, () => __den.ghosts('repair:mango'))).map(c => c.type);
     for (let i = 0; i < types.length; i++) await den(page, a => __den.ghostTap('repair:mango', a.i, a.t), { i, t: types[i] });
     await wait(300);
-    check('fixing Mango\'s house pays $1', await den(page, () => __den.coins) === coins0 + 100, `${coins0} -> ${await page.locator('#coins').innerText()}`);
+    const bonus22 = (((await den(page, () => __den.board)) || { paid: [] }).paid.filter(Boolean).length - paid0) * 50;   // today's quest board may pay 50¢ for a repair
+    check('fixing Mango\'s house pays $1', await den(page, () => __den.coins) === coins0 + 100 + bonus22, `${coins0} -> ${await page.locator('#coins').innerText()}`);
     check('Mango says thank you', /Thank you/.test(await page.locator('#talk').innerText()));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
@@ -1140,8 +1141,9 @@ try {
     check('the pill reads 30¢', (await page.locator('#coins').innerText()) === '30¢');
     for (let k = 0; k < 8; k++) await den(page, () => __den.tradeAct('plus', 'stone'));
     const n8 = (await den(page, () => __den.trade.rows)).find(r => r.type === 'stone').n;
+    const paid0 = ((await den(page, () => __den.board)) || { paid: [] }).paid.filter(Boolean).length;
     await den(page, () => __den.tradeAct('sell', 'stone')); await den(page, () => __den.teleport(24.5, 52)); await wait(500);
-    const bonus = (await den(page, () => __den.board) || { paid: [] }).paid.length * 50;   // today's quest board may pay 50¢ for 'Sell 5 blocks'
+    const bonus = (((await den(page, () => __den.board)) || { paid: [] }).paid.filter(Boolean).length - paid0) * 50;   // today's quest board may pay 50¢ for 'Sell 5 blocks'
     check('walking away mid-count hides the panel and pays exactly once', await page.locator('#tradePanel').isHidden() && await den(page, () => __den.coins) === 30 + n8 * 10 + bonus, `n ${n8} bonus ${bonus} coins ${await den(page, () => __den.coins)}`);
     await page.reload(); await page.waitForFunction(() => window.__den && __den.ready, null, { timeout: 60000 }).catch(() => {}); await wait(800);
     check('a reload keeps the coins', await den(page, () => __den.coins) === 30 + n8 * 10 + bonus);
@@ -1291,9 +1293,10 @@ try {
   // ---------- 29. wave 2: picks at Mommy's, the boulder breaks, ore sells to Flame (smoke) ----------
   if (want(29)) {
     const heardAll = async (page, secs, until) => { const out = new Set();
-      for (let t = 0; t < secs * 4; t++) { const x = await page.locator('#toast').isVisible() ? await page.locator('#toast').innerText() : ''; if (x) out.add(x); if (until && [...out].some(v => until.test(v))) break; await wait(250); }
+      for (let t = 0; t < secs * 4; t++) { await den(page, () => { if (__den.scene.open) __den.sceneNext(); });   // the old arrival scene (story off here) would hold the toasts
+        const x = await page.locator('#toast').isVisible() ? await page.locator('#toast').innerText() : ''; if (x) out.add(x); if (until && [...out].some(v => until.test(v))) break; await wait(250); }
       return [...out]; };
-    const W = w2Save({ coins: 250, unlocks: BR2, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder'] }, robotQuest: { started: true, bumped: false, bossDone: false, said: [] } });   // the saga has started the robot quest (the old arrival scene would hold the toasts)
+    const W = w2Save({ coins: 250, unlocks: BR2, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder'] } });
     const { context, page, errors } = await open('Wave 2: Willis buys the Twig Pick and breaks the boulder', { storage: { denUser: 'willis', 'denIsland:willis': W } });
     await den(page, () => __den.teleport(22.5, 65)); await wait(800);
     await page.locator('#talk button', { hasText: 'Shop' }).click(); await wait(300);
