@@ -1691,3 +1691,12 @@ window.__den = {
   lifeAct(name, arg) { return life.act(name, arg); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
 };
+
+// island time (js/timegate.js, js/timelimit.js): an open question, round, talk or scene makes the clock wait to end the play
+window.__denTime = {
+  busy: () => (spell.snapshot().open || !!round || !!ctx.paused || hud.scene.open ? 'question' : active ? 'place' : ''),
+  save: () => writeSave(storage, denUser, save),
+  hold(on) { ctx.paused = !!on; if (on) { controls.clearWalk(); voice.stop(); } },
+  toast: (text, secs) => hud.toast(text, secs),
+  get voiceOn() { return voice.enabled; },
+};

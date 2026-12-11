@@ -47,7 +47,7 @@ const fullSave = (extra = {}) => JSON.stringify({
 });
 
 /* a page with localStorage set before any script runs; collects console errors */
-async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_, howto = false } = {}) {
+async function open(name, { device = { viewport: { width: 1280, height: 800 } }, storage = {}, url = URL_, howto = false, ready = true } = {}) {
   const context = await browser.newContext({ ...device });
   await context.route('https://script.google.com/**', r => r.abort());
   if (!howto) await context.addInitScript(() => { window.__denHowtoOff = true; });   // the first-time cards stay away unless a section is about them
@@ -60,6 +60,7 @@ async function open(name, { device = { viewport: { width: 1280, height: 800 } },
     sessionStorage.setItem('__seeded', '1');
     localStorage.clear();
     for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+    if (!('denIslandTime' in s)) localStorage.setItem('denIslandTime', JSON.stringify({ s: { off: true } }));   // island time: no limit unless a section is about it (90+)
   }, storage);
   const page = await context.newPage();
   const errors = [];
@@ -70,7 +71,7 @@ async function open(name, { device = { viewport: { width: 1280, height: 800 } },
     errors.push('console: ' + m.text());
   });
   await page.goto(url);
-  await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
+  if (ready) await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
   console.log(`\n${name}`);
   return { context, page, errors };
 }
@@ -2683,6 +2684,172 @@ try {
       check('no console errors', errors.length === 0, errors.join(' | '));
       await context.close();
     }
+  }
+
+  // ---------- 90 to 94. Island time: the island is a reward for finished Den lessons ----------
+  const HUB = `http://127.0.0.1:${port}/index.html`, DECK = n => `http://127.0.0.1:${port}/maths/p1-deck0${n}.html`;
+  const TODAY = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date());
+  const TIME = (kids = {}, s = {}) => JSON.stringify({ s, day: TODAY, kids });   // today on this device
+  const itScreen = page => page.evaluate(() => { const e = document.getElementById('itScreen'); return e ? { mode: e.dataset.mode, title: e.querySelector('#itTitle').textContent, say: e.querySelector('#itSay').textContent, go: !e.querySelector('.it-go').hidden, den: e.querySelector('.it-den').getAttribute('href') } : null; });
+  /* finish a real deck the way a child does: every question slide answered right (the deck engine's win) */
+  const finishDeck = async (page, n) => {
+    await page.goto(DECK(n)); await page.waitForFunction(() => !!window.DenIslandTime, null, { timeout: 10000 });
+    await page.evaluate(() => { S.forEach((sc, k) => { if (sc.quiz || sc._ans !== undefined) { go(k); win(); } }); });
+    await wait(200);
+  };
+  const doorText = async page => { await page.goto(HUB + '#games'); await wait(600); await page.waitForSelector('.it-door', { state: 'attached', timeout: 10000 }); return page.locator('.it-door').first().textContent(); };
+  const timeOf = (page, u) => page.evaluate(u => { const T = DenIslandTime; return T.status(T.load(localStorage), u); }, u);
+
+  if (want(90)) {
+    for (const [label, device] of [['laptop', { viewport: { width: 1280, height: 800 } }], ['iPad', devices['iPad (gen 7)']], ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }]]) {
+      const { context, page, errors } = await open(`Island time: locked with no lessons today (${label})`, { device, ready: false, storage: { denUser: 'willis', denIslandTime: TIME() } });
+      await page.waitForSelector('#itScreen', { timeout: 15000 });
+      await wait(800);
+      const sc = await itScreen(page);
+      check('opening the island directly shows Chowdie\'s lock screen', sc && sc.mode === 'locked' && sc.title === 'The island is resting' && /Finish a lesson in the Den/.test(sc.say) && !sc.go, JSON.stringify(sc));
+      check('it links back to the Den, and the game did not start', sc && sc.den === '../../index.html' && !(await page.evaluate(() => !!window.__den)));
+      const card = await page.locator('.it-card').boundingBox(), vw = page.viewportSize().width;
+      check('the card fits the screen', card && card.x >= 0 && card.x + card.width <= vw + 1, JSON.stringify(card));
+      const btn = await page.locator('.it-den').boundingBox();
+      check('the Den button is easy to tap', btn && btn.height >= 44);
+      await page.screenshot({ path: path.join(shots, `time-locked-${label}.png`) });
+      const d = await doorText(page);
+      check('the hub\'s island card says how to open it', /Finish a lesson to open the island/.test(d), d);
+      check('the hub has a small parents link', await page.locator('.it-hublink').count() === 1 && await page.locator('.it-hublink').isVisible());
+      await page.locator('.it-door:visible').first().scrollIntoViewIfNeeded().catch(() => {}); await wait(300);
+      await page.screenshot({ path: path.join(shots, `time-door-${label}.png`) });
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
+
+  if (want(91)) {
+    const { context, page, errors } = await open('Island time: a finished lesson opens 10 minutes', { ready: false, storage: { denUser: 'willis', denIslandTime: TIME() } });
+    await page.waitForSelector('#itScreen', { timeout: 15000 });
+    await finishDeck(page, 1);
+    let t = await timeOf(page, 'willis');
+    check('finishing a deck banks one lesson and 10 minutes', t.lessons === 1 && t.left === 600, JSON.stringify(t));
+    await finishDeck(page, 1);
+    t = await timeOf(page, 'willis');
+    check('the same lesson again today earns nothing more', t.lessons === 1 && t.left === 600, JSON.stringify(t));
+    check('Megan does not get Willis\'s time', (await timeOf(page, 'megan')).left === 0);
+    const d = await doorText(page);
+    check('the hub door says "10 minutes of island time"', /10 minutes of island time/.test(d), d);
+    await page.goto(URL_); await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
+    await wait(1500);
+    const c = await page.locator('#itClock').innerText();
+    check('the island opens with the clock showing about 10 minutes', /\b(10:00|9:5\d)\b/.test(c) && !(await itScreen(page)), c);
+    await page.screenshot({ path: path.join(shots, 'time-clock-laptop.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(92)) {
+    const { context, page, errors } = await open('Island time: three lessons cap at 30 minutes (a guest)', { ready: false, storage: { denIslandTime: TIME() } });
+    await page.waitForSelector('#itScreen', { timeout: 15000 });
+    for (const n of [1, 2, 3, 4]) await finishDeck(page, n);
+    const t = await timeOf(page, null);
+    check('a guest\'s four lessons count, and the day stops at 30 minutes', t.kid === 'guest' && t.lessons === 4 && t.earned === 30 && t.left === 1800, JSON.stringify(t));
+    const d = await doorText(page);
+    check('the hub door says "30 minutes of island time"', /30 minutes of island time/.test(d), d);
+    await page.goto(URL_); await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
+    await page.waitForFunction(() => /30:00|29:5/.test(document.getElementById('itClock')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+    check('the island clock shows 30 minutes', /30:00|29:5\d/.test(await page.locator('#itClock').innerText()));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(93)) {
+    for (const [label, device] of [['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['iPad', devices['iPad (gen 7)']]]) {
+      const m1 = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] } }));
+      // one lesson (600 s) with 260 s used: 340 s left; the test clock runs 30 times fast
+      const { context, page, errors } = await open(`Island time: the clock runs down and ends politely (${label}, q=low)`, { device, url: URL_ + '?q=low',
+        storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(m1), denIslandTime: TIME({ willis: { lessons: ['maths/p1-deck01.html'], used: 260 } }), denIslandTimeSpeed: '30' } });
+      check('the clock shows the minutes left', /🏝️ [45]:\d\d/.test(await page.locator('#itClock').innerText()), await page.locator('#itClock').innerText());
+      if (label === 'phone') {
+        const cb = await page.locator('#itClock').boundingBox(), clash = [];
+        for (const q of ['.back', '#signBtn', '#voiceBtn', '#howBtn', '#coins', '#checkBtn', '#miniMap']) { const e = page.locator(q); if (await e.count() && await e.isVisible() && overlap(cb, await e.boundingBox())) clash.push(q); }
+        check('the clock covers no button', clash.length === 0, clash.join());
+      }
+      await page.screenshot({ path: path.join(shots, `time-clock-${label}.png`) });
+      await den(page, () => __den.teleport(40.0, 52.5)); await wait(1200);
+      await den(page, () => __den.talkAct('learn'));
+      await page.waitForFunction(() => __den.spell.open, null, { timeout: 5000 });
+      await page.waitForFunction(() => __denTimeLimit.snapshot().left === 0, null, { timeout: 20000 }).catch(() => {});
+      await wait(1500);
+      let snap = await den(page, () => __denTimeLimit.snapshot());
+      check('notices came at 5 minutes and 1 minute', snap.notices.join() === '300,60', JSON.stringify(snap.notices));
+      check('the notices were spoken (fixed lines, voice on)', snap.said.length === 2 && /5 minutes/.test(snap.said[0]), JSON.stringify(snap.said));
+      check('at zero the open question is not cut off', snap.left === 0 && snap.phase === 'waiting' && !(await itScreen(page)) && (await den(page, () => __den.spell)).open, JSON.stringify(snap));
+      await page.screenshot({ path: path.join(shots, `time-waiting-${label}.png`) });
+      const roof0 = (await den(page, () => __den.save)).counts.roof;
+      for (let k = 0; k < 5; k++) {
+        const open1 = await page.waitForFunction(() => __den.spell.open, null, { timeout: 5000 }).then(() => true).catch(() => false);
+        if (!open1) break;
+        await den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
+        await wait(150);
+      }
+      await page.waitForSelector('#itScreen', { timeout: 20000 }).catch(() => {});
+      const sc = await itScreen(page);
+      check('when the round ends: "Time\'s up for today! Your island is saved."', sc && sc.mode === 'timesup' && sc.title === "Time's up for today!" && /Your island is saved\. See you tomorrow!/.test(sc.say) && !sc.go, JSON.stringify(sc));
+      const saved = JSON.parse(await page.evaluate(() => localStorage.getItem('denIsland:willis')));
+      check('the round\'s blocks were saved', saved.counts.roof >= roof0 + 4, `${roof0} -> ${saved.counts.roof}`);
+      check('the game is held', await den(page, () => __den.paused));
+      await page.screenshot({ path: path.join(shots, `time-up-${label}.png`) });
+      // a lesson finished in another tab: the screen lets the child carry on
+      await page.evaluate(() => DenIslandTime.update(localStorage, st => { DenIslandTime.noteLesson(st, 'willis', 'maths/p1-deck02.html'); }));
+      await page.waitForFunction(() => { const g = document.querySelector('#itScreen .it-go'); return g && !g.hidden; }, null, { timeout: 6000 }).catch(() => {});
+      const sc2 = await itScreen(page);
+      check('more minutes earned in the Den: "Keep playing"', sc2 && sc2.go && sc2.title === 'You earned more time!', JSON.stringify(sc2));
+      await page.click('#itScreen .it-go'); await wait(400);
+      snap = await den(page, () => __denTimeLimit.snapshot());
+      check('carrying on: the screen goes, the game runs, the clock counts again', !(await itScreen(page)) && !(await den(page, () => __den.paused)) && snap.left > 0 && snap.phase === 'play', JSON.stringify(snap));
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
+
+  if (want(94)) {
+    const { context, page, errors } = await open('Island time: the parents\' PIN panel adds time (phone)', { device: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, ready: false, storage: { denUser: 'megan', denIslandTime: TIME() } });
+    await page.waitForSelector('#itScreen', { timeout: 15000 });
+    await page.click('#itScreen .it-parent');
+    await page.waitForSelector('.it-panel .it-pin2');
+    await page.fill('.it-pin', '2468'); await page.fill('.it-pin2', '2460'); await page.click('.it-panel .it-ok');
+    check('two different PINs are refused', /different/.test(await page.locator('.it-err').innerText()));
+    await page.fill('.it-pin', '2468'); await page.fill('.it-pin2', '2468'); await page.click('.it-panel .it-ok');
+    await page.waitForSelector('.it-panel [data-act=add]');
+    const stored = await page.evaluate(() => localStorage.getItem('denIslandTime'));
+    check('only a hash of the PIN is stored', !stored.includes('2468') && /"pin":"f1:/.test(stored));
+    check('the panel says it works per device and browser', /this device and this browser only/.test(await page.locator('.it-panel').innerText()));
+    check('the panel starts on Megan', await page.locator('.it-kids [aria-pressed=true]').innerText() === 'Megan');
+    await page.screenshot({ path: path.join(shots, 'time-parents-phone.png') });
+    await page.click('.it-panel [data-act=add]'); await wait(200);
+    check('"Add 10 minutes" gives Megan 10 minutes', /10 minutes left/.test(await page.locator('.it-status').innerText()) && (await timeOf(page, 'megan')).left === 600);
+    await page.click('.it-panel .it-x'); await wait(300);
+    const sc = await itScreen(page);
+    check('the lock screen now offers to play', sc && sc.go && /10 minutes/.test(sc.say), JSON.stringify(sc));
+    await page.click('#itScreen .it-go');
+    await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
+    await wait(1200);
+    check('the island opens with Megan\'s clock', /🏝️ (10:00|9:5\d)/.test(await page.locator('#itClock').innerText()));
+    // lock now, from the hub, needs the PIN again
+    await page.goto(HUB + '#games'); await wait(600); await page.click('.it-hublink'); await page.waitForSelector('.it-panel .it-pin');
+    check('the second time it asks for the PIN only', await page.locator('.it-pin2').count() === 0);
+    await page.fill('.it-pin', '1111'); await page.click('.it-panel .it-ok');
+    check('a wrong PIN is refused', /not right/.test(await page.locator('.it-err').innerText()));
+    await page.fill('.it-pin', '2468'); await page.click('.it-panel .it-ok'); await page.waitForSelector('.it-panel [data-act=shut]');
+    await page.click('.it-panel [data-act=shut]'); await wait(200);
+    check('"Lock now" locks Megan for today', (await timeOf(page, 'megan')).left === 0);
+    await page.click('.it-panel [data-act=open]'); await wait(200);
+    check('"Unlock for the rest of today"', (await timeOf(page, 'megan')).left === null || (await timeOf(page, 'megan')).open === true);
+    await page.click('.it-panel .it-off'); await wait(200);
+    check('the limit can be switched off', (await timeOf(page, 'willis')).off === true);
+    await page.fill('.it-per', '15'); await page.fill('.it-cap', '45'); await page.click('.it-panel [data-act=rules]'); await wait(200);
+    check('the per-lesson minutes and the daily most can change', (await timeOf(page, 'willis')).perLesson === 15 && (await timeOf(page, 'willis')).cap === 45);
+    await page.click('.it-panel .it-x'); await wait(300);
+    check('the hub door updates', /Island open today/.test(await page.locator('.it-door').first().innerText()));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
   }
 } catch (e) {
   failed++;
