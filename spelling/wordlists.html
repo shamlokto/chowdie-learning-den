@@ -19,6 +19,7 @@ header svg{width:84px;height:84px;flex:none}
 h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,44px);line-height:1.05}
 .sub{margin:2px 0 0;color:var(--muted);font-size:15px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
+#readyrow{align-items:center} #readyrow label{margin:0} #ready{font:inherit;font-size:17px;padding:6px 10px;border-radius:12px;border:3px solid var(--ink);background:#fff;color:var(--ink);max-width:100%}
 .tabs button,.btn{font-family:var(--display);font-weight:800;font-size:18px;padding:7px 18px 4px;border-radius:999px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
@@ -63,6 +64,7 @@ canvas.pad{background:#fff;border:3px solid var(--ink);border-radius:14px;touch-
   <div><label for="ttl">List name</label><input class="title" id="ttl" placeholder="e.g. Spelling list 5"></div>
   <div><label for="words">Words, one per line</label><textarea id="words" spellcheck="false"></textarea>
   <p class="hint" id="fmt">Add a sentence after a bar if you like: <b>because | I was late because it rained.</b> Flamecharge reads the sentence to show which word is meant.</p></div>
+  <div class="row" id="readyrow"><label for="ready">Ready-made list</label><select id="ready"></select><button class="btn sm" id="load">📋 Use this list</button></div>
   <div class="row"><button class="btn go" id="start">▶ Practise</button><button class="btn sm" id="save">💾 Save</button><button class="btn sm" id="share">🔗 Copy share link</button><button class="btn sm" id="sample">↺ Sample list</button></div>
   <p class="note" id="note"></p>
  </section>
@@ -164,6 +166,59 @@ thought | I thought about my answer.`},
 一起 | 我们一起玩。
 高兴 | 今天我很高兴。
 公园 | 星期六我们去公园。`}};
+/* ready-made lists: level + name + text (same format as a typed list). Other levels and 听写 lists can be added here. */
+const READY={en:[
+ {lv:'P3',title:'P3 · Past tense verbs',text:`bought | Mum bought some fruit at the market.
+caught | Zack caught the ball with both hands.
+taught | Our teacher taught us a new song.
+thought | I thought about the question carefully.
+brought | Hana brought her umbrella to school.
+wrote | Mei wrote a letter to her grandmother.
+swam | We swam in the pool last Sunday.
+began | The concert began at seven o'clock.
+knew | Arjun knew the answer at once.
+threw | He threw the ball over the fence.`},
+ {lv:'P3',title:'P3 · Adding -ing and -ed',text:`swimming | The ducks are swimming in the pond.
+stopped | The bus stopped at the traffic light.
+hoping | I am hoping to win the race.
+hopping | The rabbit is hopping across the grass.
+carried | Dad carried the heavy box upstairs.
+studied | Mei studied hard for her test.
+writing | Arjun is writing a story.
+planned | We planned a picnic for Saturday.
+shopping | Mum is shopping for groceries.
+dropped | Zack dropped his pencil on the floor.`},
+ {lv:'P3',title:'P3 · Comparing and describing',text:`bigger | An elephant is bigger than a horse.
+biggest | This is the biggest cake in the shop.
+happier | Hana looks happier today.
+happiest | It was the happiest day of my life.
+heavier | My bag is heavier than yours.
+carefully | Carry the soup carefully.
+quietly | The children sat quietly in the library.
+beautiful | What a beautiful sunset!
+beautifully | Mei sang beautifully at the concert.
+gently | Hold the kitten gently.`},
+ {lv:'P3',title:'P3 · Tricky words',text:`because | We stayed home because it rained.
+although | Although it was late, I was not sleepy.
+through | The train went through the tunnel.
+enough | Do we have enough chairs?
+favourite | Blue is my favourite colour.
+colour | What colour is your bag?
+neighbour | Our neighbour has a friendly dog.
+library | I borrowed two books from the library.
+February | My birthday is in February.
+Wednesday | We have art on Wednesday.`},
+ {lv:'P3',title:'P3 · Sound-alike words',text:`their | The children put on their shoes.
+there | Put the box over there.
+where | Where is my water bottle?
+wear | I wear a jacket when it is cold.
+hear | Can you hear the birds singing?
+here | Come here and sit down.
+write | Please write your name on the paper.
+right | Turn right at the corner.
+piece | May I have a piece of cake?
+peace | The garden was full of peace and quiet.`}
+],zh:[]};
 const KEY='flamecharge-wordlists-v1';
 let D=JSON.parse(JSON.stringify(SAMPLE)),tab='en',fromLink=false;
 try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o.en&&o.zh)D=o}}catch(e){}
@@ -174,11 +229,13 @@ function pull(){D[tab].title=$('ttl').value;D[tab].text=$('words').value}
 function show(){$('ttl').value=D[tab].title;$('words').value=D[tab].text;$('words').className=tab==='zh'?'zh':'';
   $('edh').textContent=tab==='en'?'English spelling list':'华文 听写 list';
   $('fmt').innerHTML=tab==='en'?'Add a sentence after a bar if you like: <b>because | I was late because it rained.</b> Flamecharge reads it so your child knows which word is meant.':'One 词语 per line. Add a sentence after a bar if you like: <b>朋友 | 他是我的好朋友。</b>';
-  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab))}
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));readyFill()}
+function readyFill(){const L=READY[tab]||[],r=$('readyrow');r.style.display=L.length?'':'none';const v=+$('ready').value||0;$('ready').innerHTML=L.map((x,k)=>`<option value="${k}">${x.title}</option>`).join('');if(v<L.length)$('ready').value=v}
 function store(msg){pull();try{localStorage.setItem(KEY,JSON.stringify(D));if(msg)note('Saved on this device. 🔥')}catch(e){if(msg)note('This browser won\'t let me save here. Use 🔗 Copy share link to keep your list instead.')}}
 let nt;const note=t=>{$('note').textContent=t;clearTimeout(nt);nt=setTimeout(()=>$('note').textContent='',5000)};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{pull();tab=b.dataset.t;show();stopPractice()});
 $('save').onclick=()=>store(true);
+$('load').onclick=()=>{const x=(READY[tab]||[])[+$('ready').value];if(!x)return;D[tab]={title:x.title,text:x.text};show();store(false);note('Loaded '+x.title+'. Press ▶ Practise to start.')};
 $('sample').onclick=()=>{D[tab]=JSON.parse(JSON.stringify(SAMPLE[tab]));show();note('Sample list restored. Type over it with your own words.')};
 $('share').onclick=()=>{pull();const h='#d='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(D)))));const url=location.href.split('#')[0]+h;
   try{history.replaceState(null,'',h)}catch(e){}
