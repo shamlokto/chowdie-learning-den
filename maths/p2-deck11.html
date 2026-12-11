@@ -312,6 +312,7 @@ const S=[
   G(T(281,215,'1 h','h mid acc')+T(484,215,'15 min','h mid acc'),'a-fade',1)+G(box(170,260,300,64,C.sun,30)+T(320,302,'= 1 h 15 min','big mid'),'a-pop',1.5)+otter(560,390,.7)},
 
 {part:'try',title:'Set the clock',say:'',draw:()=>clock(230,215,140,12,0,{anim:false})+`<g class="goal"></g>`,
+ plan:[[[], ["+1 h", "+1 h", "+1 h", "+1 h", "+5 min", "+5 min", "+5 min", "+5 min", "+5 min", "+5 min", "+5 min", "+1 min", "+1 min", "+1 min"]], [[], ["+1 h", "+1 h", "+1 h", "+1 h", "+5 min", "+5 min", "+5 min", "+5 min", "+5 min", "+5 min", "+1 min", "+1 min", "+1 min", "+1 min"]], [[], ["+1 h", "+1 h", "+5 min", "+5 min", "+5 min", "+5 min", "+5 min", "+5 min", "+5 min", "+5 min", "+1 min", "+1 min", "+1 min"]]],
  mount:a=>{const goals=[[4,38],[9,12],[11,55]];let g=0,tot=0;
   const set=()=>{a.q('.mh').style.transform=`rotate(${tot*6}deg)`;a.q('.hh').style.transform=`rotate(${tot*.5}deg)`;};
   const show=()=>{const[h,m]=goals[g];a.q('.goal').innerHTML=G(box(410,80,200,110,'#fff',18)+T(510,118,'Make it','lab mid mut')+T(510,170,`${h}:${pad(m)}`,'big mid acc'),'a-pop');a.say(`Move the hands to show <b>${h}:${pad(m)}</b>. The hour hand moves by itself as the minutes go by!`)};
@@ -319,7 +320,7 @@ const S=[
   a.btn('+1 h',()=>{tot+=60;set()},'go');a.btn('+5 min',()=>{tot+=5;set()},'go');a.btn('+1 min',()=>{tot+=1;set()},'go');a.btn('−1 min',()=>{tot-=1;set()});
   a.btn('Check',()=>{const[h,m]=goals[g],cur=((tot%720)+720)%720,ch=Math.floor(cur/60)||12,cm=cur%60;
    if(ch===h&&cm===m){g++;if(g<goals.length){a.confetti();a.say(`<b>Yes, ${h}:${pad(m)}!</b> Here comes the next one...`);a.later(show,1600);}else a.win('<b>Clock master!</b> You set all three times.');}
-   else a.say(`Your clock shows <b>${ch}:${pad(cm)}</b>. Keep going until it shows <b>${h}:${pad(m)}</b>.`);});}},
+   else a.say(`Not yet. Keep going until your clock shows <b>${h}:${pad(m)}</b>.`);});}},
 
 {part:'try',title:'Break it into hours',say:'Tap <b>Show me</b> to split the minutes into hours and minutes. Then tap <b>New number</b> for another one.',
  draw:()=>`<g class="play"></g>`,

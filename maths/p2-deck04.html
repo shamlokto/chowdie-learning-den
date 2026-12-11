@@ -298,6 +298,7 @@ const S=[
    else a.say(`You have ${rows} rows of ${cols}. You need <b>${r} rows of ${c}</b>.`)});}},
 
 {part:'try',title:'Skip-count and catch',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["1"], ["2"], ["4"], ["6"], ["8"], ["10"], ["12"], ["14"], ["16"], ["18"], ["20"]], [["4"], ["5"], ["10"], ["15"], ["20"], ["25"], ["30"], ["35"], ["40"], ["45"], ["50"]], [["9"], ["10"], ["20"], ["30"], ["40"], ["50"], ["60"], ["70"], ["80"], ["90"], ["100"]]],
  mount:a=>{const tables=[2,5,10];let t=0,k=0,busy=false;
   const show=()=>{busy=false;const n=tables[t];const seq=[];for(let i=1;i<=10;i++)seq.push(i*n);
    a.q('.play').innerHTML=T(320,36,`Count in ${n}s`,'h mid acc')+seq.map((v,i)=>G(box(30+i*58,110,52,56,i<k?C.sun:i===k?'#FFF4D6':'#fff',10)+T(56+i*58,146,i<k?v:i===k?'?':'','lab mid',i===k?'style="fill:#B9471A"':''),'a-pop',i*.04)).join('')+otter(320,392,.75);
