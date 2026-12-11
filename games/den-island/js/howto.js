@@ -9,7 +9,7 @@ const SPEAKER = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h6l7-
 const STICK = '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#cfe9f7" stroke="#fff" stroke-width="2.5"/><circle cx="19" cy="12" r="7" fill="#ffd56a" stroke="#fff" stroke-width="2"/></svg>';
 const ARROW_L = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2 4 8l6.5 6z"/></svg>', ARROW_R = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2 12 8l-6.5 6z"/></svg>';
 const DOTS = { fire: '#ff8a3d', ice: '#8fd8ff', earth: '#9a6a3a', bounce: '#ff6fa8' };
-const BUSY = '#talk:not([hidden]), .spell:not([hidden]), .mk-panel:not([hidden]), #scene:not([hidden]), .level:not([hidden]), #bigMap:not([hidden]), #hint:not([hidden]), .question-bar:not([hidden])';
+const BUSY = '#storybook:not([hidden]), #chapterCard:not([hidden]), #talk:not([hidden]), .spell:not([hidden]), .mk-panel:not([hidden]), #scene:not([hidden]), .level:not([hidden]), #bigMap:not([hidden]), #hint:not([hidden]), .question-bar:not([hidden])';
 
 export function createHowto(ctx) {
   const { THREE, scene, touch, voice, getSave, commit, iconFor, itemIcon, reduceMotion, view, busy, onOpen, onClose } = ctx;
@@ -71,6 +71,7 @@ export function createHowto(ctx) {
         t.setAttribute('aria-label', q.open ? q.title : `${q.title}: coming later`);
         t.append(icon(q.pic[0]), el('b', '', '')); t.querySelector('b').textContent = q.title;
         if (!q.open) t.appendChild(el('span', 'hb-lock', '🔒'));
+        if (q.kind) t.classList.add('story-tile');   // remake b: the story pages come first in the grid
         t.addEventListener('click', () => show(q.id));
         grid.appendChild(t);
       }
@@ -84,6 +85,7 @@ export function createHowto(ctx) {
       const ul = el('ol', 'hb-steps');
       for (const s of p.steps) { const li = el('li'); const tx = el('span'); tx.textContent = s.text; li.append(icon(s.icon), tx); ul.appendChild(li); }
       wrap.appendChild(ul);
+      if (p.kind && story) wrap.appendChild(storyBody(p.kind));   // remake b: the scenes to replay, the gems won
     } else {
       const lk = el('p', 'hb-locked', '<span aria-hidden="true">🔒</span>'); lk.append('Coming later! ', p.lockedSay); wrap.appendChild(lk);
     }
@@ -93,6 +95,29 @@ export function createHowto(ctx) {
     count.textContent = i >= 0 ? `${i + 1} / ${list.length}` : '';
   }
   function show(id) { voice.stop(); at = id; paint(); }
+  /* ---------- remake b: "Story so far" (replay a scene) and "Chapters" (gems won); hooks from the saga block in main.js ---------- */
+  let story = null;
+  function storyBody(kind) {
+    if (kind === 'story') {
+      const box = el('div', 'hb-story'), list = story.list();
+      if (!list.length) box.appendChild(el('p', '', 'Your story starts soon!'));
+      for (const sc of list) {
+        const b = el('button'); b.type = 'button'; b.dataset.scene = sc.id; b.textContent = sc.title;
+        b.addEventListener('click', () => { closeBook(); story.replay(sc.id); });
+        box.appendChild(b);
+      }
+      return box;
+    }
+    const ol = el('ol', 'hb-chapters');
+    for (const c of story.chapters()) {
+      const li = el('li', (c.now ? 'now' : '') + (c.open ? '' : ' locked'));
+      const g = el('span', 'g', c.gemSvg || ''); const tx = el('span'); tx.textContent = c.title;
+      li.append(g, tx);
+      if (c.won) li.appendChild(el('em', '', 'Done!')); else if (c.now) li.appendChild(el('em', '', 'Now'));
+      ol.appendChild(li);
+    }
+    return ol;
+  }
   /* the next open page that way (from a locked page too); locked pages are only in the list of all pages */
   const openFrom = (i0, d) => { for (let i = i0 + d; i >= 0 && i < pages.length; i += d) if (pages[i].open) return pages[i]; return null; };
   function flip(d) {
@@ -218,6 +243,7 @@ export function createHowto(ctx) {
 
   return {
     update, did, openBook, closeBook, flip,
+    setStory(hooks) { story = hooks; },   // remake b: { list() -> [{ id, title }], replay(id), chapters() -> [{ title, won, now, open, gemSvg }] }
     get open() { return !book.hidden; },
     snapshot() {
       return { book: !book.hidden, page: book.hidden ? null : at, pages: pages.map(p => ({ id: p.id, open: p.open })), card: current && !cardEl.hidden ? current.id : null,

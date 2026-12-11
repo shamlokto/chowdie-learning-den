@@ -51,6 +51,12 @@ import { createRumble, addRumble } from './places/rumble.js';   // big fights: t
 import { LEARN, learnPlace, newRound, scoreAnswer, roundBonus, ROUND_N, claimFreeStaff } from './learn.js';
 import { createLife, applyLife } from './life.js';   // island life: farm, fishing, pets, errands, sticker book
 import { createHowto } from './howto.js';   // the how-to help: the "?" book, first-time cards, pointers
+// remake b: the saga (chapters, scenes, the storybook)
+import { objective as sagaObjective, markScene, startScenes, pickStaff as sagaPickStaff, ownsStaff, chapterList, storySoFar, chapterInfo } from './saga.js';   // (noteSaga: imported above)
+import { SCENES as SAGA_SCENES, STORY_ORDER, sagaLineText } from './saga-lines.js';
+import { createStorybook } from './storybook.js';
+import { gemSvg } from './art.js';
+import { GATE as SAGA_GATE } from './layout.js';
 import { helpText } from './howto-rules.js';
 import { inHill, LIFT_FOOT } from './deep.js';
 import { createPortal } from './portal.js';   // the Den Portal: a door to the Den's lessons, gentle suggestions, the egg
@@ -1532,6 +1538,85 @@ const portal = createPortal({ THREE, scene, camera, player, floorAt: (x, z, feet
 });
 portal.watchSpell(spell);
 
+// remake b: the saga. The storybook (intro, chapter scenes, cards), what moves the story on, and the help book's story pages.
+// Other streams call ctx.saga.note(ev, arg) ('bridge', 'reboot', 'lairOpen', 'bossBeaten', 'finale'): it commits, plays, toasts.
+const sagaOff = !!window.__denSagaOff;   // the browser check keeps the story away from the sections that are not about it
+const sagaToasts = [];
+function sagaToast(id) {
+  if (!id) return;
+  if (id !== 'dash.have') { const k = 'saga:' + id; if (saidOnce(save, k)) return; state.commit(markSaid(save, k)); }   // small lines: once each
+  sagaToasts.push(id);
+}
+const storybook = createStorybook({
+  voice, hero: () => save.hero, getSave: () => save, reduceMotion, sfx: n => { if (ctx.sfx) ctx.sfx(n); },
+  seen(id) {
+    state.commit(markScene(save, id));
+    if (id === 'ch1.open' && !save.robotQuest.started) state.commit(startQuest(save));   // the saga replaces Baddie's old arrival
+  },
+  pickStaff(el) {
+    const r = sagaPickStaff(save, el);
+    state.commit(r.save); sagaToast(r.toast);
+    if (r.gave) burst(new THREE.Vector3(player.x, player.y + 1.6, player.z), 24);
+  },
+  ownsStaff: el => ownsStaff(save, el),
+  onOpen() { ctx.paused = true; controls.clearWalk(); hud.hideTalk(); voice.stop(); },
+  onClose() { ctx.paused = false; },
+});
+/* what a step of the story changes in the world: Pebble's gate opens, the boulder breaks */
+function sagaWorld(before) {
+  if (!before.unlocks.gate && save.unlocks.gate) { for (const [x, y, z] of SAGA_GATE.cells) world.set(x, y, z, 0); rebuildAround(SAGA_GATE.cells[0][0], SAGA_GATE.cells[1][2]); }
+  if (!before.unlocks.boulder && save.unlocks.boulder) { for (const [x, z] of applyMine(world, save)) rebuildAround(x, z); }
+}
+ctx.saga = {
+  note(ev, arg) {
+    const before = save, r = noteSaga(save, ev, arg);
+    if (r.save !== save) state.commit(r.save);
+    sagaToast(r.toastId);
+    if (r.play.length) storybook.play(r.play);
+    return r;
+  },
+  play: (ids, onDone) => storybook.play(ids, { onDone }),
+  card: (n, onDone) => storybook.card(n, onDone),
+  get open() { return storybook.open; },
+  objective: () => sagaObjective(save),
+  chapter: () => chapterInfo(save),
+};
+/* Stream D's lairs and finale commit noteSaga themselves and play through ctx.storybook.play(ids, done) */
+ctx.storybook = { play: (ids, done) => (sagaOff ? (done && done(), false) : storybook.play(ids, { onDone: done })),   // the browser check's other sections: no scenes
+  card: (n, done) => storybook.card(n, done), get open() { return storybook.open; } };
+/* whoever moved the story on, the world follows: the gate, the boulder, the Beacon's rings */
+let sagaSeen = save;
+function sagaFollow() {
+  if (save === sagaSeen) return;
+  const before = sagaSeen; sagaSeen = save;
+  if (!before.saga || !save.saga) return;
+  sagaWorld(before);
+  if (before.saga.gems.length !== save.saga.gems.length && ctx.beacon && ctx.beacon.refresh) ctx.beacon.refresh(save);   // Stream A's Beacon rings
+}
+howto.setStory({
+  list: () => storySoFar(save, STORY_ORDER).map(id => ({ id, title: SAGA_SCENES[id].title })),
+  replay: id => storybook.play([id], { replay: true }),
+  chapters: () => chapterList(save).map(c => ({ ...c, title: c.title, gemSvg: c.gem ? gemSvg(c.gem, !c.won) : '🗼' })),
+});
+let sagaStarted = false, sagaBridgeT = 0;
+const sagaBusy = () => storybook.open || !!ctx.paused || hud.scene.open || hud.levelOpen || hud.heroOpen || spell.snapshot().open || !!round || howto.open
+  || document.body.classList.contains('den-title') || !save.level || !save.hero;
+setInterval(() => {
+  sagaFollow();
+  if (!ready || sagaBusy()) return;
+  if (sagaToasts.length) { const id = sagaToasts.shift(); say(sagaLineText(id, save.hero), 4.5, id); }
+  if (sagaOff) return;
+  if (!sagaStarted) { sagaStarted = true; const ids = startScenes(save); if (ids.length) { storybook.play(ids); return; } }
+  const g = save.saga;
+  if (g.ch === 0 && siteDone(save, 'bridge')) {   // the bridge is fixed: chapter 1 opens in the village (or soon after anyway)
+    sagaBridgeT += 0.3;
+    if (Math.hypot(player.x - VILLAGE.x, player.z - VILLAGE.z) < 18 || sagaBridgeT > 25) ctx.saga.note('bridge');
+    return;
+  }
+  if (g.ch === 4 && g.gems.length === 4 && save.robotQuest.bossDone) { ctx.saga.note('finale'); return; }   // Robo-Daddy rebooted
+  if (g.ch >= 1 && g.ch < 5 && player.z > 92 && !saidOnce(save, 'saga:beacon.far')) sagaToast('beacon.far');
+}, 300);
+
 // ---------- loop ----------
 const MINE_PITCH = 1.25;
 const clock = new THREE.Clock();
@@ -1745,11 +1830,16 @@ window.__den = {
   portalAct(name, arg) { return portal.act(name, arg); },
   lifeAct(name, arg) { return life.act(name, arg); },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
+  // remake b: the saga (test use)
+  get saga() { return { ...JSON.parse(JSON.stringify(save.saga)), objective: sagaObjective(save), scene: storybook.snapshot() }; },
+  sagaNote(ev, arg) { const r = ctx.saga.note(ev, arg); return { play: r.play, toast: r.toast, ch: save.saga.ch }; },
+  sagaAct(name, arg) { return name === 'next' ? storybook.next() : name === 'skip' ? storybook.skip() : name === 'choose' ? storybook.choose(arg) : null; },
+  sagaPlay(id, replay = true) { return storybook.play([].concat(id), { replay }); },
+  get gateOpenNow() { return save.unlocks.gate === true && world.get(SAGA_GATE.cells[0][0], SAGA_GATE.cells[0][1], SAGA_GATE.cells[0][2]) === 0; },
   // remake D: robots by chapter, lairs and the finale (test hooks)
   get lairs() { return remakeD.lairs.snapshot(); },
   get lairPillar() { return remakeD.lairs.pillar; },
   lairAct(region, name, arg) { const p = remakeD.lairs.get(region); return p ? p.act(name, arg) : null; },
-  get saga() { return JSON.parse(JSON.stringify(save.saga || null)); },
   sagaSet(fields) { state.commit({ ...save, saga: { ...save.saga, ...fields } }); return save.saga; },
   get finale() { return finaleStage(save); },
 };

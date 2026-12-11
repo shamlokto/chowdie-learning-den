@@ -118,6 +118,15 @@ export const PAGES = [
     ['item:potion-zoom', ['Tap a potion on the left to drink it.', 'Click a potion on the left to drink it.']],
     ['item:potion-bouncy', 'Zoom is fast. Bouncy climbs. Glow lights the dark.'],
   ] },
+  // remake b: the story pages (howto.js adds the list of scenes and the gems under the steps)
+  { id: 'story', title: 'Story so far', kind: 'story', pic: ['📖', 'img:otter'], open: always, steps: [
+    ['📖', ['Tap a story to see it again.', 'Click a story to see it again.']],
+    ['⏭️', 'Skip any time.'],
+  ] },
+  { id: 'chapters', title: 'Chapters', kind: 'chapters', pic: ['💎', '🗼'], open: always, steps: [
+    ['💎', 'Each chapter has a Spark Gem.'],
+    ['🗼', 'Four gems light the Beacon.'],
+  ] },
 ];
 export const pageById = id => PAGES.find(p => p.id === id) || null;
 
@@ -127,7 +136,7 @@ const isOpen = (p, save) => { try { return !!p.open(save); } catch (e) { return 
 export function pagesFor(save, touch) {
   return PAGES.map(p => {
     const open = isOpen(p, save);
-    return { id: p.id, title: p.title, pic: p.pic.slice(), open, lockedSay: open ? '' : !bridged(save) && p.lockedSay ? AFTER_BRIDGE : (p.lockedSay || ''),
+    return { id: p.id, title: p.title, kind: p.kind || null, pic: p.pic.slice(), open, lockedSay: open ? '' : !bridged(save) && p.lockedSay ? AFTER_BRIDGE : (p.lockedSay || ''),
       steps: open ? p.steps.map(([icon, t]) => ({ icon, text: pick(t, touch) })) : [] };
   });
 }
