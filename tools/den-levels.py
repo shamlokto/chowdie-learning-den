@@ -7,10 +7,12 @@ Reads docs/curriculum/levels.json and index.html, and for every subject panel:
      moved into a new section of their own right after it, so one section never mixes levels.
   2. wraps the p2 sections of the panel in <details class="level-archive"><summary>Primary 2 archive</summary>...</details>,
      placed last in the panel (no p2 sections, no archive).
+  3. dates every NEW or UPDATED sticker that has no date yet: <span class="new-sticker"> gets data-since="<today>".
+     The hub hides a sticker 3 weeks after that date (script new-sticker-age), so run this the day a card is added.
 The script is idempotent: a second run leaves index.html byte-identical.
     python3 tools/den-levels.py
 """
-import json, pathlib, re
+import datetime, json, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HUB = ROOT / "index.html"
@@ -88,6 +90,7 @@ def main():
     parts = body.split(marker)
     body = parts[0] + "".join(marker + regroup(p) for p in parts[1:])
     out = html[:start] + body + html[end:]
+    out = out.replace('<span class="new-sticker">', '<span class="new-sticker" data-since="%s">' % datetime.date.today().isoformat())
     if out != html:
         HUB.write_text(out, encoding="utf-8")
     print("index.html " + ("updated" if out != html else "unchanged"))

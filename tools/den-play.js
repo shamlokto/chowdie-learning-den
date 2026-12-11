@@ -1,7 +1,8 @@
 /* Shared by den-voices.js (to find every line a deck says) and den-check.js (to prove each one has a clip).
    playSlide(p, k, tick, count): go to slide k, tap everything, play every try-it round (right and wrong answers) and
    every quiz. A slide may carry  plan: [round, ...]  where a round is a list of attempts and an attempt is a list of
-   button labels: the labels are pressed in order, then the Check button, then the clock runs on. Use it for builders
+   button labels: the labels are pressed in order (a repeated label presses the next button with that label that is
+   not disabled, so letter tiles can spell 'swimming'), then the Check button, then the clock runs on. Use it for builders
    whose rounds need exact presses (counters, rows, regrouping), so every round's prompt, hint and praise is reached. */
 async function playSlide(p, k, tick, count) {
   await p.evaluate(k => document.querySelectorAll('#dots button')[k].click(), k);
@@ -9,7 +10,7 @@ async function playSlide(p, k, tick, count) {
   const plan = await p.evaluate(() => (typeof S !== 'undefined' && typeof i !== 'undefined' && S[i] && S[i].plan) || null);
   if (plan) for (const round of plan) for (const attempt of round) {
     await p.evaluate(labels => {
-      const press = l => { const b = [...document.querySelectorAll('#ui button')].find(x => x.textContent.trim() === l); if (b) b.click(); };
+      const press = l => { const bs = [...document.querySelectorAll('#ui button')].filter(x => x.textContent.trim() === l); const b = bs.find(x => !x.disabled) || bs[0]; if (b) b.click(); };
       labels.forEach(press); press('Check');
     }, attempt);
     await tick(2800);

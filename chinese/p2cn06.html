@@ -631,6 +631,7 @@ corner([['夜市','yèshì','night market'],['热闹','rènao','lively'],['好�
 picRounds('这是哪里？','c',PL,'这是哪里？','这是哪里？ Where is this?',6),
 gapRounds('真 or 也?','w',[['夜市＿热闹！','真',['也','再'],'The night market is so lively!'],['有好吃的，＿有好玩的。','也',['真','再'],'There\'s food and also fun things.'],['棉花糖＿甜！','真',['也','再'],'The candy floss is so sweet!'],['我们去植物园＿花。','看',['吃','坐'],'We go to the Botanic Gardens to see flowers.']],'Fill the gap!','真 + describing word = so…! 有…也有… = there\'s… and also….'),
 {part:'try',title:'Build a sentence 排一排',who:'wala',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["真"], ["夜市", "真", "热闹", "！"]], [["去"], ["我们", "去", "圣淘沙", "游泳", "。"]], [["有"], ["夜市里", "有", "小吃", "，", "也", "有", "玩具", "。"]]],
  mount:a=>tiles(a,[{w:['夜市','真','热闹','！'],en:'The night market is so lively!',hint:'夜市 + 真 + 热闹.'},{w:['我们','去','圣淘沙','游泳','。'],en:'We go to Sentosa to swim.',hint:'去 + place + action.'},{w:['夜市里','有','小吃','，','也','有','玩具','。'],en:'At the night market there are snacks and toys.',hint:'有… ，也有… 。'}],WL+'Tap the words in order!')},
 traceSlide([['夜','yè'],['市','shì'],['热','rè'],['闹','nào']]),
 {part:'check',title:'考考你 1',who:'wala',say:WL+'What does <b>热闹</b> mean?',draw:()=>zhw(320,180,'热闹','rènao','',90),

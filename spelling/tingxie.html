@@ -572,7 +572,7 @@ function tingxie(a,W,intro){let r=0,score=0,miss=[];
   const nx=()=>{r++;if(r<W.length){a.confetti();show();a.as('flame',FL+'Next 词语! Listen carefully.')}
    else{a.q('.play').innerHTML=G(flame(140,380,1.6,{wave:true}),'a-pop')+T(420,120,`${score} / ${W.length}`,'big mid acc')+T(420,170,'词语 correct','lab mid')+(miss.length?T(420,230,'Practise again:','lab mid')+zt(420,280,miss.join('、'),34):T(420,240,'满分！ Full marks!','h mid acc'));
     a.ui.innerHTML='';if(miss.length){a.btn('🔁 Try the missed ones',()=>{W=W.filter(x=>miss.includes(x.w));r=0;score=0;miss=[];show()},'go')}
-    a.win(FL+(miss.length?`You got <b>${score}</b>. Write the missed ones three times each, then try again!`:'<b>满分！</b> A perfect 听写. You\'re blazing! 🔥'))}};
+    a.win(FL+(miss.length?'Write the missed ones three times each, then try again!':'<b>满分！</b> A perfect 听写. You\'re blazing! 🔥'))}};
   show();a.as('flame',intro);}
 
 /* Flamecharge's 听写 Dojo (Chinese) */
@@ -618,9 +618,11 @@ const S=[
  mount:a=>pick(a,[['我＿家里看书。','在',['再','才','载'],'我在家里看书。','在 = at. 我<b>在</b>家里.'],['明天＿见！','再',['在','栽','载'],'明天再见！','再 = again. <b>再</b>见!'],['她是我的好朋＿。','友',['有','又','右'],'她是我的好朋友。','朋<b>友</b>: friend.'],['这本书很＿。','大',['太','犬','天'],'这本书很大。','大 = big. 很<b>大</b>.'],['今天＿热了！','太',['大','犬','夫'],'今天太热了！','太 = too. <b>太</b>热了!'],['我＿经做完功课了。','已',['己','巳','以'],'我已经做完功课了。','已经 = already.'],['妈妈去超市＿东西。','买',['卖','实','头'],'妈妈去超市买东西。','<b>买</b> = buy. 卖 has an extra 十 on top: sell.'],['小猫在＿水。','喝',['渴','歇','曷'],'小猫在喝水。','喝 has 口: you drink with your mouth.']]
   .map(([sen,ans,bad,full,ok])=>({stage:()=>G(flame(100,380,1.2,{}),'')+G(box(200,80,410,110,'#fff',18)+zt(405,150,sen,36),'a-pop')+T(405,240,'Which character fills the gap?','lab mid acc'),say:full,options:[ans,...bad],answer:ans,ok,cls:'zhb',hint:'Think about the <b>meaning</b>. Look at the radical!'})),FL+'Look-alikes and sound-alikes are my favourite tricks. Pick the right character!')},
 {part:'try',title:'听写 time!',who:'flame',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["Check ✓"], ["✓ I got it!"]], [["Check ✓"], ["✓ I got it!"]], [["Check ✓"], ["✓ I got it!"]], [["Check ✓"], ["✓ I got it!"]], [["Check ✓"], ["✓ I got it!"]], [["Check ✓"], ["✓ I got it!"]]],
  mount:a=>tingxie(a,[{w:'朋友',p:'péngyou',s:'我的好朋友'},{w:'学校',p:'xuéxiào',s:'我去学校'},{w:'老师',p:'lǎoshī',s:'我的老师'},{w:'喜欢',p:'xǐhuan',s:'我喜欢画画'},{w:'今天',p:'jīntiān',s:'今天是星期一'},{w:'下雨',p:'xiàyǔ',s:'外面下雨了'}],FL+'Real 听写! Listen, write the 词语 on the pad with your finger, then tap <b>Check</b>. Be honest when you mark yourself: that\'s how champions train!')},
 
 {part:'try',title:'P1 听写',who:'flame',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["Check ✓"], ["✓ I got it!"]], [["Check ✓"], ["✓ I got it!"]], [["Check ✓"], ["✓ I got it!"]], [["Check ✓"], ["✓ I got it!"]], [["Check ✓"], ["✓ I got it!"]], [["Check ✓"], ["✓ I got it!"]]],
  mount:a=>tingxie(a,[{w:'爸爸',p:'bàba',s:'我爱爸爸'},{w:'妈妈',p:'māma',s:'妈妈很好'},{w:'你好',p:'nǐ hǎo',s:'老师，你好'},{w:'再见',p:'zàijiàn',s:'老师再见'},{w:'老师',p:'lǎoshī',s:'我的老师很好'},{w:'上学',p:'shàngxué',s:'我每天上学'}],FL+'Primary 1 听写! Listen, write the 词语 on the pad with your finger, then tap <b>Check</b>. Mark yourself honestly!')},
 {part:'check',title:'考考你 1',who:'flame',say:FL+'What is the <b>first</b> stroke of 十?',draw:()=>G(flame(130,380,1.4,{pencil:true}),'a-pop',.1)+zt(430,240,'十',140),
  quiz:{options:['一 横','丨 竖','丿 撇'],answer:'一 横',why:'<b>先横后竖</b>: across first, then down.',hint:'Remember the first golden rule.'}},

@@ -760,7 +760,7 @@ function mq(part,title,who,{q,art,options,answer,why,hint,play,cls='opt'}){retur
 function rounds(part,title,who,intro,R,o={}){return {part,title,who,say:NAMES[who]+intro,_rounds:R.map(r=>r.answer),draw:()=>(o.bg?o.bg():'')+'<g class="play"></g>',
   mount:a=>{let r=0,busy=false;const RR=o.shuffle===false?R:shf(R);const show=()=>{busy=false;const Q=RR[r];a.q('.play').innerHTML=T(320,28,`${r+1} of ${RR.length}`,'sm mid mut')+Q.stage();a.ui.innerHTML='';a.ui.dataset.ans=Q.answer;
    if(Q.play){a.btn('🔊 Play',()=>Q.play(a),'play');if(o.autoplay)Q.play(a)}
-   shf(Q.options).forEach(op=>a.btn(op,b=>{if(busy)return;if(op===Q.answer){busy=true;b.classList.add('ok');r++;if(r<RR.length){a.confetti();a.as(who,NAMES[who]+'<b>Yes!</b> '+(Q.ok||''));a.later(show,1700)}else a.win(NAMES[who]+'<b>All done!</b> '+(Q.ok||''))}else{shk(b);a.as(who,NAMES[who]+(Q.hint||'Look again carefully!'))}},o.cls||'mus'))};
+   shf(Q.options).forEach(op=>a.btn(op,b=>{if(busy)return;if(op===Q.answer){busy=true;b.classList.add('ok');r++;if(r<RR.length){a.confetti();a.as(who,NAMES[who]+'<b>Yes!</b> '+(Q.ok||''));a.later(show,1700)}else a.win(NAMES[who]+'<b>Yes!</b> '+(Q.ok||''))}else{shk(b);a.as(who,NAMES[who]+(Q.hint||'Look again carefully!'))}},o.cls||'mus'))};
    a.as(who,NAMES[who]+intro);show()}}}
 /* keyboard game: R=[{stage()->svg (top area, y<200), target: [midis] (any order unless ordered), ordered, ok, hint, play}] ; piano drawn below */
 function keys(part,title,who,intro,R,o={}){const from=o.from||'C4',n=o.n||15;return {part,title,who,say:NAMES[who]+intro,_keys:R.map(r=>r.target),
@@ -784,7 +784,7 @@ function dclaim(title,{claim,truth,fix=[],answer,why,art='',play}){return {part:
    +(art?G(art,'a-fade',.6):'')+'<g class="stamp"></g>',
   mount:a=>{let done=false;const stamp=t=>a.q('.stamp').innerHTML=`<g class="a-pop" transform="rotate(-10 300 330)"><rect x="210" y="300" width="170" height="56" rx="10" fill="#fff" stroke="${t?C.good:C.bad}" stroke-width="5"/>${T(295,340,t?'TRUE':'LIE!','h mid',`style="fill:${t?C.good:C.bad};font-size:34px;letter-spacing:3px"`)}</g>`;
    const fin=()=>{done=true;if(!truth)a.q('[data-dd]').innerHTML=daddy(108,388,1.32,{busted:true});stamp(truth);a.win(MM+(truth?'He told the truth this time! ':'My ears never miss a lie! ')+why)};
-   const wrong=b=>{shk(b);a.as('daddy',DD+MTAUNT[Math.floor(Math.random()*MTAUNT.length)]);a.later(()=>a.as('mommy',MM+'Listen carefully… think it through. Is he telling the truth?'),2000)};
+   const wrong=b=>{shk(b);a.as('daddy',DD+MTAUNT[i%MTAUNT.length]);a.later(()=>a.as('mommy',MM+'Listen carefully… think it through. Is he telling the truth?'),2000)};
    if(play)a.btn('🔊 Play',()=>play(a),'play');
    const t=a.btn('✅ True',b=>{if(done)return;truth?(b.classList.add('ok'),fin()):wrong(b)},'opt'),l=a.btn('❌ Lie!',b=>{if(done)return;if(truth)return wrong(b);b.classList.add('ok');t.disabled=true;l.disabled=true;
      a.as('mommy',MM+'Yes, it\'s a lie! Now tell Baddie Daddy the <b>truth</b>:');shf(fix).forEach(f=>a.btn(f,bb=>{if(done)return;if(f===answer){bb.classList.add('ok');fin()}else{shk(bb);a.as('mommy',MM+'Hmm, that\'s not the truth either. Try again!')}},'opt'))},'opt')}}}
@@ -839,7 +839,7 @@ function chStage(who,subj,q,art='',n,bg=null){const L=wrapT(q,34),h=Math.max(L.l
    +L.map((l,k)=>T(216,92+k*30,l,'lab',/[一-鿿]/.test(l)?'style="font-size:21px"':'')).join(''),'a-pop',.15)+(art?G(art,'a-fade',.5):'')+(bg!=null?bag(bg,20):'')}
 let CHN=0;
 const praise=['Brilliant!','Super brain!','You got it!','Amazing!','Wonderful!','Spot on!'];
-const winCh=(a,who,why)=>{a.win(CAST[who][1]+'<b>'+praise[Math.floor(Math.random()*praise.length)]+'</b> '+why)};
+const winCh=(a,who,why)=>{a.win(CAST[who][1]+'<b>'+praise[i%praise.length]+'</b> '+why)};
 const missCh=(a,who,hint,b)=>{if(b){b.classList.remove('no');void b.offsetWidth;b.classList.add('no')}a.as(who,CAST[who][1]+'Not quite! '+hint)};
 function mc(part,who,subj,title,{q,options,answer,why,hint,art='',zh=false,bg=null}){const n=++CHN;return {part,title,who,say:CAST[who][1]+q,_ans:answer,draw:()=>chStage(who,subj,q,art,n,bg),
   mount:a=>{let done=false;shuf2(options).forEach(o=>a.btn(o,b=>{if(done)return;if(o===answer){done=true;b.classList.add('ok');[...a.ui.children].forEach(x=>x.disabled=true);winCh(a,who,why)}else missCh(a,who,hint,b)},zh?'zh':'opt'))}}}

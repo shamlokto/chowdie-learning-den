@@ -634,6 +634,7 @@ gapRounds('只 or 条?','c',[['一＿小狗','只',['条'],'a puppy'],['一＿�
 {part:'try',title:'What do you say? 说什么？',who:'wala',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>rounds(a,[['🙇','你弄坏了朋友的铅笔。','对不起！',['没关系！','谢谢您！']],['🙂','朋友对你说：对不起！','没关系！',['对不起！','谢谢您！']],['🧹','清洁工人在打扫课室。','谢谢您！',['没关系！','对不起！']],['🎁','奶奶送你一个礼物。','谢谢！',['对不起！','没关系！']]].map(([e,s,ans,bad])=>({stage:()=>G(`<g transform="translate(320 140)">${em(e,110)}</g>`,'a-pop')+T(320,290,s,'zh mid','style="font-size:28px"'),options:[ans,...bad],answer:ans,hear:ans,ok:ans,hint:'Sorry, it\'s OK, or thank you?'})),WL+'What should you say?','wala')},
 {part:'try',title:'Build a sentence 排一排',who:'wala',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["想"], ["我", "想", "养", "一只", "小狗", "。"]], [["宠物"], ["养", "宠物", "要", "有", "爱心", "。"]], [["您"], ["谢谢", "您", "！", "您", "辛苦", "了", "！"]]],
  mount:a=>tiles(a,[{w:['我','想','养','一只','小狗','。'],en:'I want to keep a puppy.',hint:'我想养… = I want to keep….'},{w:['养','宠物','要','有','爱心','。'],en:'Keeping a pet needs a loving heart.',hint:'Start with 养宠物.'},{w:['谢谢','您','！','您','辛苦','了','！'],en:'Thank you! Thank you for your hard work!',hint:'谢谢您 comes first.'}],WL+'Tap the words in order!')},
 traceSlide([['狗','gǒu'],['猫','māo'],['您','nín'],['谢','xiè']]),
 {part:'check',title:'考考你 1',who:'otter',say:CH+'一＿金鱼',draw:()=>G(`<g transform="translate(320 160)">${em('🐟',130)}</g>`,'a-pop',.1)+T(320,320,'一＿金鱼','zh mid','style="font-size:48px"'),

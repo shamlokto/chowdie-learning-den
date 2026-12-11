@@ -500,6 +500,7 @@ const S=[
  mount:a=>rounds(a,[['你叫什么名字','？'],['我是一年级的学生','。'],['哇，风筝飞得好高啊','！'],['星期六早上','，']].map(([z,m])=>({stage:()=>G(box(60,90,520,110,'#FFF4D6',18)+T(320,160,z+'＿','zh mid','style="font-size:34px"'),'a-pop')+T(320,260,'Which mark goes at the end?','lab mid acc')+G(wala(560,392,.8,{still:true}),''),options:['，','。','？','！'],answer:m,hear:z,ok:z+m,hint:'Is it a question? An excited shout? The end? Or just a pause?'})),WL+'Pick the right punctuation mark!','wala')},
 
 {part:'try',title:'Build a sentence 排一排',who:'wala',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["，"], ["星期六早上", "，", "小美", "在", "公园里", "放风筝", "。"]], [["飞得"], ["风筝", "飞得", "很", "高", "。"]]],
  mount:a=>tiles(a,[{w:['星期六早上','，','小美','在','公园里','放风筝','。'],en:'On Saturday morning, Xiaomei flies a kite in the park.',hint:'When → ， → who → 在 → where → doing what → 。'},{w:['风筝','飞得','很','高','。'],en:'The kite flies very high.',hint:'风筝 → 飞得 → 很高.'}],WL+'Build a great 看图说话 sentence!')},
 
 {part:'check',title:'Quiz 1',who:'wala',say:WL+'Which question asks <b>where</b>?',draw:()=>G(park(150,40,.53),'a-fade',.1),

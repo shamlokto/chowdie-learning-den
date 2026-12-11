@@ -509,6 +509,7 @@ const S=[
  mount:a=>rounds(a,[[true,'apple','苹果'],[false,'durian','榴莲'],[true,'icecream','冰淇淋'],[false,'zhou','粥']].map(([h,k2,z])=>({stage:()=>G(`<g transform="translate(220 160) scale(2)">${face(h)}</g><g transform="translate(420 160) scale(2)">${F[k2]}</g>`,'a-pop')+T(320,310,'What does Wala say?','lab mid acc'),options:[`我喜欢吃${z}。`,`我不喜欢吃${z}。`],answer:h?`我喜欢吃${z}。`:`我不喜欢吃${z}。`,hear:h?`我喜欢吃${z}`:`我不喜欢吃${z}`,ok:h?'喜欢 = like!':'不喜欢 = don\'t like!',hint:'Happy face = 喜欢. Sad face = 不喜欢.'})),WL+'Look at my face! Do I like it or not?','wala')},
 
 {part:'try',title:'Build a sentence 排一排',who:'wala',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["喜欢"], ["我", "喜欢", "吃", "鸡饭", "。"]], [["又"], ["西瓜", "又", "大", "又", "甜", "。"]], [["多少钱"], ["一碗面", "多少钱", "？"]]],
  mount:a=>tiles(a,[{w:['我','喜欢','吃','鸡饭','。'],en:'I like to eat chicken rice.',hint:'我 → 喜欢 → 吃 → food.'},{w:['西瓜','又','大','又','甜','。'],en:'The watermelon is big and sweet.',hint:'西瓜 → 又 → 大 → 又 → 甜.'},{w:['一碗面','多少钱','？'],en:'How much is a bowl of noodles?',hint:'The thing first, then 多少钱, then ？'}],WL+'Tap the words in order. Yum!')},
 
 {part:'check',title:'Quiz 1',who:'wala',say:WL+'What is <b>香蕉</b>?',draw:()=>zhw(320,130,'香蕉','xiāngjiāo','',64)+G(`<g transform="translate(320 270) scale(1.6)">${F.banana}</g>`,'a-pop',.5),
