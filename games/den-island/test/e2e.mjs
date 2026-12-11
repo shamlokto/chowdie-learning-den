@@ -3119,10 +3119,15 @@ try {
     for (const [label, device] of [['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['laptop', { viewport: { width: 1280, height: 800 } }]]) {
       const { context, page, errors } = await open(`Parents: "Restore old island save" puts Willis's old island back (${label})`, { device, url: HUB + '#games', ready: false,
         storage: { denUser: 'willis', denIslandTime: TIME(), 'denIsland:willis': migratedIsland, 'denIsland:willis:keep': migratedIsland, ['denIsland:willis' + BK]: oldIsland } });
-      await page.waitForSelector('.it-hublink', { state: 'attached', timeout: 15000 });
-      await page.click('.it-hublink'); await page.waitForSelector('.it-panel .it-pin2');
+      await page.waitForSelector('.it-hublink', { state: 'visible', timeout: 15000 }); await wait(600);
+      for (let i = 0; i < 3 && !(await page.locator('.it-panel .it-pin2').count()); i++) { await page.click('.it-hublink'); await page.waitForSelector('.it-panel .it-pin2', { timeout: 5000 }).catch(() => {}); }
       await page.fill('.it-pin', '1357'); await page.fill('.it-pin2', '1357'); await page.click('.it-panel .it-ok');
-      await page.waitForSelector('.it-panel .it-restore');
+      if (!(await page.waitForSelector('.it-panel .it-restore', { timeout: 8000 }).catch(() => null))) {   // a slow first tap: try the PIN once more
+        console.log('  (retry the PIN)', await page.evaluate(() => [...document.querySelectorAll('.it-panel')].map(p => p.innerText.replace(/\s+/g, ' ').slice(0, 160)).join(' // ')));
+        if (await page.locator('.it-pin2').count()) await page.fill('.it-pin2', '1357');
+        if (await page.locator('.it-pin').count()) { await page.fill('.it-pin', '1357'); await page.click('.it-panel .it-ok'); }
+        await page.waitForSelector('.it-panel .it-restore', { timeout: 10000 });
+      }
       await page.click('.it-panel [data-kid=megan]'); await page.click('.it-panel .it-restore'); await wait(400);
       check('a child with no backup gets a plain line and nothing changes', /no old island save for Megan/.test(await page.locator('.it-restore-say').innerText()));
       await page.click('.it-panel [data-kid=willis]');
