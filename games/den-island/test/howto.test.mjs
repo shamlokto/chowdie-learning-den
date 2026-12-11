@@ -13,7 +13,7 @@ const openIds = (s, touch = true) => pagesFor(s, touch).filter(p => p.open).map(
 const HOME = { x: 24, z: 32 };   // inside the home plot
 
 test('a fresh save: only walking, blocks, building, the plans and the map are open; the rest wait for the bridge', () => {
-  assert.deepEqual(openIds(fresh()), ['walk', 'blocks', 'build', 'plans', 'map']);
+  assert.deepEqual(openIds(fresh()), ['walk', 'blocks', 'build', 'plans', 'map', 'story', 'chapters']);
   const locked = pagesFor(fresh(), true).filter(p => !p.open);
   assert.ok(locked.length >= 10);
   for (const p of locked) { assert.equal(p.steps.length, 0, p.id); assert.equal(p.lockedSay, 'Fix the bridge first.', p.id); }
@@ -32,7 +32,7 @@ test('the bridge opens the island pages; spells open once Baddie has started the
 });
 
 test('pages keep the book order, have 2 to 4 short steps, and every step names a real control for the device', () => {
-  assert.deepEqual(PAGES.map(p => p.id), ['walk', 'blocks', 'build', 'plans', 'coins', 'spells', 'rumble', 'pick', 'deep', 'forge', 'learn', 'farm', 'fish', 'pets', 'board', 'portal', 'map', 'potions']);
+  assert.deepEqual(PAGES.map(p => p.id), ['walk', 'blocks', 'build', 'plans', 'coins', 'spells', 'rumble', 'pick', 'deep', 'forge', 'learn', 'farm', 'fish', 'pets', 'board', 'portal', 'map', 'potions', 'story', 'chapters']);
   const all = questOn();
   for (const touch of [true, false]) {
     for (const p of pagesFor(all, touch)) {
