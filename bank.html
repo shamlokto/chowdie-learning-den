@@ -90,6 +90,7 @@
 <a class="back" href="index.html">← Back to the Den</a>
 <header><h1>⭐ Star Bank</h1><p>Stars earned by answering questions right on the first try.</p><span class="status" id="status">Loading…</span></header>
 <section class="kids" id="kids" aria-label="Star balances"></section>
+<section class="card" id="treats" aria-labelledby="hTreats"></section>
 <section class="card troom" aria-labelledby="hRoom"><h2 class="sec" id="hRoom">🗝️ Treasure room</h2>
 <div class="who-pick" id="roomPick" role="radiogroup" aria-label="Whose treasure room"></div>
 <div class="vault" id="vault"><img class="bg" src="img/den/vault.webp" width="1280" height="720" alt="A secret treasure room among the tree roots, lit by lanterns"></div>
@@ -103,7 +104,7 @@
 <li data-i="🤔">Wrong first tap? No star this time. That question can earn again in <b>7 days</b>.</li>
 <li data-i="🔁">Already answered this week? Come back after 7 days for a <b>review star</b>.</li>
 <li data-i="🎉">Finish every question in a deck: +3. Beat Baddie: +5. Beat Baddie Daddy: +10. Finish a story: +2.</li>
-<li data-i="🎁">Ask a grown-up to swap your stars for a reward!</li>
+<li data-i="🎁">Swap your stars for a <b>family treat</b> above, and show your ticket to a grown-up!</li>
 </ul></section>
 
 <section class="card" aria-labelledby="hGive"><h2 class="sec" id="hGive">Grown-ups: give a reward</h2>
@@ -205,12 +206,14 @@
   <!-- pink bow with a little gold treble-clef charm -->
   <g transform="translate(20 -124) rotate(18)"><path d="M0 0 q-16 -14 -20 0 q4 14 20 0z M0 0 q16 -14 20 0 q-4 14 -20 0z" fill="#E5577A" stroke="#1F3A4A" stroke-width="2.5" stroke-linejoin="round"/><circle r="5" fill="#FFD43B" stroke="#1F3A4A" stroke-width="2"/><path d="M0 -3 q3 0 2 3 q-2 3 -3 0 v6" stroke="#1F3A4A" stroke-width="1.2" fill="none"/></g>
   </g></g></g><circle cx="50" cy="50" r="45" fill="none" stroke="#8B5CF6" stroke-width="3"/></svg></div></template>
-<script src="stars.js"></script>
+<script src="stars.js"></script><script src="island-time.js"></script><script src="island-ui.js"></script><script src="treats.js"></script><script src="treats-ui.js"></script>
 <script>
 (function(){
 const D=window.DenStars,U=D.USERS,KEYS=Object.keys(U),$=id=>document.getElementById(id);
 const av=u=>{const t=$('avatars').content.querySelector('[data-u="'+u+'"]');return t?t.innerHTML:''};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const treatsUI=window.DenTreatsUI?DenTreatsUI.bankSection($('treats')):null;
+if(treatsUI)DenTreatsUI.onChange(()=>{data=null;load()});   // a treat bought, done or cancelled: redraw the totals and history
 const when=t=>new Date(t).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 let data=null,pick=D.who()&&U[D.who()]?D.who():KEYS[0],check=null;
 $('status').textContent=D.call?'☁️ Synced with the family Google Sheet':'📱 Saved on this device only';
@@ -220,11 +223,18 @@ function newCheck(){if(D.call)return;const a=6+Math.floor(Math.random()*7),b=12+
  $('gCheckLabel').firstChild.textContent='Grown-up check: '+a+' × '+b+' = ?';$('gPin').type='number'}
 newCheck();
 async function load(){
- if(D.call){try{for(const u of KEYS)if(D.book(u).log.some(e=>!e.synced))await D.sync(u);const r=await D.call({op:'bank'});if(r&&r.ok)data=r}catch(e){$('status').textContent='⚠️ Could not reach the Google Sheet. Showing this device only.';$('status').classList.add('local')}}
+ if(D.call){try{for(const u of KEYS)if(D.book(u).log.some(e=>!e.synced))await D.sync(u);const r=await D.call({op:'bank'});if(r&&r.ok){data=r;addPending()}}catch(e){$('status').textContent='⚠️ Could not reach the Google Sheet. Showing this device only.';$('status').classList.add('local')}}
  if(!data||!D.call){const users={},recent=[];KEYS.forEach(u=>{users[u]=D.totals(u);D.book(u).log.forEach(e=>{if(e.stars)recent.push({ts:e.ts,user:u,type:e.type,stars:e.stars,note:e.note})})});
   if(!data)data={users,recent:recent.sort((a,b)=>b.ts-a.ts).slice(0,300)}}
  draw()}
-function draw(){
+/* entries this device has not got into the Sheet yet (offline, or a treat an older Sheet script does not take): add them
+   to the Sheet's totals and history, the way stars.js totals() does, so a spent treat shows at once */
+function addPending(){KEYS.forEach(u=>{D.book(u).log.filter(e=>!e.synced&&e.stars).forEach(e=>{
+  const t=data.users[u]||(data.users[u]={balance:0,lifetime:0,spent:0});t.balance+=e.stars;
+  if(e.type==='refund'||e.stars<0)t.spent-=e.stars;else t.lifetime+=e.stars;
+  data.recent.push({ts:e.ts,user:u,type:e.type,stars:e.stars,note:e.note})})});
+ data.recent.sort((a,b)=>b.ts-a.ts)}
+function draw(){if(treatsUI)treatsUI.render();
  $('kids').innerHTML=KEYS.map(u=>{const t=data.users[u]||{balance:0,lifetime:0,spent:0};
   return `<div class="kid ${u}"><div class="av">${av(u)}</div><h2>${U[u]}${D.BETA[u]?' <span class="beta">beta tester</span>':''}</h2><div class="bal"><span>⭐</span> ${t.balance}</div><small>${t.lifetime} earned · ${t.spent} spent</small></div>`}).join('');
  $('givePick').innerHTML=KEYS.map(u=>`<label class="${u}"><input type="radio" name="who" value="${u}"${u===pick?' checked':''}><span>${U[u]} · ⭐ ${(data.users[u]||{}).balance||0}</span></label>`).join('');
@@ -232,7 +242,7 @@ function draw(){
  const seen=new Map();data.recent.filter(r=>r.type==='redeem').forEach(r=>{if(!seen.has(r.note))seen.set(r.note,-r.stars)});
  $('chips').innerHTML=[...seen].slice(0,8).map(([n,s])=>`<button type="button" data-n="${esc(n)}" data-s="${s}">${esc(n)} · ⭐${s}</button>`).join('');
  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('gNote').value=b.dataset.n;$('gStars').value=b.dataset.s});
- const T={attempt:'Question',bonus:'Bonus',redeem:'Reward',gift:'Gift from a grown-up'};
+ const T={attempt:'Question',bonus:'Bonus',redeem:'Reward',gift:'Gift from a grown-up',treat:'Family treat',refund:'Treat cancelled: stars back'};
  $('hist').innerHTML=data.recent.length?data.recent.slice(0,60).map(r=>`<li class="${esc(r.user)}"><span class="who">${esc(U[r.user]||r.user)}</span><span class="what">${esc(r.note||T[r.type]||'')}<small>${T[r.type]||''} · ${when(r.ts)}</small></span><span class="n ${r.stars>0?'pos':'neg'}">${r.stars>0?'+':''}${r.stars}</span></li>`).join('')
   :'<li class="empty">No stars yet. Go answer some questions!</li>';
  drawRoom()}

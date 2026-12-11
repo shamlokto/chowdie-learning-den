@@ -2860,6 +2860,138 @@ try {
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 100 to 104. Family treats: stars buy time with the family; a ticket to show a parent ----------
+  const BANK = `http://127.0.0.1:${port}/bank.html`;
+  const TSIZES = [['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['iPad', devices['iPad (gen 7)']], ['laptop', { viewport: { width: 1280, height: 800 } }]];
+  const starBook = n => JSON.stringify({ log: [{ id: 'seed', ts: Date.now() - 864e5, type: 'bonus', key: 'bonus:seed', stars: n, note: 'Seed', synced: false }] });
+  const balOf = (page, u) => page.evaluate(u => DenStars.totals(u).balance, u);
+  const bankReady = page => page.waitForSelector('#treats .tr-treat', { timeout: 15000 }).then(() => page.waitForFunction(() => !/Loading/.test(document.getElementById('status').textContent), null, { timeout: 15000 }));
+  /* the parents' panel from the Star Bank, straight to the treats (sets the PIN on first use) */
+  const parentTreats = async page => {
+    await page.click('#treats .tr-grown'); await page.waitForSelector('.it-panel .it-pin');
+    await page.fill('.it-pin', '2468'); if (await page.locator('.it-pin2').count()) await page.fill('.it-pin2', '2468');
+    await page.click('.it-panel .it-ok'); await page.waitForSelector('.it-panel .tr-pv', { timeout: 10000 });
+  };
+  const buyTreat = async (page, name) => {
+    await page.locator('#treats .tr-treat.can', { hasText: name }).click();
+    await page.waitForSelector('#trAsk .tr-yes'); await page.click('#trAsk .tr-yes');
+    await page.waitForSelector('#trTicket', { timeout: 5000 });
+  };
+
+  if (want(100)) {
+    for (const [label, device] of TSIZES) {
+      const { context, page, errors } = await open(`Family treats: Willis buys a trip to the park (${label})`, { device, url: BANK, ready: false, storage: { denUser: 'willis', 'denStars:willis': starBook(45) } });
+      await bankReady(page);
+      const cards = await page.locator('#treats .tr-treat').evaluateAll(b => b.map(x => ({ t: x.innerText.replace(/\s+/g, ' '), can: x.classList.contains('can') })));
+      check('the Star Bank shows the eight family treats with prices', cards.length === 8 && cards.every(c => /⭐ \d+/.test(c.t)), JSON.stringify(cards));
+      check('treats Willis can afford are open, the dearer ones say how many more', cards.filter(c => c.can).length === 6 && cards.some(c => !c.can && /35 more to go/.test(c.t)), JSON.stringify(cards));
+      const box = await page.locator('#treats').boundingBox(), vw = page.viewportSize().width;
+      check('the treats fit the screen', box.x >= 0 && box.x + box.width <= vw + 1, JSON.stringify(box));
+      const tb = await page.locator('#treats .tr-treat').first().boundingBox();
+      check('a treat is easy to tap', tb.height >= 44 && tb.width >= 44);
+      await page.locator('#treats').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: path.join(shots, `treats-bank-${label}.png`) });
+      await buyTreat(page, 'A trip to the park');
+      const tk = await page.locator('#trTicket').innerText();
+      const today = await page.evaluate(() => DenTreats.dateText(Date.now()));
+      check('the treat ticket shows the treat, the name and the date', /Treat ticket/i.test(tk) && /A trip to the park/.test(tk) && /for Willis/.test(tk) && tk.includes(today), tk);
+      const card = await page.locator('#trTicket .tr-ticket').boundingBox();
+      check('the ticket fits the screen', card.x >= 0 && card.x + card.width <= vw + 1);
+      await page.screenshot({ path: path.join(shots, `treats-ticket-${label}.png`) });
+      check('the stars are spent', await balOf(page, 'willis') === 15);
+      await page.click('#trTicket .tr-ok');
+      await page.waitForFunction(() => /⭐ 15/.test(document.querySelector('#kids .willis .bal').textContent), null, { timeout: 5000 }).catch(() => {});
+      check('the bank total shows the spend', /15/.test(await page.locator('#kids .willis .bal').innerText()) && /30 spent/.test(await page.locator('#kids .willis small').innerText()));
+      const hist = await page.locator('#hist li').first().innerText();
+      check('the history shows the treat', /Treat: A trip to the park/.test(hist) && /Family treat/.test(hist) && /-30/.test(hist), hist);
+      check('the ticket stays listed for Willis', await page.locator('#treats .tr-mini', { hasText: 'A trip to the park' }).count() === 1);
+      check('now only the cheaper treats are open', await page.locator('#treats .tr-treat.can').count() === 1);
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
+
+  if (want(101)) {
+    for (const [label, device] of TSIZES) {
+      const { context, page, errors } = await open(`Family treats: a parent marks a ticket done (${label})`, { device, url: BANK, ready: false, storage: { denUser: 'megan', 'denStars:megan': starBook(100) } });
+      await bankReady(page);
+      await buyTreat(page, 'Baking with Mommy'); await page.click('#trTicket .tr-ok');
+      await buyTreat(page, 'A picnic'); await page.click('#trTicket .tr-ok');
+      check('Megan has two tickets waiting', await page.locator('#treats .tr-mini').count() === 2);
+      await parentTreats(page);
+      const rows = await page.locator('.tr-pv .tk').allInnerTexts();
+      check('the parents\' list shows both tickets with name and price', rows.length === 2 && rows.every(r => /Megan/.test(r)) && rows.some(r => /Baking with Mommy/.test(r) && /⭐ 40/.test(r)), JSON.stringify(rows));
+      const pb = await page.locator('.it-pbox').boundingBox();
+      check('the parents\' panel fits the screen', pb.x >= 0 && pb.x + pb.width <= page.viewportSize().width + 1);
+      await page.screenshot({ path: path.join(shots, `treats-parents-${label}.png`) });
+      await page.locator('.tr-pv .tk', { hasText: 'Baking with Mommy' }).locator('.dn').click(); await wait(200);
+      check('"Done" closes the ticket', await page.locator('.tr-pv .tk').count() === 1 && /Marked done/.test(await page.locator('.tr-pv .msg').innerText()));
+      await page.click('.tr-pv .tr-done'); await wait(400);
+      check('the child\'s list drops the done ticket', await page.locator('#treats .tr-mini').count() === 1);
+      check('done keeps the stars spent', await balOf(page, 'megan') === 10);
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
+
+  if (want(102)) {
+    const { context, page, errors } = await open('Family treats: a parent cancels a ticket and the stars come back', { url: BANK, ready: false, storage: { denUser: 'willis', 'denStars:willis': starBook(40) } });
+    await bankReady(page);
+    await buyTreat(page, 'A board game with Daddy'); await page.click('#trTicket .tr-ok');
+    check('the board game cost 30', await balOf(page, 'willis') === 10);
+    await parentTreats(page);
+    await page.locator('.tr-pv .tk .cx').click(); await wait(200);
+    check('cancel says the stars went back', /Willis got ⭐ 30 back/.test(await page.locator('.tr-pv .msg').innerText()));
+    check('no ticket is left to cancel twice', await page.locator('.tr-pv .tk').count() === 0);
+    await page.click('.tr-pv .tr-done'); await wait(500);
+    check('the stars are back', await balOf(page, 'willis') === 40);
+    const t = await page.evaluate(() => DenStars.totals('willis'));
+    check('a refund is not new stars earned', t.lifetime === 40 && t.spent === 0, JSON.stringify(t));
+    await page.waitForFunction(() => /40/.test(document.querySelector('#kids .willis .bal').textContent), null, { timeout: 5000 }).catch(() => {});
+    check('the bank total and history show it', /40/.test(await page.locator('#kids .willis .bal').innerText()) && /Treat cancelled/.test(await page.locator('#hist').innerText()));
+    check('the child\'s ticket is gone', await page.locator('#treats .tr-mini').count() === 0);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(103)) {
+    const { context, page, errors } = await open('Family treats: guests cannot buy; a parent edits the list', { url: BANK, ready: false, storage: { 'denStars:mommy': starBook(200) } });
+    await bankReady(page);
+    check('a guest sees the treats but cannot buy', await page.locator('#treats .tr-treat.can').count() === 0 && /Treats are for Willis and Megan/.test(await page.locator('#treats .tr-who').innerText()));
+    await page.evaluate(() => localStorage.setItem('denUser', 'mommy')); await page.reload(); await bankReady(page);
+    check('Mommy (a star tester) cannot buy treats either', await page.locator('#treats .tr-treat.can').count() === 0);
+    check('and the rules refuse it', await page.evaluate(() => DenStars.spendTreat('mommy', 15, 'x').why) === 'guest');
+    await parentTreats(page);
+    await page.locator('.tr-pv .row').first().locator('.pr').fill('12');
+    await page.click('.tr-pv .tr-add');
+    const last = page.locator('.tr-pv .row').last();
+    await last.locator('.nm').fill('Ice cream at the beach'); await last.locator('select').selectOption('🍦'); await last.locator('.pr').fill('45');
+    await page.locator('.tr-pv .row', { hasText: '' }).filter({ has: page.locator('input.nm[value="A picnic"]') }).locator('.rm').click();
+    await page.click('.tr-pv .tr-save'); await wait(200);
+    const list = await page.evaluate(() => DenTreats.load(localStorage).list.map(t => t.icon + t.name + t.price));
+    check('the parent\'s list is saved: a new price, a new treat, one removed', list.length === 8 && list[0] === '📖An extra bedtime story12' && list.includes('🍦Ice cream at the beach45') && !list.some(t => /picnic/.test(t)), JSON.stringify(list));
+    await page.click('.tr-pv .tr-done'); await wait(300);
+    check('the Star Bank shows the new list', /Ice cream at the beach/.test(await page.locator('#treats').innerText()) && !/A picnic/.test(await page.locator('#treats').innerText()));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(104)) {
+    const { context, page, errors } = await open('Family treats: from the hub\'s parents link (phone)', { device: TSIZES[0][1], url: HUB + '#games', ready: false, storage: { denUser: 'willis', denIslandTime: TIME() } });
+    await page.waitForSelector('.it-hublink', { state: 'attached', timeout: 15000 });
+    check('the hub link names island time and treats', /island time and treats/.test(await page.locator('.it-hublink').innerText()));
+    await page.click('.it-hublink'); await page.waitForSelector('.it-panel .it-pin2');
+    await page.fill('.it-pin', '1357'); await page.fill('.it-pin2', '1357'); await page.click('.it-panel .it-ok');
+    await page.waitForSelector('.it-panel .it-treats');
+    await page.click('.it-panel .it-treats');
+    await page.waitForSelector('.it-panel .tr-pv .row', { timeout: 10000 });
+    check('the treats open inside the same PIN panel, loaded on demand', await page.locator('.tr-pv .row').count() === 8);
+    await page.click('.tr-pv .tr-back'); await page.waitForSelector('.it-panel .it-daily');
+    check('and go back to island time', await page.locator('.it-panel .it-first').count() === 1);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

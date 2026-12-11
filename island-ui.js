@@ -107,6 +107,7 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
 <p class="it-note">The island opens for the daily time once a child has finished this many Den lessons today (0: always open). More lessons do not add time.</p>
 <button type="button" class="it-btn soft" data-act="rules">Save these numbers</button>
 <div class="it-row"><label><input type="checkbox" class="it-off" ${st.s.off ? 'checked' : ''}> Switch the time limit off (on this device)</label></div>
+<button type="button" class="it-btn go it-treats">🎁 Family treats and tickets</button>
 <button type="button" class="it-btn soft" data-act="pin">Change PIN</button>
 <button type="button" class="it-btn soft it-x">Done</button>${note}`;
       box.querySelectorAll('[data-kid]').forEach(b => { b.onclick = () => { k = b.dataset.kid; mainView(); }; });
@@ -120,6 +121,7 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
       });
       box.querySelector('.it-off').onchange = e => { T.update(store, s2 => { T.setOff(s2, e.target.checked); }, now()); mainView(); onChange(); };
       box.querySelector('.it-x').onclick = close;
+      box.querySelector('.it-treats').onclick = treatsView;
     }
     /* Family treats (treats-ui.js): the treat list and the children's tickets, behind the same PIN */
     function treatsView() {
@@ -192,7 +194,7 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
     };
     const panel = cards[0].closest('.subject-panel'), spot = (panel && panel.querySelector('.panel-header-banner')) || cards[0].closest('.deck-grid') || cards[0];
     if (!document.querySelector('.it-hublink')) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'it-hublink'; b.textContent = 'Parents: island time';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'it-hublink'; b.textContent = 'Parents: island time and treats';
       b.onclick = () => parentPanel({ kid: who(), onChange: render });
       spot.insertAdjacentElement('afterend', b);
     }
