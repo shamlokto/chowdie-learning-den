@@ -145,7 +145,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     <button id="replay" type="button">Replay</button>
     <button id="next" type="button" class="primary">Next</button>
   </div>
-  <p class="foot">P2 听写 with Flamecharge the Phoenix: stroke order, radicals, look-alike and sound-alike characters, and 听写 practice. Use the arrow keys or the big buttons to move around.</p>
+  <p class="foot">P1 and P2 听写 with Flamecharge the Phoenix: stroke order, radicals, look-alike and sound-alike characters, and 听写 practice. Use the arrow keys or the big buttons to move around.</p>
 </div>
 
 <script>
@@ -620,6 +620,8 @@ const S=[
 {part:'try',title:'听写 time!',who:'flame',say:'',draw:()=>`<g class="play"></g>`,
  mount:a=>tingxie(a,[{w:'朋友',p:'péngyou',s:'我的好朋友'},{w:'学校',p:'xuéxiào',s:'我去学校'},{w:'老师',p:'lǎoshī',s:'我的老师'},{w:'喜欢',p:'xǐhuan',s:'我喜欢画画'},{w:'今天',p:'jīntiān',s:'今天是星期一'},{w:'下雨',p:'xiàyǔ',s:'外面下雨了'}],FL+'Real 听写! Listen, write the 词语 on the pad with your finger, then tap <b>Check</b>. Be honest when you mark yourself: that\'s how champions train!')},
 
+{part:'try',title:'P1 听写',who:'flame',say:'',draw:()=>`<g class="play"></g>`,
+ mount:a=>tingxie(a,[{w:'爸爸',p:'bàba',s:'我爱爸爸'},{w:'妈妈',p:'māma',s:'妈妈很好'},{w:'你好',p:'nǐ hǎo',s:'老师，你好'},{w:'再见',p:'zàijiàn',s:'老师再见'},{w:'老师',p:'lǎoshī',s:'我的老师很好'},{w:'上学',p:'shàngxué',s:'我每天上学'}],FL+'Primary 1 听写! Listen, write the 词语 on the pad with your finger, then tap <b>Check</b>. Mark yourself honestly!')},
 {part:'check',title:'考考你 1',who:'flame',say:FL+'What is the <b>first</b> stroke of 十?',draw:()=>G(flame(130,380,1.4,{pencil:true}),'a-pop',.1)+zt(430,240,'十',140),
  quiz:{options:['一 横','丨 竖','丿 撇'],answer:'一 横',why:'<b>先横后竖</b>: across first, then down.',hint:'Remember the first golden rule.'}},
 {part:'check',title:'考考你 2',who:'flame',say:FL+'Which radical does <b>河</b> (river) have?',draw:()=>G(flame(130,380,1.4,{pencil:true}),'a-pop',.1)+zt(430,240,'河',140),
