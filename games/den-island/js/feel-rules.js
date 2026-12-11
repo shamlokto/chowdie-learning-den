@@ -94,9 +94,9 @@ export function bannerFor(o) {
 }
 
 /* ---------- the toast queue: one toast at a time ----------
-   push(text, secs, { story }) queues a toast. Story lines go ahead of every plain toast and take over from a plain toast
-   at once; a story line waits for the story line before it. A plain toast (the answer to a tap) shows at once; a story
-   line cut short this way comes back right after, with the time it had left, so a story line is never lost. Only the newest
+   push(text, secs, { story }) queues a toast. A plain toast (the answer to a tap) shows at once; story lines queue ahead
+   of every plain toast that waits and show in turn, each for its full time; a story line cut short by a tap's answer
+   comes back right after it with the time it had left, so a story line is never lost. Only the newest
    plain toast waits. While blocked (a how-to card, a scene, the title, a hint) nothing shows and the clock waits.
    tick(dt, blocked) returns { show: item } | { hide: true } | null for the DOM to follow. dt: real seconds. */
 export const TOAST_MIN = 0, TOAST_MAX_WAIT = 5;
@@ -110,7 +110,7 @@ export function makeToastQueue() {
       if (q.some(i => i.text === text)) return true;
       const item = { text, secs: Math.max(0.8, +secs || 3), story: !!story };
       if (story) { const i = q.findIndex(x => !x.story); if (i < 0) q.push(item); else q.splice(i, 0, item); }
-      else { for (let i = q.length - 1; i >= 0; i--) if (!q[i].story) q.splice(i, 1); q.push(item); }
+      else { for (let i = q.length - 1; i >= 0; i--) if (!q[i].story) q.splice(i, 1); q.unshift(item); }   // the answer to a tap goes first
       while (q.length > TOAST_MAX_WAIT) { const i = q.findIndex(x => !x.story); q.splice(i >= 0 ? i : 0, 1); }
       return true;
     },
@@ -120,7 +120,7 @@ export function makeToastQueue() {
       if (cur) {
         shownFor += dt; left -= dt;
         const next = q[0];
-        const handOver = !!next && (!next.story || !cur.story) && shownFor >= TOAST_MIN;
+        const handOver = !!next && !next.story && shownFor >= TOAST_MIN;
         if (left <= 0 || handOver) {
           const back = left > 0.5 && cur.story && next && !next.story ? { ...cur, secs: Math.max(1.5, left) } : null;
           cur = null;
