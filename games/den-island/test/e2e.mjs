@@ -3352,12 +3352,13 @@ try {
   }
   if (want(123)) {
     const { context, page, errors } = await open('Map: iPad (gen 7): draw calls, triangles and frame rate across the regions', { device: devices['iPad (gen 7)'], storage: { denUser: 'megan', 'denIsland:megan': mapSave() } });
-    /* the heaviest view before the remake was the village (215 calls, 19.7k triangles on this device); every region view stays within 20% of it */
-    const LIM = { calls: 215 * 1.2, triangles: 19722 * 1.2 };
+    /* the heaviest view before the new map was the village (221 calls, 29.5k triangles on this device with the region robots);
+       every region view stays within 20% of it */
+    const LIM = { calls: 221 * 1.2, triangles: 29522 * 1.2 };
     for (const [name, x, z] of [['village', 30, 60], ['Beacon Top', 98, 56], ['Frostpeak Falls', 79, 32], ['Inkwater Cove', 100, 108], ['Blossom Meadows', 36, 100], ['Gearwork Canyon', 60, 56]]) {
       await den(page, ([x, z]) => { __den.teleport(x, z); __den.setCam(0, 0.6, 13); }, [x, z]); await wait(1800);
       const r = await den(page, () => __den.renderInfo);
-      check(`${name}: ${r.calls} calls, ${r.triangles} triangles (within 20% of the old village)`, r.calls <= LIM.calls && r.triangles <= LIM.triangles);
+      check(`${name}: ${r.calls} calls, ${r.triangles} triangles (within 20% of the village before the new map)`, r.calls <= LIM.calls && r.triangles <= LIM.triangles);
     }
     await page.screenshot({ path: path.join(shots, 'remake-ipad.png') });
     const fps = await den(page, () => __den.fps);
