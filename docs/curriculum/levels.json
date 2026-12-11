@@ -133,7 +133,7 @@
 { "path": "science/p3-sci07.html", "level": "p3", "subject": "science", "title": "07 Life Cycles of Plants", "status": "live" },
 { "path": "science/p3-sci08.html", "level": "p3", "subject": "science", "title": "08 Magnets", "status": "live" },
 { "path": "science/p3-sci09.html", "level": "p3", "subject": "science", "title": "09 Making and Using Magnets", "status": "live" },
-{ "path": "science/p3-sci10.html", "level": "p3", "subject": "science", "title": "10 Answering Science Questions", "status": "planned" },
+{ "path": "science/p3-sci10.html", "level": "p3", "subject": "science", "title": "10 Answering Science Questions", "status": "live" },
 { "path": "spelling/spell-eng.html", "level": "all", "subject": "spelling", "title": "Spelling Tricks", "status": "live" },
 { "path": "spelling/tingxie.html", "level": "all", "subject": "spelling", "title": "听写 Dojo", "status": "live" },
 { "path": "spelling/wordlists.html", "level": "all", "subject": "spelling", "title": "My Word Lists", "status": "live", "kind": "page" },
