@@ -1,0 +1,136 @@
+/* Den Island how-to help (js/howto.js): the "?" button, labels under the icon buttons, the help book, the first-time cards
+   and the button pulse. HTML only (the one world pointer is a mesh). */
+
+/* ---- labels inside the icon buttons (a word under the picture) ---- */
+.lbl { display: block; font: 900 11px/1 "Trebuchet MS", "Avenir Next", system-ui, sans-serif; letter-spacing: -.1px; color: var(--ink, #3b2414); white-space: nowrap; pointer-events: none; }
+.sign-btn.lab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 2px 4px; }
+.sign-btn.lab svg { width: 28px; height: 28px; flex: none; }
+.how-btn { right: calc(max(12px, env(safe-area-inset-right)) + 124px); }
+.how-btn .q { display: block; width: 28px; height: 28px; border-radius: 50%; background: var(--teal, #22b8b0); color: #fff; font: 900 21px/28px "Trebuchet MS", system-ui, sans-serif; text-align: center; box-shadow: inset 0 -3px 0 #147a74; }
+.tool.lab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 5px 4px 4px; }
+.tool.lab svg { width: 40px; height: 40px; flex: none; }
+.tool .lbl { font-size: 12px; }
+.help-btn .lbl { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 1px 5px 2px; border-radius: 8px; background: #fff3c4; border: 2px solid var(--wood-d, #8e5a2c); font-size: 10.5px; }
+.minimap .lbl { position: absolute; left: 4px; bottom: 4px; z-index: 1; padding: 2px 6px; border-radius: 8px; background: rgba(255, 246, 230, .92); border: 2px solid var(--wood-d, #8e5a2c); font-size: 11px; }
+.belt button.lab, .potion-bar button.lab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.belt button.lab img { width: 30px; height: 30px; }
+.potion-bar button.lab img { width: 26px; height: 26px; }
+.belt .lbl, .potion-bar .lbl { font-size: 10px; position: relative; z-index: 1; }
+@media (max-width: 600px) {
+  .tool.lab svg { width: 32px; height: 32px; }
+  .tool .lbl { font-size: 11px; }
+}
+/* the toast keeps clear of the "?" button on a tablet (it is centred at the top there) */
+@media (min-width: 601px) { .toast { max-width: min(520px, calc(100vw - 400px)); } }
+
+/* down in the Deep Mine the Up button takes the corner map's place (they sat on the same spot, and the map took the taps) */
+.underground .minimap { display: none; }
+
+/* ---- a gentle pulse on a button a card talks about (gone once the child has used it) ---- */
+.howto-pulse { animation: howtoPulse 1.2s ease-in-out infinite; }
+@keyframes howtoPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 207, 58, .95), 0 4px 0 var(--wood-d, #8e5a2c); } 50% { box-shadow: 0 0 0 9px rgba(255, 207, 58, 0), 0 4px 0 var(--wood-d, #8e5a2c); } }
+@media (prefers-reduced-motion: reduce) { .howto-pulse { animation: none; outline: 4px solid #ffcf3a; outline-offset: 2px; } }
+
+/* ---- the first-time card (where the talk panel sits; the two never show together) ---- */
+.howcard {
+  position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 172px);
+  width: min(calc(100vw - 24px), 380px); display: grid; grid-template-columns: 64px 1fr; gap: 6px 12px; align-items: center; padding: 10px 12px 12px;
+  background: #fffdf6; border: 4px solid var(--teal, #22b8b0); border-radius: 20px; box-shadow: 0 6px 0 #178a84, 0 12px 28px rgba(0, 40, 60, .25);
+  animation: howIn .35s cubic-bezier(.3, 1.5, .5, 1);
+}
+.howcard[hidden] { display: none; }
+@keyframes howIn { from { transform: translate(-50%, 24px); opacity: 0; } }
+.howcard .hc-pic { width: 64px; height: 64px; display: grid; place-items: center; font-size: 46px; line-height: 1; }
+.howcard .hc-lines { margin: 0; font-weight: 900; font-size: 19px; line-height: 1.25; }
+.howcard .hc-lines span { display: block; }
+.howcard .hc-lines span + span { font-size: 17px; font-weight: 800; margin-top: 3px; }
+.howcard .hc-acts { grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; }
+.hc-ok {
+  min-width: 120px; min-height: 52px; padding: 0 18px; border-radius: 14px; cursor: pointer; touch-action: manipulation; font: inherit; font-weight: 900; font-size: 22px;
+  color: #fff; background: var(--teal, #22b8b0); border: 3px solid #178a84; box-shadow: 0 4px 0 #178a84;
+}
+.hc-ok:active, .hw-say:active { transform: translateY(3px); box-shadow: 0 1px 0 #178a84; }
+.hw-say {
+  width: 52px; height: 52px; padding: 0; flex: none; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; border-radius: 14px;
+  background: #fff3c4; border: 3px solid var(--wood-d, #8e5a2c); box-shadow: 0 3px 0 var(--wood-d, #8e5a2c);
+}
+.hw-say svg { width: 32px; height: 32px; }
+.hw-say[hidden] { display: none; }
+@media (max-width: 600px) {
+  .howcard { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 216px); grid-template-columns: 50px 1fr; gap: 4px 10px; padding: 8px 10px 10px; }
+  .howcard .hc-pic { width: 50px; height: 50px; }
+  .howcard .hc-pic .hw-ico { font-size: 48px !important; }
+  .howcard .hc-lines { font-size: 17px; }
+  .howcard .hc-lines span + span { font-size: 15px; }
+  .hc-ok { min-height: 48px; font-size: 20px; }
+  .howcard .hw-say { width: 48px; height: 48px; }
+  /* the toast keeps clear of the "Chowdie, help!" button when it shows (a phone's toast spans the width) */
+  body:has(#helpBtn:not([hidden])) .toast { right: 80px; }
+  .checklist .where { font-size: 11px; letter-spacing: -.3px; }   /* "Where?" fits its button */
+}
+@media (prefers-reduced-motion: reduce) { .howcard { animation: none; } }
+
+/* ---- icons used by the book and the cards ---- */
+.hw-ico { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1em; height: 1em; line-height: 1; vertical-align: middle; }
+.hw-ico img, .hw-ico svg { width: 100%; height: 100%; min-width: 0; object-fit: contain; display: block; }
+.hw-ico.block img, .hw-ico.item img { image-rendering: pixelated; }
+.hw-ico.crew img { border-radius: 50%; background: #fff3c4; }
+.hw-ico.btn { background: var(--cream, #fff6e6); border: 2px solid var(--wood-d, #8e5a2c); border-radius: 22%; padding: 8%; box-sizing: border-box; }
+.hw-ico.btn.up { background: #ffcf3a; }
+.hw-ico.emoji { font-size: .86em; }
+.hw-dots { display: inline-flex; gap: 3px; align-items: center; width: auto; }
+.hw-dots i { width: .34em; height: .34em; border-radius: 50%; border: 2px solid rgba(59, 36, 20, .55); box-sizing: border-box; }
+
+/* ---- the help book ---- */
+.howbook { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 8px; background: rgba(30, 60, 80, .45); }
+.howbook[hidden] { display: none; }
+.hb-card {
+  position: relative; display: flex; flex-direction: column; width: min(100%, 560px); max-height: calc(100vh - 16px); overflow: hidden;
+  background: var(--cream, #fff6e6); border: 4px solid var(--wood-d, #8e5a2c); border-radius: 24px; box-shadow: 0 8px 0 var(--wood-d, #8e5a2c), 0 16px 40px rgba(40, 20, 0, .35);
+}
+@supports (height: 100dvh) { .hb-card { max-height: calc(100dvh - 16px); } }
+.hb-top { display: flex; align-items: center; gap: 8px; padding: 10px 10px 6px 16px; }
+.hb-title { flex: 1; margin: 0; font-size: 24px; font-weight: 900; line-height: 1.1; }
+.hb-x {
+  width: 52px; height: 52px; flex: none; border-radius: 14px; cursor: pointer; touch-action: manipulation; font: inherit; font-size: 30px; font-weight: 900; line-height: 1;
+  background: #fff; border: 3px solid var(--wood-d, #8e5a2c); box-shadow: 0 3px 0 var(--wood-d, #8e5a2c);
+}
+.hb-body { flex: 1; min-height: 0; overflow: auto; padding: 4px 14px 8px; }
+.hb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; padding: 4px 0 6px; }
+.hb-tile {
+  position: relative; min-height: 96px; padding: 8px 4px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  cursor: pointer; touch-action: manipulation; font: inherit; border-radius: 16px; background: #fff; border: 3px solid var(--wood-d, #8e5a2c); box-shadow: 0 3px 0 var(--wood-d, #8e5a2c);
+}
+.hb-tile .hw-ico { font-size: 40px; }
+.hb-tile b { font-size: 14px; font-weight: 900; line-height: 1.1; text-align: center; }
+.hb-tile.locked { background: #ece6db; border-color: #a39886; box-shadow: 0 3px 0 #a39886; }
+.hb-tile.locked .hw-ico, .hb-tile.locked b { filter: grayscale(1); opacity: .5; }
+.hb-lock { position: absolute; top: -8px; right: -6px; font-size: 22px; line-height: 1; }
+.hb-tile:active { transform: translateY(3px); box-shadow: 0 0 0 var(--wood-d, #8e5a2c); }
+.hb-pic { display: flex; justify-content: center; gap: 14px; padding: 6px 0 10px; font-size: 64px; }
+.hb-page.locked .hb-pic { filter: grayscale(1); opacity: .45; }
+.hb-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hb-steps li { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 10px; padding: 6px 10px; background: #fff; border: 2px solid rgba(142, 90, 44, .35); border-radius: 14px; font-size: 19px; font-weight: 800; line-height: 1.25; }
+.hb-steps li .hw-ico { font-size: 44px; justify-self: center; }
+.hb-locked { margin: 8px 0; text-align: center; font-size: 20px; font-weight: 900; }
+.hb-locked span { display: block; font-size: 46px; }
+.hb-foot { display: flex; align-items: center; gap: 8px; padding: 8px 10px 12px; }
+.hb-nav {
+  min-width: 52px; height: 52px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation;
+  font: inherit; font-size: 17px; font-weight: 900; border-radius: 14px; background: #fff3c4; border: 3px solid var(--wood-d, #8e5a2c); box-shadow: 0 3px 0 var(--wood-d, #8e5a2c);
+}
+.hb-nav:disabled { opacity: .35; cursor: default; }
+.hb-nav:active:not(:disabled), .hb-x:active { transform: translateY(3px); box-shadow: 0 0 0 var(--wood-d, #8e5a2c); }
+.hb-nav svg { width: 18px; height: 18px; fill: var(--wood-d, #8e5a2c); }
+.hb-count { flex: 1; text-align: center; font-weight: 900; font-size: 15px; opacity: .7; }
+.hb-foot[hidden] { display: none; }
+@media (max-width: 600px) {
+  .hb-title { font-size: 21px; }
+  .hb-pic { font-size: 54px; gap: 10px; padding: 2px 0 8px; }
+  .hb-steps li { font-size: 17px; grid-template-columns: 42px 1fr; padding: 5px 8px; }
+  .hb-steps li .hw-ico { font-size: 38px; }
+  .hb-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .hb-tile { min-height: 88px; }
+  .hb-tile .hw-ico { font-size: 34px; }
+  .hb-tile b { font-size: 13px; }
+}

@@ -3212,6 +3212,87 @@ try {
     check('old save: no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+  // ---------- 110 to 112. remake S: the old island and the kids' progress (backup, the classic copy, the parent restore) ----------
+  const BK = '.backup-2026-12-11';
+  const CLASSIC = `http://127.0.0.1:${port}/games/den-island-classic/index.html`;
+  const oldIsland = await (async () => {   // an old (pre-remake) save as the island stores it: coins, blocks, tools, stickers
+    const S = await import('../js/state.js');
+    const b = S.emptySave('p1', 'wala');
+    return JSON.stringify({ ...b, coins: 1234, counts: { ...b.counts, brick: 7, glass: 3 }, inventory: { tools: ['twig', 'staff-ice'], potions: [] }, stickers: { looked: ['robot'] } });
+  })();
+  const migratedIsland = oldIsland.replace('"coins":1234', '"coins":5').replace(/}$/, ',"saga":{"ch":1}}');
+
+  if (want(110)) {
+    for (const [label, device] of [['laptop', { viewport: { width: 1280, height: 800 } }], ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }]]) {
+      const { context, page, errors } = await open(`Old island: the classic copy opens from the backed-up save (${label})`, { device, url: CLASSIC,
+        storage: { denUser: 'willis', ['denIsland:willis' + BK]: oldIsland, 'denIsland:willis': migratedIsland } });
+      const got = await page.evaluate(() => ({ coins: __den.save.coins, brick: __den.save.counts.brick, glass: __den.save.counts.glass, tools: __den.save.inventory.tools, title: document.title,
+        classic: localStorage.getItem('denIslandClassic:willis'), island: localStorage.getItem('denIsland:willis') }));
+      check('the old island opens with the same coins and blocks', got.coins === 1234 && got.brick === 7 && got.glass === 3 && got.tools.includes('staff-ice'), JSON.stringify(got).slice(0, 200));
+      check('it has its own save, seeded from the backup; the new island save is untouched', !!got.classic && got.island === migratedIsland);
+      check('the page says it is the old island', got.title === 'Den Island (old island)');
+      const link = page.locator('a.new-island');
+      check('a small "New island" link goes to the new island', await link.isVisible() && /den-island\/index\.html$/.test(await link.getAttribute('href')));
+      const lb = await link.boundingBox(), bb = await page.locator('a.back').first().boundingBox();
+      const apart = (a, b) => a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height;
+      const others = await page.locator('.sign-btn:visible, .coins').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
+      check('the link covers no button and fits the screen', lb && bb && apart(lb, bb) && others.every(o => apart(lb, o)) && lb.x + lb.width <= page.viewportSize().width, JSON.stringify([lb, bb]));
+      await page.screenshot({ path: path.join(shots, `classic-${label}.png`) });
+      await page.evaluate(() => localStorage.setItem('denIsland:willis.backup-2026-12-11', '{"version":2,"coins":1}'));   // a different backup must not reseed it
+      await page.reload(); await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
+      check('after the first load it uses only its own key', await page.evaluate(() => __den.save.coins) === 1234);
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
+
+  if (want(111)) {
+    const { context, page, errors } = await open('New island: an old save keeps everything and is backed up before it changes', { storage: { denUser: 'megan', 'denIsland:megan': oldIsland, 'denIsland:megan:keep': oldIsland } });
+    const got = await page.evaluate(() => ({ coins: __den.save.coins, brick: __den.save.counts.brick, tools: __den.save.inventory.tools, stickers: __den.save.stickers.looked, saga: 'saga' in __den.save }));
+    check('coins, blocks, tools and stickers are kept', got.coins === 1234 && got.brick === 7 && got.tools.join() === 'twig,staff-ice' && got.stickers.join() === 'robot', JSON.stringify(got));
+    if (got.saga) check('the load backed up the old save byte for byte first', await page.evaluate(k => localStorage.getItem(k), 'denIsland:megan' + BK) === oldIsland);
+    const after = await page.evaluate(async () => {   // the first write of a migrated save (what the remake's load does)
+      const S = await import('./js/state.js');
+      const before = localStorage.getItem('denIsland:megan'), beforeKeep = localStorage.getItem('denIsland:megan:keep');
+      S.writeSave(localStorage, 'megan', { ...__den.save, saga: { ch: 0 } });
+      const first = localStorage.getItem('denIsland:megan.backup-2026-12-11');
+      S.writeSave(localStorage, 'megan', { ...__den.save, coins: 3, saga: { ch: 1 } });
+      return { before, beforeKeep, first, keep: localStorage.getItem('denIsland:megan:keep.backup-2026-12-11'), again: localStorage.getItem('denIsland:megan.backup-2026-12-11'), now: localStorage.getItem('denIsland:megan') };
+    });
+    check('the backup holds the stored old save byte for byte, keep copy too', !!after.before && after.first === after.before && after.keep === after.beforeKeep);
+    check('a later write never overwrites the backup', after.again === after.first && /"saga"/.test(after.now));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  if (want(112)) {
+    for (const [label, device] of [['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['laptop', { viewport: { width: 1280, height: 800 } }]]) {
+      const { context, page, errors } = await open(`Parents: "Restore old island save" puts Willis's old island back (${label})`, { device, url: HUB + '#games', ready: false,
+        storage: { denUser: 'willis', denIslandTime: TIME(), 'denIsland:willis': migratedIsland, 'denIsland:willis:keep': migratedIsland, ['denIsland:willis' + BK]: oldIsland } });
+      await page.waitForSelector('.it-hublink', { state: 'visible', timeout: 15000 }); await wait(600);
+      for (let i = 0; i < 3 && !(await page.locator('.it-panel .it-pin2').count()); i++) { await page.click('.it-hublink'); await page.waitForSelector('.it-panel .it-pin2', { timeout: 5000 }).catch(() => {}); }
+      await page.fill('.it-pin', '1357'); await page.fill('.it-pin2', '1357'); await page.click('.it-panel .it-ok');
+      if (!(await page.waitForSelector('.it-panel .it-restore', { timeout: 8000 }).catch(() => null))) {   // a slow first tap: try the PIN once more
+        console.log('  (retry the PIN)', await page.evaluate(() => [...document.querySelectorAll('.it-panel')].map(p => p.innerText.replace(/\s+/g, ' ').slice(0, 160)).join(' // ')));
+        if (await page.locator('.it-pin2').count()) await page.fill('.it-pin2', '1357');
+        if (await page.locator('.it-pin').count()) { await page.fill('.it-pin', '1357'); await page.click('.it-panel .it-ok'); }
+        await page.waitForSelector('.it-panel .it-restore', { timeout: 10000 });
+      }
+      await page.click('.it-panel [data-kid=megan]'); await page.click('.it-panel .it-restore'); await wait(400);
+      check('a child with no backup gets a plain line and nothing changes', /no old island save for Megan/.test(await page.locator('.it-restore-say').innerText()));
+      await page.click('.it-panel [data-kid=willis]');
+      check('the button names the child', /Restore old island save \(Willis\)/.test(await page.locator('.it-panel .it-restore').innerText()));
+      await page.click('.it-panel .it-restore'); await wait(400);
+      check('it asks to confirm first, and nothing is changed yet', /Tap again to confirm/.test(await page.locator('.it-restore-say').innerText()) && await page.evaluate(() => localStorage.getItem('denIsland:willis')) === migratedIsland);
+      await page.locator('.it-panel .it-restore').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: path.join(shots, `restore-${label}.png`) });
+      await Promise.all([page.waitForNavigation({ timeout: 10000 }), page.click('.it-panel .it-restore')]);
+      const st = await page.evaluate(() => ({ s: localStorage.getItem('denIsland:willis'), k: localStorage.getItem('denIsland:willis:keep'), b: localStorage.getItem('denIsland:willis.backup-2026-12-11') }));
+      check('the old save is back (and its keep copy), the backup is kept, the page reloaded', st.s === oldIsland && st.k === null && st.b === oldIsland, JSON.stringify(st).slice(0, 200));
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
 
 } catch (e) {
   failed++;
