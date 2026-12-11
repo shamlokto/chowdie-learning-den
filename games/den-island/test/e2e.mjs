@@ -2686,7 +2686,7 @@ try {
     }
   }
 
-  // ---------- 90 to 94. Island time: the island is a reward for finished Den lessons ----------
+  // ---------- 90 to 94. Island time: a fixed daily allowance that opens after a Den lesson (learning first, then play) ----------
   const HUB = `http://127.0.0.1:${port}/index.html`, DECK = n => `http://127.0.0.1:${port}/maths/p1-deck0${n}.html`;
   const TODAY = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date());
   const TIME = (kids = {}, s = {}) => JSON.stringify({ s, day: TODAY, kids });   // today on this device
@@ -2706,7 +2706,7 @@ try {
       await page.waitForSelector('#itScreen', { timeout: 15000 });
       await wait(800);
       const sc = await itScreen(page);
-      check('opening the island directly shows Chowdie\'s lock screen', sc && sc.mode === 'locked' && sc.title === 'The island is resting' && /Finish a lesson in the Den/.test(sc.say) && !sc.go, JSON.stringify(sc));
+      check('opening the island directly shows Chowdie\'s lock screen', sc && sc.mode === 'locked' && sc.title === 'The island is resting' && sc.say === 'Do a Den lesson first, then the island opens.' && !sc.go, JSON.stringify(sc));
       check('it links back to the Den, and the game did not start', sc && sc.den === '../../index.html' && !(await page.evaluate(() => !!window.__den)));
       const card = await page.locator('.it-card').boundingBox(), vw = page.viewportSize().width;
       check('the card fits the screen', card && card.x >= 0 && card.x + card.width <= vw + 1, JSON.stringify(card));
@@ -2714,7 +2714,7 @@ try {
       check('the Den button is easy to tap', btn && btn.height >= 44);
       await page.screenshot({ path: path.join(shots, `time-locked-${label}.png`) });
       const d = await doorText(page);
-      check('the hub\'s island card says how to open it', /Finish a lesson to open the island/.test(d), d);
+      check('the hub\'s island card says how to open it', /Do a Den lesson first, then the island opens/.test(d) && !/minutes/.test(d), d);
       check('the hub has a small parents link', await page.locator('.it-hublink').count() === 1 && await page.locator('.it-hublink').isVisible());
       await page.locator('.it-door:visible').first().scrollIntoViewIfNeeded().catch(() => {}); await wait(300);
       await page.screenshot({ path: path.join(shots, `time-door-${label}.png`) });
@@ -2724,37 +2724,40 @@ try {
   }
 
   if (want(91)) {
-    const { context, page, errors } = await open('Island time: a finished lesson opens 10 minutes', { ready: false, storage: { denUser: 'willis', denIslandTime: TIME() } });
+    const { context, page, errors } = await open('Island time: a lesson opens the daily 30 minutes; a second lesson adds nothing', { ready: false, storage: { denUser: 'willis', denIslandTime: TIME() } });
     await page.waitForSelector('#itScreen', { timeout: 15000 });
     await finishDeck(page, 1);
     let t = await timeOf(page, 'willis');
-    check('finishing a deck banks one lesson and 10 minutes', t.lessons === 1 && t.left === 600, JSON.stringify(t));
-    await finishDeck(page, 1);
+    check('finishing a deck opens the whole daily allowance', t.lessons === 1 && t.ready && t.left === 1800, JSON.stringify(t));
+    await finishDeck(page, 2);
     t = await timeOf(page, 'willis');
-    check('the same lesson again today earns nothing more', t.lessons === 1 && t.left === 600, JSON.stringify(t));
+    check('a second lesson adds nothing', t.lessons === 2 && t.left === 1800, JSON.stringify(t));
     check('Megan does not get Willis\'s time', (await timeOf(page, 'megan')).left === 0);
     const d = await doorText(page);
-    check('the hub door says "10 minutes of island time"', /10 minutes of island time/.test(d), d);
+    check('the hub door says "Island open: 30 minutes today"', /Island open: 30 minutes today/.test(d), d);
     await page.goto(URL_); await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
     await wait(1500);
     const c = await page.locator('#itClock').innerText();
-    check('the island opens with the clock showing about 10 minutes', /\b(10:00|9:5\d)\b/.test(c) && !(await itScreen(page)), c);
+    check('the island opens with the clock showing about 30 minutes', /\b(30:00|29:5\d)\b/.test(c) && !(await itScreen(page)), c);
     await page.screenshot({ path: path.join(shots, 'time-clock-laptop.png') });
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
 
   if (want(92)) {
-    const { context, page, errors } = await open('Island time: three lessons cap at 30 minutes (a guest)', { ready: false, storage: { denIslandTime: TIME() } });
+    // settings saved by the old "minutes per lesson" panel: the old daily most (45) becomes the allowance
+    const { context, page, errors } = await open('Island time: old settings load as a 45-minute allowance (a guest)', { ready: false, storage: { denIslandTime: TIME({}, { perLesson: 15, cap: 45 }) } });
     await page.waitForSelector('#itScreen', { timeout: 15000 });
-    for (const n of [1, 2, 3, 4]) await finishDeck(page, n);
-    const t = await timeOf(page, null);
-    check('a guest\'s four lessons count, and the day stops at 30 minutes', t.kid === 'guest' && t.lessons === 4 && t.earned === 30 && t.left === 1800, JSON.stringify(t));
+    let t = await timeOf(page, null);
+    check('old settings: still locked before a lesson', t.kid === 'guest' && t.left === 0 && t.daily === 45 && t.first === 1, JSON.stringify(t));
+    for (const n of [1, 2, 3]) await finishDeck(page, n);
+    t = await timeOf(page, null);
+    check('a guest\'s lessons open the 45 minutes, and three add nothing more', t.lessons === 3 && t.left === 2700, JSON.stringify(t));
     const d = await doorText(page);
-    check('the hub door says "30 minutes of island time"', /30 minutes of island time/.test(d), d);
+    check('the hub door says "Island open: 45 minutes today"', /Island open: 45 minutes today/.test(d), d);
     await page.goto(URL_); await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 });
-    await page.waitForFunction(() => /30:00|29:5/.test(document.getElementById('itClock')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
-    check('the island clock shows 30 minutes', /30:00|29:5\d/.test(await page.locator('#itClock').innerText()));
+    await page.waitForFunction(() => /45:00|44:5/.test(document.getElementById('itClock')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+    check('the island clock shows 45 minutes', /45:00|44:5\d/.test(await page.locator('#itClock').innerText()));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
@@ -2762,9 +2765,9 @@ try {
   if (want(93)) {
     for (const [label, device] of [['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['iPad', devices['iPad (gen 7)']]]) {
       const m1 = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] } }));
-      // one lesson (600 s) with 260 s used: 340 s left; the test clock runs 30 times fast
+      // one lesson opens 1800 s; 1460 s used: 340 s left; the test clock runs 30 times fast
       const { context, page, errors } = await open(`Island time: the clock runs down and ends politely (${label}, q=low)`, { device, url: URL_ + '?q=low',
-        storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(m1), denIslandTime: TIME({ willis: { lessons: ['maths/p1-deck01.html'], used: 260 } }), denIslandTimeSpeed: '30' } });
+        storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(m1), denIslandTime: TIME({ willis: { lessons: ['maths/p1-deck01.html'], used: 1460 } }), denIslandTimeSpeed: '30' } });
       check('the clock shows the minutes left', /🏝️ [45]:\d\d/.test(await page.locator('#itClock').innerText()), await page.locator('#itClock').innerText());
       if (label === 'phone') {
         const cb = await page.locator('#itClock').boundingBox(), clash = [];
@@ -2796,11 +2799,16 @@ try {
       check('the round\'s blocks were saved', saved.counts.roof >= roof0 + 4, `${roof0} -> ${saved.counts.roof}`);
       check('the game is held', await den(page, () => __den.paused));
       await page.screenshot({ path: path.join(shots, `time-up-${label}.png`) });
-      // a lesson finished in another tab: the screen lets the child carry on
+      check('the time\'s-up screen offers no way to earn more, only a grown-up\'s link', sc && !/earn|lesson/i.test(sc.title + sc.say) && await page.locator('#itScreen .it-parent').isVisible());
+      // another lesson finished in another tab adds nothing
       await page.evaluate(() => DenIslandTime.update(localStorage, st => { DenIslandTime.noteLesson(st, 'willis', 'maths/p1-deck02.html'); }));
+      await wait(2600);
+      check('a lesson after time\'s up adds nothing', !(await itScreen(page)).go && (await itScreen(page)).title === "Time's up for today!");
+      // a grown-up adds 10 minutes (here from another tab): the screen lets the child carry on
+      await page.evaluate(() => DenIslandTime.update(localStorage, st => { DenIslandTime.addMinutes(st, 'willis', 10); }));
       await page.waitForFunction(() => { const g = document.querySelector('#itScreen .it-go'); return g && !g.hidden; }, null, { timeout: 6000 }).catch(() => {});
       const sc2 = await itScreen(page);
-      check('more minutes earned in the Den: "Keep playing"', sc2 && sc2.go && sc2.title === 'You earned more time!', JSON.stringify(sc2));
+      check('a grown-up\'s extra time: "Keep playing"', sc2 && sc2.go && sc2.title === 'A grown-up added more time!', JSON.stringify(sc2));
       await page.click('#itScreen .it-go'); await wait(400);
       snap = await den(page, () => __denTimeLimit.snapshot());
       check('carrying on: the screen goes, the game runs, the clock counts again', !(await itScreen(page)) && !(await den(page, () => __den.paused)) && snap.left > 0 && snap.phase === 'play', JSON.stringify(snap));
@@ -2844,8 +2852,9 @@ try {
     check('"Unlock for the rest of today"', (await timeOf(page, 'megan')).left === null || (await timeOf(page, 'megan')).open === true);
     await page.click('.it-panel .it-off'); await wait(200);
     check('the limit can be switched off', (await timeOf(page, 'willis')).off === true);
-    await page.fill('.it-per', '15'); await page.fill('.it-cap', '45'); await page.click('.it-panel [data-act=rules]'); await wait(200);
-    check('the per-lesson minutes and the daily most can change', (await timeOf(page, 'willis')).perLesson === 15 && (await timeOf(page, 'willis')).cap === 45);
+    await page.fill('.it-daily', '20'); await page.fill('.it-first', '2'); await page.click('.it-panel [data-act=rules]'); await wait(200);
+    check('the daily island time and lessons first can change', (await timeOf(page, 'willis')).daily === 20 && (await timeOf(page, 'willis')).first === 2);
+    check('there is no "minutes per lesson" any more', !/per lesson/i.test(await page.locator('.it-panel').innerText()));
     await page.click('.it-panel .it-x'); await wait(300);
     check('the hub door updates', /Island open today/.test(await page.locator('.it-door').first().innerText()));
     check('no console errors', errors.length === 0, errors.join(' | '));
