@@ -108,6 +108,8 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
 <button type="button" class="it-btn soft" data-act="rules">Save these numbers</button>
 <div class="it-row"><label><input type="checkbox" class="it-off" ${st.s.off ? 'checked' : ''}> Switch the time limit off (on this device)</label></div>
 <button type="button" class="it-btn go it-treats">🎁 Family treats and tickets</button>
+<button type="button" class="it-btn soft it-restore">Restore old island save (${esc(T.KIDS[k])})</button>
+<p class="it-note it-restore-say" role="status"></p>
 <button type="button" class="it-btn soft" data-act="pin">Change PIN</button>
 <button type="button" class="it-btn soft it-x">Done</button>${note}`;
       box.querySelectorAll('[data-kid]').forEach(b => { b.onclick = () => { k = b.dataset.kid; mainView(); }; });
@@ -122,6 +124,15 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
       box.querySelector('.it-off').onchange = e => { T.update(store, s2 => { T.setOff(s2, e.target.checked); }, now()); mainView(); onChange(); };
       box.querySelector('.it-x').onclick = close;
       box.querySelector('.it-treats').onclick = treatsView;
+      /* remake S: put the child's old island save (backed up on 11 Dec, before the new island) back, after a confirm */
+      const rb = box.querySelector('.it-restore'), rsay = box.querySelector('.it-restore-say');
+      let sure = false;
+      rb.onclick = () => import(BASE + 'games/den-island/js/backup.js').then(B => {
+        if (!B.hasBackup(store, k)) { rsay.textContent = `There is no old island save for ${T.KIDS[k]} on this device.`; return; }
+        if (!sure) { sure = true; rb.textContent = `Yes, put back ${T.KIDS[k]}'s old island save`; rb.classList.add('go'); rsay.textContent = 'Progress made on the new island since then will be replaced. Tap again to confirm.'; return; }
+        if (B.restoreBackup(store, k)) { rsay.textContent = 'Done. The old island save is back.'; setTimeout(() => location.reload(), 600); }
+        else rsay.textContent = 'Could not restore it. Please try again.';
+      }).catch(() => { rsay.textContent = 'Could not load the restore tool. Check the connection.'; });
     }
     /* Family treats (treats-ui.js): the treat list and the children's tickets, behind the same PIN */
     function treatsView() {
