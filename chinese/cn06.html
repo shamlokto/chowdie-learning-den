@@ -499,6 +499,7 @@ const S=[
  mount:a=>rounds(a,[['monkey','猴子','只'],['snake','蛇','条'],['elephant','大象','头'],['fish','鱼','条'],['penguin','企鹅','只'],['cow','牛','头']].map(([k2,z,m])=>({stage:()=>G(`<g transform="translate(320 150) scale(2.6)">${A[k2]}</g>`,'a-pop')+T(320,320,`一 ＿ ${z}`,'zh mid','style="font-size:44px"'),options:['只','头','条'],answer:m,hear:'一'+m+z,ok:`一${m}${z}`,hint:'Most animals: 只. Big ones: 头. Long and wiggly: 条.'})),WL+'Pick the right measure word for each animal!','wala')},
 
 {part:'try',title:'Build a sentence 排一排',who:'wala',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["的"], ["大象", "的", "鼻子", "很", "长", "。"]], [["吃"], ["熊猫", "吃", "竹子", "。"]], [["在"], ["有的", "在", "睡觉", "，", "有的", "在", "玩", "。"]]],
  mount:a=>tiles(a,[{w:['大象','的','鼻子','很','长','。'],en:'The elephant\'s nose is long.',hint:'Animal → 的 → body part → 很长.'},{w:['熊猫','吃','竹子','。'],en:'Pandas eat bamboo.',hint:'Who → 吃 → what.'},{w:['有的','在','睡觉','，','有的','在','玩','。'],en:'Some are sleeping, some are playing.',hint:'有的在… ，有的在… 。'}],WL+'Tap the words in order to build each sentence!')},
 
 {part:'check',title:'Quiz 1',who:'wala',say:WL+'Which animal is <b>长颈鹿</b>?',draw:()=>zhw(320,150,'长颈鹿','chángjǐnglù','',64)+G(`<g transform="translate(320 290) scale(1.4)">${A.giraffe}</g>`,'a-pop',.5),

@@ -488,6 +488,7 @@ const S=[
  mount:a=>rounds(a,[0,1,2,3,4].map(k=>{const p=POS[k];return {stage:()=>G(posScene(320,170,p,2.2),'a-pop')+T(320,330,'球在盒子＿＿。','zh mid','style="font-size:34px"'),options:['上面','下面','里面','旁边','前面'],answer:p[0],hear:'球在盒子'+p[0],ok:`球在盒子${p[0]}。The ball is ${p[2]} the box.`,hint:'Look carefully: on top, under, inside, beside or in front?'}}),WL+'Where is the ball? Pick the right position word.','wala')},
 
 {part:'try',title:'Build a sentence 排一排',who:'wala',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["是"], ["我", "是", "一年级", "的", "学生", "。"]], [["在"], ["铅笔", "在", "书包", "里面", "。"]], [["最喜欢"], ["我", "最喜欢", "上", "数学", "课", "。"]]],
  mount:a=>tiles(a,[{w:['我','是','一年级','的','学生','。'],en:'I am a Primary 1 pupil.',hint:'Start with 我是 (I am).'},{w:['铅笔','在','书包','里面','。'],en:'The pencil is inside the school bag.',hint:'Thing → 在 → place → position.'},{w:['我','最喜欢','上','数学','课','。'],en:'I like maths lessons best.',hint:'我 → 最喜欢 → 上 → subject → 课.'}],WL+'Tap the words in order to build each sentence!')},
 
 {part:'check',title:'Quiz 1',who:'wala',say:WL+'What does <b>老师</b> mean?',draw:()=>G(kid(320,330,170,{girl:true,col:C.grape})+`<rect x="400" y="120" width="160" height="100" rx="6" fill="#2F5D50" stroke="${C.ink}" stroke-width="3"/>`+T(480,180,'1+1=2','lab mid','style="fill:#fff"'),'a-pop',.1)+zhw(140,120,'老师','lǎoshī','',48),

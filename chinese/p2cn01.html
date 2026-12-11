@@ -633,6 +633,7 @@ picRounds('这是什么？','w',CL,'这是什么？','这是什么？ Pick the r
 gapRounds('穿 or 戴?','c',[['＿帽子','戴',['穿'],'wear a cap'],['＿袜子','穿',['戴'],'wear socks'],['＿眼镜','戴',['穿'],'wear glasses'],['＿外套','穿',['戴'],'wear a jacket'],['＿手表','戴',['穿'],'wear a watch']],'穿 or 戴? Which "wear" fits?','穿 = put your body into it. 戴 = put it on (hats, glasses, watches).'),
 gapRounds('Measure words 量词','w',[['一＿鞋子','双',['条','件','顶'],'a pair of shoes'],['一＿裙子','条',['件','双','顶'],'a skirt'],['一＿外套','件',['条','双','顶'],'a jacket'],['一＿帽子','顶',['件','条','双'],'a cap'],['一＿筷子','双',['条','件','顶'],'a pair of chopsticks']],'Pick the right measure word!','件 tops, 条 long things, 双 pairs, 顶 hats.'),
 {part:'try',title:'Build a sentence 排一排',who:'wala',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["长高"], ["我", "长高", "了", "，", "衣服", "小", "了", "。"]], [["来"], ["客人", "来", "了", "，", "请", "进", "！"]], [["戴"], ["我", "戴", "帽子", "，", "穿", "外套", "。"]]],
  mount:a=>tiles(a,[{w:['我','长高','了','，','衣服','小','了','。'],en:'I grew taller, so my clothes are too small.',hint:'我长高了 comes first.'},{w:['客人','来','了','，','请','进','！'],en:'The guests are here, please come in!',hint:'Who came? 客人来了.'},{w:['我','戴','帽子','，','穿','外套','。'],en:'I wear a cap and a jacket.',hint:'戴 goes with 帽子; 穿 goes with 外套.'}],WL+'Tap the words in order to build each sentence!')},
 traceSlide([['衣','yī'],['服','fú'],['客','kè'],['请','qǐng']]),
 {part:'check',title:'考考你 1',who:'otter',say:CH+'一 ＿ 袜子: which measure word?',draw:()=>G(`<g transform="translate(320 150)">${em('🧦',120)}</g>`,'a-pop',.1)+T(320,320,'一 ＿ 袜子','zh mid','style="font-size:48px"'),

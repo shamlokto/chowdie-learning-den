@@ -635,6 +635,7 @@ picRounds('怎么去？','w',TR,'怎么去？','How are they travelling? 怎么�
 gapRounds('坐 骑 开','c',[['＿巴士','坐',['骑','开'],'take the bus'],['＿脚车','骑',['坐','开'],'ride a bicycle'],['爸爸＿车','开',['坐','骑'],'Dad drives'],['＿地铁','坐',['骑','开'],'take the MRT'],['＿马','骑',['坐','开'],'ride a horse']],'坐, 骑 or 开?','坐 = sit in it. 骑 = ride on it. 开 = drive it.'),
 gapRounds('Food measure words','w',[['一＿美禄','杯',['碗','片'],'a cup of Milo'],['一＿面','碗',['杯','片'],'a bowl of noodles'],['两＿面包','片',['碗','杯'],'two slices of bread'],['一＿炒饭','盘',['杯','片'],'a plate of fried rice'],['两＿鸡蛋','个',['杯','片'],'two eggs']],'Pick the right measure word!','Drinks: 杯. Noodles: 碗. Fried rice: 盘. Bread: 片. Eggs: 个.'),
 {part:'try',title:'Build a sentence 排一排',who:'wala',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["每天"], ["我", "每天", "坐", "巴士", "上学", "。"]], [["，"], ["老板", "，", "我要", "一杯", "咖啡", "。"]], [["多少"], ["一共", "多少", "钱", "？"]]],
  mount:a=>tiles(a,[{w:['我','每天','坐','巴士','上学','。'],en:'I take the bus to school every day.',hint:'我每天 comes first.'},{w:['老板','，','我要','一杯','咖啡','。'],en:'Boss, I\'d like a cup of coffee.',hint:'Call the boss first: 老板，'},{w:['一共','多少','钱','？'],en:'How much altogether?',hint:'一共 = altogether.'}],WL+'Tap the words in order!')},
 traceSlide([['早','zǎo'],['车','chē'],['走','zǒu'],['吃','chī']]),
 {part:'check',title:'考考你 1',who:'otter',say:CH+'你怎么上学？ What does <b>怎么</b> mean?',draw:()=>zhw(320,180,'怎么','zěnme','',90),

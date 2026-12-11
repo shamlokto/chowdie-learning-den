@@ -481,6 +481,7 @@ const S=[
   show();a.say(CH+'Pick the right measure word for each thing.')}},
 
 {part:'try',title:'Build a sentence 排一排',who:'wala',say:'',draw:()=>`<g class="play"></g>`,
+ plan:[[["叫"], ["我", "叫", "Wala", "。"]], [["有"], ["我", "有", "一个", "哥哥", "。"]], [["我的"], ["这是", "我的", "妈妈", "。"]], [["今年"], ["我", "今年", "八", "岁", "。"]]],
  mount:a=>tiles(a,[{w:['我','叫','Wala','。'],en:'My name is Wala.',hint:'Start with 我 (I).'},{w:['我','有','一个','哥哥','。'],en:'I have an older brother.',hint:'我 → 有 (have) → how many → who.'},{w:['这是','我的','妈妈','。'],en:'This is my mum.',hint:'Start with 这是 (this is).'},{w:['我','今年','八','岁','。'],en:'I am eight years old this year.',hint:'我 → 今年 (this year) → 八 → 岁.'}],WL+'Tap the words in the right order to build each sentence. The full stop 。 comes last!')},
 
 {part:'check',title:'Quiz 1',who:'wala',say:WL+'What does <b>你好</b> mean?',
