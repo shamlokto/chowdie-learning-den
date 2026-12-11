@@ -6,6 +6,7 @@ import { dwellStep } from './places/hawker.js';
 import { pickTier, LINES, say as sayLine, beat } from './mine.js';
 import { robotStage, LINES as QLINES, lineText } from './quest.js';
 import { ROBOT_SPAWNS } from './layout.js';
+import { regionShown, zoneRegion } from './lair-rules.js';
 import { KINDS } from './fight.js';
 import { LEARN, hostLine, HOST_NAMES, freeStaffDue } from './learn.js';
 
@@ -27,7 +28,8 @@ const NAMES = { mommy: 'Mommy', flame: 'Flame', pebble: 'Pebble', mango: 'Mango'
 export const QUEST_ON = ['robots', 'boss', 'done'];
 export const present = (id, save) => (['dash', 'baddie', 'daddy'].includes(id) ? QUEST_ON.includes(robotStage(save)) : true);
 /* how many haywire robots are not rebooted yet */
-export const haywireLeft = save => ROBOT_SPAWNS.filter(r => KINDS[r.kind].haywire && !save.robots.rebooted.includes(r.id)).length;
+/* remake (Stream D): only robots in regions whose chapter has opened */
+export const haywireLeft = save => ROBOT_SPAWNS.filter(r => KINDS[r.kind].haywire && regionShown(save, zoneRegion(r.zone)) && !save.robots.rebooted.includes(r.id)).length;
 
 /* the nearest villager within TALK_R of (px, pz), or null */
 export function talkTarget(px, pz, spots) {

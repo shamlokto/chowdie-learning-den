@@ -12,7 +12,7 @@ const mem = (init = {}) => {
 };
 const SFX = '.backup-2026-12-11';
 // an old save as stored by the island today: odd spacing on purpose, so "byte for byte" is really checked
-const base = S.emptySave('p1', 'wala');
+const { saga: _noSaga, ...base } = S.emptySave('p1', 'wala');   // an old save: no saga field (remake D: emptySave now has one)
 const OLD = JSON.stringify({ ...base, coins: 1234, counts: { ...base.counts, brick: 7, glass: 3 }, stickers: { looked: ['a'] } }).replace('"version":2,', '"version":2, ');
 const OLDKEEP = OLD.replace('"coins":1234', '"coins":1200');
 
@@ -78,8 +78,10 @@ test('blocked storage never throws', () => {
 
 test('writeSave backs up the old stored save before it writes the first save with saga', () => {
   const st = mem({ 'denIsland:willis': OLD, 'denIsland:willis:keep': OLDKEEP });
-  const plain = S.loadSave(st, 'willis');
-  S.writeSave(st, 'willis', plain);   // no saga yet: the island today, nothing backed up
+  const { saga: _noSaga, ...plain } = S.loadSave(st, 'willis');   // remake D: the loaded save now carries saga, so the load itself backs up
+  assert.equal(st.m['denIsland:willis' + SFX], OLD);
+  delete st.m['denIsland:willis' + SFX]; delete st.m['denIsland:willis:keep' + SFX];
+  S.writeSave(st, 'willis', plain);   // a save without saga: nothing backed up
   assert.equal(st.m['denIsland:willis' + SFX], undefined);
   st.m['denIsland:willis'] = OLD; st.m['denIsland:willis:keep'] = OLDKEEP;
   S.writeSave(st, 'willis', { ...plain, saga: { ch: 0 } });

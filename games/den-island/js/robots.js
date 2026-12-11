@@ -2,7 +2,9 @@
    (createRobots): six InstancedMeshes for every robot, AI only near the camera, distance culling, gifts.
    Robots are rebooted, never destroyed: a rebooted robot spins, its lights turn green and it gives blocks. */
 import { KINDS, HAYWIRE_MOVE, CONTACT, BARS, ELEMENT_COLOR, FRIENDLY_COLOR, badgeColor } from './fight.js';
+import { partsOf, propParts, HAYWIRE_LIGHT } from './botlook.js';
 import { ROBOT_ZONES, ROBOT_SPAWNS, CULL_FAR } from './layout.js';
+import { fieldRobot, zoneRegion } from './lair-rules.js';
 import { dwellStep } from './places/hawker.js';
 
 export const ACTIVE_R = 40;
@@ -15,7 +17,7 @@ export const zoneOf = id => ROBOT_ZONES.find(z => z.id === id) || null;
 export function stepRobot(r, dt, hero, zone, rng = Math.random, canStand = null) {
   const o = { ...r };
   if (o.stunned > 0) { o.stunned = Math.max(0, o.stunned - dt); o.moving = 0; return o; }
-  const leash = zone.r + HAYWIRE_MOVE.leash;
+  const leash = zone.r + (zone.leash ?? HAYWIRE_MOVE.leash);   // remake: a zone may keep its robots on a shorter leash
   const inLeash = (x, z) => Math.hypot(x - zone.x, z - zone.z) <= leash;
   let tx = null, tz = null, speed = 0;
   const dh = Math.hypot(hero.x - o.x, hero.z - o.z);
@@ -40,43 +42,23 @@ export function stepRobot(r, dt, hero, zone, rng = Math.random, canStand = null)
 export const contactHit = (r, hero, now) => !!r.haywire && !(r.stunned > 0) && !(r.spin > 0) && Math.hypot(hero.x - r.x, hero.z - r.z) < CONTACT.r &&
   now - (r.lastHit ?? -Infinity) >= CONTACT.cooldown;
 
-/* ---------- the look: parts per kind, in robot-local units (feet at y 0, facing +z) ---------- */
-const BODY = { tidybot: 0xcfe8f5, beepbeep: 0xffd36b, frostbot: 0xbfe3ff, sparkbot: 0xffc27a, clunkbot: 0xb98b5e, wobblebot: 0xc9a6ff };
-const HAYWIRE_LIGHT = 0xffa030;
-/* mesh: 0 body, 1 head, 2 eye, 3 pupil, 4 wheel, 5 deco. role 'light' parts turn green on reboot. */
-export function partsOf(kind) {
-  const c = BODY[kind], P = [];
-  const add = (mesh, pos, scale, color, role) => P.push({ mesh, pos, scale, color, role });
-  const tall = kind === 'beepbeep', low = kind === 'tidybot';
-  const bodyY = low ? 0.42 : tall ? 0.72 : 0.55, bodyS = low ? [1.0, 0.42, 0.72] : tall ? [0.56, 0.8, 0.5] : [0.8, 0.56, 0.6];
-  const headY = bodyY + bodyS[1] / 2 + 0.24;
-  add(0, [0, bodyY, 0], bodyS, c);
-  add(1, [0, headY, 0], low ? [0.62, 0.4, 0.52] : [0.6, 0.46, 0.52], c);
-  for (const s of [-1, 1]) { add(2, [s * 0.14, headY + 0.02, 0.265], [1, 1, 1], 0xffffff); add(3, [s * 0.14, headY + 0.02, 0.29], [1, 1, 1], 0x2b2b3a); }
-  if (tall) add(4, [0, 0.2, 0], [1.3, 1.3, 1.3], 0x3b3f4a);
-  else for (const s of [-1, 1]) add(4, [s * (bodyS[0] / 2 + 0.04), 0.2, 0], [1, 1, 1], 0x3b3f4a);
-  add(5, [0, headY + 0.36, 0], [0.12, 0.12, 0.12], HAYWIRE_LIGHT, 'light');                 // the antenna light
-  add(5, [0, headY + 0.26, 0], [0.04, 0.16, 0.04], 0x8a8f99);                                // its stalk
-  add(5, [0, bodyY + 0.02, bodyS[2] / 2 + 0.02], [0.22, 0.22, 0.04], kind === 'wobblebot' ? ELEMENT_COLOR.sword : badgeColor(kind), 'badge');
-  if (kind === 'tidybot') add(5, [0, 0.12, bodyS[2] / 2 + 0.06], [0.9, 0.1, 0.12], 0xe6c86e);                       // bristles
-  if (kind === 'frostbot') for (const s of [-1, 1]) add(5, [s * 0.44, bodyY + 0.22, 0], [0.24, 0.2, 0.24], 0xeefaff);   // ice chunks
-  if (kind === 'sparkbot') for (const s of [-1, 1]) add(5, [s * 0.2, headY + 0.3, 0], [0.07, 0.2, 0.07], 0xfff15a, 'light');   // spark tips
-  if (kind === 'clunkbot') { add(5, [0.41, bodyY - 0.05, 0.08], [0.02, 0.2, 0.22], 0x8a4b22); for (const s of [-1, 1]) add(5, [s * 0.22, 0.08, 0.08], [0.32, 0.16, 0.5], 0x6d5a48); }   // rust and big feet
-  if (kind === 'wobblebot') add(5, [0, bodyY + 0.2, bodyS[2] / 2 + 0.05], [0.3, 0.3, 0.08], 0xff6fa8);   // the big reset button
-  return P;
-}
+export { partsOf } from './botlook.js';
 
 /* ---------- browser: the fleet ---------- */
 export function createRobots(ctx) {
   const { THREE, scene, camera, player, floorAt, reduceMotion } = ctx;
   const rng = ctx.rng || Math.random;
   const rebooted = new Set((ctx.getSave().robots || { rebooted: [] }).rebooted);
+  /* remake: each robot has its region (shown once that chapter opens), bars by chapter, its weakness list and its region's
+     prop while muddled. ctx.regionShown(region) says which regions are open. */
+  const shownBy = ctx.regionShown || (() => true);
   const R = ROBOT_SPAWNS.map((s, i) => {
     const z = zoneOf(s.zone), n = ROBOT_SPAWNS.filter(t => t.zone === s.zone).indexOf(s), a = n * 2.1 + i * 0.3;
-    const x = z.x + Math.cos(a) * z.r * 0.6, zz = z.z + Math.sin(a) * z.r * 0.6;
-    return { id: s.id, kind: s.kind, zone: s.zone, home: { x, z: zz }, x, z: zz, y: floorAt(x, zz, 9) ?? 6, face: a,
-      haywire: KINDS[s.kind].haywire && !rebooted.has(s.id), bars: BARS, bonks: 0, stunned: 0, spin: 0, wob: 0, goal: null, wait: rng() * 2,
-      lastHit: -Infinity, parts: partsOf(s.kind), seen: false };
+    const x = z.x + Math.cos(a) * z.r * 0.6, zz = z.z + Math.sin(a) * z.r * 0.6, f = fieldRobot(s);
+    const parts = partsOf(s.kind).map(p => ({ ...p })).concat(KINDS[s.kind].haywire && z.prop ? propParts(z.prop, partsOf(s.kind)) : []);
+    return { id: s.id, kind: s.kind, zone: s.zone, region: zoneRegion(s.zone), home: { x, z: zz }, x, z: zz, y: floorAt(x, zz, 9) ?? 6, face: a,
+      haywire: KINDS[s.kind].haywire && !rebooted.has(s.id), bars: f.bars, max: f.bars, weak: f.weak, scale: f.scale, bonks: 0, stunned: 0, spin: 0, wob: 0, goal: null, wait: rng() * 2,
+      lastHit: -Infinity, parts, seen: false, open: false };
   });
   /* the six meshes */
   const geos = [new THREE.BoxGeometry(1, 1, 1), new THREE.BoxGeometry(1, 1, 1),
@@ -91,23 +73,27 @@ export function createRobots(ctx) {
     scene.add(m); return m;
   });
   const col = new THREE.Color();
+  const badgeOf = r => (!r.haywire ? FRIENDLY_COLOR : r.weak.length === 1 ? ELEMENT_COLOR[r.weak[0]] : 0xffd84a);
   const paint = r => {
     for (const p of r.parts) {
-      const c = p.role === 'light' ? (r.haywire ? (p.color === HAYWIRE_LIGHT ? HAYWIRE_LIGHT : p.color) : FRIENDLY_COLOR) : p.color;
+      let c = p.role === 'light' ? (r.haywire ? (p.color === HAYWIRE_LIGHT ? HAYWIRE_LIGHT : p.color) : FRIENDLY_COLOR) : p.color;
+      if (p.role === 'badge') c = badgeOf(r);
+      if (p.role === 'half0' || p.role === 'half1') c = ELEMENT_COLOR[r.weak[p.role === 'half0' ? 0 : r.weak.length - 1]] || p.color;
       meshes[p.mesh].setColorAt(p.slot, col.setHex(c));
     }
     for (const m of meshes) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   };
   R.forEach(paint);
-  const M = new THREE.Matrix4(), L = new THREE.Matrix4(), S = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  const M = new THREE.Matrix4(), L = new THREE.Matrix4(), S = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), SC = new THREE.Vector3(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
   function place(r, hidden) {
     if (hidden) { for (const p of r.parts) meshes[p.mesh].setMatrixAt(p.slot, ZERO); return; }
     const tilt = r.haywire && !reduceMotion ? Math.sin(r.wob * 7) * 0.08 : 0;
     const spinA = r.spin > 0 ? (1.2 - r.spin) * Math.PI * 4 : 0;
     E.set(0, r.face + spinA, tilt); Q.setFromEuler(E);
     const hop = r.spin > 0 ? Math.sin((1.2 - r.spin) / 1.2 * Math.PI) * 0.4 : r.stunned > 0 ? 0 : (r.haywire && !reduceMotion ? Math.abs(Math.sin(r.wob * 9)) * 0.04 : 0);
-    M.compose(V.set(r.x, r.y + hop, r.z), Q, ONE);
+    M.compose(V.set(r.x, r.y + hop, r.z), Q, SC.setScalar(r.scale || 1));
     for (const p of r.parts) {
+      if (p.role === 'crate' || (p.role === 'prop' && !r.haywire)) { meshes[p.mesh].setMatrixAt(p.slot, ZERO); continue; }   // a rebooted robot puts its prop down
       L.makeTranslation(p.pos[0], p.pos[1], p.pos[2]); S.makeScale(p.scale[0], p.scale[1], p.scale[2]);
       meshes[p.mesh].setMatrixAt(p.slot, L.premultiply(M).multiply(S));
     }
@@ -141,9 +127,11 @@ export function createRobots(ctx) {
     const cx = camera.position.x, cz = camera.position.z, hero = { x: player.x, z: player.z };
     let haywireNear = false, friendlyNear = null;
     let anyNear = false;
+    const openNow = {};
     for (const r of R) {
+      r.open = openNow[r.region] ?? (openNow[r.region] = !!shownBy(r.region));
       const dc = Math.hypot(r.x - cx, r.z - cz);
-      if (dc > CULL_FAR) { place(r, true); continue; }
+      if (dc > CULL_FAR || !r.open) { place(r, true); continue; }
       anyNear = true;
       if (dc <= ACTIVE_R || r.spin > 0) {
         const zone = zoneOf(r.zone);
@@ -182,23 +170,24 @@ export function createRobots(ctx) {
     const rh = raycaster.intersectObjects(meshes, false)[0];
     if (gh && (!rh || gh.distance < rh.distance)) { const g = gifts.find(k => k.mesh === gh.object); if (g && ctx.walkTo) ctx.walkTo(g.x, g.z); return 'gift:' + g.key; }
     const r = instanceRobot(rh);
-    return r && Math.hypot(r.x - camera.position.x, r.z - camera.position.z) <= CULL_FAR ? r.id : null;
+    return r && r.open && Math.hypot(r.x - camera.position.x, r.z - camera.position.z) <= CULL_FAR ? r.id : null;
   }
   const get = id => R.find(r => r.id === id) || null;
   function reboot(id, gifts = GIFTS.onReboot) {
     const r = get(id); if (!r || !r.haywire) return false;
-    r.haywire = false; r.spin = reduceMotion ? 0.01 : 1.2; r.stunned = 0; r.goal = null; r.bars = 0;
+    r.haywire = false; r.spin = reduceMotion ? 0.01 : 1.2; r.stunned = 0; r.goal = null; r.bars = 0; paint(r);
+    if (ctx.loot && ctx.loot(r)) return true;   // remake: Stream C's bouncy pickups, when they are there
     for (let k = 0; k < gifts; k++) drop(KINDS[r.kind].gift, r.x, r.z);
     return true;
   }
   /* a knock-back: every robot not rebooted in that zone goes home with full bars */
   function resetZone(zoneId) {
-    for (const r of R) if (r.zone === zoneId && r.haywire) Object.assign(r, { bars: BARS, bonks: 0, stunned: 0, goal: null, x: r.home.x, z: r.home.z, lastHit: -Infinity });
+    for (const r of R) if (r.zone === zoneId && r.haywire) Object.assign(r, { bars: r.max || BARS, bonks: 0, stunned: 0, goal: null, x: r.home.x, z: r.home.z, lastHit: -Infinity });
   }
   function close() { for (const g of gifts.slice()) { scene.remove(g.mesh); } gifts.length = 0; }
   return {
     update, tap, get, reboot, resetZone, close, drop,
-    list: () => R.map(r => ({ id: r.id, kind: r.kind, zone: r.zone, x: r.x, y: r.y, z: r.z, haywire: r.haywire, bars: r.bars, bonks: r.bonks, stunned: r.stunned, spin: r.spin })),
+    list: () => R.map(r => ({ id: r.id, kind: r.kind, zone: r.zone, region: r.region, open: r.open, weak: r.weak.slice(), max: r.max, x: r.x, y: r.y, z: r.z, haywire: r.haywire, bars: r.bars, bonks: r.bonks, stunned: r.stunned, spin: r.spin })),
     get gifts() { return gifts.map(g => ({ key: g.key, type: g.type, x: g.x, z: g.z })); },
     get shown() { return shown; }, meshes,
     set(id, fields) { const r = get(id); if (r) Object.assign(r, fields); return !!r; },

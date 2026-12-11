@@ -91,26 +91,44 @@ export const VILLAGERS = [
 export const CULL_FAR = 52;
 export const FOG = { near: 32, far: 52 };
 
-/* ---------- wave 3: the runaway robots ----------
-   Four wild zones on the mainland's far edges, away from home, the village and the lookout (world.test pins the rules).
-   Robots wander inside r and never leave r + HAYWIRE_MOVE.leash. The first zone (nearest the village) holds one of each
-   haywire kind. */
+/* ---------- the robots, by region and chapter (remake, Stream D) ----------
+   Three zones per chapter region. Robots wander inside r and chase the hero at most `leash` past it (short here, so a zone
+   never spills onto a place, a lair or a path crossing: zonerules.js and lairs.test pin the spacing). The old wave 3 zone
+   ids (east, north, cape, shore) stay valid as names only. Spawn ids are `<region>-<zone><n>` (meadows-11 ...), so they
+   never clash with the old reboot ids (frost-1 ...) kept in a save. `any`: any spell reboots it (chapter 1). */
+export const OLD_ZONE_IDS = ['east', 'north', 'cape', 'shore'];
 export const ROBOT_ZONES = [
-  { id: 'east', x: 68, z: 49, r: 7 },
-  { id: 'north', x: 72, z: 24, r: 7 },
-  { id: 'cape', x: 84, z: 10, r: 7 },
-  { id: 'shore', x: 88, z: 72, r: 5 },
+  { id: 'm1', region: 'meadows', x: 13, z: 100, r: 4, leash: 3, prop: 'pot' },
+  { id: 'm2', region: 'meadows', x: 48, z: 104, r: 5, leash: 3, prop: 'pot' },
+  { id: 'm3', region: 'meadows', x: 14, z: 118, r: 4, leash: 3, prop: 'pot' },
+  { id: 'g1', region: 'gear', x: 68, z: 51, r: 4, leash: 3, prop: 'cog' },
+  { id: 'g2', region: 'gear', x: 80, z: 91, r: 3, leash: 3, prop: 'cog' },
+  { id: 'g3', region: 'gear', x: 80, z: 51, r: 3, leash: 3, prop: 'cog' },
+  { id: 'f1', region: 'frost', x: 72, z: 30, r: 4, leash: 3, prop: 'snow' },
+  { id: 'f2', region: 'frost', x: 96, z: 10, r: 4, leash: 3, prop: 'snow' },
+  { id: 'f3', region: 'frost', x: 64, z: 12, r: 4, leash: 3, prop: 'snow' },
+  { id: 'i1', region: 'ink', x: 90, z: 108, r: 4, leash: 3, prop: 'bucket' },
+  { id: 'i2', region: 'ink', x: 115, z: 74, r: 4, leash: 3, prop: 'bucket' },
+  { id: 'i3', region: 'ink', x: 119, z: 96, r: 4, leash: 3, prop: 'bucket' },
 ];
+const spawns = (region, zone, kinds, extra = {}) => kinds.map((kind, i) => ({ id: `${region}-${zone.slice(1)}${i + 1}`, kind, zone, ...extra }));
 export const ROBOT_SPAWNS = [
-  { id: 'frost-1', kind: 'frostbot', zone: 'east' }, { id: 'spark-1', kind: 'sparkbot', zone: 'east' },
-  { id: 'clunk-1', kind: 'clunkbot', zone: 'east' }, { id: 'wobble-1', kind: 'wobblebot', zone: 'east' },
-  { id: 'tidy-1', kind: 'tidybot', zone: 'east' },
-  { id: 'frost-2', kind: 'frostbot', zone: 'north' }, { id: 'spark-2', kind: 'sparkbot', zone: 'north' },
-  { id: 'beep-1', kind: 'beepbeep', zone: 'north' }, { id: 'tidy-2', kind: 'tidybot', zone: 'north' },
-  { id: 'clunk-2', kind: 'clunkbot', zone: 'cape' }, { id: 'wobble-2', kind: 'wobblebot', zone: 'cape' },
-  { id: 'frost-3', kind: 'frostbot', zone: 'cape' }, { id: 'beep-2', kind: 'beepbeep', zone: 'cape' },
-  { id: 'spark-3', kind: 'sparkbot', zone: 'shore' }, { id: 'clunk-3', kind: 'clunkbot', zone: 'shore' },
-  { id: 'wobble-3', kind: 'wobblebot', zone: 'shore' }, { id: 'tidy-3', kind: 'tidybot', zone: 'shore' },
+  /* chapter 1, Blossom Meadows: 5 Wobblebots and a Bitbot (any spell), 2 Tidybots and a Beep-Beep */
+  ...spawns('meadows', 'm1', ['wobblebot', 'wobblebot', 'tidybot'], { any: true }),
+  ...spawns('meadows', 'm2', ['wobblebot', 'bitbot', 'wobblebot', 'beepbeep'], { any: true }),
+  ...spawns('meadows', 'm3', ['wobblebot', 'tidybot'], { any: true }),
+  /* chapter 2, Gearwork Canyon: 3 Clunkbots, 2 Peekabots, a Chonkbot, a Wobblebot, a Tidybot */
+  ...spawns('gear', 'g1', ['clunkbot', 'peekabot', 'wobblebot']),
+  ...spawns('gear', 'g2', ['clunkbot', 'chonkbot', 'tidybot']),
+  ...spawns('gear', 'g3', ['clunkbot', 'peekabot']),
+  /* chapter 3, Frostpeak Falls: 3 Sparkbots, 2 Splitbots, 2 Bitbots, a Clunkbot, a Beep-Beep */
+  ...spawns('frost', 'f1', ['sparkbot', 'splitbot', 'bitbot']),
+  ...spawns('frost', 'f2', ['sparkbot', 'splitbot', 'clunkbot', 'beepbeep']),
+  ...spawns('frost', 'f3', ['sparkbot', 'bitbot']),
+  /* chapter 4, Inkwater Cove: 3 Frostbots, 2 Foambots, 2 Mixbots, a Chonkbot, a Wobblebot, a Tidybot */
+  ...spawns('ink', 'i1', ['frostbot', 'foambot', 'mixbot', 'tidybot']),
+  ...spawns('ink', 'i2', ['frostbot', 'foambot', 'chonkbot']),
+  ...spawns('ink', 'i3', ['frostbot', 'mixbot', 'wobblebot']),
 ];
 /* Robo-Daddy's arena: a flat yard west of Baddie Daddy's workshop (WORKSHOP, wave 2) */
 export const ARENA = { x: 43.5, z: 79.5, r: 6 };

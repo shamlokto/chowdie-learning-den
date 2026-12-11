@@ -184,10 +184,10 @@ test('wave 3: Immortal Dash is absent while locked or waiting and gives the spel
 
 import { LINES as QL } from '../js/quest.js';
 test('wave 3: Baddie and Baddie Daddy at each stage; only the story lines are voiced, and none carries a number', () => {
-  const at = (started, rebooted = [], fixed = [], bossDone = false) => { const s = emptySave('p1'); s.unlocks.boulder = true; s.robotQuest.started = started; s.robotQuest.bossDone = bossDone; s.robots.rebooted = rebooted; s.bestiary.fixed = fixed; return s; };
-  const waiting = at(false), robots = at(true, ['frost-1']), boss = at(true, [], ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot']), done = at(true, [], ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot'], true);
+  const at = (started, rebooted = [], fixed = [], bossDone = false) => { const s = emptySave('p1'); s.unlocks.boulder = true; s.robotQuest.started = started; s.robotQuest.bossDone = bossDone; s.robots.rebooted = rebooted; s.bestiary.fixed = fixed; s.saga.ch = 1; return s; };
+  const waiting = at(false), robots = at(true, ['meadows-11']), boss = at(true, [], ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot']), done = at(true, [], ['frostbot', 'sparkbot', 'clunkbot', 'wobblebot'], true);
   assert.equal(present('baddie', waiting), false); assert.equal(present('daddy', robots), true);
-  assert.equal(lineFor('baddie', robots, 'p1').say, '11 robots are still haywire. Can you help?');
+  assert.equal(lineFor('baddie', robots, 'p1').say, '5 robots are still haywire. Can you help?');
   assert.equal(lineFor('baddie', boss, 'p1').say, 'Robo-Daddy is at the workshop!');
   assert.equal(lineFor('baddie', done, 'p1').say, QL['boss.end.3'].text); assert.equal(lineFor('baddie', done, 'p1').voice, 'boss.end.3');
   assert.equal(lineFor('daddy', robots, 'p1').say, 'Ho ho ho! Look for the badge colour on each robot.');

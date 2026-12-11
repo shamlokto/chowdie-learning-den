@@ -6,6 +6,7 @@ import { battleDefault, salvageBattle, cloneBattle } from './battle-save.js';
 import { lifeEmpty, lifeClone, lifeSalvage } from './lifesave.js';   // island life: farm, fish, pets, errands, stickers
 import { howtoEmpty, howtoClone, howtoSalvage } from './howtosave.js';
 import { portalEmpty, portalClone, portalSalvage } from './portalsave.js';   // the Den Portal: gifts seen, the egg   // the how-to help: first-time cards seen
+import { SAGA_DEFAULT, cloneSaga, salvageSaga } from './saga.js';   // remake B (stub by D): the story chapters
 import { backupBeforeMigrate } from './backup.js';   // remake S: the old island's saves are kept safe
 
 export const SAVE_VERSION = 2;
@@ -79,6 +80,7 @@ export function emptySave(level, hero = null) {
     ...lifeEmpty(),   // island life (lifesave.js)
     ...howtoEmpty(),   // the how-to help (howtosave.js)
     ...portalEmpty(),   // the Den Portal (portalsave.js)
+    saga: SAGA_DEFAULT(),   // remake B: the story chapters (saga.js)
   };
 }
 
@@ -108,6 +110,7 @@ const clone = s => ({
   ...lifeClone(s),
   ...howtoClone(s),
   ...portalClone(s),
+  saga: cloneSaga(s.saga),   // remake B
 });
 export const cloneSave = s => clone(s);
 
@@ -215,6 +218,7 @@ function salvage(s, denUser) {
   Object.assign(out, lifeSalvage(s));   // island life: each field on its own
   Object.assign(out, howtoSalvage(s));   // the how-to help
   Object.assign(out, portalSalvage(s));   // the Den Portal
+  out.saga = salvageSaga(s);   // remake B: an old save gets its chapter from the bridge and the boss
   return out;
 }
 
