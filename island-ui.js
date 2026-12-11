@@ -9,6 +9,16 @@
   const now = () => new Date();
   const load = () => T.load(store, now());
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  /* "learning first, then play": the line that says how many lessons are still needed today */
+  const needLine = s => s.need === 1 ? (s.lessons ? 'Do one more Den lesson first, then the island opens.' : 'Do a Den lesson first, then the island opens.')
+    : `Do ${s.need}${s.lessons ? ' more' : ''} Den lessons first, then the island opens.`;
+  /* treats.js and treats-ui.js (Family treats) are fetched when a parent opens them, from beside this file */
+  const BASE = ((document.currentScript && document.currentScript.src) || '').replace(/island-ui\.js(\?.*)?$/, '');
+  const need = (name, test) => new Promise(res => {
+    if (test()) return res(true);
+    const sc = document.createElement('script'); sc.src = BASE + name; sc.onload = () => res(test()); sc.onerror = () => res(false); document.head.appendChild(sc);
+  });
+  const loadTreats = () => need('treats.js', () => !!window.DenTreats).then(ok => ok && need('treats-ui.js', () => !!window.DenTreatsUI));
   const CHOWDIE = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="10" cy="11" r="5" fill="#8a5a36"/><circle cx="30" cy="11" r="5" fill="#8a5a36"/><circle cx="20" cy="22" r="14" fill="#a46c43"/><ellipse cx="20" cy="27" rx="9" ry="7" fill="#f1d9b5"/><circle cx="14" cy="19" r="2.6" fill="#2b1a10"/><circle cx="26" cy="19" r="2.6" fill="#2b1a10"/><ellipse cx="20" cy="24" rx="3" ry="2.2" fill="#2b1a10"/><path d="M17 29q3 2.5 6 0" fill="none" stroke="#2b1a10" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
   let styled = false;
@@ -47,18 +57,18 @@
   }
 
   // ---------- parent panel ----------
-  function parentPanel({ kid = who(), onChange = () => {} } = {}) {
+  function parentPanel({ kid = who(), onChange = () => {}, view = 'time' } = {}) {
     style();
     let k = T.kidOf(kid), unlocked = false;
     const wrap = document.createElement('div');
-    wrap.className = 'it-panel'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Island time for parents');
+    wrap.className = 'it-panel'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'For parents: island time and family treats');
     const box = document.createElement('div'); box.className = 'it-pbox'; wrap.appendChild(box);
     const close = () => { wrap.remove(); onChange(); };
     wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
     const note = '<p class="it-note">This works on this device and this browser only. Clearing the browser or changing the clock gets round it.</p>';
     function pinView() {
       const st = load(), first = !st.s.pin;
-      box.innerHTML = `<h2>Island time: parents</h2><p>${first ? 'Choose a PIN (4 to 8 digits). You will need it to open this panel.' : 'Enter your PIN.'}</p>
+      box.innerHTML = `<h2>Parents</h2><p>${first ? 'Choose a PIN (4 to 8 digits). You will need it to open this panel.' : 'Enter your PIN.'}</p>
 <input type="password" inputmode="numeric" autocomplete="off" class="it-pin" aria-label="PIN" maxlength="8">
 ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="it-pin2" aria-label="PIN again" placeholder="Again" maxlength="8">' : ''}
 <p class="it-err" role="alert"></p><button type="button" class="it-btn go it-ok">${first ? 'Set PIN' : 'Open'}</button><button type="button" class="it-btn soft it-x">Close</button>${note}`;
@@ -72,7 +82,7 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
           if (a !== b) { err.textContent = 'The two PINs are different.'; return; }
           T.update(store, s => { T.setPin(s, a); }, now());
         } else if (!T.checkPin(load(), a)) { err.textContent = 'That PIN is not right.'; return; }
-        unlocked = true; mainView();
+        unlocked = true; view === 'treats' ? treatsView() : mainView();
       };
       box.querySelector('.it-ok').onclick = ok;
       box.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); }));
@@ -84,22 +94,25 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
       const line = s.off ? 'The time limit is off on this device.'
         : s.open ? `${T.KIDS[k]} can play as long as they like today.`
         : s.shut ? `The island is locked for ${T.KIDS[k]} today.`
+        : !s.ready && !(s.left > 0) ? `${T.KIDS[k]}: ${s.lessons ? s.lessons + ' lesson' + (s.lessons === 1 ? '' : 's') : 'no lesson yet'} today. The island opens after ${s.first} lesson${s.first === 1 ? '' : 's'}.`
         : `${T.KIDS[k]}: ${s.lessons} lesson${s.lessons === 1 ? '' : 's'} today, ${T.minutesText(Math.ceil(s.left / 60))} left.`;
-      box.innerHTML = `<h2>Island time: parents</h2>
+      box.innerHTML = `<h2>Parents: island time</h2>
 <div class="it-kids" role="group" aria-label="Which child">${Object.keys(T.KIDS).map(x => `<button type="button" data-kid="${x}" aria-pressed="${x === k}">${T.KIDS[x]}</button>`).join('')}</div>
 <p class="it-status" role="status"><b>${esc(line)}</b></p>
 <button type="button" class="it-btn go" data-act="add">Add 10 minutes</button>
 <button type="button" class="it-btn" data-act="open">Unlock for the rest of today</button>
 <button type="button" class="it-btn" data-act="shut">Lock now</button>
-<div class="it-row"><label>Minutes per lesson <input type="number" min="1" max="120" class="it-per" value="${st.s.perLesson}"></label>
-<label>Daily most <input type="number" min="0" max="600" class="it-cap" value="${st.s.cap}"></label></div>
+<div class="it-row"><label>Daily island time (minutes) <input type="number" min="0" max="600" class="it-daily" value="${st.s.daily}"></label>
+<label>Lessons first <input type="number" min="0" max="10" class="it-first" value="${st.s.first}"></label></div>
+<p class="it-note">The island opens for the daily time once a child has finished this many Den lessons today (0: always open). More lessons do not add time.</p>
 <button type="button" class="it-btn soft" data-act="rules">Save these numbers</button>
 <div class="it-row"><label><input type="checkbox" class="it-off" ${st.s.off ? 'checked' : ''}> Switch the time limit off (on this device)</label></div>
+<button type="button" class="it-btn go it-treats">🎁 Family treats and tickets</button>
 <button type="button" class="it-btn soft" data-act="pin">Change PIN</button>
 <button type="button" class="it-btn soft it-x">Done</button>${note}`;
       box.querySelectorAll('[data-kid]').forEach(b => { b.onclick = () => { k = b.dataset.kid; mainView(); }; });
       const act = { add: s2 => T.addMinutes(s2, k, 10), open: s2 => T.unlockToday(s2, k), shut: s2 => T.lockNow(s2, k),
-        rules: s2 => T.setRules(s2, box.querySelector('.it-per').value, box.querySelector('.it-cap').value) };
+        rules: s2 => T.setRules(s2, box.querySelector('.it-daily').value, box.querySelector('.it-first').value) };
       box.querySelectorAll('[data-act]').forEach(b => {
         b.onclick = () => {
           if (b.dataset.act === 'pin') { T.update(store, s2 => { s2.s.pin = null; }, now()); unlocked = false; return pinView(); }
@@ -108,6 +121,17 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
       });
       box.querySelector('.it-off').onchange = e => { T.update(store, s2 => { T.setOff(s2, e.target.checked); }, now()); mainView(); onChange(); };
       box.querySelector('.it-x').onclick = close;
+      box.querySelector('.it-treats').onclick = treatsView;
+    }
+    /* Family treats (treats-ui.js): the treat list and the children's tickets, behind the same PIN */
+    function treatsView() {
+      if (!unlocked) return pinView();
+      box.innerHTML = '<h2>Parents: family treats</h2><p>Loading…</p>';
+      loadTreats().then(ok => {
+        if (!wrap.isConnected) return;
+        if (!ok) { box.innerHTML = '<h2>Parents: family treats</h2><p class="it-err">Could not load the treats. Check the connection.</p><button type="button" class="it-btn soft it-x">Back</button>'; box.querySelector('.it-x').onclick = mainView; return; }
+        window.DenTreatsUI.parentView(box, { onBack: mainView, onDone: close, onChange });
+      });
     }
     document.body.appendChild(wrap);
     pinView();
@@ -128,9 +152,8 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
     const title = el.querySelector('#itTitle'), say = el.querySelector('#itSay'), go = el.querySelector('.it-go');
     function render() {
       const st = load(), s = T.status(st, kid);
-      const per = s.perLesson, cap = s.cap;
-      if (s.left > 0) {
-        title.textContent = mode === 'timesup' ? 'You earned more time!' : 'The island is open!';
+      if (s.left > 0) {   // after time's up, more time can only come from a grown-up (more lessons add nothing)
+        title.textContent = mode === 'timesup' ? 'A grown-up added more time!' : 'The island is open!';
         say.textContent = s.left === Infinity ? 'Have fun on Den Island.' : `You have ${T.minutesText(Math.ceil(s.left / 60))} of island time.`;
         go.textContent = mode === 'timesup' ? 'Keep playing' : 'Play on the island'; go.hidden = !onGo;
         return;
@@ -139,8 +162,8 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
       if (mode === 'timesup') { title.textContent = "Time's up for today!"; say.textContent = 'Your island is saved. See you tomorrow!'; return; }
       title.textContent = 'The island is resting';
       say.textContent = s.shut ? 'A grown-up has closed the island for today. See you tomorrow!'
-        : s.capped && s.lessons ? "You have used today's island time. Your island is saved. See you tomorrow!"
-        : `Finish a lesson in the Den to open the island. Each lesson gives you ${per} minutes, up to ${cap} a day.`;
+        : !s.ready ? needLine(s)
+        : "You have used today's island time. Your island is saved. See you tomorrow!";
     }
     go.onclick = () => { if (T.status(load(), kid).left > 0 && onGo) { stop(); el.remove(); onGo(); } };
     el.querySelector('.it-parent').onclick = () => parentPanel({ kid, onChange: render });
@@ -160,7 +183,8 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
     style();
     const render = () => {
       const s = T.status(load(), who());
-      const text = s.left === Infinity ? '🏝️ Island open today' : s.left > 0 ? `🏝️ ${T.minutesText(Math.ceil(s.left / 60))} of island time` : '🔒 Finish a lesson to open the island';
+      const text = s.left === Infinity ? '🏝️ Island open today' : s.left > 0 ? `🏝️ Island open: ${T.minutesText(Math.ceil(s.left / 60))} today`
+        : s.shut ? '🔒 The island is closed today' : !s.ready ? '🔒 ' + needLine(s).replace(/\.$/, '') : '🏝️ Island time is done for today. See you tomorrow!';
       for (const c of cards) {
         let d = c.querySelector('.it-door');
         if (!d) { d = document.createElement('span'); d.className = 'it-door'; c.appendChild(d); }
@@ -170,7 +194,7 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
     };
     const panel = cards[0].closest('.subject-panel'), spot = (panel && panel.querySelector('.panel-header-banner')) || cards[0].closest('.deck-grid') || cards[0];
     if (!document.querySelector('.it-hublink')) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'it-hublink'; b.textContent = 'Parents: island time';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'it-hublink'; b.textContent = 'Parents: island time and treats';
       b.onclick = () => parentPanel({ kid: who(), onChange: render });
       spot.insertAdjacentElement('afterend', b);
     }
@@ -181,6 +205,6 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
     document.addEventListener('click', () => setTimeout(render, 50));
   }
 
-  window.DenIslandUI = { parentPanel, screen, door, style, CHOWDIE };
+  window.DenIslandUI = { parentPanel, screen, door, style, CHOWDIE, needLine, loadTreats };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', door); else door();
 })();

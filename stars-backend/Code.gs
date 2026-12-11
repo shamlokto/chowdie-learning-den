@@ -51,9 +51,20 @@ function handle(p) {
         } else if (ev.type === 'bonus') {
           if (mine.some(r => r.type === 'bonus' && r.key === ev.key)) kind = 'had';
           else { stars = BONUS[ev.kind] || 0; kind = 'bonus'; }
+        } else if (ev.type === 'treat') {
+          // a family treat: the stars a child spends (Willis and Megan only), never more than the balance
+          const n = Math.round(Number(ev.value));
+          if (['willis', 'megan'].indexOf(p.user) < 0 || !(n >= 1 && n <= 1000) || mine.some(r => r.key === ev.key)) kind = 'had';
+          else if (state(mine, now).balance < n) kind = 'short';
+          else { stars = -n; kind = 'treat'; }
+        } else if (ev.type === 'refund') {
+          // a cancelled treat ticket: gives back exactly what its spend took, once
+          const tid = String(ev.key || '').replace(/^refund:/, ''), spend = mine.find(r => r.type === 'treat' && r.key === 'treat:' + tid);
+          if (!spend || spend.stars >= 0 || mine.some(r => r.type === 'refund' && r.key === ev.key)) kind = 'had';
+          else { stars = -spend.stars; kind = 'refund'; }
         } else return;
         // a question still resting is not logged, so practising it again doesn't restart its 7 days
-        if (kind === 'had' || kind === 'resting') { results.push({ id: ev.id, stars: 0, kind }); return; }
+        if (kind === 'had' || kind === 'resting' || kind === 'short') { results.push({ id: ev.id, stars: 0, kind }); return; }
         const row = { ts: now, user: p.user, type: ev.type, key: String(ev.key || '').slice(0, 200), ok: !!ev.ok, stars, note: String(ev.note || '').slice(0, 200), deck: String(ev.deck || '').slice(0, 100), id: String(ev.id || '').slice(0, 40) };
         mine.push(row); add.push(row); results.push({ id: ev.id, stars, kind });
       });
@@ -90,7 +101,8 @@ function state(mine, now) {
   let lifetime = 0, spent = 0;
   const recent = {}, earned = {}, bonuses = [];
   mine.forEach(r => {
-    if (r.stars > 0) lifetime += r.stars; else spent -= r.stars;
+    if (r.type === 'refund') spent -= r.stars;   // a cancelled treat lowers "spent"; it is not new stars earned
+    else if (r.stars > 0) lifetime += r.stars; else spent -= r.stars;
     if (r.type === 'attempt') {
       if (now - r.ts < WEEK) recent[r.key] = Math.max(recent[r.key] || 0, r.ts);
       if (r.stars > 0) earned[r.key] = 1;

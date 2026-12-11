@@ -23,9 +23,13 @@ const subs=[];const changed=u=>subs.forEach(f=>{try{f(u)}catch(e){}});
 function lastTouch(b,key){let t=0;b.log.forEach(e=>{if(e.type==='attempt'&&e.key===key&&e.ts>t)t=e.ts});
  const s=b.srv&&b.srv.recent&&b.srv.recent[key];return Math.max(t,s||0)}
 function everEarned(b,key){return b.log.some(e=>e.key===key&&e.stars>0)||!!(b.srv&&b.srv.earned&&b.srv.earned.includes(key))}
+/* A family treat is a 'treat' entry (minus stars); a cancelled ticket's 'refund' gives them back by lowering "spent", so a
+   refund never adds to the stars earned (the treasure room counts those). */
+const earnOf=e=>e.type!=='refund'&&e.stars>0?e.stars:0,spendOf=e=>e.type==='refund'?-(e.stars||0):e.stars<0?-e.stars:0;
 function totals(u){const b=book(u);
- if(SYNC_URL&&b.srv){const pend=b.log.filter(e=>!e.synced).reduce((n,e)=>n+(e.stars||0),0);return {balance:b.srv.balance+pend,lifetime:b.srv.lifetime+Math.max(0,pend),spent:b.srv.spent}}
- let earned=0,spent=0;b.log.forEach(e=>{if(e.stars>0)earned+=e.stars;else spent-=e.stars||0});return {balance:earned-spent,lifetime:earned,spent}}
+ if(SYNC_URL&&b.srv){const pend=b.log.filter(e=>!e.synced),pe=pend.reduce((n,e)=>n+earnOf(e),0),ps=pend.reduce((n,e)=>n+spendOf(e),0);
+  return {balance:b.srv.balance+pe-ps,lifetime:b.srv.lifetime+pe,spent:b.srv.spent+ps}}
+ let earned=0,spent=0;b.log.forEach(e=>{earned+=earnOf(e);spent+=spendOf(e)});return {balance:earned-spent,lifetime:earned,spent}}
 
 /* Talk to the Google Sheet. Plain-text POST keeps it a "simple" request, so Apps Script needs no CORS preflight. */
 async function call(payload){const r=await fetch(SYNC_URL,{method:'POST',body:JSON.stringify(payload),redirect:'follow'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
@@ -33,9 +37,10 @@ let busy=false;const again=new Set();
 async function sync(u=who()){if(!SYNC_URL||!USERS[u])return;if(busy){again.add(u);return}busy=true;
  try{const b=book(u),pend=b.log.filter(e=>!e.synced);
   const res=await call({op:'sync',user:u,events:pend.map(e=>({id:e.id,type:e.type,key:e.key,ok:e.ok,value:e.value,kind:e.kind,deck:e.deck,note:e.note}))});
+  // a treat or refund the Sheet does not know yet (an older Code.gs) gets no result: it stays pending here and keeps counting
   if(res&&res.ok){const nb=book(u);(res.results||[]).forEach(r=>{const e=nb.log.find(x=>x.id===r.id);if(e){e.synced=true;e.stars=r.stars;e.result=r.kind}});
    nb.srv=res.state;nb.log=nb.log.filter(e=>!e.synced||Date.now()-e.ts<WEEK);save(u,nb);changed(u);
-   (res.results||[]).forEach(r=>{const e=pend.find(x=>x.id===r.id);if(e&&e.guess!==r.stars&&r.kind!=='dup')toast(r.stars>0?`⭐ ${r.stars} banked for ${USERS[u]}.`:`The Star Bank says this one isn't ready yet.`)})}}
+   (res.results||[]).forEach(r=>{const e=pend.find(x=>x.id===r.id);if(e&&e.guess!==r.stars&&r.kind!=='dup'&&e.type!=='treat'&&e.type!=='refund')toast(r.stars>0?`⭐ ${r.stars} banked for ${USERS[u]}.`:`The Star Bank says this one isn't ready yet.`)})}}
  catch(e){/* offline: try again later */}
  finally{busy=false;const next=[...again][0];if(next){again.delete(next);sync(next)}}}
 
@@ -61,7 +66,24 @@ const day=t=>new Date(t+WEEK).toLocaleDateString(undefined,{weekday:'short',day:
 
 /* Device-only rewards for the Star Bank when there is no backend yet (with a backend, the Sheet checks the PIN) */
 function reward(u,n,note){const b=book(u);b.log.push({id:uid(),ts:Date.now(),type:n<0?'redeem':'gift',stars:n,note,synced:true});save(u,b);changed(u)}
-window.DenStars={SYNC_URL,USERS,BETA,BONUS,who,totals,sync,record,reward,toast,book,onChange:f=>subs.push(f),call:SYNC_URL?call:null};
+/* Family treats (treats.js has the list and tickets). Spending is its own log entry, synced to the Sheet like an answer,
+   so the total is right on every device that syncs; the Sheet checks the balance again and pays a refund only once,
+   only for a spend it holds. Only Willis and Megan buy treats. */
+const TREAT_KIDS={willis:1,megan:1};
+function spendTreat(u,n,tid,note){n=Math.round(+n);
+ if(!TREAT_KIDS[u])return {ok:false,why:'guest'};if(!(n>=1&&n<=1000)||!tid)return {ok:false,why:'amount'};
+ const b=book(u);if(b.log.some(e=>e.key==='treat:'+tid))return {ok:false,why:'dup'};
+ if(totals(u).balance<n)return {ok:false,why:'short'};
+ b.log.push({id:uid(),ts:Date.now(),type:'treat',key:'treat:'+tid,value:n,stars:-n,guess:-n,synced:false,note});
+ save(u,b);changed(u);if(SYNC_URL)setTimeout(()=>sync(u),200);return {ok:true,stars:-n}}
+/* the stars back for a cancelled ticket: what the spend took (the ticket's price if the spend has left this device's log) */
+function refundTreat(u,tid,price,note){if(!TREAT_KIDS[u]||!tid)return {ok:false,why:'guest'};
+ const b=book(u);if(b.log.some(e=>e.key==='refund:'+tid))return {ok:false,why:'dup'};
+ const sp=b.log.find(e=>e.key==='treat:'+tid),n=sp?Math.max(0,-(sp.stars||0)):Math.max(0,Math.round(+price)||0);
+ if(!n)return {ok:true,stars:0};
+ b.log.push({id:uid(),ts:Date.now(),type:'refund',key:'refund:'+tid,value:n,stars:n,guess:n,synced:false,note});
+ save(u,b);changed(u);if(SYNC_URL)setTimeout(()=>sync(u),200);return {ok:true,stars:n}}
+window.DenStars={SYNC_URL,USERS,BETA,BONUS,who,totals,sync,record,reward,toast,book,spendTreat,refundTreat,onChange:f=>subs.push(f),call:SYNC_URL?call:null};
 
 /* ---- Deck hook: wraps the deck engine's win() and watches for wrong taps (the engine marks them with class "no") ---- */
 if(typeof S==='undefined'||typeof win!=='function'||typeof api==='undefined')return;
@@ -96,13 +118,13 @@ win=function(){const k=i,first=!done.has(k),firstWin=!won.has(k);won.add(k);cons
    if(b.stars)setTimeout(()=>toast(`🎉 ${{deck:'Deck finished',boss:'Baddie beaten',daddy:'Baddie Daddy beaten',story:'Story finished'}[g]}! +${b.stars} bonus stars`),3200)}}
  return r};
 api.win=win;
-/* Island time: a finished lesson (every question of one part right) earns Den Island minutes (island-time.js has the rules) */
+/* Island time: learning first, then play. The first finished lesson today (every question of one part right) opens Den
+   Island's daily allowance; more lessons add nothing (island-time.js has the rules) */
 const itSrc=(document.currentScript&&document.currentScript.src||'').replace(/stars\.js(\?.*)?$/,'island-time.js');
 if(itSrc&&!window.DenIslandTime){const sc=document.createElement('script');sc.src=itSrc;document.head.appendChild(sc)}
 addEventListener('den:finish',()=>{const T=window.DenIslandTime;if(!T)return;
  const r=T.update(localStorage,st=>{const before=T.status(st,who());const n=T.noteLesson(st,who(),path);return {n,before,after:T.status(st,who())}});
- const got=r.after.earned-r.before.earned;
- if(r.n.added&&got>0)setTimeout(()=>toast(`🏝️ Lesson done! +${got} minutes of Den Island time.`),6400)});
+ if(r.n.added&&!r.before.ready&&r.after.ready&&r.after.left>0)setTimeout(()=>toast('🏝️ Great learning! Den Island is open today.'),6400)});
 if(SYNC_URL&&USERS[who()])sync();
 addEventListener('online',()=>sync());
 })();
