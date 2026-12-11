@@ -2540,7 +2540,7 @@ try {
       check(`${name}: the old corner help paragraph is gone`, await page.locator('#help').count() === 0);
       await page.click('#howBtn'); await wait(300);
       const s0 = await den(page, () => __den.howto);
-      check(`${name}: "?" opens the book at the list of pages, and the world waits`, s0.book && s0.page === null && await page.locator('#howBook .hb-tile').count() === 17 && await den(page, () => __den.paused));
+      check(`${name}: "?" opens the book at the list of pages, and the world waits`, s0.book && s0.page === null && await page.locator('#howBook .hb-tile').count() === 18 && await den(page, () => __den.paused));
       const card = await page.locator('#howBook .hb-card').boundingBox(), vp = page.viewportSize();
       check(`${name}: the book is on screen`, card.x >= 0 && card.y >= 0 && card.x + card.width <= vp.width + 1 && card.y + card.height <= vp.height + 1, JSON.stringify(card));
       await page.screenshot({ path: path.join(shots, `howto-book-${name.replace(' ', '-')}.png`) });
@@ -2766,6 +2766,7 @@ try {
   if (want(93)) {
     for (const [label, device] of [['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['iPad', devices['iPad (gen 7)']]]) {
       const m1 = JSON.parse(w2Save({ unlocks: { ...BR2, boulder: false }, story: { opened: true, seen: ['bridgeArrival', 'nearBoulder', 'beeping', 'snack'] } }));
+      m1.portal = { seen: [TODAY + '|maths/p1-deck01.html'], done: ['maths/p1-deck01.html'], egg: 'none', boost: null, gifts: 1 };   // the Den Portal greeted this lesson already (no gift card)
       // one lesson opens 1800 s; 1460 s used: 340 s left; the test clock runs 30 times fast
       const { context, page, errors } = await open(`Island time: the clock runs down and ends politely (${label}, q=low)`, { device, url: URL_ + '?q=low',
         storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(m1), denIslandTime: TIME({ willis: { lessons: ['maths/p1-deck01.html'], used: 1460 } }), denIslandTimeSpeed: '30' } });
