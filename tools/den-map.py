@@ -7,6 +7,10 @@ album opens the sticker book, and Baddie's hole searches for the Baddie levels. 
 kopi steam, twinkling fairy lights, music notes, Baddie's blinking eyes) are CSS, so they stay sharp, cost nothing
 to download and switch off for children who turn off motion.
 
+Christmas (1 December to 5 January, device date; ?xmas=1 or ?xmas=0 to check): the same spots over the ice-house
+paintings (img/den/room-xmas, tree-xmas and their -night versions, made by editing room/tree with Gemini), with
+coloured twinkling lights, falling snow, a snowy sign, the crew in winter clothes and presents (XLIGHTS, "snow" in DECOR).
+
 The Den is the hub's cover page: it fills the screen (scaled to cover without cutting off a spot), and the subject
 panels only show after a spot is tapped (see the hub navigation script). The block sits between <!-- den-map:start -->
 and <!-- den-map:end -->; re-running replaces it in place.
@@ -56,6 +60,8 @@ LAYOUT = {
                        ("armchair", 255, 470, 215, {}), ("desk", 470, 610, 165, {}), ("chest", 640, 640, 150, {}),
                        ("piano", 1085, 470, 132, {}), ("hole", 940, 690, 170, {"lab": "above"}),
                        ("bible", 965, 286, 124, {}), ("frame", 1175, 288, 82, {"edge": "end"}), ("magnifier", 776, 700, 64, {"lab": "above"}), ("games", 862, 600, 76, {"lab": "above"})],
+             "xbg": "den/room-xmas", "xalt": "The treehouse room turned into an ice house for Christmas, with snowy shelves, icicles and fairy lights",
+             "xlights": [[1258,23],[45,28],[1232,46],[86,65],[713,68],[555,70],[1214,70],[930,79],[727,83],[538,87],[1186,87],[115,89],[308,92],[737,93],[947,100],[1155,101],[289,102],[1055,103],[753,104],[517,106],[1123,107],[148,111],[1092,111],[324,112],[965,112],[249,117],[179,119],[982,120],[1019,120],[215,121],[1001,123],[349,125],[491,125],[826,130],[371,136],[462,136],[401,143],[439,145]],
              "box": (50, 20, 1232, 718),  # the part that must stay on screen when the painting is scaled to cover it
              "motes": (500, 120, 280, 300),  # x, y, w, h of the sunbeam the dust floats in
              "lights": [[31,2],[1254,25],[48,26],[1234,47],[84,68],[1212,69],[712,69],[924,70],[554,71],[931,80],[726,83],[1184,88],[537,87],[119,93],[308,94],[738,93],[1155,101],[947,100],[289,103],[755,104],[1091,108],[1124,108],[149,110],[324,112],[964,113],[249,118],[181,119],[1021,119],[981,121],[215,123],[1001,124],[348,126],[827,128],[370,136],[440,144],[402,145]]},
@@ -67,6 +73,8 @@ LAYOUT = {
                        ("desk", 115, 1200, 130, {}), ("chest", 285, 1235, 120, {"lab": "above"}),
                        ("album", 470, 1215, 95, {}), ("hole", 625, 1168, 120, {"lab": "above", "edge": "end"}),
                        ("bible", 62, 642, 84, {"hang": 20, "edge": "start", "lab": "above", "img": "den/scroll"}), ("frame", 665, 562, 72, {"hang": 22, "edge": "end"}), ("magnifier", 640, 400, 52, {"hang": 24}), ("games", 650, 880, 64, {"edge": "end"})],
+             "xbg": "den/tree-xmas", "xalt": "The treehouse turned into an ice house in a snowy tree, with a golden star on top",
+             "xlights": [[370,273],[359,275],[381,287],[337,295],[391,298],[315,309],[406,311],[369,316],[290,321],[426,326],[382,328],[264,329],[344,329],[490,329],[448,330],[240,331],[471,331],[225,333],[324,340],[411,342],[459,345],[252,346],[302,346],[436,347],[275,349],[205,539],[237,541],[355,541],[379,542],[576,552],[141,555],[333,555],[210,557],[496,558],[420,559],[192,560],[511,560],[557,560],[167,561],[474,563],[532,564],[248,565],[306,565],[447,565],[279,569],[336,788],[244,793],[418,794],[494,794],[222,795],[319,795],[583,795],[512,796],[128,797],[271,800],[296,801],[436,801],[479,801],[201,804],[459,804],[526,804],[566,805],[152,806],[546,808],[176,809]],
              "box": (8, 290, 712, 1280),
              "motes": (40, 380, 640, 300),
              "lights": [[369,272],[357,275],[379,286],[336,294],[390,298],[314,308],[404,311],[290,320],[385,321],[425,324],[344,326],[264,328],[489,328],[445,330],[469,330],[240,331],[226,332],[330,332],[318,337],[410,340],[457,343],[240,343],[252,345],[436,345],[275,348],[206,539],[238,540],[355,542],[120,542],[137,541],[588,542],[334,552],[573,551],[228,555],[494,556],[418,558],[508,560],[554,559],[472,562],[530,563],[446,563],[306,564],[279,568],[353,570],[125,784],[337,787],[151,791],[245,792],[416,792],[492,793],[224,794],[318,794],[580,795],[510,796],[296,798],[271,799],[434,800],[477,800],[457,803],[524,804],[563,803],[543,807],[178,808]]},
@@ -212,7 +220,29 @@ body.subject-view .den-map{display:none}
  .den-map:not(.den-day) .den-mote{background:#E9FF8A;box-shadow:0 0 6px 3px rgba(210,255,120,.6);width:.8%}.den-map:not(.den-day) .den-bulb{width:2.8%}}
 .den-map.den-night .den-art img,.den-map.den-night .den-fx img{filter:brightness(.84) saturate(.92) drop-shadow(0 4px 3px rgba(0,0,0,.35))}
 .den-map.den-night .den-mote{background:#E9FF8A;box-shadow:0 0 6px 3px rgba(210,255,120,.6);width:.8%}.den-map.den-night .den-bulb{width:2.8%}
-@media (prefers-reduced-motion:reduce){.den-map *,.den-map *::before{animation:none!important;transition:none!important}.den-bulb{opacity:.7}.den-mote,.wisp,.ember,.spark,.note{display:none}}
+/* Christmas: the Den turns into an ice house from 1 December to 5 January (script below; ?xmas=1 or ?xmas=0 to check) */
+body:not(.den-xmas) .den-map .den-bg-x,.den-xmas .den-map .den-bg-n,body:not(.den-xmas) .den-map .bx,.den-xmas .den-map .bn{display:none}
+.den-xmas .den-map{background:#C9DEEC}
+.den-xmas .den-map .fx-xmas,.den-xmas .den-map .fx-snow{display:block}
+.den-xmas .den-map .den-mote{display:none}
+.den-bulb.c1{background:radial-gradient(circle,rgba(255,226,226,.95) 0 18%,rgba(255,70,70,.6) 35%,rgba(255,70,70,0) 70%)}
+.den-bulb.c2{background:radial-gradient(circle,rgba(226,255,226,.95) 0 18%,rgba(60,210,90,.6) 35%,rgba(60,210,90,0) 70%)}
+.den-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}
+.den-xmas .den-map .den-snow{display:block}
+.den-flake{position:absolute;top:0;left:var(--x);width:var(--s);aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 0 3px 1px rgba(255,255,255,.7);opacity:0;
+  animation:denSnow var(--t) linear var(--d) infinite}
+.den-wide .den-flake{--fall:58cqi}.den-tall .den-flake{--fall:180cqi}
+@keyframes denSnow{0%{transform:translate(0,-2cqi);opacity:0}8%,85%{opacity:.95}100%{transform:translate(var(--dx),var(--fall));opacity:0}}
+.den-fx.glow svg{animation:denStar 2.6s ease-in-out infinite}
+@keyframes denStar{0%,100%{filter:drop-shadow(0 0 3px #FFE58A)}50%{filter:drop-shadow(0 0 10px #FFE58A) drop-shadow(0 0 18px #FFC83D)}}
+.den-xmas .den-map .den-sign{position:relative;color:#16405E;background:linear-gradient(180deg,#F4FBFF,#BFE0F4);border-color:#2F6A90;
+  box-shadow:0 4px 0 #2F6A90,0 10px 18px rgba(20,50,80,.3);text-shadow:0 1px 0 #fff}
+.den-xmas .den-map .den-sign::before{content:"";position:absolute;left:-6px;right:-6px;top:-9px;height:22px;filter:drop-shadow(0 1.5px 0 rgba(47,106,144,.45));
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12Q0 2 10 2H190Q200 2 200 12Q196 20 186 13Q176 22 160 13Q148 19 132 12Q118 21 100 13Q86 18 72 12Q58 22 42 13Q30 19 18 12Q8 21 0 12Z' fill='%23fff'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.den-xmas .den-map .den-sign::after{content:"";position:absolute;left:14px;right:14px;top:100%;height:13px;margin-top:3px;background:linear-gradient(#E8F6FF,#9FD3F2);
+  -webkit-mask:conic-gradient(from -25deg at 50% 100%,#000 50deg,#0000 0) 0 0/17px 100%;mask:conic-gradient(from -25deg at 50% 100%,#000 50deg,#0000 0) 0 0/17px 100%}
+.den-xmas .den-map .den-greet{color:#B3243A;background:#FFF;border-color:#B3243A;box-shadow:0 2px 0 #B3243A}
+@media (prefers-reduced-motion:reduce){.den-map *,.den-map *::before{animation:none!important;transition:none!important}.den-bulb{opacity:.7}.den-mote,.wisp,.ember,.spark,.note,.den-snow{display:none!important}}
 """
 
 JS = r"""
@@ -234,6 +264,8 @@ JS = r"""
  if(bd&&bd===String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'))pick={id:'bday',hi:`Happy birthday, ${NAMES[who]}!`};
  if(!pick)pick=FEST.find(f=>(f.days||[now.getFullYear()+'-'+f.md]).some(d=>{const t=at(d);return today>=t-f.before*day&&today<=t+f.after*day}));
  const want=q.get('fest');if(want)pick=FEST.find(f=>f.id===want)||(want==='bday'?{id:'bday',hi:'Happy birthday!'}:null);
+ /* Christmas look (the ice house) from 1 December to 5 January on this device's date; ?xmas=1 / ?xmas=0 forces it on or off */
+ if(document.body.classList.contains('den-xmas')&&!pick&&!want)pick={id:'xmas',hi:now.getMonth()===0||now.getDate()>26?'Happy New Year!':'Merry Christmas!'};
  if(pick){map.dataset.fest=pick.id;const p=map.querySelector('.den-hint');if(p)p.innerHTML=`<span class="den-greet">${pick.hi}</span> <span class="den-tap">Tap a place to explore!</span>`}
  const n=q.get('night');if(n==='1'||n==='0'){map.classList.add(n==='1'?'den-night':'den-day');
   map.querySelectorAll('picture source').forEach(s=>s.remove());map.querySelectorAll('img.den-bg').forEach(i=>i.src=n==='1'?i.dataset.night:i.dataset.day)}})();
@@ -253,7 +285,7 @@ JS = r"""
   const left=w>=vw?cl(vw/2-(x0+x1)/2*sc,vw-w,0):(vw-w)/2;
   let top=h>=vh?cl(ti+av/2-(y0+y1)/2*sc,vh-h,0):(vh-h)/2;top=cl(top,ti-y0*sc,vh-y1*sc);
   el.style.width=w+'px';el.style.left=left+'px';el.style.top=top+'px';
-  const img=el.querySelector('.den-bg');if(blur&&img)blur.style.backgroundImage=`url("${img.currentSrc||img.src}")`}
+  const img=el.querySelector(document.body.classList.contains('den-xmas')?'img.den-bg-x':'img.den-bg-n');if(blur&&img)blur.style.backgroundImage=`url("${img.currentSrc||img.src}")`}
  lay();addEventListener('resize',lay);addEventListener('den:show',lay);map.querySelectorAll('.den-bg').forEach(i=>i.addEventListener('load',lay));
  if(window.ResizeObserver)new ResizeObserver(lay).observe(map)})();
 /* Meet the crew: the picture frame shows the crew's own drawings and opens the crew panel */
@@ -293,9 +325,12 @@ def sgflags(n):
                    '<circle cx="-9" cy="5.5" r="3.6" fill="#fff"/><circle cx="-7.8" cy="5.5" r="3.2" fill="#EF3340"/>'
                    '<g fill="#fff"><circle cx="-4" cy="3" r=".9"/><circle cx="-1.5" cy="4.7" r=".9"/><circle cx="-2.4" cy="7.6" r=".9"/><circle cx="-5.6" cy="7.6" r=".9"/><circle cx="-6.5" cy="4.7" r=".9"/></g></g>')
     return ('<svg viewBox="0 0 720 60" aria-hidden="true"><path d="M5 8 Q360 76 715 8" fill="none" stroke="#6B4A2F" stroke-width="2.5"/>' + "".join(out) + "</svg>")
-SVG_DECO = {"crescent": (CRESCENT, 1.0), "sgflags": (sgflags(15), 60 / 720)}
+XSTAR = ('<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4l13 30 32 3-24 21 7 32-28-17-28 17 7-32L5 37l32-3z" fill="#FFD54A" stroke="#C98A06" stroke-width="4" stroke-linejoin="round"/>'
+         '<path d="M50 22l7 17 17 2-13 11 4 17-15-9" fill="#FFF3B0"/></svg>')
+SVG_DECO = {"crescent": (CRESCENT, 1.0), "xstar": (XSTAR, 1.0), "sgflags": (sgflags(15), 60 / 720)}
 FSIZES = {"cn/lantern": (173, 247), "cn/oranges": (239, 155), "cn/hongbao": (194, 164), "cn/cake": (165, 161), "cn/balloon": (190, 212),
-          "den/ketupat": (180, 386), "den/diya": (360, 95), "den/rangoli": (360, 371), "den/mooncake": (360, 240), "den/xmastree": (229, 331)}
+          "den/ketupat": (180, 386), "den/diya": (360, 95), "den/rangoli": (360, 371), "den/mooncake": (360, 240), "den/xmastree": (229, 331),
+          "den/crew-winter": (440, 282), "den/presents": (300, 255)}
 DECOR = {
     "wide": [("cny", "cn/lantern", 585, 196, 74, {"hang": 36}), ("cny", "cn/lantern", 705, 196, 74, {"hang": 36}),
              ("cny", "cn/oranges", 130, 708, 150, {}), ("cny", "cn/hongbao", 640, 420, 92, {}),
@@ -304,20 +339,22 @@ DECOR = {
              ("midautumn", "cn/lantern", 585, 196, 74, {"hang": 36}), ("midautumn", "cn/lantern", 705, 196, 74, {"hang": 36}), ("midautumn", "den/mooncake", 130, 708, 170, {}),
              ("national", "sgflags", 640, 120, 720, {}),
              ("xmas", "den/xmastree", 130, 712, 140, {}),
+             ("snow", "den/presents", 252, 716, 96, {}), ("snow", "den/crew-winter", 1146, 718, 232, {}), ("snow", "xstar", 640, 128, 50, {"hang": 66, "glow": 1}),
              ("bday", "cn/cake", 640, 422, 110, {}), ("bday", "cn/balloon", 130, 660, 110, {"float": 1})],
     "tall": [("cny", "cn/lantern", 255, 630, 54, {"hang": 12}), ("cny", "cn/lantern", 475, 645, 54, {"hang": 22}), ("cny", "cn/oranges", 640, 1274, 130, {}),
              ("raya", "den/ketupat", 255, 650, 42, {"hang": 12}), ("raya", "den/ketupat", 475, 660, 42, {"hang": 22}), ("raya", "crescent", 640, 1268, 100, {}),
              ("deepavali", "den/diya", 635, 1274, 160, {}),
              ("midautumn", "cn/lantern", 255, 630, 54, {"hang": 12}), ("midautumn", "cn/lantern", 475, 645, 54, {"hang": 22}), ("midautumn", "den/mooncake", 635, 1274, 140, {}),
              ("national", "sgflags", 352, 600, 470, {}),
-             ("xmas", "den/xmastree", 645, 1276, 105, {}),
+             ("xmas", "den/xmastree", 684, 1280, 66, {}),
+             ("snow", "den/crew-winter", 130, 468, 170, {}),
              ("bday", "cn/cake", 640, 1274, 95, {}), ("bday", "cn/balloon", 255, 660, 66, {"float": 1})],
 }
 def decor(kind, W, H):
     out = []
     for fest, art, x, y, w, opt in DECOR[kind]:
         style = f"--x:{pct(x, W)};--b:{pct(H - y, H)};--w:{pct(w, W)}"
-        cls = f"den-fx fx-{fest}" + (" flat" if opt.get("flat") else "") + (" float" if opt.get("float") else "") + (" hang" if "hang" in opt else "")
+        cls = f"den-fx fx-{fest}" + (" flat" if opt.get("flat") else "") + (" float" if opt.get("float") else "") + (" hang" if "hang" in opt else "") + (" glow" if opt.get("glow") else "")
         if art in SVG_DECO:
             inner, ratio = SVG_DECO[art]
             ih_px = w * ratio
@@ -333,15 +370,32 @@ def decor(kind, W, H):
 def pct(v, total):
     return f"{v / total * 100:.3f}%"
 
+def snow(kind):
+    """Falling snow for the Christmas look: a few soft flakes, moved by transform only (cheap on a phone)."""
+    n = 26 if kind == "wide" else 18
+    out = []
+    for k in range(n):
+        x = (k * 0.618 * 100) % 100
+        size = 0.45 + ((k * 0.37) % 1) * 0.75   # % of the scene width
+        t = 9 + ((k * 0.71) % 1) * 8              # seconds to fall
+        dx = -4 + ((k * 0.29) % 1) * 8            # sideways drift, cqi
+        out.append(f'<i class="den-flake" style="--x:{x:.1f}%;--s:{size * (1 if kind == "wide" else 1.8):.2f}%;--t:{t:.1f}s;--d:{-t * ((k * 0.43) % 1):.1f}s;--dx:{dx:.1f}cqi"></i>')
+    return '<div class="den-snow" aria-hidden="true">' + "".join(out) + "</div>"
+
 def scene(kind):
     L = LAYOUT[kind]
     W, H = L["W"], L["H"]
     bx = ",".join(str(v) for v in L["box"])
-    out = [f'<div class="den-scene den-{kind}" data-kind="{kind}" data-w="{W}" data-h="{H}" data-box="{bx}">',
-           f'<picture><source media="(prefers-color-scheme: dark)" srcset="img/{L["bg"]}-night.webp">'
-           f'<img class="den-bg" src="img/{L["bg"]}.webp" data-day="img/{L["bg"]}.webp" data-night="img/{L["bg"]}-night.webp" width="{W}" height="{H}" alt="{html.escape(L["alt"])}" loading="lazy" decoding="async"></picture>']
+    out = [f'<div class="den-scene den-{kind}" data-kind="{kind}" data-w="{W}" data-h="{H}" data-box="{bx}">']
+    # two paintings: the everyday Den and the Christmas ice house (CSS shows one; the hidden lazy one is never downloaded)
+    for bg, alt, cls in ((L["bg"], L["alt"], "den-bg-n"), (L["xbg"], L["xalt"], "den-bg-x")):
+        out.append(f'<picture class="{cls}"><source media="(prefers-color-scheme: dark)" srcset="img/{bg}-night.webp">'
+                   f'<img class="den-bg {cls}" src="img/{bg}.webp" data-day="img/{bg}.webp" data-night="img/{bg}-night.webp" width="{W}" height="{H}" alt="{html.escape(alt)}" loading="lazy" decoding="async"></picture>')
     for n, (x, y) in enumerate(L["lights"]):
-        out.append(f'<i class="den-bulb" style="--x:{pct(x, W)};--y:{pct(y, H)};--d:{-(n * 0.37) % 3.2:.2f}s" aria-hidden="true"></i>')
+        out.append(f'<i class="den-bulb bn" style="--x:{pct(x, W)};--y:{pct(y, H)};--d:{-(n * 0.37) % 3.2:.2f}s" aria-hidden="true"></i>')
+    for n, (x, y) in enumerate(L["xlights"]):  # Christmas: the same twinkle in gold, red and green
+        out.append(f'<i class="den-bulb bx c{n % 3}" style="--x:{pct(x, W)};--y:{pct(y, H)};--d:{-(n * 0.53) % 3.2:.2f}s" aria-hidden="true"></i>')
+    out.append(snow(kind))
     out.append(decor(kind, W, H))
     mx, my, mw, mh = L["motes"]
     for n in range(8):
@@ -373,7 +427,10 @@ def scene(kind):
 def block():
     return ("<!-- den-map:start (generated by tools/den-map.py) -->\n"
             f"<style id=\"den-map-css\">{CSS}</style>\n"
-            "<script>document.body.classList.add(/^#[^#]/.test(location.hash)?'subject-view':'den-view')</script>\n"
+            "<script>document.body.classList.add(/^#[^#]/.test(location.hash)?'subject-view':'den-view');\n"
+            "/* Christmas look (the ice house) from 1 December to 5 January on this device's date; ?xmas=1 or ?xmas=0 forces it on or off */\n"
+            "(()=>{const d=new Date(),m=d.getMonth(),q=new URLSearchParams(location.search),x=q.get('xmas');let on=m===11||(m===0&&d.getDate()<=5);\n"
+            " if(q.get('fest')==='xmas')on=true;if(x==='1'||x==='0')on=x==='1';if(on)document.body.classList.add('den-xmas')})()</script>\n"
             '<section class="den-map" aria-labelledby="denMapTitle">\n'
             '<div class="den-blur" aria-hidden="true"></div>\n'
             f"{scene('wide')}\n{scene('tall')}\n"
