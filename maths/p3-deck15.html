@@ -299,7 +299,7 @@ const S=[
 
 {part:'learn',title:'Parts of a bar graph',say:'Every bar graph has a <b>title</b> that tells us what it is about. Each bar has a <b>label</b> under it. The <b>scale</b> is the row of numbers up the side. The <b>bars</b> show how many.',
  draw:()=>{const B=bars([['Cat',5],['Dog',8],['Fish',3],['Rabbit',6]],{max:10,step:1,title:'Favourite pets',x:150,w:380});
-  return B.s+G(T(592,56,'title','lab mid acc')+ln(560,52,412,46,C.accent,3)+T(592,200,'bars','lab mid acc')+ln(562,196,514,196,C.accent,3)+T(56,180,'scale','lab mid acc')+ln(90,176,124,176,C.accent,3)+T(592,350,'labels','lab mid acc')+ln(560,344,520,334,C.accent,3),'a-fade',.7)}},
+  return B.s+G(T(592,56,'title','lab mid acc')+ln(560,52,412,46,C.accent,3)+T(592,200,'bars','lab mid acc')+ln(562,196,496,196,C.accent,3)+T(56,180,'scale','lab mid acc')+ln(90,176,124,176,C.accent,3)+T(592,350,'labels','lab mid acc')+ln(560,344,520,334,C.accent,3),'a-fade',.7)}},
 
 {part:'learn',title:'Reading a bar',say:'To read a bar, start at the top of the bar. Go straight across to the scale. The top of the running bar lines up with 8 on the scale, so 8 children chose running.',
  draw:()=>{const B=bars([['Swimming',7],['Football',10],['Badminton',5],['Running',8]],{max:10,step:1,title:'Favourite sport',axis:'Number of children',read:3,hi:[3]});

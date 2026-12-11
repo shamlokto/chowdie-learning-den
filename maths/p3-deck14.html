@@ -280,7 +280,7 @@ const rectLB=(L,B,u,s,cy,all=true)=>{const w=L*s,h=B*s;return dims(320-w/2,cy-h/
 function lfig(x,y,a,b,c,d,u,s,o={}){const X1=x+a*s,X2=x+(a+c)*s,Y1=y+b*s,Y2=y+(b+d)*s;
   return `<path d="M${x} ${y} H${X1} V${Y1} H${X2} V${Y2} H${x} Z" fill="${o.fill||'#CDEBFA'}" stroke="${C.ink}" stroke-width="4" stroke-linejoin="round"/>`
    +(o.walk?`<path d="M${x} ${y} H${X1} V${Y1} H${X2} V${Y2} H${x} Z" fill="none" stroke="${C.accent}" stroke-width="8" stroke-dasharray="14 8" stroke-linejoin="round"/>`:'')
-   +T((x+X1)/2,y-12,`${a} ${u}`,'lab mid acc')+T(X1+10,(y+Y1)/2+7,`${b} ${u}`,'lab acc')+T((X1+X2)/2,Y1-12,`${c} ${u}`,'lab mid acc')
+   +T((x+X1)/2,y-12,`${a} ${u}`,'lab mid acc')+T(X1+10,(y+Y1)/2+7,`${b} ${u}`,'lab acc')+T((X1+X2)/2+12,Y1-12,`${c} ${u}`,'lab mid acc')
    +T(X2+12,(Y1+Y2)/2+7,`${d} ${u}`,'lab acc')+T((x+X2)/2,Y2+28,`${a+c} ${u}`,'lab mid acc')+T(x-12,(y+Y2)/2+7,`${b+d} ${u}`,'lab end acc')}
 /* unit squares at the given [column, row] places, each c px, top-left of the grid at (x,y) */
 const cells=(x,y,list,c)=>list.map(([k,r])=>`<rect x="${x+k*c}" y="${y+r*c}" width="${c}" height="${c}" fill="#CDEBFA" stroke="${C.ink}" stroke-width="3"/>`).join('');
@@ -295,8 +295,8 @@ const S=[
  draw:()=>units(220,110,5,3,40)+`<rect x="220" y="110" width="200" height="120" fill="none" stroke="${C.accent}" stroke-width="8" stroke-dasharray="14 8" stroke-linejoin="round"/>`+T(320,98,'5 cm','lab mid')+T(204,178,'3 cm','lab end')+T(320,262,'5 cm','lab mid')+T(436,178,'3 cm','lab')+eqn('5 + 3 + 5 + 3 = 16 cm',320,330,.9,'h','acc')},
 
 {part:'learn',title:'Perimeter of rectangles and squares',say:'A rectangle has two lengths and two breadths. This one is 7 metres by 4 metres. 7 + 4 + 7 + 4 = 22, so its perimeter is 22 metres. A square has four sides that are all the same length. 6 + 6 + 6 + 6 = 24, or 4 × 6 = 24. Its perimeter is 24 metres.',
- draw:()=>G(dims(55,110,210,120,{t:'7 m',l:'4 m',b:'7 m',r:'4 m'})+T(160,320,'7 + 4 + 7 + 4 = 22 m','lab mid acc'),'a-fade',.1)
-   +G(dims(400,95,150,150,{t:'6 m',l:'6 m',b:'6 m',r:'6 m',fill:'#E5F3E1'})+T(475,320,'4 × 6 = 24 m','lab mid acc'),'a-fade',.9)},
+ draw:()=>G(dims(60,110,210,120,{t:'7 m',l:'4 m',b:'7 m',r:'4 m'})+T(165,320,'7 + 4 + 7 + 4 = 22 m','lab mid acc'),'a-fade',.1)
+   +G(dims(430,95,150,150,{t:'6 m',l:'6 m',b:'6 m',r:'6 m',fill:'#E5F3E1'})+T(505,320,'4 × 6 = 24 m','lab mid acc'),'a-fade',.9)},
 
 {part:'learn',title:'Perimeter of other figures',say:'This figure has six straight sides, and every corner is a right angle. To find its perimeter, start at one corner and go all the way round, adding the length of every side. Do not miss a side. 5 + 4 + 3 + 2 + 8 + 6 = 28. The perimeter is 28 centimetres.',
  draw:()=>G(lfig(200,80,5,4,3,2,'cm',30,{walk:true}),'a-fade',.1)+eqn('5 + 4 + 3 + 2 + 8 + 6 = 28 cm',320,350,.9,'h','acc')},
@@ -337,8 +337,8 @@ try3('Find the area',[
  quiz:{options:['28 cm','45 cm','14 cm'],answer:'28 cm',why:'9 + 5 + 9 + 5 = 28, so the perimeter of the card is <b>28 centimetres</b>.',hint:'The perimeter is the distance all the way round. Add every side of the card.'}},
 
 {part:'check',title:'Star check 2',say:`The picture shows the shape of Arjun's garden. Every corner is a right angle. Arjun walks once all the way round the edge. How far does he walk?`,
- draw:()=>lfig(200,95,6,2,4,5,'m',24,{fill:'#E5F3E1'}),
- quiz:{options:['34 m','30 m','70 m'],answer:'34 m',why:'Add every side: 6 + 2 + 4 + 5 + 10 + 7 = 34. Arjun walks <b>34 metres</b>.',hint:'The distance round the edge is the perimeter. Add the length of every side. The garden has six sides.'}},
+ draw:()=>lfig(200,95,6,3,4,4,'m',24,{fill:'#E5F3E1'}),
+ quiz:{options:['34 m','30 m','70 m'],answer:'34 m',why:'Add every side: 6 + 3 + 4 + 4 + 10 + 7 = 34. Arjun walks <b>34 metres</b>.',hint:'The distance round the edge is the perimeter. Add the length of every side. The garden has six sides.'}},
 
 {part:'check',title:'Star check 3',say:'The floor of a classroom is a rectangle. It is 8 metres long and 6 metres wide. What is the area of the floor?',
  draw:()=>rectLB(8,6,'m',30,200,false).replace(/#CDEBFA/,'#F3E3C8'),
