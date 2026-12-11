@@ -145,7 +145,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     <button id="replay" type="button">Replay</button>
     <button id="next" type="button" class="primary">Next</button>
   </div>
-  <p class="foot">Boss level for P3 Science, following the MOE syllabus themes: Diversity, Cycles, Systems and Interactions. First catch Baddie Vampire's lies, then face the hidden boss, Baddie Daddy.</p>
+  <p class="foot">Boss level for P3 Science, following the MOE 2023 syllabus P3 themes: Diversity, Cycles and Interactions. First catch Baddie Vampire's lies, then face the hidden boss, Baddie Daddy.</p>
 </div>
 
 <script>
@@ -500,7 +500,7 @@ function order(title,{q,items,why,hint,art='',taunt}){return {_ans:items,part:'d
  mount:a=>{let n=0;const show=()=>{a.q('.seq').innerHTML=items.slice(0,n).map((t,k)=>T(270,250+k*26,(k+1)+'. '+t.replace(/<[^>]+>/g,''),'sm','style="font-weight:800;fill:'+C.good+'"')).join('')};
   shuf(items).forEach(t=>a.btn(t,b=>{if(b.disabled)return;if(t===items[n]){n++;b.disabled=true;b.classList.add('ok');show();if(n===items.length)winD(a,why)}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');nope(a,taunt,hint)}},'opt'));}}}
 /* 6. Tap the mistake(s) */
-function spot(title,{q,tokens,wrong,why,hint,art='',taunt}){return {_ans:wrong,part:'daddy',title,who:'daddy',say:DD+q+' <i>Tap every wrong part, then press Check.</i>',draw:()=>daddyStage(q,art),
+function spot(title,{q,tokens,wrong,why,hint,art='',taunt}){return {_ans:wrong,_tokens:tokens,part:'daddy',title,who:'daddy',say:DD+q+' <i>Tap every wrong part, then press Check.</i>',draw:()=>daddyStage(q,art),
  mount:a=>{const sel=new Set();let done=false;const row=document.createElement('div');row.className='row';a.ui.appendChild(row);
   tokens.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='tok';b.innerHTML=t;b.setAttribute('aria-pressed','false');b.onclick=()=>{if(done)return;sel.has(i)?sel.delete(i):sel.add(i);b.setAttribute('aria-pressed',sel.has(i))};row.appendChild(b)});
   a.btn('Check ✓',b=>{if(done)return;const ok=wrong.length===sel.size&&wrong.every(i=>sel.has(i));
@@ -513,20 +513,20 @@ const daddyIntro=(subject)=>[{part:'daddy',title:'Who is THAT?',who:'daddy',say:
   .map(([ic,n,d],k)=>{const x=20+(k%3)*204,y=24+Math.floor(k/3)*180;return G(box(x,y,192,166,'#fff',16)+T(x+96,y+60,ic,'h mid','style="fill:#4B2A6B"')+T(x+96,y+104,n,'lab mid')+T(x+96,y+130,d,'sm mid mut'),'a-pop',.1+k*.12)}).join('')}];
 const daddyEnd=(subject)=>({part:'daddy',title:'Baddie Daddy is beaten!',who:'otter',say:CH+`You did it! You out-thought <b>Baddie Daddy</b> himself. You didn't just find answers: you explained <b>why</b>. That's how real ${subject} champions think. Count your stars: every star is a challenge you beat.`,
  draw:()=>G(daddy(270,388,1.2,{busted:true}),'a-pop',.1)+G(baddie(420,392,.7,{busted:true}),'a-pop',.3)+G(otter(85,392,1.05,{wave:true})+wala(560,392,.95,{wave:true}),'a-pop',.5)+G(star(200,80,34)+star(440,80,34),'a-pop',.8)+T(320,96,'Super brain!','h mid acc'),
- mount:a=>a.later(()=>a.win(`You beat Baddie Daddy! Stars: <b>${earned.size} of ${S.filter(x=>x._ans!==undefined).length}</b>.`),500)});
+ mount:a=>a.later(()=>a.win(`You beat Baddie Daddy! Stars: <b>${S.filter((x,j)=>x._ans!==undefined&&earned.has(j)).length} of ${S.filter(x=>x._ans!==undefined).length}</b>.`),500)});
 /* Baddie Daddy: super-hard Life Science */
 
 /* NEW combined boss level: P3 Science, following the MOE Primary Science syllabus (lower block).
    Group 1 = Baddie Vampire, Group 2 = Baddie Daddy. Subgroups = MOE themes in each title:
-   Diversity (living things, plants, animals, fungi, bacteria, materials) · Cycles (life cycles) ·
-   Systems (plant parts, digestive system) · Interactions (magnets). */
+   Diversity (living things, plants, animals, fungi, bacteria, materials) · Cycles (life cycles) · Interactions (magnets).
+   Plant parts, digestion and germination are P4/P5 in the 2023 syllabus, so they are not here. */
 PARTS.learn='How to play';
 document.querySelectorAll('.parts button').forEach(b=>{if(b.dataset.part==='learn')b.textContent=PARTS.learn});
 const pt=(n,x,y,b)=>`<image href="../img/sci/${n}.webp" x="${x-b/2}" y="${y-b/2}" width="${b}" height="${b}" preserveAspectRatio="xMidYMid meet"/>`; // painted props from the Life Science decks
 const emo=(e,x=440,y=310,sz=72)=>T(x,y,e,'big mid',`style="font-size:${sz}px"`);
 const S=[
 {part:'learn',title:'How to beat Baddie: P3 Science',say:CH+'Baddie Vampire has read the <b>P3 Science</b> book… upside down. He <b>always lies</b>. Use what you learnt in class to catch him!',
- draw:()=>G(baddie(450,385,2,{point:false}),'a-drop',.1)+G(otter(130,385,1.4,{wave:true}),'a-pop',.4)+G(box(30,20,300,170,'#fff',18)+T(180,52,'4 big themes','lab mid acc')+T(50,86,'🔎 Diversity','lab')+T(50,114,'🔄 Cycles','lab')+T(50,142,'⚙️ Systems','lab')+T(50,170,'🧲 Interactions','lab'),'a-pop',.8)},
+ draw:()=>G(baddie(450,385,2,{point:false}),'a-drop',.1)+G(otter(130,385,1.4,{wave:true}),'a-pop',.4)+G(box(30,20,300,170,'#fff',18)+T(180,52,'3 big themes','lab mid acc')+T(50,92,'🔎 Diversity','lab')+T(50,128,'🔄 Cycles','lab')+T(50,164,'🧲 Interactions','lab'),'a-pop',.8)},
 boss('Diversity · Living things',{lines:['A car moves, so a car','is a living thing!'],claim:'A car moves, so a car is a living thing!',options:['Non-living: it can\'t grow or reproduce.','Living: it moves.','Living: it needs fuel, like food.'],answer:'Non-living: it can\'t grow or reproduce.',
  why:'Living things <b>grow</b>, <b>reproduce</b>, respond and need food, air and water. A car only moves when we drive it.',taunt:'Mwahaha! My car eats petrol for breakfast!',hint:'Can a car grow bigger, or have baby cars?',
  hints:{'Living: it moves.':'Moving alone is not enough. Can it grow?','Living: it needs fuel, like food.':'Fuel is not food for growing. Can a car reproduce?'},art:emo('🚗')}),
@@ -542,24 +542,27 @@ boss('Diversity · Fungi',{lines:['Fungi make their own food','from sunlight, li
 boss('Diversity · Bacteria',{lines:['You can see bacteria with','a magnifying glass!'],claim:'You can see bacteria with a magnifying glass!',options:['You need a microscope.','A magnifying glass works.','You can see them with your eyes.','Bacteria are invisible forever.'],answer:'You need a microscope.',
  why:'Bacteria are far too small for a magnifying glass. Scientists use a <b>microscope</b>.',taunt:'Mwahaha! I see one! It\'s waving!',hint:'Which tool makes things look hundreds of times bigger?',
  hints:{'A magnifying glass works.':'A magnifying glass only makes things a few times bigger.','You can see them with your eyes.':'They are much too tiny.','Bacteria are invisible forever.':'A microscope can show them.'},art:pt('mic-scope',440,290,120)}),
-boss('Diversity · Materials',{lines:['Windows are made of glass','because glass is STRONG!'],claim:'Windows are made of glass because glass is strong!',options:['Glass is transparent.','Glass is strong.','Glass is flexible.','Glass is magnetic.'],answer:'Glass is transparent.',
- why:'We use glass for windows because it is <b>transparent</b>: it lets light through so we can see out.',taunt:'Hehehe! I\'ll play football against your window!',hint:'Why do we want to look through a window?',
- hints:{'Glass is strong.':'Glass breaks easily! That is not the reason.','Glass is flexible.':'Glass can\'t bend.','Glass is magnetic.':'Glass is not attracted to magnets.'},art:emo('🪟')}),
+boss('Diversity · Materials',{lines:['Windows are made of glass','because glass is FLEXIBLE!'],claim:'Windows are made of glass because glass is flexible!',options:['Glass lets light through.','Glass is flexible.','Glass soaks up water.','Glass is magnetic.'],answer:'Glass lets light through.',
+ why:'We use glass for windows because it <b>lets light through</b>, so we can see outside. Glass is not flexible: it breaks if you bend it.',taunt:'Hehehe! Bend the window, it\'s fine!',hint:'Why do we want to look through a window?',
+ hints:{'Glass is flexible.':'Try to bend glass and it breaks! That is not the reason.','Glass soaks up water.':'Glass is waterproof.','Glass is magnetic.':'Glass is not attracted to magnets.'},art:emo('🪟')}),
 boss('Diversity · Waterproof',{lines:['Raincoats are made of cotton,','because cotton is waterproof!'],claim:'Raincoats are made of cotton, because cotton is waterproof!',options:['Plastic is waterproof; cotton soaks up water.','Cotton is waterproof.','Paper is best for raincoats.','Raincoats should soak up rain.'],answer:'Plastic is waterproof; cotton soaks up water.',
  why:'Cotton <b>absorbs</b> water. Raincoats use <b>plastic</b> or rubber, which are <b>waterproof</b>.',taunt:'Mwahaha! Soggy socks for everyone!',hint:'What happens to your cotton T-shirt in the rain?',
  hints:{'Cotton is waterproof.':'Drip water on cotton. Does it soak in?','Paper is best for raincoats.':'Paper gets soggy and tears.','Raincoats should soak up rain.':'Then you would get wet!'},art:emo('🧥☔',440,310,60)}),
 boss('Cycles · Animal life cycles',{lines:['ALL animals have 4 stages,','just like the butterfly!'],claim:'All animals have 4 stages, just like the butterfly!',options:['Some have 3: egg → nymph → adult.','All animals have 4 stages.','All animals have 2 stages.','Insects have no life cycle.'],answer:'Some have 3: egg → nymph → adult.',
  why:'The butterfly has 4 stages. The <b>cockroach</b> and grasshopper have <b>3</b>: egg → nymph → adult. No pupa!',taunt:'Hehehe! Cockroach butterflies!',hint:'Think of the cockroach. Does it make a pupa?',
  hints:{'All animals have 4 stages.':'Cockroaches skip the pupa.','All animals have 2 stages.':'A butterfly has 4. A cockroach has 3.','Insects have no life cycle.':'Every living thing has a life cycle.'},art:emo('🪳')}),
-boss('Cycles · Plant life cycles',{lines:['A seed needs SUNLIGHT','to germinate!'],claim:'A seed needs sunlight to germinate!',options:['Water, air and warmth.','Sunlight only.','Soil only.','Nothing at all.'],answer:'Water, air and warmth.',
- why:'A seed needs <b>water, air and the right warmth</b> to germinate. It has food inside, so it doesn\'t need light yet. Green bean seeds sprout in a dark cupboard!',taunt:'Mwahaha! My seeds wear sunglasses!',hint:'Remember the green bean experiment on wet cotton wool.',
- hints:{'Sunlight only.':'Seeds can sprout in the dark. What do they really need?','Soil only.':'Seeds sprout on wet cotton wool. Soil is not needed.','Nothing at all.':'A dry seed stays asleep.'},art:pt('plant-germ',440,285,170)}),
-boss('Systems · Plant parts',{lines:['The stem makes food','for the plant!'],claim:'The stem makes food for the plant!',options:['Leaves make food.','The stem makes food.','The roots make food.','The flowers make food.'],answer:'Leaves make food.',
- why:'<b>Leaves</b> make food. The <b>stem</b> holds the plant up and carries water and food. <b>Roots</b> take in water.',taunt:'Hehehe! Stems are the kitchen!',hint:'Which green part faces the sun?',
- hints:{'The stem makes food.':'The stem carries water and food. It doesn\'t make it.','The roots make food.':'Roots take in water. They are in the dark.','The flowers make food.':'Flowers make seeds.'},art:pt('plant-plant',440,270,170)}),
-boss('Systems · Digestion',{lines:['Digestion only happens','in the stomach!'],claim:'Digestion only happens in the stomach!',options:['Mouth, stomach and small intestine.','Only the stomach.','Only the mouth.','Only the large intestine.'],answer:'Mouth, stomach and small intestine.',
- why:'Digestion <b>starts in the mouth</b>, goes on in the <b>stomach</b>, and is <b>completed in the small intestine</b>.',taunt:'Mwahaha! My tummy does everything!',hint:'What happens to food when you chew?',
- hints:{'Only the stomach.':'Chewing in the mouth is digestion too.','Only the mouth.':'Food keeps being broken down after you swallow.','Only the large intestine.':'The large intestine takes in water. Digestion is finished before that.'},art:emo('🍎➜😋',440,310,56)}),
+boss('Cycles · Plant life cycles',{lines:['A seed grows straight into a big','plant with flowers!'],claim:'A seed grows straight into a big plant with flowers!',options:['Seed → young plant → adult plant.','Seed → flower → seed.','Seed → fruit → adult plant.'],answer:'Seed → young plant → adult plant.',
+ why:'A seed grows into a <b>young plant</b> first. Only the <b>adult plant</b> makes flowers and fruits.',taunt:'Mwahaha! Instant flowers, just add water!',hint:'What does a seed grow into first, before it can make flowers?',
+ hints:{'Seed → flower → seed.':'A flower grows on an adult plant, not straight from a seed.','Seed → fruit → adult plant.':'Fruits grow from the flowers of an adult plant.'},art:pt('plant-pot2',440,285,170)}),
+boss('Interactions · Electromagnets',{lines:['Switch off an electromagnet','and it holds on even TIGHTER!'],claim:'Switch off an electromagnet and it holds on even tighter!',options:['It drops most of the paper clips.','It holds on even tighter.','It turns into a battery.'],answer:'It drops most of the paper clips.',
+ why:'An electromagnet works only while electricity flows through the coils. Switch it <b>off</b> and the nail loses most of its magnetism, so the clips drop.',taunt:'Hehehe! Off means super-strong!',hint:'What makes the iron nail a magnet in the first place?',
+ hints:{'It holds on even tighter.':'No electricity, no electromagnet. What happens to the clips?','It turns into a battery.':'The nail stays a nail.'},art:emo('🔋🧲',440,310,60)}),
+boss('Cycles · Mosquitoes',{lines:['Mosquitoes lay their eggs','in dry sand!'],claim:'Mosquitoes lay their eggs in dry sand!',options:['They lay eggs on still water.','They lay eggs in dry sand.','They lay eggs on leaves.'],answer:'They lay eggs on still water.',
+ why:'Mosquitoes lay their eggs on <b>still water</b>, and the larvae and pupae live in the water. That is why we clear still water around our homes.',taunt:'Mwahaha! Leave those pails full of water!',hint:'Where do mosquito larvae live?',
+ hints:{'They lay eggs in dry sand.':'Mosquito larvae need water.','They lay eggs on leaves.':'Butterflies do that, not mosquitoes.'},art:emo('🦟')}),
+boss('Interactions · Making magnets',{lines:['Stroke a plastic straw with a','magnet and it becomes a magnet!'],claim:'Stroke a plastic straw with a magnet and it becomes a magnet!',options:['Only magnetic materials, like iron and steel, can.','Any material can become a magnet.','Only plastic can become a magnet.'],answer:'Only magnetic materials, like iron and steel, can.',
+ why:'Only things made of <b>magnetic materials</b>, such as iron and steel, can be made into magnets. Plastic is not magnetic.',taunt:'Hehehe! My magnetic straw slurps up paper clips!',hint:'Can a magnet attract plastic?',
+ hints:{'Any material can become a magnet.':'Try stroking a wooden pencil. Does it pick up clips?','Only plastic can become a magnet.':'Plastic is not a magnetic material.'},art:emo('🧲')}),
 boss("Diversity · Reptiles",{lines:["Snakes are slimy,", "so they are amphibians!"],claim:"Snakes are slimy, so they are amphibians!",options:["Snakes are reptiles with dry, scaly skin.", "Snakes are amphibians.", "Snakes are mammals."],answer:"Snakes are reptiles with dry, scaly skin.",
  why:"Snakes are <b>reptiles</b>. Their skin is covered in <b>dry scales</b>, not slime. Amphibians, like frogs, have moist skin.",taunt:"Hehehe! Slippery, slimy snakes!",hint:"Is a snake's skin dry and scaly, or moist?",
  hints:{"Snakes are amphibians.": "Amphibians have moist skin. Snakes have dry scales.", "Snakes are mammals.": "Mammals have hair or fur. Snakes don't."},art:T(440,300,'🐍','big mid','style="font-size:70px"')}),
@@ -572,7 +575,7 @@ boss("Interactions · Magnets at a distance",{lines:["A magnet only pulls", "thi
 boss('Interactions · Magnets, the hardest one',{lines:['Magnets attract ALL metals:','cans, coins, keys!'],claim:'Magnets attract all metals: cans, coins and keys!',options:['Only iron, steel, nickel and cobalt.','All metals.','Only aluminium cans.','Only copper.'],answer:'Only iron, steel, nickel and cobalt.',
  why:'Magnets attract only <b>magnetic materials</b>: <b>iron, steel, nickel and cobalt</b>. Aluminium cans and copper are not attracted.',taunt:'Hehehe! My magnet will steal all your coins!',hint:'Try a magnet on a drink can. What happens?',
  hints:{'All metals.':'Try a magnet on an aluminium drink can. Does it stick?','Only aluminium cans.':'Aluminium is NOT magnetic.','Only copper.':'Copper is NOT magnetic.'},art:emo('🧲')}),
-{part:'boss',_door:true,title:'Baddie is beaten!',who:'otter',say:CH+'You caught <b>all 15 lies</b> across the four P3 themes: Diversity, Cycles, Systems and Interactions!',
+{part:'boss',_door:true,title:'Baddie is beaten!',who:'otter',say:CH+'You caught <b>all 16 lies</b> across the three P3 themes: Diversity, Cycles and Interactions!',
  draw:()=>G(baddie(320,388,1.2,{busted:true}),'a-pop',.1)+G(otter(110,388,1.3,{wave:true})+wala(530,388,1.3,{wave:true}),'a-pop',.4)+G(star(320,70,40),'a-pop',.8)+T(320,150,'P3 Science champion!','h mid acc'),
  mount:a=>a.later(()=>a.win(),600)},
 ...daddyIntro('P3 science'),
@@ -592,31 +595,33 @@ mc('Diversity · Plants',{q:'Which of these is a NON-flowering plant?',options:[
 tl('Diversity · Fungi',{claim:'Mushrooms and bread mould are both fungi.',truth:true,
  reasons:['Both feed on other things and grow from spores.','Both are green plants.','Both are animals.','Only mushrooms are fungi.'],
  reason:'Both feed on other things and grow from spores.',why:'True! Mushrooms and bread mould are both <b>fungi</b>: they can\'t make their own food and they reproduce by <b>spores</b>.',hint:'Can either of them make food from sunlight?',hint2:'Is mould a plant?',art:pt('mic-mushroom',405,295,80)+pt('mic-bread',485,295,80)}),
-mc('Diversity · Materials',{q:'Why are car tyres made of rubber?',options:['Rubber is strong and flexible.','Rubber is transparent.','Rubber is magnetic.','Rubber soaks up water.','Rubber is light as a feather.'],answer:'Rubber is strong and flexible.',
+mc('Diversity · Materials',{q:'Why are car tyres made of rubber?',options:['Rubber is strong and flexible.','Rubber lets light through.','Rubber is magnetic.','Rubber soaks up water.','Rubber is light as a feather.'],answer:'Rubber is strong and flexible.',
  why:'Tyres must be <b>strong</b> (to carry the car) and <b>flexible</b> (to bend over bumps).',hint:'What must a tyre do on a bumpy road?',
- hints:{'Rubber is transparent.':'You can\'t see through a tyre.','Rubber is magnetic.':'Rubber is not magnetic.','Rubber soaks up water.':'Rubber is waterproof.','Rubber is light as a feather.':'Tyres are quite heavy!'}}),
+ hints:{'Rubber lets light through.':'You can\'t see through a tyre.','Rubber is magnetic.':'Rubber is not magnetic.','Rubber soaks up water.':'Rubber is waterproof.','Rubber is light as a feather.':'Tyres are quite heavy!'}}),
 mc('Diversity · Fair test: waterproof',{q:'Mei drips 10 drops of water on each cloth. Cloth A soaks up 8 drops, B soaks up 3, C soaks up 0. Which cloth is MOST waterproof?',options:['C','A','B','They are all the same'],answer:'C',
  why:'Cloth <b>C</b> soaked up no water at all, so it is the most <b>waterproof</b>.',hint:'Waterproof means it does NOT soak up water.',
  hints:{'A':'A soaked up the MOST water.','B':'B still soaked up 3 drops.','They are all the same':'They soaked up different amounts.'}}),
-spot('Systems · Plant parts',{q:'One part of my plant fact is wrong. Tap it!',tokens:['Roots','take in water,','leaves','make food,','the stem','holds the plant up,','and flowers','make food too.'],wrong:[7],
- why:'Flowers don\'t make food: they make <b>fruits and seeds</b>. Leaves make the food.',hint:'Which part grows into fruits and seeds?'}),
-order('Systems · Digestive system',{q:'Put the parts in the order food passes through them.',items:['mouth','gullet','stomach','small intestine','large intestine'],
- why:'Mouth → gullet → stomach → small intestine → large intestine.',hint:'Food goes down a tube from the mouth to the stomach first.'}),
-tl('Systems · Absorbing food',{claim:'Digested food goes into the blood in the small intestine.',truth:true,
- reasons:['The small intestine takes digested food into the blood.','Food goes into the blood in the mouth.','The stomach sends all food straight to the legs.','Food never enters the blood.'],
- reason:'The small intestine takes digested food into the blood.',why:'True! Digestion is finished in the <b>small intestine</b>, and the digested food is <b>absorbed into the blood</b> there. The large intestine takes in water.',hint:'Where is digestion completed?',hint2:'What does the large intestine take in?'}),
-tl("Systems · Where digestion starts",{claim:"Digestion starts in the mouth.",truth:true,
- reasons:["Teeth break food into small pieces, and saliva starts to digest it.", "Digestion only starts in the stomach.", "The mouth only tastes food.", "Saliva just keeps your mouth wet."],
- reason:"Teeth break food into small pieces, and saliva starts to digest it.",why:"Daddy told the <b>truth</b>! Digestion starts in the <b>mouth</b>: teeth chew the food into small pieces, and saliva begins to break it down.",hint:"What happens to food while you chew it?",hint2:"Which reason talks about teeth AND saliva?"}),
+spot('Cycles · Plant life cycle',{q:'One part of my plant fact is wrong. Tap it!',tokens:['A seed','grows into','a young plant,','which grows into','an adult plant.','The young plant','makes the flowers.'],wrong:[5],
+ why:'Only the <b>adult plant</b> makes flowers. A young plant has leaves but no flowers yet.',hint:'Which stage of a plant makes flowers?'}),
+order('Cycles · Frog life cycle',{q:'Put a frog\'s life cycle in order.',items:['egg','tadpole','young frog','adult frog'],
+ why:'Egg → tadpole → young frog → adult frog. The tadpole grows legs and its tail gets shorter.',hint:'What hatches from a frog\'s egg and swims with a tail?'}),
+tl('Diversity · Bacteria',{claim:'Bacteria live only in dirty places.',truth:false,
+ reasons:['Bacteria live almost everywhere, even on clean skin.','Bacteria live only in rubbish bins.','Bacteria are too big to live on skin.','Bacteria live only in the sea.'],
+ reason:'Bacteria live almost everywhere, even on clean skin.',why:'A <b>lie</b>! Bacteria live almost everywhere: in soil, water and air, on our skin and inside our bodies.',hint:'Are there bacteria on your hands, even after a bath?',hint2:'Which reason says where bacteria live?'}),
+tl('Interactions · Electromagnets',{claim:'More coils of wire make an electromagnet stronger.',truth:true,
+ reasons:['With more coils, it picks up more paper clips.','More coils make the nail lighter.','More coils turn the nail into plastic.','The coils do nothing at all.'],
+ reason:'With more coils, it picks up more paper clips.',why:'Daddy told the <b>truth</b>! More coils of wire make a <b>stronger</b> electromagnet, so it picks up more paper clips.',hint:'Think of Mei\'s two electromagnets: 5 coils and 12 coils.',hint2:'How do we measure how strong a magnet is?'}),
 tl("Diversity · Float or sink",{claim:"An iron nail floats on water, because it is made of metal.",truth:false,
  reasons:["An iron nail sinks in water.", "All metal things float.", "Long nails float, short nails sink.", "Iron is lighter than water."],
  reason:"An iron nail sinks in water.",why:"A <b>lie</b>! Drop an iron nail into water and it <b>sinks</b>. Whether something floats or sinks is a property we can test.",hint:"Imagine dropping a nail into a cup of water. What happens?",hint2:"Is iron lighter than water?"}),
 multi("Diversity · Living things",{q:"Which of these are things ALL living things do?",options:["They need food, water and air.", "They grow.", "They reproduce.", "They respond to changes.", "They walk.", "They have leaves.", "They are green."],correct:["They need food, water and air.", "They grow.", "They reproduce.", "They respond to changes."],
  why:"All living things <b>need food, water and air</b>, <b>grow</b>, <b>reproduce</b> and <b>respond to changes</b>. Plants don't walk, and animals don't have leaves!",hint:"Think of a plant AND an animal. What do both of them do?"}),
-mc('Interactions · Fair test, the hardest one',{q:'Ali wants to find out which magnet is the strongest. Which test is FAIR?',options:['Count identical paper clips each magnet picks up.','Use bigger clips for the big magnet.','Test only one magnet.','Hold each magnet a different distance away.','Use iron clips for one, steel for the other.'],answer:'Count identical paper clips each magnet picks up.',
+mc('Interactions · Fair test, the hardest one',{q:'Arjun wants to find out which magnet is the strongest. Which test is FAIR?',options:['Count identical paper clips each magnet picks up.','Use bigger clips for the big magnet.','Test only one magnet.','Hold each magnet a different distance away.','Use iron clips for one, steel for the other.'],answer:'Count identical paper clips each magnet picks up.',
  why:'Keep everything the <b>same</b> (same clips, same distance), and change only the magnet. The most clips = the strongest.',hint:'Only the MAGNET should be different.',
  hints:{'Use bigger clips for the big magnet.':'Different clips is a second change.','Test only one magnet.':'You need to compare magnets.','Hold each magnet a different distance away.':'Distance changes the pull too. Keep it the same.','Use iron clips for one, steel for the other.':'Use the same clips for every magnet.'}}),
 daddyEnd('P3 science')];
+/* plans for tools/den-play.js, so the voice tool reaches the praise after Pick-all, Put-in-order and Tap-the-mistake slides */
+S.forEach(x=>{if(x.part!=='daddy'||!Array.isArray(x._ans))return;x.plan=[[x._tokens?x._ans.map(k=>x._tokens[k]):[...x._ans]]];});
 
 /* ---- one level, two bosses: Baddie Vampire first, then the hidden boss Baddie Daddy ---- */
 function daddySil(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-36 -84 q-30 34 -38 84 h148 q-8 -50 -38 -84z"/><ellipse cx="0" cy="-40" rx="32" ry="38"/><ellipse cx="0" cy="-104" rx="36" ry="28"/><path d="M12 -112 q52 -4 56 13 q2 16 -54 18z"/><rect x="-26" y="-182" width="48" height="40"/><rect x="-38" y="-146" width="72" height="9"/><circle cx="-16" cy="-124" r="12"/><circle cx="13" cy="-126" r="12"/><line x1="40" y1="-44" x2="46" y2="0" stroke="#000" stroke-width="5"/></g>`}
