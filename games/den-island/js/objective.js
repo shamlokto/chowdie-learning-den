@@ -14,6 +14,7 @@ const ICONS = {
   drop: '<path d="M20 4C26 14 32 20 32 26a12 12 0 0 1-24 0c0-6 6-12 12-22z" fill="#9B6BE0" stroke="#4a2a80" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 26a6 6 0 0 0 6 6" stroke="#e6d8ff" stroke-width="3" fill="none" stroke-linecap="round"/>',
   lamp: '<rect x="13" y="12" width="14" height="24" fill="#b9b3a8" stroke="#6b645a" stroke-width="2.5"/><rect x="11" y="5" width="18" height="9" rx="3" fill="#FFD45A" stroke="#b8860b" stroke-width="2.5"/><path d="M4 9h4M32 9h4M8 2l3 3M32 2l-3 3" stroke="#FFD45A" stroke-width="2.5" stroke-linecap="round"/>',
 };
+const CARD_ART = { 0: 'art/intro-1.webp', 1: 'art/ch1.webp', 2: 'art/ch2.webp', 3: 'art/ch3.webp', 4: 'art/ch4.webp', 5: 'art/beacon.webp' };
 export const iconSvg = (id, cls = '') => `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true">${ICONS[id] || ICONS.lamp}</svg>`;
 
 export function createObjective({ THREE, scene, player, getSave, objective = () => null, robots = () => [], guideTo = () => false, guiding = () => false,
@@ -83,6 +84,9 @@ export function createObjective({ THREE, scene, player, getSave, objective = () 
     cardsShown.add(ch);
     if (cardHook && cardHook(ch) === true) return true;
     card.style.setProperty('--rc', c.color);
+    const art = CARD_ART[ch];   // Pod B's picture for the chapter; the region colour shows while it loads
+    card.style.backgroundImage = art ? `linear-gradient(rgba(255, 246, 230, .05) 30%, rgba(40, 24, 10, .45)), url("${art}")` : '';
+    card.classList.toggle('has-art', !!art);
     card.innerHTML = '';
     const box = el('div', 'cc-box');
     box.append(el('div', 'cc-icon', iconSvg(c.icon)), el('p', 'cc-label', ''), el('h2', 'cc-name', ''), el('p', 'cc-goal', ''), el('p', 'cc-line', ''));

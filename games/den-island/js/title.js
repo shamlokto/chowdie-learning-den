@@ -44,7 +44,29 @@ export function createTitle({ needs = { hero: false, level: false }, hero = null
     close() { if (open) { open = false; paint(); } },
     play: doPlay,
     /* Pod B's title art (an image url): it covers the code-drawn scene */
-    setArt(url) { const a = $('titleArt'); if (!a || !url) return; a.style.backgroundImage = `url("${url}")`; a.classList.add('has-art'); },
+    setArt(url) {
+      const a = $('titleArt'); if (!a || !url) return;
+      const img = new Image();   // only once it loads: a missing file keeps the code-drawn scene
+      img.onload = () => { a.style.backgroundImage = `url("${url}")`; a.classList.add('has-art'); };
+      img.src = url;
+    },
+    /* Pod B's title clip (silent, not a seamless loop): two copies take turns and crossfade near the end */
+    setVideo(url) {
+      const a = $('titleArt'); if (!a || !url || !open) return;
+      const vids = [0, 1].map(() => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.className = 'title-vid'; v.setAttribute('aria-hidden', 'true'); v.src = url; a.appendChild(v); return v; });
+      let on = 0, fading = false;
+      const start = v => { try { v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* no video: the still stays */ } };
+      vids[0].addEventListener('playing', () => vids[0].classList.add('show'), { once: true });
+      vids.forEach((v, i) => v.addEventListener('timeupdate', () => {
+        if (i !== on || fading || !v.duration || v.currentTime < v.duration - 0.9) return;
+        fading = true; const n = vids[1 - i]; start(n);
+        n.classList.add('show'); v.classList.remove('show');
+        setTimeout(() => { on = 1 - i; fading = false; try { v.pause(); } catch (e) { /* fine */ } }, 900);
+      }));
+      vids.forEach(v => v.addEventListener('error', () => vids.forEach(x => x.remove()), { once: true }));
+      start(vids[0]);
+      window.addEventListener('den:title-done', () => vids.forEach(v => { try { v.pause(); } catch (e) { /* fine */ } v.remove(); }), { once: true });
+    },
     choose(name, v) { if (name === 'hero' && HERO_NAME[v]) pickHero = v; if (name === 'level' && (v === 'p1' || v === 'p3')) pickLevel = v; paint(); return { hero: pickHero, level: pickLevel }; },
     snapshot: () => ({ open, needs: { ...needs }, hero: pickHero, level: pickLevel, pickShown: open && !pick.hidden }),
   };

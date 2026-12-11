@@ -5,6 +5,11 @@ import { World, N, H, SEA, WATER_Y, CHUNK, B, BLOCK_ID, generate, makeBlockMater
 import { CULL_FAR, FOG } from './layout.js';
 import { makeChowdie, makeWala, makeFlamecharge, makeRobot, makeCustomer, CUSTOMER_LOOKS, animateCritter, makeMommy, makeFlame, makeVillager, makeDash, makeBaddie, makeBaddieDaddy, makeRoboDaddy } from './characters.js';
 import { createBoss } from './boss.js';
+// remake D: robots by region and chapter, the Big Bot lairs, the finale at Beacon Top
+import { createLairs } from './lairs.js';
+import { regionShown, finaleStage, spellOf, robotRegion } from './lair-rules.js';
+import { noteSaga, chapterOf } from './saga.js';
+import { applyCastOn } from './fight.js';
 import { portraitFor } from './portraits.js';
 import { createVillage, lineFor } from './village.js';
 import { momentLine, startLines, snackDueOn, markSnack, markSeen, heroLine } from './story.js';
@@ -33,7 +38,7 @@ import { freshBounces, bounce, knockedOut, refill, BOUNCES, CONTACT, bestSword, 
 import { VILLAGE, DASH_SPOT } from './layout.js';
 import { markFixed, startQuest, bumpDue, markBumped, SPEAKERS, bossDone } from './quest.js';
 import { bossStep, BOSS_PHASES } from './fight.js';
-import { ARENA } from './layout.js';
+import { ARENA } from './boss.js';   // remake D: the finale arena is Beacon Top
 import { bumpOpen } from './sites.js';
 import { BADDIE_SPOT, DADDY_SPOT, TOFFEE_BUMP } from './layout.js';
 import { createSpellPanel } from './spellpanel.js';
@@ -1129,6 +1134,20 @@ var digging = createDigging({
   busy: () => build.on || !!active,
 });
 hud.setCoins(save.coins, save.level);
+// remake C: loot pickups, made here so the robots and the lairs (remake D) find ctx.loot when they are built.
+// ctx.loot.burst({ x, y?, z, kind? }) on a reboot rolls, grants and shows the pickups; with big: true (a Big Bot, whose
+// reward the lair grants) or with items, it only shows them.
+const loot = createLoot({ project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
+  iconFor, getSave: () => save, commit: (s, o) => state.commit(s, o), sfx: n => sfx(n), reduceMotion, potionIds: POTION_IDS });
+ctx.loot = {
+  burst(at, items) {
+    const p = { x: at.x, z: at.z, y: Number.isFinite(at.y) ? at.y + 1 : (floorAt(at.x, at.z, 30) ?? 6) + 1 };
+    if (items) return loot.burst(p, items);
+    if (at.big) return loot.burst(p, [{ type: 'chest', n: 1 }, { type: 'coin', n: 1 }, { type: 'coin', n: 1 }, { type: 'gem', n: 1 }]);
+    return loot.give(p, 'robot');
+  },
+  give: (at, kind, items) => loot.give(at, kind, items), snapshot: () => loot.snapshot(),
+};
 ctx.registerPlace(createRobotPath(ctx));
 ctx.registerPlace(createHawker(ctx));
 ctx.registerPlace(createRiver(ctx));
@@ -1141,7 +1160,9 @@ const robots = createRobots({
   THREE, scene, camera, player, reduceMotion, rng: Math.random,
   floorAt: (x, z, feet) => floorAt(x, z, feet),
   getSave: () => save,
-  active: () => !active && ['robots', 'boss', 'done'].includes(robotStage(save)),
+  active: () => !active && chapterOf(save) >= 1,   // remake D: robots by region, each once its chapter opens
+  regionShown: region => regionShown(save, region),
+  loot: r => (ctx.loot && ctx.loot.burst ? (ctx.loot.burst({ x: r.x, y: r.y, z: r.z, kind: r.kind }), true) : false),   // remake D: Stream C's pickups when there
   giftMaterial: type => giftMats[type] || (giftMats[type] = new THREE.MeshLambertMaterial({ map: textures[BLOCK_TEX[type]] })),
   walkTo: (x, z) => controls.walkTo(x, z),
   onGift(type, pos) { state.commit(award(save, type, 1), { pop: type }); burst(pos.clone(), 12); },
@@ -1188,7 +1209,9 @@ const BONK_REACH = 2.2;
 /* a robot rebooted (a sword or a spell): it spins and turns green, drops its gifts, and the save remembers it */
 function rebooted(r) {
   if (!robots.reboot(r.id)) return;
+  const before = save;
   state.commit(markFixed(save, r.id, r.kind)); quest('reboot');
+  if (remakeD) remakeD.rebooted(before, r);   // remake D: the chapter's count and its lair
   feelReboot();   // remake C: "2 in a row!"
   sayQuest('spell.reboot'); sayQuest('spell.fixed');
   if (bumpDue(save)) bumpToffee();
@@ -1213,7 +1236,7 @@ function playScene(ids, done) {
 const boss = createBoss({
   THREE, scene, player, camera, reduceMotion, animateCritter, makeRoboDaddy,
   floorAt: (x, z, feet) => floorAt(x, z, feet),
-  stage: () => robotStage(save), paused: () => !!ctx.paused,
+  stage: () => finaleStage(save), paused: () => !!ctx.paused,   // remake D: the finale waits for the four gems
   onIntro() {
     if (ctx.paused || hud.scene.open) return false;
     village.walkIn('baddie', village.snapshot().villagers.find(v => v.id === 'baddie'), { x: ARENA.x - ARENA.r - 1.5, z: ARENA.z - 1 }, 0.6);
@@ -1224,8 +1247,8 @@ const boss = createBoss({
 });
 if (save.robotQuest.bossPhase && !save.robotQuest.bossDone) { boss.setState({ phase: save.robotQuest.bossPhase, bars: 0 }); boss.resetPhase(); }   // a reload mid-fight: the phase reached
 function tapBoss() {
-  const st = robotStage(save);
-  if (st === 'done') { hud.toast('Beep! I am a helper now.', 3); return 'helper'; }
+  const st = finaleStage(save);   // remake D
+  if (st === 'done') { hud.toast('Beep! I am the Beacon polisher now.', 3); return 'helper'; }
   if (st !== 'boss' || !boss.intro) return 'none';
   const el = BOSS_PHASES[boss.state.phase], p = boss.pos;
   if (!p) return 'none';
@@ -1235,7 +1258,7 @@ function tapBoss() {
 }
 function bossCast(el, res) {
   questRight(res); rumble.record(el, res);
-  if (!res || res.cancelled || robotStage(save) !== 'boss') return;
+  if (!res || res.cancelled || finaleStage(save) !== 'boss') return;   // remake D
   const r = bossStep(boss.state, el, res.outcome), p = boss.pos || player;
   if (r.bounced) { hud.toast("That spell bounced off. Look at his hat band's colour.", 4); return; }
   boss.setState(r.state);
@@ -1247,7 +1270,8 @@ function bossCast(el, res) {
   if (r.done) {
     playScene(['boss.end.1', 'boss.end.2', 'boss.end.3', 'boss.end.4'], () => {
       const first = !save.robotQuest.bossDone;
-      state.commit(bossDone(save));
+      const fin = noteSaga(bossDone(save), 'finale');   // remake D: the finale done (the Beacon lights)
+      state.commit(fin.save); if (remakeD) remakeD.scenes(fin.play);
       if (first) ctx.bankBonus('robo-daddy', 'Den Island · Robo-Daddy rebooted');
       burst(new THREE.Vector3(p.x, p.y + 2, p.z), 40);
     });
@@ -1309,6 +1333,32 @@ const deep = createDeepMine({
 /* big fights: the Robot Rumble (a place), and spell stars for every fight */
 const rumble = ctx.registerPlace(createRumble(ctx, { spell, reduceMotion, walkTo: (x, z) => controls.walkTo(x, z), selectTool: id => hud.selectTool(id),
   questRight: res => questRight(res), noteReboot: () => quest('reboot'), bankBonus: (k, n) => ctx.bankBonus(k, n) }));
+// remake D: robots by region and chapter, the Big Bot lairs, the finale at Beacon Top ----------
+var remakeD = (() => {
+  function scenes(ids, done, fallback) {   // Stream B's storybook when it is there; else the fallback words as toasts
+    const sb = ctx.storybook;
+    if (sb && typeof sb.play === 'function' && ids && ids.length) { sb.play(ids, done); return; }
+    if (fallback) fallback.forEach((t, i) => setTimeout(() => hud.toast(t, 4), i * 4200));
+    if (done) done();
+  }
+  const lairs = createLairs(ctx, { spell, reduceMotion, walkTo: (x, z) => controls.walkTo(x, z), selectTool: id => hud.selectTool(id),
+    questRight: res => questRight(res), noteReboot: () => quest('reboot'), bankBonus: (k, n) => ctx.bankBonus(k, n),
+    place(x, z) { player.x = x; player.z = z; player.y = floorAt(x, z, 30) ?? player.y; player.vy = 0; controls.clearWalk(); compS.x = x + 0.8; compS.z = z + 0.4; compS.y = player.y; crumbs.length = 0; controls.snap(player); },
+    fade: on => hud.fade(on), scene: scenes,
+    loot: ctx.loot && ctx.loot.burst ? (x, z, big) => ctx.loot.burst({ x, z, big }) : null });
+  return {
+    lairs, scenes: ids => scenes(ids || []),
+    tick() { lairs.tick(); },
+    /* a field reboot: the saga counts it for the robot's region; the count may open that region's lair */
+    rebooted(before, r) {
+      const region = robotRegion(r.id); if (!region) return;
+      const n = noteSaga(save, 'reboot', r.id); state.commit(n.save);
+      if (n.play && n.play.length) scenes(n.play);
+      if (n.toast) hud.toast(n.toast, 4);
+      lairs.noteOpen(before, save, region);
+    },
+  };
+})();
 /* ---------- island life: the farm, the pier, pets, errands, Flame buying crops and fish, the sticker book (life.js) ---------- */
 const life = createLife({
   THREE, scene, camera, player, hud, getSave: () => save, commit: s => state.commit(s), floorAt: (x, z, feet) => floorAt(x, z, feet),
@@ -1326,7 +1376,7 @@ function inSight(r) {
   return !hit || hit.distance >= d - 0.75;
 }
 function cast(id) {
-  const r = robots.get(id), el = r && spellFor(r.kind, spellTurn);
+  const r = robots.get(id), el = r && spellOf(r.weak, spellTurn);   // remake D: each robot's own weakness list
   if (!r || !r.haywire || !el) return 'none';
   if (Math.hypot(player.x - r.x, player.z - r.z) > CAST_R || !inSight(r)) { const g = standOff(player, r, CAST_R - 3); controls.walkTo(g.x, g.z); pendingCast = { kind: 'robot', id }; return 'far'; }
   pendingCast = null; spellTurn++;
@@ -1337,13 +1387,13 @@ function castDone(id, el, res) {
   questRight(res); rumble.record(el, res);
   if (!res || res.cancelled) return;
   const r = robots.get(id); if (!r || !r.haywire) return;
-  const out = applyCast(r, el, res.outcome);
+  const out = applyCastOn(r, el, res.outcome);   // remake D
   if (out.bounced) { hud.toast("That spell bounced off. Look at the robot's badge colour.", 4); return; }
   robots.set(id, { bars: out.robot.bars, stunned: out.robot.stunned || 0 });
   burst(new THREE.Vector3(r.x, r.y + 1, r.z), res.outcome === 'zap' ? 16 : 8);
   feelCast(r, el, res.outcome);   // remake C: the beam
   if (out.rebooted) rebooted(r);
-  else if (res.outcome === 'zap') hud.toast('Zap! One more spell to reboot it.', 3);
+  else if (res.outcome === 'zap') hud.toast(out.robot.bars === 1 ? 'Zap! One more spell to reboot it.' : `Zap! ${out.robot.bars} more spells.`, 3);
   if (out.bounce > 0) {
     bounces = bounce(bounces, time, out.bounce); hud.setBounces(bounces.left, BOUNCES); hud.boing();
     if (knockedOut(bounces)) knockBack(r.zone);
@@ -1516,7 +1566,7 @@ const title = createTitle({ needs: titleNeeds(save), hero: save.hero, level: sav
     tunes.start();
     ctx.paused = false;
   } });
-if (title.open) { ctx.paused = true; controls.clearWalk(); }
+if (title.open) { ctx.paused = true; controls.clearWalk(); title.setArt('art/title.webp'); if (!reduceMotion) title.setVideo('art/title.mp4'); }   // Pod B's art
 const tunes = createTunes({ voiceBusy: () => !!voice.busy });
 tunes.setOn(hud.voiceOn); setSfxOn(hud.voiceOn);
 hud.on('voice', on => { tunes.setOn(on); setSfxOn(on); });
@@ -1529,11 +1579,9 @@ const objective = createObjective({ THREE, scene, player, getSave: () => save, r
   fog: scene.fog, horizon: HORIZON, sky: sky.material.uniforms.horizon.value, sayLine: id => sayLine(id),
   autoCards: () => !ctx.saga,   // B's chapter scenes carry their own cards; ours shows only without saga.js
   cardHook: ch => (ctx.saga && typeof ctx.saga.card === 'function' ? (ctx.saga.card(ch >= 5 ? 'fin' : ch), true) : false) });
-const loot = createLoot({ project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
-  iconFor, getSave: () => save, commit: (s, o) => state.commit(s, o), sfx, reduceMotion, potionIds: POTION_IDS });
 { const hb = document.querySelector('#howBook .hb-card');   // the help book: a way back to the old island
   if (hb) { const a = document.createElement('a'); a.className = 'hb-old'; a.href = '../den-island-classic/index.html'; a.textContent = 'Old island'; hb.appendChild(a); } }
-ctx.loot = loot; ctx.sfx = sfx; ctx.tunes = tunes; ctx.feel = { card: ch => objective.card(ch), get titleOpen() { return title.open; } };
+ctx.sfx = sfx; ctx.tunes = tunes; ctx.feel = { card: ch => objective.card(ch), get titleOpen() { return title.open; } };
 /* the spell beam: a right answer fires a beam from the hero to the robot, then a burst; a wrong one fizzles (spellpanel) */
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5),
   new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
@@ -1577,6 +1625,7 @@ function frame() {
   village.update(dt, time);
   updateBoard(); updateCritters(dt); life.update(dt);
   rumble.tick();
+  if (remakeD) remakeD.tick();   // remake D
   updateStory();
   updateFeel(dt);   // remake C
   minimap.update(dt);
@@ -1783,6 +1832,13 @@ window.__den = {
   lootGive(x, z, kind) { return loot.give({ x, y: (floorAt(x, z, 30) ?? 6) + 1, z }, kind); },
   setSaga(saga) { state.commit({ ...JSON.parse(JSON.stringify(save)), saga }); return save.saga; },
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
+  // remake D: robots by chapter, lairs and the finale (test hooks)
+  get lairs() { return remakeD.lairs.snapshot(); },
+  get lairPillar() { return remakeD.lairs.pillar; },
+  lairAct(region, name, arg) { const p = remakeD.lairs.get(region); return p ? p.act(name, arg) : null; },
+  get saga() { return JSON.parse(JSON.stringify(save.saga || null)); },
+  sagaSet(fields) { state.commit({ ...save, saga: { ...save.saga, ...fields } }); return save.saga; },
+  get finale() { return finaleStage(save); },
 };
 
 // island time (js/timegate.js, js/timelimit.js): an open question, round, talk or scene makes the clock wait to end the play

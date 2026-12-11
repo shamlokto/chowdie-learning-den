@@ -6,6 +6,10 @@
 .title[hidden] { display: none; }
 .title-art { position: absolute; inset: 0; background: center / cover no-repeat; }
 .title-art.has-art .title-scene { display: none; }
+.title-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s linear; pointer-events: none; }
+.title-vid.show { opacity: 1; }
+.title-art.has-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(255, 236, 200, .25), transparent 30%, transparent 70%, rgba(40, 30, 20, .25)); pointer-events: none; }
+@media (min-aspect-ratio: 5/4) { .title-art.has-art ~ .title-body .title-name { align-self: flex-start; margin-left: 3vw; } .title-art.has-art ~ .title-body .t-den { font-size: clamp(48px, 7.5vw, 96px); } }
 .title-scene { width: 100%; height: 100%; display: block; }
 .title-glow { transform-box: fill-box; transform-origin: center; animation: tGlow 3.2s ease-in-out infinite; }
 @keyframes tGlow { 50% { opacity: .65; transform: scale(.92); } }
@@ -95,6 +99,9 @@
   animation: ccIn .45s ease-out;
 }
 .ch-card[hidden] { display: none; }
+.ch-card.has-art { background-size: cover; background-position: center; background-color: var(--rc, #ffd45a); align-items: end; padding-bottom: max(8vh, 40px); }
+.ch-card.has-art .cc-icon { width: clamp(72px, 14vw, 110px); height: clamp(72px, 14vw, 110px); }
+.ch-card.has-art .cc-line { color: #fff6e6; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
 .cc-box { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; max-width: 640px; }
 .cc-icon { width: clamp(96px, 22vw, 150px); height: clamp(96px, 22vw, 150px); border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .75); border: 5px solid #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); animation: ccPop .6s cubic-bezier(.3, 1.6, .5, 1) .1s both; }
 .cc-icon svg { width: 70%; height: 70%; }

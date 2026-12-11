@@ -1,7 +1,7 @@
 /* Den Island remake, game feel: the pure rules behind the title, the objective banner, the chapter cards, the toast queue,
    loot pickups, the combo counter and the region music. No DOM, no three.js (tests read it). Region names and colours
    come from regions.js (Stream A); the chapter table mirrors the spec (2) so the banner works before saga.js lands. */
-import { REGION_NAME, REGION_COLOR, LAIRS, CHAPTER_REGION, regionAt } from './regions.js';
+import { REGION_NAME, REGION_COLOR, LAIRS, regionAt } from './regions.js';   // only the names every regions.js version has
 import { siteDone } from './sites.js';
 
 export { REGION_NAME, REGION_COLOR, regionAt };
@@ -195,4 +195,4 @@ export function titleNeeds(save) { return { hero: !save || !save.hero, level: !s
 
 /* the chapter in a save (for "the chapter changed" checks); saga.ch, else 0/1 from the bridge */
 export const chapterIn = save => (save && save.saga && Number.isFinite(save.saga.ch) ? save.saga.ch : bridgeFixed(save) ? 1 : 0);
-export { CHAPTER_REGION };
+export const CHAPTER_REGION = { 0: 'cove', 1: 'meadows', 2: 'gear', 3: 'frost', 4: 'ink', 5: 'beacon' };
