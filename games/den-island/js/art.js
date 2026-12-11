@@ -11,7 +11,7 @@ export const ART = Object.freeze({
   'title-loop': 'art/title.mp4', dark: 'art/dark.mp4', relight: 'art/relight.mp4',
 });
 /* the ids whose files are in games/den-island/art/ now */
-export const ART_FILES = new Set([]);
+export const ART_FILES = new Set(['title', 'intro-1', 'intro-2', 'intro-3', 'intro-4', 'intro-5', 'ch1', 'ch2', 'ch3', 'ch4', 'beacon', 'boss-chonk', 'boss-magnet', 'boss-snowglobe', 'boss-inkblot', 'boss-robodaddy', 'dash', 'gems', 'festival', 'polisher', 'title-loop', 'dark', 'relight']);   // Pod B's files have landed (art/)
 export const artPath = id => ART[id] || null;
 export const artUrl = id => (ART_FILES.has(id) ? ART[id] : null);
 
