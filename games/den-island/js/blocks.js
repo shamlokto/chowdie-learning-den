@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { deepPainters } from './deeptex.js';
 import { DEEP_BLOCK_TEX, DEEP_BLOCK_NAMES } from './deepvox.js';
+import { remakePainters } from './remaketex.js';   // remake A: the region blocks
 
 export function rng(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -269,6 +270,7 @@ Object.assign(PAINTERS, {
 });
 
 Object.assign(PAINTERS, deepPainters({ px, speckle, P: PAINTERS }));   // the Deep Mine's rock, ores, bars and furniture
+Object.assign(PAINTERS, remakePainters({ px, speckle, P: PAINTERS }));   // remake A: snow, blossom, ink, canyon rock, glow, banners
 
 export const TEX_NAMES = Object.keys(PAINTERS);
 

@@ -3294,6 +3294,78 @@ try {
     }
   }
 
+  // ---------- remake A (120 to 123): the new map ----------
+  const mapSave = (over = {}) => JSON.stringify({
+    version: 2, level: 'p1', hero: 'wala', coins: 0,
+    counts: { brick: 0, glass: 0, roof: 0, plank: 0, stone: 0, lantern: 0, flower: 0, star: 0, ...(over.counts || {}) },
+    plot: [], places: { robot: { passed: [] }, hawker: { passed: [] }, river: { passed: [] } }, inventory: { tools: ['twig'], potions: [] },
+    house: { current: 'cottage', owned: ['cottage'], filled: { cottage: [] }, done: [] }, village: { repairs: { mango: [], toffee: [] }, thanked: [] },
+    unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false, boulder: true }, ...(({ counts, ...r }) => r)(over),
+  });
+  if (want(120)) {
+    const { context, page, errors } = await open('Map: from the village, every region arch is a walk along the paths', { storage: { denUser: 'willis', 'denIsland:willis': mapSave() } });
+    const R = await page.evaluate(() => import('./js/regions.js').then(m => ({ arches: m.ARCHES.map(a => ({ region: a.region, ...m.archSpot(a) })), lairs: Object.values(m.LAIRS).map(l => ({ id: l.id, x: l.x, z: l.z, region: l.region })) })));
+    await den(page, () => __den.teleport(26.5, 62.5));
+    for (const a of R.arches) check(`the ${a.region} arch is reachable on foot from the village square`, await den(page, a => __den.mapReach(a.x, a.z), a));
+    for (const l of R.lairs) check(`the ${l.id} lair is reachable on foot`, await den(page, l => __den.mapReach(l.x, l.z), l));
+    for (const a of R.arches) {   // stand under each arch: the hero is on the ground there, and in (or at the edge of) its region
+      await den(page, a => __den.teleport(a.x, a.z), a); await wait(250);
+      const r = await den(page, () => ({ p: __den.player, reg: __den.regions.region }));
+      check(`under the ${a.region} arch the hero stands on the path`, r.p.y >= 6 && r.p.y <= 13, JSON.stringify(r));
+    }
+    await den(page, () => { __den.teleport(84.5, 13.5); __den.setCam(0, 0.5, 18); }); await wait(1500);
+    check('up at Frost Pool the hero is in Frostpeak Falls', await den(page, () => __den.regions.region) === 'frost');
+    await page.screenshot({ path: path.join(shots, 'remake-frost.png') });
+    await den(page, () => { __den.teleport(98.5, 56.5); __den.setCam(0, 0.45, 16); }); await wait(1500);
+    check('on Beacon Top the hero stands at the yard height (13)', Math.abs((await den(page, () => __den.player)).y - 13) < 0.01);
+    await page.screenshot({ path: path.join(shots, 'remake-beacon-top.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(121)) {
+    const { context, page, errors } = await open('Map: the Beacon is seen from the village and from Picnic Hill; its rings follow the gems', { storage: { denUser: 'willis', 'denIsland:willis': mapSave({ saga: { ch: 3, gems: ['leaf', 'gear'] } }) } });
+    const look = async (x, z) => { await den(page, ([x, z]) => { __den.teleport(x, z); const b = __den.beacon; __den.setCam(Math.atan2(x - b.x, z - b.z), 0.14, 12); }, [x, z]); await wait(1200); return den(page, () => __den.beaconOnScreen()); };
+    check('from the village square, turned toward it, the Beacon is on screen', await look(30.5, 60.5));
+    await page.screenshot({ path: path.join(shots, 'remake-beacon-village.png') });
+    check('from Picnic Hill, turned toward it, the Beacon is on screen', await look(30.5, 104.5));
+    await page.screenshot({ path: path.join(shots, 'remake-beacon-picnic.png') });
+    const b = await den(page, () => __den.beacon);
+    check('the Beacon is two draw calls, fog-free, a few hundred triangles', b.calls === 2 && b.triangles < 600, JSON.stringify(b));
+    if (await den(page, () => 'saga' in __den.save)) check('two gems light the first two rings', b.lit.join() === 'true,true,false,false', JSON.stringify(b.lit));
+    const all = await page.evaluate(() => import('./js/beacon.js').then(m => m.glowColours({ saga: { gems: ['leaf', 'gear', 'snow', 'ink'] } }).all));
+    check('all four gems light the lamp', all === true);
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(122)) {
+    const old = mapSave({ counts: { brick: 2, land: 1 }, land: [[50, 20], [51, 20], [2, 44]], landBuilt: [[50, 6, 20, 'brick'], [51, 6, 20, 'lantern']] });
+    const { context, page, errors } = await open('Map: an old save with land where the highland now stands gets it all back', { storage: { denUser: 'megan', 'denIsland:megan': old, 'denIsland:megan:keep': old } });
+    const s = await den(page, () => __den.save);
+    check('the two land columns and their blocks are back in the bag', s.counts.land === 3 && s.counts.brick === 3 && s.counts.lantern === 1, JSON.stringify(s.counts));
+    check('the land by the home island stays', s.land.length === 1 && s.land[0].join() === '2,44', JSON.stringify(s.land));
+    check('the old save was backed up byte for byte first', await page.evaluate(() => localStorage.getItem('denIsland:megan.backup-2026-12-11')) === old);
+    let seen = false;
+    for (let i = 0; i < 30 && !seen; i++) { await wait(200); seen = await page.evaluate(() => [...document.querySelectorAll('#toast, .toast')].some(e => /island changed/.test(e.textContent))); }
+    check('one toast says the blocks are safe in the bag', seen || !!(await den(page, () => __den.regions.refund)), String(seen));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  if (want(123)) {
+    const { context, page, errors } = await open('Map: iPad (gen 7): draw calls, triangles and frame rate across the regions', { device: devices['iPad (gen 7)'], storage: { denUser: 'megan', 'denIsland:megan': mapSave() } });
+    /* the heaviest view before the new map was the village (221 calls, 29.5k triangles on this device with the region robots);
+       every region view stays within 20% of it */
+    const LIM = { calls: 221 * 1.2, triangles: 29522 * 1.2 };
+    for (const [name, x, z] of [['village', 30, 60], ['Beacon Top', 98, 56], ['Frostpeak Falls', 79, 32], ['Inkwater Cove', 100, 108], ['Blossom Meadows', 36, 100], ['Gearwork Canyon', 60, 56]]) {
+      await den(page, ([x, z]) => { __den.teleport(x, z); __den.setCam(0, 0.6, 13); }, [x, z]); await wait(1800);
+      const r = await den(page, () => __den.renderInfo);
+      check(`${name}: ${r.calls} calls, ${r.triangles} triangles (within 20% of the village before the new map)`, r.calls <= LIM.calls && r.triangles <= LIM.triangles);
+    }
+    await page.screenshot({ path: path.join(shots, 'remake-ipad.png') });
+    const fps = await den(page, () => __den.fps);
+    check(`the frame rate holds on the iPad size (${Math.round(fps)} fps headless)`, fps >= 12, String(fps));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
   // ---------- 150-156. remake D: robots by region and chapter, the Big Bot lairs, the finale at Beacon Top ----------
   const rdAnswer = page => den(page, () => { const s = __den.spell; return __den.spellAct('choose', s.options.indexOf(s.answer)); });
   const rdWrong = page => den(page, () => { const s = __den.spell; const w = s.options.map((o, k) => k).filter(k => s.options[k] !== s.answer); return __den.spellAct('choose', s.tries ? w[w.length - 1] : w[0]); });

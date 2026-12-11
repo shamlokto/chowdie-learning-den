@@ -39,7 +39,7 @@ export function zoneProblems(zone) {
   for (const l of lairList()) if (Math.hypot(zone.x - l.x, zone.z - l.z) - l.r < need) out.push('lair-' + (l.id || l.region));
   for (const c of CROSSINGS) if (Math.hypot(zone.x - c.x, zone.z - c.z) < need) out.push('crossing-' + c.id);
   if (rectD(zone.x, zone.z, MESA) < zone.r + 1) out.push('mesa');
-  const beacon = REGIONS.find(r => r.id === 'beacon');
+  const beacon = Array.isArray(REGIONS) ? REGIONS.find(r => r.id === 'beacon') : REGIONS.beacon;   // remake A: REGIONS is keyed by id
   if (beacon && rectD(zone.x, zone.z, beacon) < zone.r + 1) out.push('beacon-hill');
   if (zone.region && regionAt(zone.x, zone.z) !== zone.region) out.push('region');
   if (Math.hypot(zone.x - VILLAGE.x, zone.z - VILLAGE.z) < 16 + zone.r) out.push('village');

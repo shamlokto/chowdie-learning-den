@@ -8,6 +8,8 @@ import { howtoEmpty, howtoClone, howtoSalvage } from './howtosave.js';
 import { sagaEmpty, sagaClone, sagaSalvage } from './sagasave.js';   // remake b: the saga (chapters, gems, scenes seen)
 import { portalEmpty, portalClone, portalSalvage } from './portalsave.js';   // the Den Portal: gifts seen, the egg   // the how-to help: first-time cards seen
 import { backupBeforeMigrate } from './backup.js';   // remake S: the old island's saves are kept safe
+import { backupKeys } from './backup.js';   // remake A
+import { refundLand, reshaped } from './landfix.js';   // remake A: the one-time land refund
 
 export const SAVE_VERSION = 2;
 /* Version 2 (Den Island 2) adds hero, coins (integer cents), inventory, house, village and unlocks, and stores plot cells
@@ -247,10 +249,14 @@ function readSave(storage, denUser) {
 }
 /* remake S: the load/write wrapper. An old save (no `saga` stored) is backed up byte for byte (backup.js) before the new
    island changes it: at load once the loaded save carries `saga`, and again (a no-op once written) before a write. */
+/* remake A: does the refund move anything? (only then is the save changed, so only then is a backup needed) */
+const refundWouldChange = s => !(s.saga && s.saga.landFixed === true) && Array.isArray(s.land) && s.land.some(c => Array.isArray(c) && reshaped(c[0], c[1]));
+const backupKeysBeforeRefund = (storage, denUser) => backupKeys(storage, childKey(denUser));   // never overwrites; the raw stored bytes
 export function loadSave(storage, denUser) {
   let s = readSave(storage, denUser);
   if (s && 'saga' in s) backupBeforeMigrate(storage, denUser);
   // remake A: the land refund goes here, after the backup (refundLand(s) from landfix.js)
+  if (s && refundWouldChange(s)) { backupKeysBeforeRefund(storage, denUser); s = refundLand(s).save; }   // remake A: back up first, always
   return s;
 }
 export function writeSave(storage, denUser, save) {

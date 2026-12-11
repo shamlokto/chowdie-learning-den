@@ -60,6 +60,7 @@ import { GATE as SAGA_GATE } from './layout.js';
 import { helpText } from './howto-rules.js';
 import { inHill, LIFT_FOOT } from './deep.js';
 import { createPortal } from './portal.js';   // the Den Portal: a door to the Den's lessons, gentle suggestions, the egg
+import { createRegionRun } from './regionsrun.js';   // remake A: the Beacon, lair rings, the region the hero is in
 import { hatched } from './pets.js';
 
 const params = new URLSearchParams(location.search);
@@ -1538,6 +1539,9 @@ const portal = createPortal({ THREE, scene, camera, player, floorAt: (x, z, feet
 });
 portal.watchSpell(spell);
 
+// remake A: the map at run time: the Friend Beacon, the lair rings, the land refund toast, the hero's region (regionsrun.js)
+const regionRun = createRegionRun({ THREE, scene, world, B, getSave: () => save, rebuildAround, toast: (m, s) => hud.toast(m, s), reduceMotion, player });
+// remake A end
 // remake b: the saga. The storybook (intro, chapter scenes, cards), what moves the story on, and the help book's story pages.
 // Other streams call ctx.saga.note(ev, arg) ('bridge', 'reboot', 'lairOpen', 'bossBeaten', 'finale'): it commits, plays, toasts.
 const sagaOff = !!window.__denSagaOff;   // the browser check keeps the story away from the sections that are not about it
@@ -1642,6 +1646,7 @@ function frame() {
   howto.update(dt);
   portal.update(dt);
   if (typeof updateArrival === 'function') updateArrival(dt);
+  regionRun.update(dt);   // remake A
   heroRig.root.position.set(player.x, player.y, player.z); heroRig.root.rotation.y = player.face;
   updatePotions(dt, time);
   deep.update(dt);
@@ -1829,6 +1834,11 @@ window.__den = {
   get portal() { return portal.snapshot(); },
   portalAct(name, arg) { return portal.act(name, arg); },
   lifeAct(name, arg) { return life.act(name, arg); },
+  get regions() { return regionRun.snapshot(); },   // remake A
+  get beacon() { return regionRun.beacon.snapshot(); },   // remake A
+  beaconRefresh() { regionRun.refresh(); return regionRun.snapshot(); },   // remake A
+  mapReach(x, z) { return regionRun.reach({ x, z }); },   // remake A
+  beaconOnScreen() { const b = regionRun.beacon.snapshot(), v = new THREE.Vector3(b.x, b.top - 3, b.z).project(camera); return v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1; },   // remake A
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
   // remake b: the saga (test use)
   get saga() { return { ...JSON.parse(JSON.stringify(save.saga)), objective: sagaObjective(save), scene: storybook.snapshot() }; },
