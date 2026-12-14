@@ -560,7 +560,7 @@ hud.on('hero', h => chooseHero(h));
 const controls = makeControls({
   THREE, cv, camera, scene, touchy, reduceMotion, groundTop, waterY: WATER_Y,
   onTap: (x, y) => tapAt(x, y),
-  route: (x, z) => findPath({ floor: floorAt, from: { x: player.x, z: player.z, y: player.y }, to: { x, z }, up: mod.stepUp - 1 }),   // tap-walks go round walls
+  route: (x, z) => findPath({ floor: floorAt, from: { x: player.x, z: player.z, y: player.y }, to: { x, z }, up: mod.stepUp - 1, size: N }),   // tap-walks go round walls
   onKey: k => {
     if (hud.heroOpen) return;
     if (hud.levelOpen) { if (k === 'escape' && save.level) hud.closeLevel(); return; }
