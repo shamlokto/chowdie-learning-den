@@ -10,7 +10,6 @@ import { ELEMENT_COLOR, FRIENDLY_COLOR, KIND_NAMES, STUN_S } from '../fight.js';
 import { makeRoboDaddy, animateCritter } from '../characters.js';
 import { moneyText } from '../economy.js';
 import { BLOCK_NAMES } from '../blocks.js';
-import { VILLAGE } from '../layout.js';
 import { addMark } from '../minimap-rules.js';
 import { questOpen } from '../quest.js';
 
@@ -490,7 +489,7 @@ export function createRumble(ctx, ex, opt = {}) {
   }
 
   /* ---------- the sign at the gate (built near) and the "it is open" toast ---------- */
-  let sign = null;
+  let sign = null, calm = 0, toldAt = 0;
   function signTexture() {
     const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
     g.fillStyle = '#8e5a2c'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#fff4dc'; g.fillRect(8, 8, 240, 112);
@@ -511,7 +510,13 @@ export function createRumble(ctx, ex, opt = {}) {
       sign = [post, board]; for (const m of sign) { m.name = 'rumbleSign'; scene.add(m); }
     } else if (d > BUILD_R + 4 && sign) { for (const m of sign) { scene.remove(m); m.geometry.dispose(); [].concat(m.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); } sign = null; }
     const s = save();
-    if (!s.battle.told && questOpen(s) && owned().length && Math.hypot(player.x - VILLAGE.x, player.z - VILLAGE.z) < 14 && !ctx.paused) {
+    if (s.battle.told) return;
+    /* the "it is open" toast comes later than chapter 1's card and scene: after a calm spell, or when the hero walks near */
+    const t = performance.now() / 1000, dt = toldAt ? t - toldAt : 0; toldAt = t;
+    const open = questOpen(s) && owned().length > 0, h = ctx.hud;
+    const busy = !!ctx.paused || !!(h && (h.toastBlocked || h.toastVisible || (h.scene && h.scene.open) || (h.toastQueue && h.toastQueue.waiting.length)));
+    calm = R.toldCalm(calm, dt, { open, busy });
+    if (R.rumbleToldDue({ told: s.battle.told, open, busy, calm, dist: Math.hypot(player.x - R.TOLD_GATE.x, player.z - R.TOLD_GATE.z) })) {
       const n = { ...s, battle: { ...s.battle, told: true } }; commit(n);
       toast('A Robot Rumble arena opened in the south-east! Follow the path east, then south.', 6);
     }

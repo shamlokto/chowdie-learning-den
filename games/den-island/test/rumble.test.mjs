@@ -122,3 +122,21 @@ test('every word a child reads is plain and clean', () => {
   const words = [...Object.values(R.BOSSES).flatMap(b => [b.name, b.hi, b.tip, b.bye]), ...Object.values(R.MEET), ...R.THANKS, ...R.LEVEL_TITLES];
   for (const w of words) { assert.ok(!BANNED.test(w), w); assert.ok(w.length < 80, w); }
 });
+
+test('the Rumble "it is open" toast waits for the bridge, a calm spell or the Rumble gate, never over the story', () => {
+  const base = { told: false, open: true, busy: false, calm: 0, dist: 90 };
+  assert.equal(R.rumbleToldDue(base), false, 'just after the bridge (and the chapter card): not yet');
+  assert.equal(R.rumbleToldDue({ ...base, calm: R.TOLD_CALM_S }), true, 'after a calm spell');
+  assert.equal(R.rumbleToldDue({ ...base, dist: R.TOLD_NEAR - 1 }), true, 'walking near the Rumble');
+  assert.equal(R.rumbleToldDue({ ...base, dist: 5, busy: true }), false, 'never on top of a scene, card or toast');
+  assert.equal(R.rumbleToldDue({ ...base, dist: 5, open: false }), false, 'never before the bridge');
+  assert.equal(R.rumbleToldDue({ ...base, dist: 5, told: true }), false, 'once only');
+  /* the calm clock: counts only while open and not busy; a scene resets it; a long frame counts at most 1 s */
+  let c = 0;
+  for (let i = 0; i < 10; i++) c = R.toldCalm(c, 0.5, { open: true, busy: false });
+  assert.equal(c, 5);
+  assert.equal(R.toldCalm(c, 0.5, { open: true, busy: true }), 0, 'the chapter card / scene resets it');
+  assert.equal(R.toldCalm(0, 0.5, { open: false, busy: false }), 0, 'nothing counts before the bridge');
+  assert.equal(R.toldCalm(0, 30, { open: true, busy: false }), 1, 'a stalled tab does not skip the wait');
+  assert.ok(R.TOLD_CALM_S >= 10 && R.TOLD_CALM_S <= 40);
+});
