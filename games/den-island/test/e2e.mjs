@@ -3570,6 +3570,8 @@ try {
       b = await den(page, () => __den.beaconBeam);
       check(`${name}: turned toward it, the beam is inside the camera frustum and the marker steps away`, b.inFrustum && !b.mark && await den(page, () => !document.getElementById('beaconMark') || document.getElementById('beaconMark').hidden), JSON.stringify(b));
       await page.screenshot({ path: path.join(shots, `beta-beacon-toward-${name}.png`) });
+      await den(page, () => { __den.teleport(24.5, 40.5); const k = __den.beacon; __den.setCam(Math.atan2(24.5 - k.x, 40.5 - k.z), 0.14, 12); }); await wait(1500);
+      check(`${name}: from the spawn, turned toward it, the marker does not cover the Beacon tower`, !(await den(page, () => __den.beaconBeam)).mark);
       await den(page, () => { __den.teleport(30.5, 104.5); const k = __den.beacon; __den.setCam(Math.atan2(30.5 - k.x, 104.5 - k.z), 0.14, 12); }); await wait(2500);
       check(`${name}: from Picnic Hill, turned toward it, the beam is inside the camera frustum`, (await den(page, () => __den.beaconBeam)).inFrustum);
       const want0 = await page.evaluate(() => import('./js/beaconlook.js').then(m => m.beamLook(__den.save)));

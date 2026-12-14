@@ -91,6 +91,8 @@ export function createBeaconBeam({ THREE, scene, camera, getSave, hero, busy = (
       mat.color.copy(col).multiplyScalar(look.strength * pulse);
       /* on screen: the lamp well inside the view, or the foot of the beam (where it is brightest) inside it */
       let onScreen = onScreenPt(lamp, 0.8);
+      /* or the tower itself: the marker must never sit on top of a Beacon the child can already see */
+      for (const y of [BEACON.y0 + 4, BEACON.y0 + 9]) if (!onScreen) onScreen = onScreenPt(mid.set(BEACON.x, y, BEACON.z), 0.92);
       for (let i = 0; i <= 2 && !onScreen; i++) onScreen = onScreenPt(mid.set(BEAM.x, BEAM.base + look.height * i / 6, BEAM.z), 0.9);
       const dist = Math.hypot(hero.x - BEACON.x, hero.z - BEACON.z);
       shown = markShown({ onScreen, dist, busy: !!busy() });
