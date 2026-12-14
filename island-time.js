@@ -11,6 +11,14 @@
 (function (root) {
   'use strict';
   const KEY = 'denIslandTime';
+  /* Den Island beta: the island is open with no lesson-first rule and no time limit. Set to false to bring the parent
+     lock back. While it is true, status() reports every child free (left = Infinity); the settings, the PIN and what is
+     stored stay exactly as they are, so switching it off restores the gate as it was. */
+  const BETA_OPEN = true;
+  /* test only: the e2e sets localStorage denIslandBetaOff = '1' to check the parent lock while the beta is open. It can
+     only switch the beta OFF (bring the lock back), never open the island. */
+  const BETA_OFF_KEY = 'denIslandBetaOff';
+  const testLock = (() => { try { return typeof window !== 'undefined' && window.localStorage.getItem(BETA_OFF_KEY) === '1'; } catch (e) { return false; } })();
   const DEFAULTS = { daily: 30, first: 1, off: false, pin: null };
   const KIDS = { willis: 'Willis', megan: 'Megan', guest: 'Guest' };
   const kidOf = u => (u === 'willis' || u === 'megan' ? u : 'guest');
@@ -52,12 +60,15 @@
   }
   /* what a child has today: left is in seconds (Infinity when there is no limit). ready: the lessons-first rule is met,
      so the daily allowance is open; a parent's extra minutes count either way. */
+  /* the beta switch as it stands now (api.BETA_OPEN, so a unit test can flip it) */
+  const betaOpen = () => !!api.BETA_OPEN && !testLock;
   function status(st, u) {
+    const beta = betaOpen();
     const c = kid(st, u), lessons = c.lessons.length, first = st.s.first, daily = st.s.daily;
     const ready = lessons >= first, need = Math.max(0, first - lessons), allowance = ((ready ? daily : 0) + c.extra) * 60;
-    const free = st.s.off || c.open;
+    const free = beta || st.s.off || c.open;
     const left = free ? Infinity : c.shut ? 0 : Math.max(0, allowance - c.used);
-    return { kid: kidOf(u), lessons, ready, need, daily, first, extra: c.extra, allowance, used: c.used, left, off: st.s.off, open: c.open, shut: c.shut,
+    return { kid: kidOf(u), lessons, ready, need, daily, first, extra: c.extra, allowance, used: c.used, left, off: st.s.off, open: c.open, shut: c.shut, beta,
       spent: allowance > 0 && c.used >= allowance };
   }
   /* time used: keeps the larger of what is stored and what this page counted (two tabs, or a clock that went back) */
@@ -100,7 +111,7 @@
   function save(storage, st) { try { storage.setItem(KEY, JSON.stringify(st)); return true; } catch (e) { return false; } }
   function update(storage, fn, now = new Date()) { const st = load(storage, now); const out = fn(st); save(storage, st); return out === undefined ? st : out; }
 
-  const api = { KEY, DEFAULTS, KIDS, kidOf, dayOf, isLesson, normalize, roll, noteLesson, status, setUsed, addMinutes, unlockToday, lockNow,
+  const api = { BETA_OPEN, BETA_OFF_KEY, betaOpen, KEY, DEFAULTS, KIDS, kidOf, dayOf, isLesson, normalize, roll, noteLesson, status, setUsed, addMinutes, unlockToday, lockNow,
     setRules, setOff, hashPin, validPin, setPin, checkPin, notice, tickSecs, clockText, minutesText, load, save, update };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.DenIslandTime = api;
