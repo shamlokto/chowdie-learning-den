@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MARKS, addMark, removeMark, marksFor, startGuide, guideStep, nextStop, arrowDeg, toMap, fromMap, colourOf, sides, SIDE, spread, ARRIVE, BRIDGE_N, BRIDGE_S, bigMarks, REGION_LABELS, objectiveRegion } from '../js/minimap-rules.js';
+import { MARKS, addMark, removeMark, marksFor, startGuide, guideStep, nextStop, arrowDeg, toMap, fromMap, colourOf, sides, SIDE, spread, ARRIVE, BRIDGE_N, BRIDGE_S, bigMarks, smallMarks, SMALL_MAP, REGION_LABELS, objectiveRegion } from '../js/minimap-rules.js';
 import { World, generate, SEA, B } from '../js/world.js';
 import { N, BRIDGE } from '../js/layout.js';
 import { emptySave } from '../js/state.js';
@@ -122,4 +122,32 @@ test('remake: the big map hides locked marks, folds robots to one per region and
   assert.ok(bigMarks(marksFor(s), 'plot-beach').some(m => m.id === 'plot-beach'));
   assert.equal(REGION_LABELS.length, 7);
   for (const l of REGION_LABELS) assert.ok(l.name && /^#[0-9A-F]{6}$/i.test(l.color) && l.x > 0 && l.x < N && l.z > 0 && l.z < N, l.id);
+});
+
+test('beta: spread keeps labels off the region names and drops the ones with no room near their spot', () => {
+  const avoid = [{ x0: 80, y0: 90, x1: 200, y1: 110 }];
+  const items = [{ x: 100, y: 100, keep: true }, ...Array.from({ length: 20 }, () => ({ x: 110, y: 104 }))];
+  const w = 34, h = 34, p = spread(items, w, h, 300, 3, { avoid, maxMove: 50 });
+  assert.ok(p[0], 'a kept item is never dropped');
+  assert.ok(p.some(q => q === null), 'a crowded spot drops some labels');
+  const kept = p.filter(Boolean);
+  for (const q of kept) assert.ok(q.x + w / 2 <= 80 || q.x - w / 2 >= 200 || q.y + h / 2 <= 90 || q.y - h / 2 >= 110, 'off the name');
+  for (let i = 0; i < kept.length; i++) for (let j = i + 1; j < kept.length; j++)
+    assert.ok(Math.abs(kept[i].x - kept[j].x) >= w - 0.5 || Math.abs(kept[i].y - kept[j].y) >= h - 0.5, `${i} and ${j} overlap`);
+  p.forEach((q, i) => { if (q && i) assert.ok(Math.hypot(q.x - 110, q.y - 104) <= 50.01); });
+  // without options it behaves as before: every item placed
+  assert.ok(spread(items, w, h, 300).every(Boolean));
+});
+
+test('beta: a phone-size big map shows the goal, home and the corner-map places only, goal first', () => {
+  assert.ok(SMALL_MAP >= 400 && SMALL_MAP <= 600);
+  const s = emptySave('p1', 'wala');
+  const ch2 = { ...s, unlocks: { ...s.unlocks, bridge: BRIDGE.cells.map((c, i) => i), gate: true, boulder: true }, saga: { ch: 2, seen: [], gems: ['leaf'], beaten: [], reboots: {}, landFixed: true, old: false } };
+  const all = bigMarks(marksFor(ch2)), few = smallMarks(marksFor(ch2));
+  assert.ok(few.length < all.length && few.length <= 10, `${few.length} of ${all.length}`);
+  assert.equal(few[0].id, 'lair-gear');
+  assert.ok(few.some(m => m.id === 'home'));
+  for (const m of few) assert.ok(m.mini || m.id === 'home' || m.id.startsWith('lair-'), m.id);
+  const g = smallMarks(marksFor(ch2), 'shop');
+  assert.equal(g[0].id, 'shop', 'the guide target comes first even when it is not on the corner map');
 });
