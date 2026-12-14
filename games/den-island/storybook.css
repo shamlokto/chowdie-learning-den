@@ -11,13 +11,6 @@ body.sb-on #hud, body.sb-on .toast { visibility: hidden; }
 @keyframes sbTurn { from { transform: translateX(14%) rotateY(-18deg); opacity: .2; } to { transform: none; opacity: 1; } }
 .sb-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(20, 10, 40, .35)); }
 
-@media (max-aspect-ratio: 1/1) {   /* a tall phone: the whole 16:9 picture near the top, its own blur filling the rest */
-  .sb-art { background-size: cover; background-position: center; }
-  .sb-art::before { content: ""; position: absolute; inset: -30px; background: inherit; filter: blur(20px) brightness(.8); }
-  .sb-art img, .sb-art video { object-fit: contain; object-position: 50% 22%; }
-  .sb-card-art img { object-fit: cover; }
-  .sb-actor.over-art { height: 30vh; bottom: calc(170px + 2vh); }
-}
 @media (min-aspect-ratio: 1/1) { .sb-actor.over-art { display: none; } }
 /* the speaker, standing big on the code-drawn page */
 .sb-actor { position: absolute; left: 6%; bottom: calc(150px + 4vh); width: min(34vw, 46vh); height: min(40vw, 54vh); display: flex; align-items: flex-end; justify-content: center;
@@ -112,6 +105,20 @@ body.sb-on #hud, body.sb-on .toast { visibility: hidden; }
   .sb-title { right: 110px; font-size: 15px; }
 }
 @media (max-height: 520px) { .sb-actor { height: 46vh; bottom: 128px; } .sb-pick { top: 4%; } .sb-staff { min-height: 120px; } }
+@media (max-aspect-ratio: 1/1) {   /* a tall phone or an iPad held upright: the picture on top (cropped to fill), the speaker under it, the panel below */
+  .sb { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; }
+  .sb-stage { position: relative; inset: auto; min-height: 0; grid-row: 1; }
+  .sb-dots { position: static; grid-row: 2; padding: 6px 0 2px; }
+  .sb-panel { position: relative; left: auto; right: auto; bottom: auto; grid-row: 3; width: calc(100% - 20px); margin: 6px auto max(16px, calc(env(safe-area-inset-bottom) + 8px)); }
+  .sb-art { background-size: cover; background-position: center; }
+  .sb-art::before { content: ""; position: absolute; inset: -30px; background: inherit; filter: blur(20px) brightness(.8); }
+  .sb-art img, .sb-art video { top: 0; bottom: auto; height: min(108vw, 62%); object-fit: cover; object-position: 50% 45%;
+    -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); }
+  .sb-card-art img { object-fit: cover; }
+  .sb-actor, .sb-actor.over-art { bottom: 2%; height: min(40%, 46vw); width: min(46vw, 40%); }
+  .sb-stage.cutout .sb-actor { bottom: 2%; height: min(52%, 70vw); width: 70vw; }
+  .sb-gem { top: auto; bottom: 6%; }
+}
 @media (prefers-reduced-motion: reduce) {
   .sb-next, .sb-gem { animation: none; }
   .sb-stage.turn .sb-art, .sb-actor.pop, .sb-line.pop, .sb-card-box.rise { animation: none; }
