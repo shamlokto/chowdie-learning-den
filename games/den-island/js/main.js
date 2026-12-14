@@ -61,6 +61,7 @@ import { helpText } from './howto-rules.js';
 import { inHill, LIFT_FOOT } from './deep.js';
 import { createPortal } from './portal.js';   // the Den Portal: a door to the Den's lessons, gentle suggestions, the egg
 import { createRegionRun } from './regionsrun.js';   // remake A: the Beacon, lair rings, the region the hero is in
+import { createBeaconBeam } from './beaconbeam.js';   // beta: the Beacon's light beam and edge marker
 import { hatched } from './pets.js';
 // remake C: game feel (the title, the objective banner and chapter cards, region music and sounds, loot pickups)
 import { createTitle } from './title.js';
@@ -1635,6 +1636,9 @@ function updateFeel(dt) {
 }
 // remake A: the map at run time: the Friend Beacon, the lair rings, the land refund toast, the hero's region (regionsrun.js)
 const regionRun = createRegionRun({ THREE, scene, world, B, getSave: () => save, rebuildAround, toast: (m, s) => hud.toast(m, s), reduceMotion, player });
+const beaconBeam = createBeaconBeam({ THREE, scene, camera, getSave: () => save, hero: player, reduceMotion,   // beta: the Beacon's beam and edge marker
+  busy: () => !!ctx.paused || !!(ctx.saga && ctx.saga.open) || document.body.classList.contains('den-title') || hud.levelOpen || hud.heroOpen || spell.snapshot().open
+    || !!(document.getElementById('deepUp') && !document.getElementById('deepUp').hidden) });
 // remake A end
 // remake b: the saga. The storybook (intro, chapter scenes, cards), what moves the story on, and the help book's story pages.
 // Other streams call ctx.saga.note(ev, arg) ('bridge', 'reboot', 'lairOpen', 'bossBeaten', 'finale'): it commits, plays, toasts.
@@ -1781,6 +1785,7 @@ function frame() {
   const ct = controls.cam.target;
   sun.target.position.set(ct.x, 0, ct.z); sun.position.copy(sunDir).multiplyScalar(60).add(sun.target.position);
   cullChunks();
+  beaconBeam.update(dt);   // beta: after the camera moves
   renderer.render(scene, camera);
   adapt(dt);
   ready = true;
@@ -1946,6 +1951,7 @@ window.__den = {
   get beacon() { return regionRun.beacon.snapshot(); },   // remake A
   beaconRefresh() { regionRun.refresh(); return regionRun.snapshot(); },   // remake A
   mapReach(x, z) { return regionRun.reach({ x, z }); },   // remake A
+  get beaconBeam() { return beaconBeam.snapshot(); },   // beta
   beaconOnScreen() { const b = regionRun.beacon.snapshot(), v = new THREE.Vector3(b.x, b.top - 3, b.z).project(camera); return v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1; },   // remake A
   tapChowdie() { const v = new THREE.Vector3(compS.x, compS.y + 0.7, compS.z).project(camera); tapAt((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); },
   // remake b: the saga (test use)

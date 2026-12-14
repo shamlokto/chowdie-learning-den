@@ -3545,6 +3545,48 @@ try {
     }
   }
 
+  // ---------- 180. beta: the Friend Beacon's light beam and edge marker (beaconbeam.js) ----------
+  if (want(180)) {
+    const beamSave = gems => mapSave({ robotQuest: { started: true, bumped: false, bossDone: false, said: [] }, saga: { ch: 1 + gems.length, gems } });
+    const markClash = page => page.evaluate(() => {
+      const m = document.getElementById('beaconMark'); if (!m || m.hidden) return ['hidden'];
+      const a = m.querySelector('.bmk-dot').getBoundingClientRect(), out = [];
+      if (a.x < 0 || a.y < 0 || a.right > innerWidth || a.bottom > innerHeight) out.push('off the view');
+      for (const id of ['objective', 'toast', 'coins', 'signBtn', 'voiceBtn', 'howBtn', 'checkBtn', 'miniMap', 'dock', 'stick']) {
+        const e = document.getElementById(id); if (!e || e.hidden || getComputedStyle(e).display === 'none') continue;
+        const b = e.getBoundingClientRect(); if (b.width && a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom) out.push(id);
+      }
+      return out;
+    });
+    for (const [name, device] of [['desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }], ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }]]) {
+      const { context, page, errors } = await open(`Beta: the Friend Beacon's beam and edge marker (${name}, q=high)`, { device, url: URL_ + '?q=high', storage: { denUser: 'willis', 'denIsland:willis': beamSave([]) } });
+      await den(page, () => { __den.teleport(26, 62); __den.setCam(0, 0.6, 13); }); await wait(2000);   // the village start view
+      let b = await den(page, () => __den.beaconBeam);
+      check(`${name}: the beam is in the scene, additive and fog-free`, b.inScene && b.additive && b.fog === false, JSON.stringify(b));
+      check(`${name}: at the village start view the Beacon shows: the beam is in the camera frustum, or the edge marker points to it`, b.inFrustum || (!!b.mark && Math.abs(b.mark.angle) < 90), JSON.stringify(b));
+      check(`${name}: the edge marker sits on screen, clear of the HUD`, (await markClash(page)).length === 0, (await markClash(page)).join(', '));
+      await page.screenshot({ path: path.join(shots, `beta-beacon-start-${name}.png`) });
+      await den(page, () => { const k = __den.beacon; __den.setCam(Math.atan2(26 - k.x, 62 - k.z), 0.14, 12); }); await wait(1500);
+      b = await den(page, () => __den.beaconBeam);
+      check(`${name}: turned toward it, the beam is inside the camera frustum and the marker steps away`, b.inFrustum && !b.mark && await den(page, () => !document.getElementById('beaconMark') || document.getElementById('beaconMark').hidden), JSON.stringify(b));
+      await page.screenshot({ path: path.join(shots, `beta-beacon-toward-${name}.png`) });
+      await den(page, () => { __den.teleport(30.5, 104.5); const k = __den.beacon; __den.setCam(Math.atan2(30.5 - k.x, 104.5 - k.z), 0.14, 12); }); await wait(2500);
+      check(`${name}: from Picnic Hill, turned toward it, the beam is inside the camera frustum`, (await den(page, () => __den.beaconBeam)).inFrustum);
+      const want0 = await page.evaluate(() => import('./js/beaconlook.js').then(m => m.beamLook(__den.save)));
+      b = await den(page, () => __den.beaconBeam);
+      check(`${name}: with no gems the beam is dim`, b.look.gems === 0 && b.strength === want0.strength && b.strength < 1, JSON.stringify(b.look));
+      check(`${name}: no console errors`, errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    const { context, page, errors } = await open('Beta: four gems light the beam gold (q=high)', { url: URL_ + '?q=high', storage: { denUser: 'megan', 'denIsland:megan': beamSave(['leaf', 'gear', 'snow', 'ink']) } });
+    await den(page, () => { __den.teleport(26, 62); const k = __den.beacon; __den.setCam(Math.atan2(26 - k.x, 62 - k.z), 0.14, 12); }); await wait(1500);
+    const b = await den(page, () => __den.beaconBeam);
+    if (await den(page, () => 'saga' in __den.save)) check('four gems: the beam is full gold and tall', b.look.gems === 4 && b.strength === 1 && b.look.color === '#FFD45A' && b.height > 36, JSON.stringify(b.look));
+    await page.screenshot({ path: path.join(shots, 'beta-beacon-gold.png') });
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));
