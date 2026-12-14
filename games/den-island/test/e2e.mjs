@@ -3576,6 +3576,76 @@ try {
     }
   }
 
+  // ---------- 166. beta: the big map and the storybook fit a phone ----------
+  if (want(166)) {
+    const bsave = JSON.stringify({ version: 2, level: 'p1', hero: 'wala', coins: 50, counts: { brick: 3 }, plot: [], places: {},
+      unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: true, chest: true, boulder: true, beach: true },
+      saga: { ch: 2, seen: ['intro', 'ch1.open', 'ch1.boss', 'ch1.end', 'ch2.open'], gems: ['leaf'], beaten: ['chonkking'] } });
+    const touch = { deviceScaleFactor: 1, isMobile: true, hasTouch: true };
+    const BSIZES = [['390x844', { viewport: { width: 390, height: 844 }, ...touch }], ['844x390', { viewport: { width: 844, height: 390 }, ...touch }],
+      ['360x780', { viewport: { width: 360, height: 780 }, ...touch }], ['iPad', { viewport: { width: 810, height: 1080 }, ...touch }]];
+    const hits = (a, b) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
+    for (const [name, device] of BSIZES) {
+      const { context, page, errors } = await open(`Beta: the map and the story on ${name}`, { device, url: URL_ + '?q=low', storage: { denUser: 'willis', 'denIsland:willis': bsave } });
+      await wait(600);
+      const vp = device.viewport, inView = r => r && r.x >= -0.5 && r.y >= -0.5 && r.x + r.width <= vp.width + 0.5 && r.y + r.height <= vp.height + 0.5;
+      if (name !== '360x780') {
+        await den(page, () => __den.minimapAct('open')); await wait(400);
+        const L = await page.evaluate(() => {
+          const box = e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+          return { map: box(document.querySelector('#bigMap .bm-map')), small: document.querySelector('#bigMap .bm-map').classList.contains('small'),
+            marks: [...document.querySelectorAll('#bigMap .bm-mark')].map(e => ({ id: e.dataset.id, ...box(e), word: getComputedStyle(e.querySelector('span')).display !== 'none' })),
+            names: [...document.querySelectorAll('#bigMap .bm-regions text')].map(e => ({ id: e.dataset.id, ...box(e) })),
+            hero: box(document.querySelector('#bigMap .mm-hero')) };
+        });
+        const phone = name !== 'iPad';
+        check(`${name}: the big map is ${phone ? 'the small phone kind' : 'the full kind'}`, L.small === phone);
+        check(`${name}: the big map is on screen`, inView(L.map));
+        const clash = [];
+        for (let i = 0; i < L.marks.length; i++) for (let j = i + 1; j < L.marks.length; j++) if (hits(L.marks[i], L.marks[j])) clash.push(L.marks[i].id + '/' + L.marks[j].id);
+        check(`${name}: no two places sit on each other`, clash.length === 0, clash.join(' '));
+        if (phone) {
+          const onName = [];
+          for (const m of L.marks) for (const t of L.names) if (hits(m, t)) onName.push(m.id + '/' + t.id);
+          for (let i = 0; i < L.names.length; i++) for (let j = i + 1; j < L.names.length; j++) if (hits(L.names[i], L.names[j])) onName.push(L.names[i].id + '/' + L.names[j].id);
+          check(`${name}: no place covers a region name and no names overlap`, onName.length === 0, onName.join(' '));
+          check(`${name}: region names stay inside the map`, L.names.every(t => t.x >= L.map.x - 0.5 && t.x + t.width <= L.map.x + L.map.width + 0.5));
+          check(`${name}: few places, icons only, the goal's star among them`, L.marks.length <= 10 && L.marks.every(m => !m.word && m.width <= 40) && L.marks.some(m => m.id.startsWith('lair-')), JSON.stringify(L.marks.map(m => m.id)));
+          check(`${name}: region names are big enough to read`, L.names.every(t => t.height >= 12), L.names.map(t => t.height.toFixed(1)).join(','));
+          check(`${name}: the hero is on the map`, L.hero.width > 0 && hits(L.hero, L.map));
+        }
+        await page.screenshot({ path: path.join(shots, `beta-map-${name}.png`) });
+        if (phone) {
+          const star = L.marks.find(m => m.id.startsWith('lair-'));
+          if (star) await page.locator(`#bigMap .bm-mark[data-id="${star.id}"]`).tap();
+          await wait(300);
+          check(`${name}: tapping the star guides there`, !!star && ((await den(page, () => __den.minimap)).guide || {}).id === star.id);
+          await den(page, () => __den.minimapAct('stop'));
+        }
+        await den(page, () => __den.minimapAct('close'));
+      }
+      await den(page, () => __den.sagaPlay('intro')); await wait(800);
+      for (const turn of [0, 3]) {
+        for (let i = 0; i < turn; i++) await den(page, () => __den.sagaAct('next'));
+        await wait(700);
+        const S = await page.evaluate(() => {
+          const box = q => { const e = document.querySelector(q); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+          return { panel: box('#storybook .sb-panel'), next: box('#storybook .sb-next'), skip: box('#storybook .sb-skip'), title: box('#storybook .sb-title'),
+            line: box('#storybook .sb-line'), img: box('#storybook .sb-art img'), font: parseFloat(getComputedStyle(document.querySelector('#storybook .sb-line')).fontSize) };
+        });
+        const tag = `${name} page ${turn ? 2 : 1}`;
+        check(`${tag}: the speech box is inside the screen`, inView(S.panel) && inView(S.line), JSON.stringify(S.panel));
+        check(`${tag}: Next and Skip are tappable and on screen`, S.next.width >= 44 && S.next.height >= 44 && S.skip.height >= 44 && inView(S.next) && inView(S.skip));
+        check(`${tag}: the words are readable`, S.font >= 17);
+        check(`${tag}: nothing overlaps the box or Skip`, !hits(S.skip, S.panel) && !hits(S.title, S.skip) && !hits(S.title, S.panel));
+        if (vp.height > vp.width) check(`${tag}: the picture is on top, above the box`, S.img && S.img.y <= 1 && S.img.y + S.img.height <= S.panel.y + 1 && S.img.height >= vp.width * 0.6, JSON.stringify(S.img));
+        if (!turn) await page.screenshot({ path: path.join(shots, `beta-story-${name}.png`) });
+      }
+      check(`${name}: no console errors`, errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
+
 } catch (e) {
   failed++;
   console.log('  FAIL (exception) ' + (e && e.stack || e));

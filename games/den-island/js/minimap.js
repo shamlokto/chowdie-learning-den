@@ -3,7 +3,7 @@
 // Cost: the land is painted once to a 128 x 128 canvas and repainted per column only when the land changes; each frame
 // moves one SVG arrow when the hero has moved, and the guide adds one three.js mesh (one draw call) while it is on.
 import { N } from './layout.js';
-import { MARKS, marksFor, arrowDeg, colourOf, sides, SIDE, startGuide, guideStep, spread, bigMarks as bigMarksOf, REGION_LABELS } from './minimap-rules.js';
+import { MARKS, marksFor, arrowDeg, colourOf, sides, SIDE, startGuide, guideStep, spread, bigMarks as bigMarksOf, smallMarks, SMALL_MAP, REGION_LABELS } from './minimap-rules.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -109,19 +109,34 @@ export function createMinimap({ THREE, scene, world, sea, player, start, getSave
       miniMarks.appendChild(s);
     }
   }
+  /* the region names' boxes on the map (px), so place labels keep off them */
+  function nameBoxes(k) {
+    return [...bigNames.children].map(t => { let b = null; try { b = t.getBBox(); } catch (e) { b = null; }
+      if (!b || !b.width) return null;
+      return { x0: b.x / k - 2, y0: b.y / k - 1, x1: (b.x + b.width) / k + 2, y1: (b.y + b.height) / k + 1 }; }).filter(Boolean);
+  }
+  let small = false;
   function renderBigMarks() {
     bigMarks.innerHTML = ''; bigLeads.innerHTML = '';
     const size = bigMap.clientWidth || 300, k = N / size;
-    const w = Math.max(54, Math.min(74, size * 0.12)), h = Math.max(46, Math.min(58, size * 0.105));   // remake A: a little smaller
-    const shownMarks = bigMarksOf(marks, guide && guide.id);
-    const pos = spread(shownMarks.map(m => ({ x: m.x / k, y: m.z / k })), w, h, size);
+    small = size < SMALL_MAP;   // a phone: region names big, a few icons with no words, the goal and the hero
+    bigMap.classList.toggle('small', small);
+    for (const t of bigNames.children) {   // a region name that runs past the map's edge slides back in
+      const l = REGION_LABELS.find(r => r.id === t.dataset.id); t.setAttribute('x', l.x);
+      let b = null; try { b = t.getBBox(); } catch (e) { b = null; }
+      if (b && b.width) t.setAttribute('x', (l.x + Math.max(0, 1 - b.x) - Math.max(0, b.x + b.width - (N - 1))).toFixed(2));
+    }
+    const w = small ? 34 : Math.max(54, Math.min(74, size * 0.12)), h = small ? 34 : Math.max(46, Math.min(58, size * 0.105));   // remake A: a little smaller
+    const shownMarks = small ? smallMarks(marks, guide && guide.id) : bigMarksOf(marks, guide && guide.id);
+    const pos = spread(shownMarks.map(m => ({ x: m.x / k, y: m.z / k, keep: m.id === 'home' || m.id.startsWith('lair-') || !!(guide && guide.id === m.id) })), w, h, size, small ? 3 : 4, small ? { avoid: nameBoxes(k), maxMove: w * 1.6 } : {});
     shownMarks.forEach((m, i) => {
       const p = pos[i], isTarget = guide && guide.id === m.id;
+      if (!p) return;   // no room near its spot on a small map
       bigLeads.appendChild(svgEl('line', { x1: m.x, y1: m.z, x2: p.x * k, y2: p.y * k }));
       bigLeads.appendChild(svgEl('circle', { cx: m.x, cy: m.z, r: 0.9 }));
       const b = el('button', 'bm-mark' + (m.open ? '' : ' locked') + (isTarget ? ' target' : '') + (m.id.startsWith('lair-') ? ' star' : ''),
         `<b aria-hidden="true">${m.icon}</b>${m.open ? '' : '<i aria-hidden="true">🔒</i>'}<span>${m.name}</span>`);
-      b.type = 'button'; b.dataset.id = m.id;
+      b.type = 'button'; b.dataset.id = m.id; if (small) b.title = m.name;
       b.setAttribute('aria-label', m.open ? `Go to ${m.name}` : `${m.name}: not open yet`);
       Object.assign(b.style, { left: p.x + 'px', top: p.y + 'px', width: w + 'px', height: h + 'px' });
       b.addEventListener('click', e => { e.stopPropagation(); tapMark(m.id); });
@@ -237,7 +252,7 @@ export function createMinimap({ THREE, scene, world, sea, player, start, getSave
         hero: miniHero.getAttribute('transform'),
         mini: [...miniMarks.children].map(s => s.dataset.id),
         marks: marks.map(m => ({ id: m.id, open: m.open })),
-        bigMarks: [...bigMarks.children].map(b => b.dataset.id), regions: REGION_LABELS.map(l => l.name),
+        bigMarks: [...bigMarks.children].map(b => b.dataset.id), regions: REGION_LABELS.map(l => l.name), small,
         trail: miniTrail.getAttribute('points') || '',
         side: sideAt(player.x, player.z),
       };
