@@ -36,6 +36,7 @@ import { createRobots } from './robots.js';
 import { robotStage, markSeen as markKindSeen, markSaid, saidOnce, lineText, LINES as QUEST_LINES } from './quest.js';
 import { freshBounces, bounce, knockedOut, refill, BOUNCES, CONTACT, bestSword, applyBonk, toolOf, TOOL_NAMES } from './fight.js';
 import { VILLAGE, DASH_SPOT } from './layout.js';
+import { findPath } from './pathfind.js';
 import { markFixed, startQuest, bumpDue, markBumped, SPEAKERS, bossDone } from './quest.js';
 import { bossStep, BOSS_PHASES } from './fight.js';
 import { ARENA } from './boss.js';   // remake D: the finale arena is Beacon Top
@@ -559,6 +560,7 @@ hud.on('hero', h => chooseHero(h));
 const controls = makeControls({
   THREE, cv, camera, scene, touchy, reduceMotion, groundTop, waterY: WATER_Y,
   onTap: (x, y) => tapAt(x, y),
+  route: (x, z) => findPath({ floor: floorAt, from: { x: player.x, z: player.z, y: player.y }, to: { x, z }, up: mod.stepUp - 1 }),   // tap-walks go round walls
   onKey: k => {
     if (hud.heroOpen) return;
     if (hud.levelOpen) { if (k === 'escape' && save.level) hud.closeLevel(); return; }
@@ -972,7 +974,7 @@ const village = createVillage({
   hud: { ...hud, showTalk: l => hud.showTalk({ ...l, portrait: portraitFor(TALK_WHO[l.name]), actions: l.actions.filter(a => WIRED.has(a.id)) }), hideTalk: () => hud.hideTalk(), toast: (m, s) => hud.toast(m, s) },
   onAction(id, action) { if (villageActions[action]) villageActions[action](id); },
   panelOpen: () => panels.some(p => p.snapshot().open),
-  world, rebuildAround, walkTo: (x, z) => controls.walkTo(x, z), commit: s => state.commit(s),
+  world, rebuildAround, walkTo: (x, z, o) => controls.walkTo(x, z, undefined, o), commit: s => state.commit(s),
   signTexture: toTexture(paintPictogram('pickaxe'), { mips: false }),
   onChest: () => { burst(new THREE.Vector3(player.x, player.y + 1.4, player.z), 40); hud.toast(`You found ${moneyText(CHEST_CENTS, save.level === 'p3' ? 'p3' : 'p1')} in the chest!`, 5); moment('chestOpened'); },
   onGate: () => moment('gateOpened'),
@@ -1821,6 +1823,8 @@ window.__den = {
   project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   blockAt(x, y, z) { return world.get(x, y, z); },
   top(x, z) { return world.top(x, z); },
+  floorAt(x, z, feet) { return floorAt(x, z, feet); },
+  get walkPath() { return controls.walkPath; },
   get hintVisible() { return hud.hintVisible; },
   get shadows() { return renderer.shadowMap.enabled; },
   get dpr() { return renderer.getPixelRatio(); },

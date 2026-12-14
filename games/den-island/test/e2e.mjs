@@ -3046,6 +3046,14 @@ try {
     await sagaWait(page, () => !__den.saga.scene.open, null, 5000);
     g = await den(page, () => __den.saga);
     check('the card goes by itself; the banner objective is chapter 1', !g.scene.open && g.objective.text === 'Chapter 1 · Blossom Meadows — Reboot robots 0/3' && g.seen.includes('ch1.open'));
+    /* beta: the "Robot Rumble opened" toast never comes with chapter 1; it waits for a calm spell or the Rumble's gate */
+    const rumbleToast = () => page.evaluate(() => { const t = document.getElementById('toast'); return !t.hidden && /Robot Rumble arena opened/.test(t.textContent); });
+    let early = false;
+    for (let i = 0; i < 12; i++) { early = early || await rumbleToast() || (await den(page, () => __den.save.battle.told)); await wait(250); }
+    check('no Rumble toast with the chapter card or just after it', !early);
+    await den(page, () => __den.teleport(113.5, 75.5));   // the path east, then south: near the Rumble's gate
+    await sagaWait(page, () => { const t = document.getElementById('toast'); return !t.hidden && /Robot Rumble arena opened/.test(t.textContent); }, null, 8000);
+    check('walking near the Rumble brings its toast (once)', await rumbleToast() && await den(page, () => __den.save.battle.told));
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
@@ -3543,6 +3551,41 @@ try {
       check(`${name}: no console errors`, errors.length === 0, errors.join(' | '));
       await context.close();
     }
+  }
+
+  // ---------- 170. beta: tap-to-walk goes round walls (from the bridge end to Mommy, round a house) ----------
+  if (want(170)) {
+    const sv = JSON.parse(v2Save({ unlocks: { bridge: [0, 1, 2, 3, 4, 5], gate: false, chest: false } }));
+    sv.robotQuest = { started: true, bumped: false, bossDone: false, said: [] };   // the old arrival scene stays away
+    const { context, page, errors } = await open('Beta: tap Mommy from the bridge end and walk there', { storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(sv) } });
+    const ARRIVE_S = 25;   // headless frames are slow; on a device it is a few seconds
+    const fromBridge = async () => { await den(page, () => { __den.teleport(24.5, 47.8); __den.setCam(Math.PI, 0.3, 9); }); await wait(1200); };
+    const arrive = async () => { const t0 = Date.now(); let near = null; while (!near && Date.now() - t0 < ARRIVE_S * 1000) { await wait(250); const tk = await den(page, () => __den.talk); if (tk && tk.id === 'mommy') near = tk; } return { near, secs: (Date.now() - t0) / 1000 }; };
+    await fromBridge();
+    const m = (await den(page, () => __den.villagers)).find(v => v.id === 'mommy');
+    let sc = await den(page, q => __den.project(q.x, q.y + 1.1, q.z), m);
+    await page.screenshot({ path: path.join(shots, 'beta-mommy-tap.png') });
+    await page.mouse.click(sc.x, sc.y);
+    check('a tap on Mommy starts a walk to her', await den(page, () => __den.walkPath.length > 0));
+    let r = await arrive();
+    check(`tapping Mommy from the bridge end walks there within ${ARRIVE_S} s and her talk opens`, r.near && r.near.id === 'mommy' && await page.locator('#talk').isVisible(), `${JSON.stringify(r.near)} ${r.secs}s at ${JSON.stringify(await den(page, () => __den.player))}`);
+    const p = await den(page, () => __den.player);
+    check('the hero stops beside Mommy, not inside her', Math.hypot(p.x - m.x, p.z - m.z) > 0.8, JSON.stringify(p));
+    await fromBridge();
+    sc = await den(page, () => __den.project(22.5, 6.02, 64.4));
+    await page.mouse.click(sc.x, sc.y);
+    await page.screenshot({ path: path.join(shots, 'beta-ground-tap.png') });
+    r = await arrive();
+    check(`a tap on the ground by her stall walks there within ${ARRIVE_S} s too`, r.near && r.near.id === 'mommy', `${r.secs}s at ${JSON.stringify(await den(page, () => __den.player))}`);
+    /* a real wall: Mango's house stands between the two spots (a straight walk stops at its west wall) */
+    await den(page, () => __den.teleport(13.5, 54.5)); await wait(300);
+    await den(page, () => __den.walkTo(21.5, 54.5));
+    check('the walk is routed round the house', await den(page, () => __den.walkPath.length) > 1, JSON.stringify(await den(page, () => __den.walkPath)));
+    let q = null; const t0 = Date.now();
+    while (Date.now() - t0 < ARRIVE_S * 1000) { await wait(250); q = await den(page, () => __den.player); if (Math.hypot(q.x - 21.5, q.z - 54.5) < 0.3) break; }
+    check(`round the house to the far side within ${ARRIVE_S} s`, Math.hypot(q.x - 21.5, q.z - 54.5) < 0.3, JSON.stringify(q));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
   }
 
 } catch (e) {
