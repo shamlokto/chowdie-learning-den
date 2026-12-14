@@ -2598,6 +2598,9 @@ try {
   const HUB = `http://127.0.0.1:${port}/index.html`, DECK = n => `http://127.0.0.1:${port}/maths/p1-deck0${n}.html`;
   const TODAY = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date());
   const TIME = (kids = {}, s = {}) => JSON.stringify({ s, day: TODAY, kids });   // today on this device
+  /* Den Island beta: island-time.js ships with BETA_OPEN (the island open for everyone). Sections 90 to 94 check the parent
+     lock, so they bring it back with the test-only key denIslandBetaOff; section 96 checks the shipped default. */
+  const LOCK = { denIslandBetaOff: '1' };
   const itScreen = page => page.evaluate(() => { const e = document.getElementById('itScreen'); return e ? { mode: e.dataset.mode, title: e.querySelector('#itTitle').textContent, say: e.querySelector('#itSay').textContent, go: !e.querySelector('.it-go').hidden, den: e.querySelector('.it-den').getAttribute('href') } : null; });
   /* finish a real deck the way a child does: every question slide answered right (the deck engine's win) */
   const finishDeck = async (page, n) => {
@@ -2610,7 +2613,7 @@ try {
 
   if (want(90)) {
     for (const [label, device] of [['laptop', { viewport: { width: 1280, height: 800 } }], ['iPad', devices['iPad (gen 7)']], ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }]]) {
-      const { context, page, errors } = await open(`Island time: locked with no lessons today (${label})`, { device, ready: false, storage: { denUser: 'willis', denIslandTime: TIME() } });
+      const { context, page, errors } = await open(`Island time: locked with no lessons today (${label})`, { device, ready: false, storage: { ...LOCK, denUser: 'willis', denIslandTime: TIME() } });
       await page.waitForSelector('#itScreen', { timeout: 15000 });
       await wait(800);
       const sc = await itScreen(page);
@@ -2632,7 +2635,7 @@ try {
   }
 
   if (want(91)) {
-    const { context, page, errors } = await open('Island time: a lesson opens the daily 30 minutes; a second lesson adds nothing', { ready: false, storage: { denUser: 'willis', denIslandTime: TIME() } });
+    const { context, page, errors } = await open('Island time: a lesson opens the daily 30 minutes; a second lesson adds nothing', { ready: false, storage: { ...LOCK, denUser: 'willis', denIslandTime: TIME() } });
     await page.waitForSelector('#itScreen', { timeout: 15000 });
     await finishDeck(page, 1);
     let t = await timeOf(page, 'willis');
@@ -2654,7 +2657,7 @@ try {
 
   if (want(92)) {
     // settings saved by the old "minutes per lesson" panel: the old daily most (45) becomes the allowance
-    const { context, page, errors } = await open('Island time: old settings load as a 45-minute allowance (a guest)', { ready: false, storage: { denIslandTime: TIME({}, { perLesson: 15, cap: 45 }) } });
+    const { context, page, errors } = await open('Island time: old settings load as a 45-minute allowance (a guest)', { ready: false, storage: { ...LOCK, denIslandTime: TIME({}, { perLesson: 15, cap: 45 }) } });
     await page.waitForSelector('#itScreen', { timeout: 15000 });
     let t = await timeOf(page, null);
     check('old settings: still locked before a lesson', t.kid === 'guest' && t.left === 0 && t.daily === 45 && t.first === 1, JSON.stringify(t));
@@ -2676,7 +2679,7 @@ try {
       m1.portal = { seen: [TODAY + '|maths/p1-deck01.html'], done: ['maths/p1-deck01.html'], egg: 'none', boost: null, gifts: 1 };   // the Den Portal greeted this lesson already (no gift card)
       // one lesson opens 1800 s; 1460 s used: 340 s left; the test clock runs 30 times fast
       const { context, page, errors } = await open(`Island time: the clock runs down and ends politely (${label}, q=low)`, { device, url: URL_ + '?q=low',
-        storage: { denUser: 'willis', 'denIsland:willis': JSON.stringify(m1), denIslandTime: TIME({ willis: { lessons: ['maths/p1-deck01.html'], used: 1460 } }), denIslandTimeSpeed: '30' } });
+        storage: { ...LOCK, denUser: 'willis', 'denIsland:willis': JSON.stringify(m1), denIslandTime: TIME({ willis: { lessons: ['maths/p1-deck01.html'], used: 1460 } }), denIslandTimeSpeed: '30' } });
       check('the clock shows the minutes left', /🏝️ [45]:\d\d/.test(await page.locator('#itClock').innerText()), await page.locator('#itClock').innerText());
       if (label === 'phone') {
         const cb = await page.locator('#itClock').boundingBox(), clash = [];
@@ -2727,7 +2730,7 @@ try {
   }
 
   if (want(94)) {
-    const { context, page, errors } = await open('Island time: the parents\' PIN panel adds time (phone)', { device: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, ready: false, storage: { denUser: 'megan', denIslandTime: TIME() } });
+    const { context, page, errors } = await open('Island time: the parents\' PIN panel adds time (phone)', { device: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, ready: false, storage: { ...LOCK, denUser: 'megan', denIslandTime: TIME() } });
     await page.waitForSelector('#itScreen', { timeout: 15000 });
     await page.click('#itScreen .it-parent');
     await page.waitForSelector('.it-panel .it-pin2');
@@ -2766,6 +2769,34 @@ try {
     check('there is no "minutes per lesson" any more', !/per lesson/i.test(await page.locator('.it-panel').innerText()));
     await page.click('.it-panel .it-x'); await wait(300);
     check('the hub door updates', /Island open today/.test(await page.locator('.it-door').first().innerText()));
+    check('no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // ---------- 96. Den Island beta (the shipped default): the island is open with no lesson first and no clock ----------
+  if (want(96)) {
+    const { context, page, errors } = await open('Den Island beta: the door reads open and the game starts with no lesson (Willis)', { ready: false, title: true, storage: { denUser: 'willis', denIslandTime: TIME() } });
+    await page.waitForFunction(() => window.__den && window.__den.ready, null, { timeout: 30000 }).catch(() => {});
+    check('no lesson today, yet the game starts with no lock screen', await page.evaluate(() => !!(window.__den && window.__den.ready)) && !(await itScreen(page)));
+    const t = await timeOf(page, 'willis');
+    check('island time: free for the beta, settings kept', t.beta === true && (t.left === Infinity || t.left === null) && t.lessons === 0 && t.daily === 30, JSON.stringify(t));
+    check('the title shows a small "Beta" pill by the ribbon', (await den(page, () => __den.title)).beta && await page.locator('.t-sub .t-beta').isVisible());
+    await page.screenshot({ path: path.join(shots, 'beta-title.png') });
+    await den(page, () => __den.titleAct('play'));
+    await wait(1500);
+    const snap = await den(page, () => __denTimeLimit && __denTimeLimit.snapshot());
+    check('the game\'s clock is hidden and never ends the visit', snap && snap.beta && snap.clock === null && snap.phase === 'play' && !snap.screen, JSON.stringify(snap));
+    await den(page, () => __denTimeLimit.tick());
+    check('a tick changes nothing', (await den(page, () => __denTimeLimit.snapshot())).phase === 'play' && !(await itScreen(page)));
+    const d = await doorText(page);
+    check('the hub door reads "Island open · Beta"', d === '🏝️ Island open · Beta', d);
+    check('the hub\'s Den Island card has a tiny "Beta" tag', await page.locator('a.deck-card[href$="games/den-island/index.html"] .deck-title .it-beta').first().innerText() === 'Beta');
+    await page.locator('.it-door:visible').first().scrollIntoViewIfNeeded().catch(() => {}); await wait(300);
+    await page.screenshot({ path: path.join(shots, 'beta-door.png') });
+    await page.click('.it-hublink'); await page.waitForSelector('.it-panel .it-pin2');
+    await page.fill('.it-pin', '2468'); await page.fill('.it-pin2', '2468'); await page.click('.it-panel .it-ok');
+    await page.waitForSelector('.it-panel .it-status');
+    check('the parents panel says the beta line', (await page.locator('.it-panel .it-status').innerText()).trim() === 'Beta: the island is open for everyone. The time limit returns when the beta ends.');
     check('no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }

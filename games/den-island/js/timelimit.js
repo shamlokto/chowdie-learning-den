@@ -11,6 +11,7 @@ export function createTimeLimit({ T, UI, storage, kid, hooks, now = () => new Da
   clock.className = 'it-clock'; clock.id = 'itClock'; clock.setAttribute('role', 'timer'); clock.setAttribute('aria-label', 'Island time left');
   document.body.appendChild(clock);
   const read = () => T.status(T.load(storage, now()), kid);
+  const beta = () => !!(T.betaOpen && T.betaOpen());   // Den Island beta (island-time.js BETA_OPEN): the clock never ends a visit
   let last = perf(), prevLeft = read().left, phase = 'play', waited = 0, endScreen = null;
   const said = [], notices = [];
 
@@ -28,6 +29,7 @@ export function createTimeLimit({ T, UI, storage, kid, hooks, now = () => new Da
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; u.lang = 'en-GB'; speechSynthesis.speak(u); } catch (e) { /* no device voice */ }
   }
   function end() {
+    if (beta()) { phase = 'play'; return; }
     phase = 'over';
     hooks.save();
     hooks.hold(true);
@@ -37,6 +39,7 @@ export function createTimeLimit({ T, UI, storage, kid, hooks, now = () => new Da
     const t = perf(), ms = t - last; last = t;
     if (phase === 'over') return;
     if (document.visibilityState !== 'visible') return;   // only while the game is open and seen
+    if (beta()) { show(read()); prevLeft = Infinity; phase = 'play'; waited = 0; return; }
     const dt = T.tickSecs(ms, speed, 5);
     let s = read();
     if (s.left > 0 && s.left !== Infinity && dt > 0) {
@@ -60,7 +63,7 @@ export function createTimeLimit({ T, UI, storage, kid, hooks, now = () => new Da
   show(read());
 
   return {
-    snapshot: () => { const s = read(); return { left: s.left, used: s.used, phase, notices: notices.slice(), said: said.slice(), clock: clock.hidden ? null : clock.textContent, screen: !!endScreen }; },
+    snapshot: () => { const s = read(); return { beta: beta(), left: s.left, used: s.used, phase, notices: notices.slice(), said: said.slice(), clock: clock.hidden ? null : clock.textContent, screen: !!endScreen }; },
     tick,
     stop() { clearInterval(timer); clock.remove(); },
   };

@@ -7,6 +7,40 @@ const mem = (init = {}) => { const m = { ...init }; return { getItem: k => (k in
 const D = (s, h = 10) => new Date(s + 'T' + String(h).padStart(2, '0') + ':00:00');
 const fresh = day => T.roll(T.normalize(null), day);
 
+/* Den Island beta: the code-level switch. Most tests here check the parent lock, so they run with it off; the beta
+   tests switch it on for themselves. */
+const SHIPPED = T.BETA_OPEN;
+T.BETA_OPEN = false;
+const withBeta = (on, fn) => { const was = T.BETA_OPEN; T.BETA_OPEN = on; try { fn(); } finally { T.BETA_OPEN = was; } };
+
+test('the island ships open for the beta', () => { assert.equal(SHIPPED, true); });
+
+test('beta open: every child is free, and nothing stored changes', () => withBeta(true, () => {
+  const st = fresh('2026-12-11');
+  T.setPin(st, '2468'); T.setRules(st, 20, 2); T.lockNow(st, 'megan'); T.setUsed(st, 'willis', 9999);
+  const before = JSON.stringify(st);
+  for (const u of ['willis', 'megan', null, 'mommy']) {
+    const s = T.status(st, u);
+    assert.equal(s.left, Infinity, u + ' is free'); assert.equal(s.beta, true);
+  }
+  assert.equal(T.betaOpen(), true);
+  assert.equal(JSON.stringify(st), before, 'settings, PIN and the day stay as they are');
+  assert.equal(st.s.daily, 20); assert.equal(st.s.first, 2); assert.equal(T.checkPin(st, '2468'), true);
+}));
+
+test('beta switched off: the gate is back exactly as before', () => {
+  withBeta(false, () => {
+    const st = fresh('2026-12-11');
+    assert.equal(T.betaOpen(), false);
+    let s = T.status(st, 'willis');
+    assert.equal(s.left, 0); assert.equal(s.beta, false); assert.equal(s.need, 1);
+    T.noteLesson(st, 'willis', 'maths/a.html');
+    assert.equal(T.status(st, 'willis').left, 1800);
+    T.lockNow(st, 'willis'); assert.equal(T.status(st, 'willis').left, 0);
+  });
+  withBeta(true, () => assert.equal(T.status(fresh('2026-12-11'), 'willis').left, Infinity, 'and on again'));
+});
+
 test('nothing finished today: the island is locked', () => {
   const s = T.status(fresh('2026-12-11'), 'willis');
   assert.equal(s.left, 0); assert.equal(s.lessons, 0); assert.equal(s.allowance, 0); assert.equal(s.ready, false); assert.equal(s.need, 1);
