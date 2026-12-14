@@ -10,6 +10,10 @@ export function createTitle({ needs = { hero: false, level: false }, hero = null
   if (!root) return { open: false, close() {}, play() { return false; }, snapshot: () => ({ open: false }), setArt() {} };
   let open = !off, pickHero = hero || 'wala', pickLevel = level || 'p1';
   const pick = $('titlePick'), ready = $('titleReady'), play = $('titlePlay');
+  /* Den Island beta (island-time.js BETA_OPEN): a small "Beta" pill by the "The Friend Beacon" ribbon */
+  const T = window.DenIslandTime, beta = !!(T && T.betaOpen && T.betaOpen());
+  const sub = root.querySelector('.t-sub');
+  if (beta && sub && !root.querySelector('.t-beta')) { const b = document.createElement('span'); b.className = 't-beta'; b.textContent = 'Beta'; sub.appendChild(b); }
 
   function paint() {
     root.hidden = !open;
@@ -68,6 +72,6 @@ export function createTitle({ needs = { hero: false, level: false }, hero = null
       window.addEventListener('den:title-done', () => vids.forEach(v => { try { v.pause(); } catch (e) { /* fine */ } v.remove(); }), { once: true });
     },
     choose(name, v) { if (name === 'hero' && HERO_NAME[v]) pickHero = v; if (name === 'level' && (v === 'p1' || v === 'p3')) pickLevel = v; paint(); return { hero: pickHero, level: pickLevel }; },
-    snapshot: () => ({ open, needs: { ...needs }, hero: pickHero, level: pickLevel, pickShown: open && !pick.hidden }),
+    snapshot: () => ({ open, needs: { ...needs }, hero: pickHero, level: pickLevel, pickShown: open && !pick.hidden, beta: !!root.querySelector('.t-beta') }),
   };
 }

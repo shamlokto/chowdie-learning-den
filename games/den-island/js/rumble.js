@@ -9,6 +9,16 @@ export const EL_NAME = { ice: 'Ice', fire: 'Fire', earth: 'Earth' };
 /* the arena: a sand ring in the south-east (map region x 90..110, z 82..100). r: the ring robots stay in; radius: the place. */
 export const RUMBLE = { x: 100.5, z: 90.5, r: 6.5, ring: 8, radius: 11, castR: 9, megaR: 9, cx: 100, cz: 90 };
 
+/* the "Robot Rumble opened" toast: never on top of the story. It waits until the bridge is fixed (open), nothing is on
+   screen (no scene, chapter card, storybook, toast or pause: busy), and then the hero either walks near the Rumble
+   (dist from its gate, TOLD_NEAR) or has had TOLD_CALM_S calm seconds (calm resets whenever something is busy). */
+export const TOLD_CALM_S = 20, TOLD_NEAR = 34, TOLD_GATE = { x: 112, z: 86 };
+export function rumbleToldDue({ told, open, busy, calm, dist }) {
+  return !told && !!open && !busy && (dist <= TOLD_NEAR || calm >= TOLD_CALM_S);
+}
+/* one step of the calm clock: dt seconds pass; it only counts once the bridge is open and nothing is busy */
+export const toldCalm = (calm, dt, { open, busy }) => (open && !busy ? calm + Math.max(0, Math.min(1, dt)) : 0);
+
 /* ---------- spell stars and levels ---------- */
 export const LEVEL_STARS = [0, 10, 25, 50, 90];
 export const LEVEL_TITLES = ['Sparkler', 'Apprentice', 'Spellcaster', 'Wizard', 'Grand Wizard'];

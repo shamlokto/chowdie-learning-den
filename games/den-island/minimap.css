@@ -59,3 +59,21 @@
 .bm-regions text { font-size: 4.6px; font-weight: 900; stroke: #3b2414; stroke-width: .9px; paint-order: stroke; letter-spacing: .1px; }
 .bm-mark.star { background: #ffd65a; border-color: #b8860b; box-shadow: 0 0 0 3px #fff7c2, 0 2px 0 #8a6408; z-index: 2; }
 .bm-mark.star b { font-size: 28px; }
+/* beta: the big map on a phone (js/minimap.js adds .small below 520px): region names larger than places, small icons
+   with no words (the name is on the button's label), the goal's star and the hero stand out */
+.bm-map.small .bm-regions text { font-size: 6.2px; stroke-width: 1.2px; }
+.bm-map.small .bm-mark { padding: 0; gap: 0; border-radius: 50%; border-width: 2px; }
+.bm-map.small .bm-mark span { display: none; }
+.bm-map.small .bm-mark b { font-size: 18px; }
+.bm-map.small .bm-mark.star b { font-size: 20px; }
+.bm-map.small .bm-mark i { top: -5px; right: -5px; font-size: 11px; }
+/* a phone on its side: the buttons go to the left so the map can be as tall as the screen */
+@media (max-height: 520px) and (orientation: landscape) {
+  .bm-card { flex-direction: row; }
+  .bm-bar { flex-direction: column; align-items: stretch; width: 120px; }
+  .bm-bar .bm-btn { justify-content: center; }
+  .bm-close { margin-left: 0; order: -1; align-self: flex-end; width: 52px; }
+  .bm-note { flex: 0 1 auto; font-size: 13px; }
+  .bm-map { width: min(calc(100vw - 190px), calc(100vh - 60px), 760px); }
+}
+@supports (height: 100dvh) { @media (max-height: 520px) and (orientation: landscape) { .bm-map { width: min(calc(100vw - 190px), calc(100dvh - 60px), 760px); } } }

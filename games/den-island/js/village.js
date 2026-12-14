@@ -239,7 +239,7 @@ export function createVillage(ctx) {
     if (!hit) return false;
     const v = vs.find(v => { let o = hit.object; while (o) { if (o === v.rig.root) return true; o = o.parent; } return false; });
     if (!v) return false;
-    if (v.id !== talking) hud.toast(`${lineFor(v.id, getSave(), level()).name}: walk closer to talk.`, 2.5);
+    if (v.id !== talking) walkTo(v.x, v.z, { near: TALK_R - 0.9 });   // walk up to them (round any wall); the talk opens on arrival
     return true;
   }
 

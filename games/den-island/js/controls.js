@@ -1,11 +1,11 @@
 // Den Island controls: thumb-stick, keys, tap-to-walk and the orbit camera (from the look-and-feel test).
 // iPad: stick, tap the ground to walk, drag or pinch to look. Laptop: WASD or arrows, click to walk, drag or scroll.
-export function makeControls({ THREE, cv, camera, scene, touchy, reduceMotion, groundTop, waterY, onTap, onKey }) {
+export function makeControls({ THREE, cv, camera, scene, touchy, reduceMotion, groundTop, waterY, onTap, onKey, route = null }) {
   const keys = new Set();
-  let walkTarget = null, stuck = 0;
+  let walkTarget = null, stuck = 0, waypoints = [], walkNear = 0;   // route(x, z) -> [{ x, z }] goes round walls (pathfind.js); walkNear: stop this close
   const marker = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 4, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }));
   marker.rotation.x = -Math.PI / 2; marker.visible = false; marker.renderOrder = 4; scene.add(marker);
-  const clearWalk = () => { walkTarget = null; marker.visible = false; stuck = 0; };
+  const clearWalk = () => { walkTarget = null; waypoints = []; walkNear = 0; marker.visible = false; stuck = 0; };
 
   const typing = e => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
   addEventListener('keydown', e => {
@@ -91,8 +91,11 @@ export function makeControls({ THREE, cv, camera, scene, touchy, reduceMotion, g
     let mag = Math.min(1, Math.hypot(mx, mz));
     if (mag > 0.05) clearWalk();
     else if (walkTarget) {
-      const dx = walkTarget.x - player.x, dz = walkTarget.z - player.z, d = Math.hypot(dx, dz);
-      if (d < 0.12) { clearWalk(); mag = 0; } else { mx = dx / d; mz = dz / d; mag = Math.min(1, d * 2.5); }
+      let wp = waypoints[0] || walkTarget, d = Math.hypot(wp.x - player.x, wp.z - player.z);
+      while (waypoints.length > 1 && d < 0.35) { waypoints.shift(); wp = waypoints[0]; d = Math.hypot(wp.x - player.x, wp.z - player.z); }   // a corner reached: on to the next
+      const last = waypoints.length <= 1, left = Math.hypot(walkTarget.x - player.x, walkTarget.z - player.z);
+      if ((last && d < 0.12) || (walkNear && left < walkNear)) { clearWalk(); mag = 0; }
+      else { const dx = wp.x - player.x, dz = wp.z - player.z; mx = dx / d; mz = dz / d; mag = last ? Math.min(1, d * 2.5) : 1; }
     } else mag = 0;
     return { mx, mz, mag };
   }
@@ -118,7 +121,13 @@ export function makeControls({ THREE, cv, camera, scene, touchy, reduceMotion, g
   return {
     cam, marker, intent, progress, updateCamera, clearWalk,
     snap(player) { cam.target.set(player.x, player.y + 1.3, player.z); },
-    walkTo(x, z, y) { walkTarget = { x, z }; stuck = 0; if (y != null) { marker.position.set(x, y + 0.03, z); marker.visible = true; } },
+    /* opts.near: stop once this close to (x, z) (walking up to someone, never into them) */
+    walkTo(x, z, y, opts = {}) {
+      walkTarget = { x, z }; stuck = 0; walkNear = opts.near || 0;
+      waypoints = (route && route(x, z)) || [{ x, z }];
+      if (y != null) { marker.position.set(x, y + 0.03, z); marker.visible = true; }
+    },
+    get walkPath() { return waypoints.map(p => ({ x: p.x, z: p.z })); },
     get walking() { return !!walkTarget; },
     tick(dt) { marker.rotation.z += dt * 2; },
   };

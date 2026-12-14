@@ -160,15 +160,20 @@ export function guideStep(guide, hero, sideAt = () => SIDE.MAIN) {
 
 /* ---------- the big map: spread labels so none sits on another ----------
    items: [{ x, y }] (px, the true spots); w, h: a label's box; size: the map's side. Returns [{ x, y }] label centres,
-   each as near its spot as it can be, inside the map. */
-export function spread(items, w, h, size, step = 4) {
+   each as near its spot as it can be, inside the map.
+   opts.avoid: [{ x0, y0, x1, y1 }] boxes no label may cover (the region names); opts.maxMove: a label that finds no
+   free room within this many px of its spot is dropped (null in the list) instead of sitting on another one; an item
+   with keep: true is never dropped (the goal, home). */
+export function spread(items, w, h, size, step = 4, opts = {}) {
+  const avoid = opts.avoid || [], maxMove = Number.isFinite(opts.maxMove) ? opts.maxMove : Infinity;
   const lo = [w / 2, h / 2], hi = [size - w / 2, size - h / 2];
   const offs = [];   // candidate offsets, nearest first
   const R = Math.ceil(size / step);
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) offs.push([i * step, j * step, i * i + j * j]);
   offs.sort((a, b) => a[2] - b[2]);
   const placed = [], out = new Array(items.length);
-  const free = (x, y) => placed.every(p => Math.abs(p.x - x) >= w || Math.abs(p.y - y) >= h);
+  const free = (x, y) => placed.every(p => Math.abs(p.x - x) >= w || Math.abs(p.y - y) >= h)
+    && avoid.every(b => x + w / 2 <= b.x0 || x - w / 2 >= b.x1 || y + h / 2 <= b.y0 || y - h / 2 >= b.y1);
   for (let k = 0; k < items.length; k++) {   // in list order: the first marks (home, the bridge, the village) keep their spots
     const it = items[k];
     const cx = Math.max(lo[0], Math.min(hi[0], it.x)), cy = Math.max(lo[1], Math.min(hi[1], it.y));
@@ -176,10 +181,22 @@ export function spread(items, w, h, size, step = 4) {
     for (const [dx, dy] of offs) {
       const x = cx + dx, y = cy + dy;
       if (x < lo[0] || y < lo[1] || x > hi[0] || y > hi[1]) continue;
+      if (!it.keep && Math.hypot(x - it.x, y - it.y) > maxMove) continue;
       if (free(x, y)) { best = { x, y }; break; }
     }
+    if (!best && maxMove < Infinity && !it.keep) { out[k] = null; continue; }   // no room near its spot: left off (a phone's small map)
     best = best || { x: cx, y: cy };   // no room at all: sit on the spot
     placed.push(best); out[k] = best;
   }
   return out;
+}
+
+/* ---------- the big map on a phone (a small map): fewer places ----------
+   Below this side (px) the big map is "small": region names, the hero, the goal and a few icons without words. */
+export const SMALL_MAP = 520;
+/* the marks a small map shows, most wanted first: the guide's target, the current goal's star, home, then the places
+   that also sit on the corner map (mini). Everything else is left to the corner map and the big map on a bigger screen. */
+export function smallMarks(marks, target = null) {
+  const rank = m => m.id === target ? 0 : m.id.startsWith('lair-') ? 1 : m.id === 'home' ? 2 : 3;
+  return bigMarks(marks, target).filter(m => rank(m) < 3 || m.mini).sort((a, b) => rank(a) - rank(b));
 }
