@@ -36,6 +36,7 @@
 .it-btn[hidden]{display:none}
 .it-parent{display:inline-block;margin-top:14px;min-height:44px;padding:10px 12px;background:none;border:0;color:#4b6475;font:700 14px 'Nunito',system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 .it-door{display:block;margin-top:8px;padding:6px 10px;border-radius:12px;background:#e6f8e9;border:2px solid #2f8a46;color:#1d5c2e;font-weight:900;font-size:15px;text-align:center}
+.it-beta{display:inline-block;margin-left:.35rem;padding:.05rem .4rem;border-radius:999px;background:#2f6fb0;color:#fff;font-size:.62rem;font-weight:800;letter-spacing:.06em;vertical-align:middle}
 .it-door.shut{background:#fff1d6;border-color:#c98b2c;color:#7a4a0c}
 .it-hublink{display:block;margin:6px auto 16px;min-height:44px;padding:8px 12px;background:none;border:0;color:#6b7c88;font:700 13px 'Nunito',system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 .it-panel{position:fixed;inset:0;z-index:3100;display:grid;place-items:center;padding:12px;background:rgba(20,40,55,.55);font-family:'Nunito',system-ui,sans-serif;color:#1F3A4A;overflow:auto}
@@ -91,7 +92,8 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
     function mainView() {
       if (!unlocked) return pinView();
       const st = load(), s = T.status(st, k);
-      const line = s.off ? 'The time limit is off on this device.'
+      const line = s.beta ? 'Beta: the island is open for everyone. The time limit returns when the beta ends.'
+        : s.off ? 'The time limit is off on this device.'
         : s.open ? `${T.KIDS[k]} can play as long as they like today.`
         : s.shut ? `The island is locked for ${T.KIDS[k]} today.`
         : !s.ready && !(s.left > 0) ? `${T.KIDS[k]}: ${s.lessons ? s.lessons + ' lesson' + (s.lessons === 1 ? '' : 's') : 'no lesson yet'} today. The island opens after ${s.first} lesson${s.first === 1 ? '' : 's'}.`
@@ -194,13 +196,17 @@ ${first ? '<input type="password" inputmode="numeric" autocomplete="off" class="
     style();
     const render = () => {
       const s = T.status(load(), who());
-      const text = s.left === Infinity ? '🏝️ Island open today' : s.left > 0 ? `🏝️ Island open: ${T.minutesText(Math.ceil(s.left / 60))} today`
+      const text = s.beta ? '🏝️ Island open · Beta' : s.left === Infinity ? '🏝️ Island open today' : s.left > 0 ? `🏝️ Island open: ${T.minutesText(Math.ceil(s.left / 60))} today`
         : s.shut ? '🔒 The island is closed today' : !s.ready ? '🔒 ' + needLine(s).replace(/\.$/, '') : '🏝️ Island time is done for today. See you tomorrow!';
       for (const c of cards) {
         let d = c.querySelector('.it-door');
         if (!d) { d = document.createElement('span'); d.className = 'it-door'; c.appendChild(d); }
         if (d.textContent !== text) d.textContent = text;
         d.classList.toggle('shut', !(s.left > 0));
+        /* Den Island beta (island-time.js BETA_OPEN): a tiny "Beta" tag by the card's name */
+        const title = c.querySelector('.deck-title'); let tag = c.querySelector('.it-beta');
+        if (s.beta && title && !tag) { tag = document.createElement('span'); tag.className = 'it-beta'; tag.textContent = 'Beta'; title.appendChild(tag); }
+        if (!s.beta && tag) tag.remove();
       }
     };
     const panel = cards[0].closest('.subject-panel'), spot = (panel && panel.querySelector('.panel-header-banner')) || cards[0].closest('.deck-grid') || cards[0];
