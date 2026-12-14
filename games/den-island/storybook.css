@@ -118,6 +118,7 @@ body.sb-on #hud, body.sb-on .toast { visibility: hidden; }
   .sb-actor, .sb-actor.over-art { bottom: 2%; height: min(40%, 46vw); width: min(46vw, 40%); }
   .sb-stage.cutout .sb-actor { bottom: 2%; height: min(52%, 70vw); width: 70vw; }
   .sb-gem { top: auto; bottom: 6%; }
+  .sb:has(.sb-pick:not([hidden])) .sb-actor { visibility: hidden; }   /* choosing a staff: the cards need the room (the speaker is in the box below) */
 }
 @media (prefers-reduced-motion: reduce) {
   .sb-next, .sb-gem { animation: none; }
