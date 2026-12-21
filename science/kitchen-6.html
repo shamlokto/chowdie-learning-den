@@ -715,7 +715,7 @@ const NOTFULL_LINE="Some experiments are still waiting on the shelf. Finish thei
 const EXTRA_LINES=[WAIT_LINE,FULL_LINE,NOTFULL_LINE];
 const S=[
 shelfSlide('boss',()=>waiting15()?[['otter',WAIT_LINE]]:[]),
-talk('boss','The Book of Kitchen Facts',()=>paint('lab')+G(baddie(190,392,1.35,{still:true})+bookK(196,176,1.05),'a-drop',.1)+G(flame(450,392,.8,{still:true}),'a-pop',.3)+G(otter(570,394,.8,{still:true}),'a-pop',.4),[
+talk('boss','The Book of Kitchen Facts',()=>paint('lab')+G(baddie(190,392,1.35,{still:true})+bookK(196,134,1.05),'a-drop',.1)+G(flame(450,392,.8,{still:true}),'a-pop',.3)+G(otter(570,394,.8,{still:true}),'a-pop',.4),[
  ['baddie',"Behold! My BOOK OF KITCHEN FACTS. Ten facts. Every one written by ME, so every one is true!"],
  ['flame',"Did you TEST any of them, Baddie?"],
  ['baddie',"Test? Geniuses do not test!"],
@@ -753,7 +753,7 @@ lie('boss','Fact 10 · All villains',{bubble:["ALL microbes are villains.","Just
  options:["Most microbes are harmless or helpful. Only a few make us ill.","All microbes are villains.","There are no microbes in a kitchen."],answer:"Most microbes are harmless or helpful. Only a few make us ill.",
  right:"Yeast baked your bread. Bacteria made your yoghurt and your vinegar. Most microbes are harmless or helpful, and only a few make us ill.",taunt:"Mwahaha! Villains, all of us!",hint:"Think of who made the bread, the yoghurt and the vinegar.",
  art:pt('mic-yeast',380,280,110)+pt('mic-rod',480,300,110)+pt('mic-bread',570,330,90)}),
-talk('boss2','Baddie is beaten!',()=>paint('lab')+G(baddie(200,392,1.2,{busted:true})+`<g transform="rotate(-80 300 350)">${bookK(300,350,.7)}</g>`,'a-pop',.1)+G(otter(400,392,.95,{wave:true}),'a-pop',.3)+G(wala(500,392,.85,{wave:true}),'a-pop',.4)+G(flame(590,392,.66,{wave:true}),'a-pop',.5),[
+talk('boss2','Baddie is beaten!',()=>paint('lab')+G(baddie(200,392,1.2,{busted:true})+`<g transform="rotate(-80 300 350)">${bookK(300,350,.7)}</g>`,'a-pop',.1)+G(otter(400,392,.95,{wave:true}),'a-pop',.3)+G(wala(500,392,.85,{wave:true}),'a-pop',.4)+G(flame(574,392,.66,{wave:true}),'a-pop',.5),[
  ['otter',"Ten facts, ten lies, all caught! You did not just guess. You tested, you watched, and you told the truth about what you saw. That is how real scientists work."],
  ['baddie',"My beautiful book. Wrong on every page…"]],{after:a=>a.later(()=>a.confetti(),400)}),
 talk('boss','A new job for Baddie',()=>paint('lab')+baddieAtSink()+G(wala(540,394,.8,{still:true}),'a-pop',.4)+G(otter(610,396,.55,{still:true}),'a-pop',.5),[

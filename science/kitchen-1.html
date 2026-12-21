@@ -710,7 +710,7 @@ const spoonK=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d
   <ellipse cx="0" cy="8" rx="42" ry="17" fill="#DDE3E8" stroke="${C.ink}" stroke-width="3"/><path d="M-30 4 q30 -34 60 0z" fill="#B07A3E" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/>${dots([[-14,-4],[0,-12],[12,-3],[-2,0],[18,2],[-22,2]],2.4,'#8A5A2B','none')}</g>`;
 const packetK=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s}) rotate(-8)"><path d="M-24 -34 h48 l-4 8 l4 60 h-48 l4 -60z" fill="#F6E9A8" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/><path d="M-24 -34 h48" stroke="${C.ink}" stroke-width="5" stroke-dasharray="5 4"/><circle cy="4" r="13" fill="#B07A3E" stroke="${C.ink}" stroke-width="2.5"/></g>`;
 const iconCard=(x,emoji,label,d)=>G(pane(x-78,96,156,170)+em(emoji,x,190,64)+T(x,244,label,'lab mid','style="font-weight:800"'),'a-pop',d);
-const twoBottles=(pa=0,pb=0)=>bottleK(250,300,1.35,pa,'A')+bottleK(420,300,1.35,pb,'B',false);
+const twoBottles=(pa=0,pb=0,y=340)=>bottleK(270,y,1.6,pa,'A')+bottleK(450,y,1.6,pb,'B',false);
 const puffOf=v=>({'It puffed up':1,'It stood up a little':.35,'It stayed flat':0,'It puffed a tiny bit':.2,'It puffed up as much as A':1,'Nothing happened':0}[v]||0);
 const S=[
 shelfSlide('lie'),
@@ -742,7 +742,7 @@ ask('lie','Burp!',()=>paint('lab',.35)+G(scope(230,186,150,pt('mic-yeast',170,23
  ['otter',"What gas does yeast give off when it eats sugar?"]],
  {options:["carbon dioxide","steam","smoke"],answer:"carbon dioxide",
   right:"Carbon dioxide! Billions of tiny yeast cells, each making tiny bubbles.",hint:"It is the gas in the bubbles of a fizzy drink."}),
-ask('lie','A fair test',()=>paint('lab',.2)+G(flame(110,392,.95,{still:true}),'a-pop',.1)+G(twoBottles(),'a-pop',.3)+G(pane(196,318,108,34)+T(250,342,'sugar','sm mid','style="font-weight:800"')+pane(360,318,120,34)+T(420,342,'no sugar','sm mid','style="font-weight:800"'),'a-fade',.6)+G(otter(570,396,.7,{still:true}),'a-pop',.5),[
+ask('lie','A fair test',()=>paint('lab',.2)+G(flame(110,392,.95,{still:true}),'a-pop',.1)+G(twoBottles(0,0,316),'a-pop',.3)+G(pane(210,330,120,44)+T(270,360,'sugar','lab mid','style="font-weight:800"')+pane(380,330,140,44)+T(450,360,'no sugar','lab mid','style="font-weight:800"'),'a-fade',.6)+G(otter(570,396,.7,{still:true}),'a-pop',.5),[
  ['flame',"How can we PROVE it is alive?"],
  ['otter',"With a fair test. Two bottles. Same water, same yeast, same warm place. We change only ONE thing: bottle A gets sugar, bottle B gets none."],
  ['otter',"If only the bottle with food makes gas, something in there is eating!"],
@@ -769,10 +769,10 @@ stepsCard('What to do',()=>G(twoBottles(.5,0),'a-pop',.2)+G(otter(90,392,.95,{st
  "When you finish, Daddy takes the balloons off and pours the bottles down the sink. Do not keep them overnight."],
  safe:"Do not drink it. Balloons are Daddy's job, and they never go in a mouth. The balloon is the only lid: never screw a cap onto a bottle of wide-awake yeast, because the gas needs somewhere to go.",
  daddy:"Balloons and bits of burst balloon are a choking hazard for children: an adult blows them up, fits them and bins them afterwards. Skip this mission if anyone at home is allergic to latex. Never cap the bottle: the gas could burst it."}),
-predict('Your prediction',()=>paint('shelf',.2)+G(twoBottles(),'a-pop',.2)+T(250,150,'?','big mid acc')+T(420,150,'?','big mid acc')+G(otter(90,392,.95,{still:true}),'a-pop',.1),[
+predict('Your prediction',()=>paint('shelf',.2)+G(twoBottles(),'a-pop',.2)+T(270,120,'?','big mid acc')+T(450,120,'?','big mid acc')+G(otter(90,392,.95,{still:true}),'a-pop',.1),[
  ['otter',"Before you start, make a prediction. A prediction is a scientist's best guess. Which balloon will puff up?"]],
  ["Balloon A (with sugar)","Balloon B (no sugar)","Both the same"],"Prediction saved! Right or wrong, we will find out by testing."),
-promise("We'll do it!",()=>paint('shelf',.15)+G(baddie(120,392,1.15,{still:true}),'a-pop',.1)+G(twoBottles(),'a-pop',.3)+G(wala(548,392,.95,{still:true}),'a-pop',.4),[
+promise("We'll do it!",()=>paint('shelf',.15)+G(baddie(110,392,1.1,{still:true}),'a-pop',.1)+G(twoBottles(),'a-pop',.3)+G(wala(570,392,.85,{still:true}),'a-pop',.4),[
  ['baddie',"NOTHING will happen. I bet my best cape on it!"],
  ['wala',"Your BEST cape, Baddie? The one with the bats on?"],
  ['otter',"Do the experiment with Daddy. Come back another day and tell me what happened. Your sticker is waiting, and so is Baddie's cape."]]),
@@ -792,7 +792,7 @@ rec('report','Balloon B',()=>paint('shelf',.15)+G(bottleK(330,330,1.6,puffOf(rep
  {l:"It puffed a tiny bit",r:"Good noticing! Dried yeast carries a tiny packed lunch, so it can make a little gas before it runs out."},
  {l:"It puffed up as much as A",r:"How interesting! Check with Daddy: did some sugar sneak into bottle B? Scientists always ask why."}]),
 showPrediction('Your prediction',"Here is what you predicted. Were you right? Either way, you tested it. That is what makes it science."),
-ask('report','Why?',()=>paint('shelf',.3)+G(bottleK(250,320,1.4,1,'A')+bottleK(420,320,1.4,.1,'B',false),'a-pop',.1)+G(otter(90,392,.95,{still:true}),'a-pop',.1),[
+ask('report','Why?',()=>paint('shelf',.3)+G(twoBottles(1,.1),'a-pop',.1)+G(otter(90,392,.95,{still:true}),'a-pop',.1),[
  ['otter',"Why does the bottle with sugar make more gas?"]],
  {options:["Yeast eats the sugar and gives off gas.","Sugar turns into gas all by itself.","The balloon was hungry."],answer:"Yeast eats the sugar and gives off gas.",
   right:"Yes! The yeast is alive. It eats sugar and gives off carbon dioxide.",hint:"Who in the bottle needs food?"}),
