@@ -60,6 +60,8 @@ const CAST = {
   robot:  {voice: 'eve',    pitch: 1.3,  tempo: 1.1},   // Den Island: a little beeping helper robot
   robodaddy:{voice: 'atlas', pitch: 0.95, tempo: 1.05}, // Den Island: Robo-Daddy, Baddie Daddy's growl a little higher and quicker
   toffee: {voice: 'eve',    pitch: 1.12, tempo: 1.08},  // Den Island: Toffee, a bouncy goat
+  goldie: {voice: 'ara',    pitch: 1.0,  tempo: 0.9},   // Chowdie's Microscope: Goldie the staph, soft, sleepy and a little slow
+  spike:  {voice: 'eve',    pitch: 1.3,  tempo: 1.1},   // Chowdie's Microscope: Spike the flu virus, quick, squeaky and cheeky
 };
 const FALLBACK = 'otter';
 
