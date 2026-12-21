@@ -320,7 +320,7 @@ const S=[
 {part:'learn',title:'How many more? How many fewer?',say:'To find how many more, read both bars from the scale. The red bar is 9 and the green bar is 7. We take away. 9 − 7 = 2. So 2 more children chose red than green. And 2 fewer children chose green than red.',
  draw:()=>{const B=bars([['Red',9],['Blue',5],['Green',7],['Yellow',3]],{max:10,step:1,title:'Favourite colour',axis:'Number of children',hi:[0,2],cols:[C.bad,C.sky,C.leaf,C.sun]});
   const x=B.bx(2)+B.bw+6;
-  return B.s+G(ln(B.bx(0),B.yv(9),x+40,B.yv(9),C.berry,3,'stroke-dasharray="8 6"')+ln(B.bx(2),B.yv(7),x+40,B.yv(7),C.berry,3,'stroke-dasharray="8 6"')+ln(x+30,B.yv(9),x+30,B.yv(7),C.accent,6)+T(x+62,B.yv(8)+7,'2','h acc')+T(520,190,'9 − 7 = 2','h acc'),'a-fade',.9)}},
+  return B.s+G(ln(B.bx(0),B.yv(9),x+40,B.yv(9),C.berry,3,'stroke-dasharray="8 6"')+ln(B.bx(2),B.yv(7),x+40,B.yv(7),C.berry,3,'stroke-dasharray="8 6"')+ln(x+30,B.yv(9),x+30,B.yv(7),C.accent,6)+T(x+62,B.yv(8)+7,'2','h acc')+T(492,190,'9 − 7 = 2','h acc'),'a-fade',.9)}},
 
 {part:'learn',title:'Totals',say:'To find the total, read every bar and add the numbers. Walking is 8, the bus is 12, the car is 6 and the bike is 4. 8 + 12 + 6 + 4 = 30. So 30 children come to school altogether.',
  draw:()=>{const B=bars([['Walk',8],['Bus',12],['Car',6],['Bike',4]],{max:14,step:2,title:'How children come to school',axis:'Number of children',vals:true,h:210});return B.s+eqn('8 + 12 + 6 + 4 = 30',320,376,1,'h','acc')}},

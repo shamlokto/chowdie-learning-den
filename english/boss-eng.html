@@ -513,7 +513,7 @@ const daddyIntro=(subject)=>[{part:'daddy',title:'Who is THAT?',who:'daddy',say:
   .map(([ic,n,d],k)=>{const x=20+(k%3)*204,y=24+Math.floor(k/3)*180;return G(box(x,y,192,166,'#fff',16)+T(x+96,y+60,ic,'h mid','style="fill:#4B2A6B"')+T(x+96,y+104,n,'lab mid')+T(x+96,y+130,d,'sm mid mut'),'a-pop',.1+k*.12)}).join('')}];
 const daddyEnd=(subject)=>({part:'daddy',title:'Baddie Daddy is beaten!',who:'otter',say:CH+`You did it! You out-thought <b>Baddie Daddy</b> himself. You didn't just find answers: you explained <b>why</b>. That's how real ${subject} champions think. Count your stars: every star is a challenge you beat.`,
  draw:()=>G(daddy(270,388,1.2,{busted:true}),'a-pop',.1)+G(baddie(420,392,.7,{busted:true}),'a-pop',.3)+G(otter(85,392,1.05,{wave:true})+wala(560,392,.95,{wave:true}),'a-pop',.5)+G(star(200,80,34)+star(440,80,34),'a-pop',.8)+T(320,96,'Super brain!','h mid acc'),
- mount:a=>a.later(()=>a.win(`You beat Baddie Daddy! Stars: <b>${earned.size} of ${S.filter(x=>x._ans!==undefined).length}</b>.`),500)});
+ mount:a=>a.later(()=>a.win(`You beat Baddie Daddy! Stars: <b>${S.filter((x,j)=>x._ans!==undefined&&earned.has(j)).length} of ${S.filter(x=>x._ans!==undefined).length}</b>.`),500)});
 /* Baddie Daddy: super-hard P2 English */
 /* Beat Baddie: P2 English boss level */
 PARTS.learn='How to play';

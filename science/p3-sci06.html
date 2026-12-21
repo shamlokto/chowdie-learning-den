@@ -411,7 +411,7 @@ const HOPPER=[['egg',eggsI(0,0,.8,'#E8D9A8')],['nymph',hopperNymphI(0,0,.9)],['a
 const BFLY=[['egg',cIm('an-bflyegg',76)],['larva',cIm('an-caterpillar',78)],['pupa',cIm('an-chrysalis',76)],['adult',cIm('an-butterfly',78)]];
 const MOZ=[['egg',`<g>${water(-50,0,100,30)}${eggsI(0,-6,.6,'#5B4A3A')}</g>`],['larva',`<g>${water(-50,-36,100,70)}${mozLarvaI(0,0,.75)}</g>`],['pupa',`<g>${water(-50,-36,100,70)}${mozPupaI(0,-6,.9)}</g>`],['adult',mozI(0,0,.9)]];
 const BEETLE=[['egg',eggsI(0,0,.8)],['larva',grubI(0,0,.75)],['pupa',bPupaI(0,0,.9)],['adult',cIm('an-beetle',70)]];
-const FROG=[['egg',cIm('eco-frogspawn',76)],['tadpole',cIm('eco-tadpole',76)],['young frog',cIm('eco-froglet',78)],['adult frog',cIm('an-frog',78)]];
+const FROG=[['egg',cIm('eco-frogspawn',76)],['tadpole',cIm('eco-tadpole',76)],['adult frog',cIm('an-frog',78)]];
 const NS=['3 stages','4 stages'];
 const ST=['Egg','Larva','Pupa','Nymph'];
 const R1=[
@@ -425,7 +425,7 @@ const seq=(L)=>()=>G(box(30,44,580,262,'#fff',20),'a-pop')+L.map((t,k)=>G((t==='
 const R2=[
  {draw:()=>seq(['egg','larva','?','adult'])()+T(320,100,'Butterfly','h mid acc'),ans:'pupa',opts:['pupa','nymph','chick'],why:'Butterfly: egg → larva → pupa → adult.',hint:'The caterpillar makes a hard case and stays very still inside it.'},
  {draw:()=>seq(['egg','?','adult'])()+T(320,100,'Cockroach','h mid acc'),ans:'nymph',opts:['nymph','larva','pupa'],why:'Cockroach: egg → nymph → adult.',hint:'The young cockroach looks like a small adult with no wings.'},
- {draw:()=>seq(['egg','tadpole','?','adult frog'])()+T(320,100,'Frog','h mid acc'),ans:'young frog',opts:['young frog','pupa','nymph'],why:'Frog: egg → tadpole → young frog → adult frog.',hint:'The tadpole grows legs and its tail gets shorter. What is it now?'},
+ {draw:()=>seq(['egg','?','adult frog'])()+T(320,100,'Frog','h mid acc'),ans:'tadpole',opts:['tadpole','pupa','nymph'],why:'Frog: egg → tadpole → adult frog (3 stages, no pupa).',hint:'What hatches from a frog\'s egg, lives in water and has a tail?'},
  {draw:()=>seq(['egg','?','adult'])()+T(320,100,'Chicken','h mid acc'),ans:'chick',opts:['chick','larva','tadpole'],why:'Chicken: egg → chick → adult.',hint:'What hatches out of a hen\'s egg?'},
  {draw:()=>seq(['egg','larva','pupa','?'])()+T(320,100,'Mosquito','h mid acc'),ans:'adult',opts:['adult','nymph','tadpole'],why:'Mosquito: egg → larva → pupa → adult. The adult flies away from the water.',hint:'What comes out of the pupa and flies away?'}];
 const R3=[
@@ -455,12 +455,12 @@ const S=[
 {part:'learn',title:'The beetle: 4 stages',say:FL+`A beetle has <b>4 stages</b> too: <b>egg</b>, <b>larva</b>, <b>pupa</b> and <b>adult</b>. A beetle larva is a fat grub. It eats and grows. Then it becomes a pupa, and an adult beetle comes out.`,
  draw:()=>cycle(BEETLE)},
 
-{part:'learn',title:'The frog: 4 stages',say:FL+`We show a frog's life cycle in <b>4 stages</b>: <b>egg</b>, <b>tadpole</b>, <b>young frog</b> and <b>adult frog</b>. The tadpole lives in water and has a tail. It grows legs, and its tail gets shorter. Then it is a young frog that can live on land too.`,
+{part:'learn',title:'The frog: 3 stages',say:FL+`A frog's life cycle has <b>3 stages</b>: <b>egg</b>, <b>tadpole</b> (its young) and <b>adult frog</b>. The tadpole lives in water and has a tail. As it grows into an adult frog, it grows legs and its tail gets shorter — with <b>no pupa</b>. Unlike a chick or nymph, a tadpole looks very different from the adult.`,
  draw:()=>cycle(FROG)},
 
-{part:'learn',title:'Compare the life cycles',say:FL+`Let us compare. All these animals start life as an <b>egg</b>. The chicken, cockroach and grasshopper have <b>3 stages</b>. Their young look like their parents. The butterfly, mosquito, beetle and frog have <b>4 stages</b>. Their young, like the larva and the tadpole, look very different from the adults.`,
- draw:()=>G(box(14,20,300,330,'#FFF4D6',18)+T(164,58,'3 stages','h mid acc')+T(164,88,'egg → young → adult','sm mid')+[['chicken','an-hen'],['cockroach',null],['grasshopper','eco-grasshopper']].map(([n,p],k)=>(p?im(p,84,140+k*72,62):roachI(84,148+k*72,.55))+T(130,148+k*72,n,'lab')).join(''),'a-pop',.1)
-  +G(box(326,20,300,330,'#E6F6EA',18)+T(476,58,'4 stages','h mid','style="fill:#2E7D46"')+T(476,88,'egg → young → ... → adult','sm mid')+[['butterfly','an-butterfly'],['mosquito',null],['beetle','an-beetle'],['frog','an-frog']].map(([n,p],k)=>(p?im(p,396,128+k*58,50):mozI(396,130+k*58,.55))+T(436,136+k*58,n,'lab')).join(''),'a-pop',.4)},
+{part:'learn',title:'Compare the life cycles',say:FL+`Let us compare. All these animals start life as an <b>egg</b>. The chicken, cockroach, grasshopper and frog have <b>3 stages</b> (no pupa). Most 3-stage young look like their parents, except the frog's tadpole! The butterfly, mosquito and beetle have <b>4 stages</b>, with a larva and a pupa.`,
+ draw:()=>G(box(14,20,300,330,'#FFF4D6',18)+T(164,58,'3 stages','h mid acc')+T(164,88,'egg → young → adult','sm mid')+[['chicken','an-hen'],['cockroach',null],['grasshopper','eco-grasshopper'],['frog','an-frog']].map(([n,p],k)=>(p?im(p,84,128+k*58,50):roachI(84,132+k*58,.48))+T(124,136+k*58,n,'lab')).join(''),'a-pop',.1)
+  +G(box(326,20,300,330,'#E6F6EA',18)+T(476,58,'4 stages','h mid','style="fill:#2E7D46"')+T(476,88,'egg → larva → pupa → adult','sm mid')+[['butterfly','an-butterfly'],['mosquito',null],['beetle','an-beetle']].map(([n,p],k)=>(p?im(p,396,140+k*72,62):mozI(396,148+k*72,.65))+T(442,148+k*72,n,'lab')).join(''),'a-pop',.4)},
 
 {part:'try',title:'3 or 4 stages?',say:'',plan:planOf(R1,NS),draw:()=>`<g class="play"></g>`,
  mount:a=>rounds(a,R1,'How many stages are in each animal\'s life cycle?','Stage counter!',NS)},
@@ -487,11 +487,11 @@ const S=[
  draw:()=>G(im('an-butterfly',150,180,130)+im('an-hen',320,180,130)+roachI(490,190,1.4),'a-pop',.2),
  quiz:{options:['Butterfly','Chicken','Cockroach'],answer:'Butterfly',why:'A young butterfly is a caterpillar. It looks very different from the adult. A chick and a cockroach nymph look like their parents.',hint:'Which animal\'s young is a caterpillar?'}},
 
-{part:'check',title:'Quiz 5',say:'Which shows the correct order of a frog\'s life cycle?',
+{part:'check',title:'Quiz 5',say:'Which shows the correct 3-stage life cycle of a frog?',
  draw:()=>G(im('eco-tadpole',200,180,130)+im('an-frog',440,180,150),'a-pop',.2),
- quiz:{options:['egg → tadpole → young frog → adult frog','egg → young frog → tadpole → adult frog','tadpole → egg → young frog → adult frog'],answer:'egg → tadpole → young frog → adult frog',why:'A tadpole hatches from the egg. It grows legs and becomes a young frog, and then an adult frog.',hint:'What hatches from a frog\'s egg? It has a tail and lives in water.'}},
+ quiz:{options:['egg → tadpole → adult frog','egg → pupa → adult frog','tadpole → egg → adult frog'],answer:'egg → tadpole → adult frog',why:'A frog has a 3-stage life cycle: egg → tadpole → adult frog. The tadpole grows legs and loses its tail as it becomes an adult frog.',hint:'What hatches from a frog\'s egg? It has a tail and lives in water.'}},
 
-{part:'check',title:'You did it!',say:FL+`Well done! The chicken, cockroach and grasshopper have 3 stages. The butterfly, mosquito, beetle and frog have 4 stages. A nymph looks like a small adult with no wings. A larva looks very different from the adult, and a pupa does not eat. Every life cycle starts again when the adults reproduce!`,
+{part:'check',title:'You did it!',say:FL+`Well done! The chicken, cockroach, grasshopper and frog have 3 stages. The butterfly, mosquito and beetle have 4 stages. A nymph looks like a small adult with no wings. A larva looks very different from the adult, and a pupa does not eat. Every life cycle starts again when the adults reproduce!`,
  draw:()=>G(T(320,50,'Life cycle star!','h mid acc'),'a-pop',.1)+G(star(90,110,36),'a-pop',.3)+G(star(550,110,36),'a-pop',.5)+G(flame(320,330,1.1),'a-pop',.6)+G(im('an-caterpillar',140,290,100)+im('an-butterfly',510,280,110),'a-pop',1)},
 ];
 

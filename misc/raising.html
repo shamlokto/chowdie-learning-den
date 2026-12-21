@@ -286,7 +286,7 @@ const S=[
   [[.2,'small'],[.5,'medium']].forEach(([v,l])=>s+=`<line x1="${x0+v*sc}" y1="48" x2="${x0+v*sc}" y2="318" stroke="${C.muted}" stroke-width="1.5" stroke-dasharray="5 5"/>`+T(x0+v*sc,340,l,'sm mid mut'));
   s+=`<line x1="${x0}" y1="48" x2="${x0}" y2="318" stroke="${C.ink}" stroke-width="2"/>`+T(x0,340,'0','sm mid mut')+T(x0+.2*sc,362,'0.2','sm mid mut')+T(x0+.5*sc,362,'0.5','sm mid mut');
   R.forEach(([l,v,src,c],k)=>{const y=60+k*52;s+=T(246,y+20,l,'sm end')+T(246,y+40,src,'sm end mut','style="font-size:14px"')+G(`<rect x="${x0}" y="${y+6}" width="${v*sc}" height="28" rx="3" fill="${c}"/>`,'a-grow',.1+k*.12)+T(x0+v*sc+8,y+27,v.toFixed(2),'lab','style="font-size:17px"')});
-  return s+T(16,392,'Cohen’s rule of thumb: 0.2 small, 0.5 medium. Green bars: the most favourable estimates.','sm mut','style="font-size:14px"')}},
+  return s+T(16,392,'Cohen’s rule of thumb: 0.2 small, 0.5 medium. Green bars = most favourable estimates.','sm mut','style="font-size:13px"')}},
 
 {part:'learn',title:'What still holds about praise and mistakes',say:`Three smaller findings point the same way. Children seem to pick up their parents' view of <b>failure</b>: parents who treat failure as damaging focus on performance, and their children tend to see ability as fixed. Over-the-top praise, like "incredibly beautiful", made children with low self-esteem <b>less likely</b> to choose a challenge. And toddlers who heard more praise for effort and strategy were doing better in Grade 4, in a study of just 53 children. None of these is settled; all are cheap to act on.`,
  ev:['thin','Haimovitz & Dweck, 2016; Brummelman et al., 2014; Gunderson et al., 2018 (53 children)'],

@@ -110,7 +110,7 @@ addEventListener('pageshow',render);addEventListener('storage',render);
 
 /* "Read to me": one clip in Chowdie's voice (audio/road/, made by tools/den-voices.js --lines bible/road-lines.mjs),
    only ever played by a tap. If the clip cannot play, the device voice reads the same words. */
-const LINE='This is the Road with Jesus. There are eight stops along the road, and each one is a true story from the Bible. The first stop is ready. It is called The Night the Shepherds Ran.';
+const LINE='This is the Road with Jesus. There are eight stops along the road, and each one is a true story from the Bible. All eight stops are ready. Start at Stop 1, The Night the Shepherds Ran, or tap any stop on the map.';
 const denKey=(who,s)=>{let h=2166136261;const k=who+'|'+s;for(let n=0;n<k.length;n++){h^=k.charCodeAt(n);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 (function(){const btn=document.getElementById('read');let au=null,on=false;
  const set=v=>{on=v;btn.setAttribute('aria-pressed',v)};
