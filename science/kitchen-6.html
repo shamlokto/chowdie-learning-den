@@ -556,7 +556,7 @@ const padlock=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path 
 
 /* ---- the Lab Shelf: six round spaces on the painted shelf, one per episode ---- */
 const STK=['balloon','bread','egg','yoghurt','hands','medal'];
-function shelfRow(pop=0,glow=false){ let s='',got=0,wait=0; const Y=214;
+function shelfRow(pop=0,glow=false){ let s='',got=0,wait=0; const Y=170;
   for(let n=1;n<=6;n++){ const r=n===EP?REC:klLoad(n), x=60+(n-1)*104, done=!!r.done, grey=!done&&n<6&&!!r.caught; if(done)got++; if(grey)wait++;
     const img=`<image href="../img/kitchen/sticker-${STK[n-1]}.webp" x="${x-34}" y="${Y-34}" width="68" height="68" preserveAspectRatio="xMidYMid meet" ${grey?'filter="url(#kgrey)" opacity=".6"':''}/>`;
     const g=done?`<circle cx="${x}" cy="${Y}" r="42" fill="#fff" stroke="${n===6?'#E0A800':C.ink}" stroke-width="${n===6?6:3}"/>${img}${star(x+30,Y-30,9)}`
@@ -564,11 +564,11 @@ function shelfRow(pop=0,glow=false){ let s='',got=0,wait=0; const Y=214;
       :`<circle cx="${x}" cy="${Y}" r="42" fill="#FFFDF6" fill-opacity=".72" stroke="${C.ink}" stroke-width="3" stroke-dasharray="8 7"/>${T(x,Y+11,n,'h mid mut')}`;
     s+=`<g class="tap${n===pop&&done?' a-pop':''}" style="--d:.5s" data-sp="${n}" data-st="${done?'done':grey?'wait':'empty'}">${g}</g>`; }
   return `<defs><filter id="kgrey"><feColorMatrix type="saturate" values="0"/></filter></defs>`
-   +(glow?`<rect x="8" y="162" width="624" height="104" rx="52" fill="#FFE58A" opacity=".55" stroke="#E0A800" stroke-width="4"/>`:'')+s
+   +(glow?`<rect x="8" y="118" width="624" height="104" rx="52" fill="#FFE58A" opacity=".55" stroke="#E0A800" stroke-width="4"/>`:'')+s
    +`<rect x="70" y="282" width="500" height="44" rx="22" fill="#FFFDF6" stroke="${C.ink}" stroke-width="2.5" opacity=".95"/>`+T(320,312,`Stickers: ${got} of 6. Experiments waiting: ${wait}.`,'mid','style="font-weight:800;font-size:22px"')+`<g class="shelfmsg"></g>`; }
 function shelfTaps(a){ a.qa('[data-sp]').forEach(g=>g.addEventListener('click',()=>{ const n=+g.dataset.sp, st=g.dataset.st, r=n===EP?REC:klLoad(n);
   const msg=st==='done'?(r.summary||'Finished!'):st==='wait'?'Still waiting for your lab report!':''; if(!msg) return;
-  const L=wrapLines(msg,44), h=L.length*26+16, y=Math.min(60,150-h); a.q('.shelfmsg').innerHTML=`<g class="a-pop"><rect x="110" y="${y}" width="500" height="${h}" rx="14" fill="#fff" stroke="${C.ink}" stroke-width="3"/>${L.map((l,k)=>T(360,y+30+k*26,l,'lab mid')).join('')}</g>`; })); }
+  const L=wrapLines(msg,44), h=L.length*26+16, y=Math.min(40,118-h); a.q('.shelfmsg').innerHTML=`<g class="a-pop"><rect x="110" y="${y}" width="500" height="${h}" rx="14" fill="#fff" stroke="${C.ink}" stroke-width="3"/>${L.map((l,k)=>T(360,y+30+k*26,l,'lab mid')).join('')}</g>`; })); }
 function wrapLines(t,max){const w=t.split(' '),L=[];let c='';w.forEach(x=>{if((c+' '+x).trim().length>max&&c){L.push(c);c=x}else c=(c+' '+x).trim()});if(c)L.push(c);return L}
 const SHELF_LINE='Here is our Lab Shelf. Every experiment you finish puts a sticker on it.';
 
