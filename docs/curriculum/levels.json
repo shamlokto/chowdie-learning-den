@@ -155,6 +155,8 @@
 { "path": "stories/money-adv.html", "level": "all", "subject": "stories", "title": "Wala and the Golden Acorn Snowball", "status": "live" },
 { "path": "stories/eagle-adv.html", "level": "all", "subject": "stories", "title": "Flame the Eagle Adventure", "status": "live" },
 { "path": "stories/germ-adv.html", "level": "all", "subject": "stories", "title": "Chowdie and the Sugar-Coat Germ", "status": "live" },
+{ "path": "stories/staph-adv.html", "level": "all", "subject": "stories", "title": "Wala and the Golden Grapes", "status": "live" },
+{ "path": "stories/flu-adv.html", "level": "all", "subject": "stories", "title": "Flamecharge and the Coat-Changing Virus", "status": "live" },
 { "path": "stories/dash-adv.html", "level": "all", "subject": "stories", "title": "Immortal Dash and the Forest Relay", "status": "live" },
 { "path": "stories/concert-adv.html", "level": "all", "subject": "stories", "title": "Mommy and the Grand Forest Concert", "status": "live" },
 { "path": "bible/noah.html", "level": "all", "subject": "bible", "title": "Noah and the Rainbow: God Keeps His Promise", "status": "live" },
