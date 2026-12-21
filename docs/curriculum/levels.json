@@ -171,6 +171,8 @@
 { "path": "bible/prodigal.html", "level": "all", "subject": "bible", "title": "The Prodigal Son: The Father's Welcome Home", "status": "live" },
 { "path": "bible/children.html", "level": "all", "subject": "bible", "title": "Jesus Blesses the Children", "status": "live" },
 { "path": "bible/church.html", "level": "all", "subject": "bible", "title": "The First Church: Sharing and Praying Together", "status": "live" },
+{ "path": "bible/road.html", "level": "all", "subject": "bible", "title": "The Road with Jesus", "status": "live", "kind": "page" },
+{ "path": "bible/road-1.html", "level": "all", "subject": "bible", "title": "The Night the Shepherds Ran", "status": "live", "card": "bible/road.html" },
 { "path": "misc/discipline.html", "level": "all", "subject": "misc", "title": "The Disciplined Life", "status": "live" },
 { "path": "misc/raising.html", "level": "all", "subject": "misc", "title": "Raising Children Who Love to Learn", "status": "live" },
 { "path": "games/hawker-stall/index.html", "level": "p2", "subject": "games", "title": "Chowdie's Hawker Stall", "status": "live", "kind": "page" },
