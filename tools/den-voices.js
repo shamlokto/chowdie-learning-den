@@ -35,6 +35,10 @@ const CAST = {
   eagle:  {voice: 'helios', pitch: 0.97, tempo: 1.0},
   baddie: {voice: 'zagan',  pitch: 0.86, tempo: 0.92},
   daddy:  {voice: 'atlas',  pitch: 0.78, tempo: 0.88},  // Baddie Daddy keeps his big funny growl
+  mutans: {voice: 'eve',    pitch: 1.3,  tempo: 1.1},   // Shrink-Ship Saga: Streptococcus mutans, small, quick and cheeky
+  lacto:  {voice: 'luna',   pitch: 1.24, tempo: 1.08},  // Shrink-Ship Saga: Lactobacillus, a plucky little paddler
+  bacto:  {voice: 'orion',  pitch: 1.12, tempo: 1.04},  // Shrink-Ship Saga: Mayor Bacto (Bacteroides), small but kindly and grand
+  coli:   {voice: 'leo',    pitch: 1.3,  tempo: 1.12},  // Shrink-Ship Saga: E. coli, a giddy little party-goer
   abraham:{voice: 'helios', pitch: 0.9,  tempo: 0.92},  // Bible stories: Abraham, an old, gentle voice
   sarah:  {voice: 'ara',    pitch: 0.95, tempo: 0.95},  // Bible stories: Sarah
 
