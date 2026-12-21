@@ -104,6 +104,8 @@ const BIBLE={'bible/abraham.html':'den/bible-stand','bible/samson.html':'bible/s
 /* a series has one hub card (its map or chapter page); its stickers are named here: one per stop for the Road, one for
    finishing the last chapter of Esther */
 const SERIES={'bible/road.html':[['bible/road-1.html','Stop 1: The Shepherds']],'bible/esther.html':[['bible/esther-7.html','Esther: For Such a Time as This']]};
+/* Baddie vs the Kitchen Lab: each deck wins its own picture, so the six decks do not shift the other science stickers */
+const KITCHEN={'science/kitchen-1.html':'kitchen/sticker-balloon','science/kitchen-2.html':'kitchen/sticker-bread','science/kitchen-3.html':'kitchen/sticker-egg','science/kitchen-4.html':'kitchen/sticker-yoghurt','science/kitchen-5.html':'kitchen/sticker-hands','science/kitchen-6.html':'kitchen/sticker-medal'};
 const SCENE={eagle:'peaksky',friend:'park',germ:'clinic',leak:'island',money:'market',talent:'stage',teachers:'owltree',trombone:'gardens',write:'raintree',concert:'hall',dash:'track',bread:'loaf',bike:'glide'};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -119,7 +121,7 @@ function readHub(text){const doc=new DOMParser().parseFromString(text,'text/html
    if(SERIES[href]){SERIES[href].forEach(([p,t])=>list.push({href:p,path:p,daddy:false,title:t}));return}
    const t=a.querySelector('.deck-title');list.push({href,path:href.split('#')[0],daddy:href.endsWith('#daddy'),title:(t?t.textContent:a.textContent).trim()})});
   let n=0;list.forEach(d=>{const story=d.path.match(/^stories\/([a-z]+)-adv\.html$/);
-   if(d.daddy)d.art='cn/fireworks';else if(BIBLE[d.path])d.art=BIBLE[d.path];else if(story&&SCENE[story[1]]){d.art=story[1]+'/'+SCENE[story[1]];d.scene=true}else{d.art=POOL[k][n%POOL[k].length];n++}});
+   if(d.daddy)d.art='cn/fireworks';else if(BIBLE[d.path])d.art=BIBLE[d.path];else if(KITCHEN[d.path]){d.art=KITCHEN[d.path];if(d.path==='science/kitchen-6.html')d.gold=true}else if(story&&SCENE[story[1]]){d.art=story[1]+'/'+SCENE[story[1]];d.scene=true}else{d.art=POOL[k][n%POOL[k].length];n++}});
   if(list.length)out[k]=list});
  return out}
 
@@ -146,7 +148,7 @@ function render(){const pages=document.getElementById('pages'),note=document.get
    <div class="tiles" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)" aria-hidden="true">${[...Array(cells)].map((_,j)=>`<i class="tile${open.has(j)?' open':''}">?</i>`).join('')}</div>
    <figcaption>${done?'Mystery painting unlocked!':`Mystery painting: ${c} of ${n} tiles`}</figcaption></figure>
    <ul class="stickers">${list.map((d,j)=>{const h=have[j],fresh=h&&!seen.has(d.href);if(h)seen.add(d.href);
-     return `<li class="stk${d.scene?' scene':''}${d.daddy?' gold':''}${h?'':' locked'}${fresh?' fresh':''}" style="--r:${((j*37)%13)-6}deg${fresh?';animation-delay:'+j*60+'ms':''}">
+     return `<li class="stk${d.scene?' scene':''}${d.daddy||d.gold?' gold':''}${h?'':' locked'}${fresh?' fresh':''}" style="--r:${((j*37)%13)-6}deg${fresh?';animation-delay:'+j*60+'ms':''}">
       <span class="art"><img src="img/${d.art}.webp" alt="" loading="lazy" onerror="this.onerror=null;this.src='img/den/scroll.webp'"></span><small>${h?'':'<span class="sr">Not yet: </span>'}${esc(d.title)}</small></li>`}).join('')}</ul></div></section>`)});
  pages.innerHTML=html.join('');
  const name=D.USERS[me];document.getElementById('total').textContent=`${name} has ${got} of ${all} stickers`;
