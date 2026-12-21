@@ -670,7 +670,10 @@ const curStill=()=>{for(let k=i;k>=0;k--)if(S[k]&&S[k].still)return S[k].still;r
 const shrink=(x,y)=>`<g transform="translate(${x} ${y})">${[...Array(8)].map((_,k)=>`<path d="M0 0 L${Math.cos(k*.785)*60} ${Math.sin(k*.785)*60}" stroke="#FFC83D" stroke-width="4" stroke-linecap="round" opacity=".8"/>`).join('')}<circle r="18" fill="#FFE27A" stroke="#E0A800" stroke-width="3"/></g>`;
 /* the four microbes that speak: their picture is the Passport card painting */
 const MIC={mutans:['Mutans','#7A4FB0'],lacto:['Lacto','#2E7FB0'],bacto:['Mayor Bacto','#1F7A6B'],coli:['E. coli','#9A6B00']};
-const micImg=(id,x,y,w)=>`<image href="../img/shrink/card-${id}.webp" x="${x}" y="${y}" width="${w}" height="${w}"/>`;
+/* a card picture that has not been painted yet is a drawn stand-in (see shrink-saga.js); one that fails to load is hidden */
+const micImg=(id,x,y,w)=>`<image href="${SHRINK.cardSrc(id)}" onerror="SHRINK.cardFail(this)" x="${x}" y="${y}" width="${w}" height="${w}"/>`;
+/* where a speaking microbe sits on each painting (x, y, width), clear of the ship */
+const MICAT={plaque:[70,10,170],'acid-lake':[40,130,190],'sugar-riot':[90,30,200]};
 Object.keys(MIC).forEach(k=>{CAST[k]=[null,'<b class="mb-'+k+'">'+MIC[k][0]+':</b> '];CASTDRAW[k]=(x,y,s)=>micImg(k,x-90*s,y-190*s,180*s);FACES[k]=()=>micImg(k,4,6,92);VOICE[k]={en:[1.14,1.4],zh:[.9,1.3],pref:null}});
 VOICE.bacto={en:[1.0,1.1],zh:[.86,1.1],pref:VMALE};
 (function(){const st=document.createElement('style');st.textContent=Object.keys(MIC).map(k=>'.bubble b.mb-'+k+'{color:'+MIC[k][1]+'}').join('');document.head.appendChild(st)})();
@@ -685,7 +688,7 @@ const screen=n=>G('<rect x="92" y="30" width="456" height="296" rx="26" fill="#1
 const dial=(x,y)=>'<g transform="translate('+x+' '+y+')"><circle r="22" fill="#FFD23F" stroke="#1F3A4A" stroke-width="3.5"/><line x1="0" y1="0" x2="11" y2="-13" stroke="#1F3A4A" stroke-width="4.5" stroke-linecap="round"/><circle r="4" fill="#1F3A4A"/></g>';
 /* story page on a painted still. o: wash, bg (replaces the still), over (drawn on the still), cast (replaces the window), micX, portX, end */
 function st(part,title,who,still,cap,say,o={}){
-  const cast=()=>o.cast?o.cast():who==='wala'?(still==='wala-sofa'?'':radio()):MIC[who]?G('<g class="a-bob">'+micImg(who,o.micX!=null?o.micX:398,104,226)+'</g>','a-pop',.3):port(who,o.portX!=null?o.portX:18);
+  const cast=()=>o.cast?o.cast():who==='wala'?(still==='wala-sofa'?'':radio()):MIC[who]?G('<g class="a-bob">'+(m=>micImg(who,o.micX!=null?o.micX:m[0],m[1],m[2]))(MICAT[still]||[398,104,226])+'</g>','a-pop',.3):port(who,o.portX!=null?o.portX:18);
   return Object.assign(story(part,title,who,cap,()=>(o.bg?o.bg():paint(still,o.wash||0))+(o.over?o.over():'')+cast(),say,o.end?{mount:award}:{}),{still});
 }
 /* ---- Baddie's Truth-o-Meter: truth or lie, then WHY (from boss-sci) ---- */
@@ -713,7 +716,7 @@ function tl(part,title,{lines,claim,truth,reasons,reason,why,taunt,hint}){
    back to the map. Reaching this page is what "finished" means (see shrink-saga.js). ---- */
 function award(a){const E=SHRINK.EPS[EP-1],c=E.card;SHRINK.finish(EP);
   const box=document.createElement('div');box.className='award';
-  box.innerHTML='<p>Card earned: '+c.label+'</p><button type="button" class="pcard" aria-label="Microbe Passport card: '+c.name+'. Tap to turn it over."><span class="pf"><img src="../img/shrink/card-'+c.id+'.webp" alt=""><b>'+c.label+'</b><small>Microbe Passport · tap to turn over</small></span><span class="pb">'+SHRINK.cardBack(c)+'</span></button><p class="tbc">'+E.next+'</p><a class="mapbtn" href="shrink.html">Back to the map</a>';
+  box.innerHTML='<p>Card earned: '+c.label+'</p><button type="button" class="pcard" aria-label="Microbe Passport card: '+c.name+'. Tap to turn it over."><span class="pf"><img src="'+SHRINK.cardSrc(c.id)+'" onerror="SHRINK.cardFail(this)" alt=""><b>'+c.label+'</b><small>Microbe Passport · tap to turn over</small></span><span class="pb">'+SHRINK.cardBack(c)+'</span></button><p class="tbc">'+E.next+'</p><a class="mapbtn" href="shrink.html">Back to the map</a>';
   a.ui.appendChild(box);const card=box.querySelector('.pcard');
   card.onclick=()=>{card.classList.toggle('flip');if(card.classList.contains('flip'))speakNow(SHRINK.cardVoice(c),'otter');else denStop()};
   a.later(()=>a.win(),700);

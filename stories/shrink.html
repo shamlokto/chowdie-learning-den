@@ -113,7 +113,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #5BB8E8;outline-offset:3p
 /* Draws the map stops, the rows, the Passport and the Mission Log from what this child has finished (shrink-saga.js). */
 (function(){
 const E=SHRINK.EPS, $=id=>document.getElementById(id);
-const AT=[[11,30],[30,66],[52,40],[74,66],[90,34]];  /* where the five stops sit on the map picture (x%, y%) */
+const AT=[[20,31],[43,47],[58,23],[63,70],[82,56]];  /* where the five stops sit on the map picture (x%, y%) */
 /* the marker on the next open stop: a little teardrop in the ship's colours */
 const SHIP='<svg class="ship" viewBox="0 0 60 34" aria-hidden="true"><path d="M50 9 l8 -6 v12z M50 25 l8 6 v-12z" fill="#FF7A45" stroke="#1F3A4A" stroke-width="2" stroke-linejoin="round"/><path d="M4 17 q10 -15 28 -15 q20 0 20 15 q0 15 -20 15 q-18 0 -28 -15z" fill="#FFF8EC" stroke="#1F3A4A" stroke-width="2.5"/><path d="M33 2.5 v29" stroke="#2A9D8F" stroke-width="5"/><circle cx="18" cy="15" r="7" fill="#FFD23F" stroke="#1F3A4A" stroke-width="2"/></svg>';
 function draw(){
@@ -127,7 +127,7 @@ function draw(){
     return open[k]?`<li><a class="row ${done[k]?'done':k===next?'next':''}" href="shrink-${e.n}.html">${inner}</a></li>`:`<li><div class="row closed">${inner}</div></li>`}).join('')
    +(done[4]?'<li><div class="row closed"><span class="no">6</span><span><b>Part Two: The Red River</b><span class="sub">coming later</span></span><span class="st" aria-hidden="true">⏳</span></div></li>':'');
   $('pass').innerHTML=E.map((e,k)=>done[k]
-    ?`<button type="button" class="pc" aria-label="${e.card.name}. Tap to turn the card over."><span class="pf"><img src="../img/shrink/card-${e.card.id}.webp" alt=""><b>${e.card.label}</b></span><span class="pb">${SHRINK.cardBack(e.card)}</span></button>`
+    ?`<button type="button" class="pc" aria-label="${e.card.name}. Tap to turn the card over."><span class="pf"><img src="${SHRINK.cardSrc(e.card.id)}" onerror="SHRINK.cardFail(this)" alt=""><b>${e.card.label}</b></span><span class="pb">${SHRINK.cardBack(e.card)}</span></button>`
     :`<div class="pc empty"><span class="pf"><span class="q" aria-hidden="true">?</span><b>Episode ${e.n}</b></span></div>`).join('');
   $('log').innerHTML=E.map((e,k)=>done[k]?`<li><b>Clue ${e.n}:</b> ${e.clue}</li>`:`<li class="no">Clue ${e.n}: not found yet</li>`).join('');
   $('pass').querySelectorAll('button.pc').forEach(b=>b.onclick=()=>{const on=!b.classList.contains('flip');closeCards();if(on){b.classList.add('flip');$('shade').hidden=false}});
