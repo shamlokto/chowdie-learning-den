@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Road with Jesus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* The Road with Jesus: a quiet journey map. Cream paper, deep purple headings, gold accents; nothing bounces.
+   The map picture carries small number pins; the list under it holds the real, finger-sized buttons. */
+:root{color-scheme:light;--paper:#FFF8EC;--card:#FFFDF6;--ink:#2B2540;--purple:#4B2A6B;--gold:#E0A800;--gold2:#C9971A;--pale:#FFE9A8;--muted:#6E6880;--line:#E6D6AE;
+ --display:"Baloo 2","Trebuchet MS","Arial Rounded MT Bold",system-ui,sans-serif;--body:"Atkinson Hyperlegible",Verdana,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font-family:var(--body);font-size:17px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--paper) url(../img/paper-wash.webp) center/cover no-repeat;opacity:.5}
+.wrap{max-width:760px;margin:0 auto;padding:14px 16px 40px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back{font:700 15px/1 var(--display);color:var(--purple);background:var(--card);border:2px solid var(--purple);border-radius:999px;padding:10px 16px 8px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.pill{font:700 15px/1.2 var(--display);color:var(--purple);background:var(--pale);border:2px solid var(--gold2);border-radius:999px;padding:8px 14px 6px;text-align:center}
+h1{margin:0;font:800 clamp(30px,7vw,44px)/1.05 var(--display);color:var(--purple);text-wrap:balance}
+.lead{margin:4px 0 0;font-size:18px;color:var(--ink)}
+.readrow{display:flex}
+.read{font:700 17px/1 var(--display);color:var(--purple);background:var(--card);border:2px solid var(--gold2);border-radius:999px;padding:12px 18px 9px;cursor:pointer;min-height:48px}
+.read[aria-pressed="true"]{background:var(--pale)}
+h2{margin:0 0 10px;font:800 24px/1.1 var(--display);color:var(--purple)}
+/* the map */
+.map{position:relative;border-radius:18px;overflow:hidden;border:3px solid var(--gold2);background:#EFE2BD;aspect-ratio:16/9;box-shadow:0 10px 24px -16px rgba(75,42,107,.5)}
+.map img{display:block;width:100%;height:100%;object-fit:cover}
+.pin{position:absolute;width:clamp(26px,7.4vw,40px);height:clamp(26px,7.4vw,40px);margin:calc(clamp(26px,7.4vw,40px)/-2) 0 0 calc(clamp(26px,7.4vw,40px)/-2);border-radius:50%;display:grid;place-items:center;
+ font:800 clamp(14px,3.8vw,20px)/1 var(--display);padding-top:2px;text-decoration:none;background:#FBF3DC;color:#8C8798;border:2px solid #CFC6AE}
+.pin.open,.pin.done{background:var(--gold);color:var(--purple);border-color:#fff;box-shadow:0 0 0 2px var(--gold2)}
+.pin.open{animation:glow 3.2s ease-in-out infinite}
+.pin.done::after{content:"✓";position:absolute;right:-7px;top:-8px;width:17px;height:17px;border-radius:50%;background:#fff;color:var(--gold2);border:1.5px solid var(--gold2);font:800 11px/15px var(--display);text-align:center}
+@keyframes glow{0%,100%{box-shadow:0 0 0 2px var(--gold2),0 0 0 0 rgba(255,233,168,0)}50%{box-shadow:0 0 0 2px var(--gold2),0 0 14px 7px rgba(255,233,168,.95)}}
+/* the list of stops */
+.stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;min-height:68px;padding:10px 14px;border-radius:16px;background:var(--card);border:2px solid var(--line);color:inherit;text-decoration:none}
+a.row{border-color:var(--gold2);box-shadow:0 3px 0 var(--gold2)}
+a.row:active{transform:translateY(2px);box-shadow:0 1px 0 var(--gold2)}
+.num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 22px/1 var(--display);padding-top:3px;background:var(--gold);color:var(--purple)}
+.row b{display:block;font:800 19px/1.2 var(--display);color:var(--purple)}
+.row .ref{display:block;font-size:14.5px;color:var(--muted)}
+.row .xmas{display:block;font-size:14.5px;font-style:italic;color:var(--gold2);margin-top:2px}
+.state{font:700 15px/1.15 var(--display);white-space:nowrap;text-align:center}
+a.row .state{background:var(--purple);color:#fff;border-radius:999px;padding:10px 16px 8px}
+a.row.done .state{background:var(--pale);color:var(--purple);border:2px solid var(--gold2)}
+.row.soon{background:rgba(255,253,246,.6);border-style:dashed}
+.row.soon .num{background:#F1EAD6;color:#9A95A6}.row.soon b{color:#8C8798}.row.soon .ref,.row.soon .state{color:#9A95A6}
+/* the passport */
+.passport{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 14px 12px}
+.stamps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px 10px;justify-items:center}
+.stamps li{width:100%;max-width:84px;aspect-ratio:1;border-radius:50%;border:2.5px dashed #CDBF98;display:grid;place-items:center;font:700 20px/1 var(--display);color:#B5AB8F;position:relative}
+.stamps li.got{border:0}
+.stamps li.got img{position:absolute;inset:-6%;width:112%;height:112%;object-fit:contain}
+.pnote{margin:12px 0 0;text-align:center;color:var(--muted)}
+.foot{margin:0;font-size:14px;color:var(--muted)}
+a:focus-visible,button:focus-visible{outline:3px solid #5BB8E8;outline-offset:3px}
+@media (min-width:700px){.stamps{grid-template-columns:repeat(8,1fr)}}
+@media (max-width:420px){.row{grid-template-columns:40px 1fr auto;gap:10px;padding:10px 10px}.num{width:40px;height:40px;font-size:20px}.row b{font-size:17.5px}.state{font-size:14px;white-space:normal;max-width:76px}a.row .state{padding:9px 12px 7px}}
+@media (prefers-reduced-motion:reduce){.pin.open{animation:none}a.row:active{transform:none}}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../index.html">&#8249; Den</a><span class="pill" id="pill">Stops visited: 0 of 8</span></div>
+  <header>
+    <h1>The Road with Jesus</h1>
+    <p class="lead">Eight stops along the road. Each one is a true story from the Bible.</p>
+  </header>
+  <div class="readrow"><button id="read" class="read" type="button" aria-pressed="false">🔊 Read to me</button></div>
+  <div class="map" id="map"><img src="../img/road/map.webp" width="1280" height="720" alt="A painted map of a winding road with eight places along it."></div>
+  <ol class="stops" id="stops"></ol>
+  <section class="passport" aria-labelledby="pp">
+    <h2 id="pp">My road passport</h2>
+    <ol class="stamps" id="stamps"></ol>
+    <p class="pnote" id="pnote">Finish a stop to collect its stamp.</p>
+  </section>
+  <p class="foot">These stories are told just as the Bible tells them. Words in "quotation marks" with a Bible reference are the Bible's own words (NIV).</p>
+</div>
+<script>
+/* The stops. file = the stop's deck (only stops that are built have one); x, y = the pin's centre on the map picture, in percent. */
+const STOPS=[
+ {n:1,title:'The Night the Shepherds Ran',ref:'Luke 2:8-20',x:12,y:80,file:'road-1.html',note:'A story for Christmas.'},
+ {n:2,title:'Twelve Years Old in the Temple',ref:'Luke 2:41-52',x:31,y:62},
+ {n:3,title:'Four Friends and a Hole in the Roof',ref:'Mark 2:1-12',x:50,y:78},
+ {n:4,title:'"Quiet! Be Still!"',ref:'Mark 4:35-41',x:68,y:60},
+ {n:5,title:'The Boy With the Lunch',ref:'John 6:1-14',x:47,y:40},
+ {n:6,title:'Zacchaeus',ref:'Luke 19:1-10',x:66,y:28},
+ {n:7,title:'The Empty Tomb',ref:'Luke 24:1-12',x:84,y:42},
+ {n:8,title:'Breakfast on the Beach',ref:'John 21:1-14',x:88,y:14}];
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* A stop is finished for the child who is learning (the hub's 'denUser') when its deck's last page has been reached
+   (the deck writes 'road-done': {child: [stop numbers]}), or when the Star Bank already holds that deck's whole-deck
+   bonus (stars.js; this one follows the child to another device). A finished stop never locks again. */
+function finished(){const u=ls.get('denUser')||'guest',out=new Set();
+ try{let d=JSON.parse(ls.get('road-done')||'{}');if(Array.isArray(d))d={guest:d};((d&&d[u])||[]).forEach(n=>out.add(+n))}catch(e){}
+ try{const b=JSON.parse(ls.get('denStars:'+u)||'{}')||{},keys=new Set((b.log||[]).filter(e=>e.type==='bonus'&&e.key).map(e=>e.key));((b.srv&&b.srv.bonuses)||[]).forEach(k=>keys.add(k));
+  STOPS.forEach(s=>{if(s.file&&keys.has('bonus:bible/'+s.file+':deck'))out.add(s.n)})}catch(e){}
+ return out}
+function render(){const done=finished(),got=STOPS.filter(s=>done.has(s.n)).length;
+ document.getElementById('pill').textContent=`Stops visited: ${got} of 8`;
+ const map=document.getElementById('map');map.querySelectorAll('.pin').forEach(p=>p.remove());
+ STOPS.forEach(s=>{const el=document.createElement(s.file?'a':'span');el.className='pin'+(s.file?(done.has(s.n)?' done':' open'):'');el.style.left=s.x+'%';el.style.top=s.y+'%';el.textContent=s.n;
+  if(s.file){el.href=s.file;el.setAttribute('aria-label',`Stop ${s.n}: ${s.title}`)}else el.setAttribute('aria-hidden','true');map.appendChild(el)});
+ document.getElementById('stops').innerHTML=STOPS.map(s=>{const d=done.has(s.n),inner=`<span class="num">${s.n}</span><span><b>${esc(s.title)}</b><span class="ref">${esc(s.ref)}</span>${s.note?`<span class="xmas">${esc(s.note)}</span>`:''}</span>`;
+  return s.file?`<li><a class="row${d?' done':''}" href="${s.file}">${inner}<span class="state">${d?'Read again ✓':'Start'}</span></a></li>`
+               :`<li><div class="row soon" aria-disabled="true">${inner}<span class="state">Coming soon</span></div></li>`}).join('');
+ document.getElementById('stamps').innerHTML=STOPS.map(s=>done.has(s.n)&&s.file?`<li class="got"><img src="../img/road/sticker-road-${s.n}.webp" alt="Stamp for stop ${s.n}: ${esc(s.title)}"></li>`:`<li aria-label="Stop ${s.n}: no stamp yet">${s.n}</li>`).join('');
+ document.getElementById('pnote').textContent=got===0?'Finish a stop to collect its stamp.':got===1?'One stamp collected. More stops are on the way.':`${got} stamps collected. More stops are on the way.`}
+render();
+addEventListener('pageshow',render);addEventListener('storage',render);
+
+/* "Read to me": one clip in Chowdie's voice (audio/road/, made by tools/den-voices.js --lines bible/road-lines.mjs),
+   only ever played by a tap. If the clip cannot play, the device voice reads the same words. */
+const LINE='This is the Road with Jesus. There are eight stops along the road, and each one is a true story from the Bible. The first stop is ready. It is called The Night the Shepherds Ran.';
+const denKey=(who,s)=>{let h=2166136261;const k=who+'|'+s;for(let n=0;n<k.length;n++){h^=k.charCodeAt(n);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+(function(){const btn=document.getElementById('read');let au=null,on=false;
+ const set=v=>{on=v;btn.setAttribute('aria-pressed',v)};
+ const device=()=>{try{const u=new SpeechSynthesisUtterance(LINE);u.rate=.94;u.lang='en-GB';u.onend=()=>set(false);speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){set(false)}};
+ btn.onclick=()=>{if(on){set(false);try{au&&au.pause();speechSynthesis.cancel()}catch(e){}return}
+  set(true);if(!au){au=new Audio('../audio/road/'+denKey('otter',LINE)+'.mp3');au.onended=()=>set(false);au.onerror=()=>{if(on)device()}}
+  au.currentTime=0;const p=au.play();if(p&&p.catch)p.catch(()=>{if(on)device()})}})();
+</script>
+<script src="../stars.js" defer></script>
+<script>
+/* when the Star Bank hears from the family's sheet (a stop finished on another device), draw the map again */
+addEventListener('load',()=>{const D=window.DenStars;if(!D)return;D.onChange(render);if(D.USERS[D.who()])D.sync()});
+</script>
+</body></html>
