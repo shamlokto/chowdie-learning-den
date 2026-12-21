@@ -1128,8 +1128,8 @@ look('r6','Fill in the memory verse',null,{q:'"Today in the town of David a ____
 tell('r6','The End',[['otter',`The good news the angel brought was for all the people, and that means it is for you too. Thank You, God, for sending Jesus, our Saviour.`,'']],
  ()=>paint('return',.15)+theEnd(),
  `Thank You, God, for sending Jesus. The End. You have a stamp for your road passport!`,
- {mount:a=>{roadDone(1);quietEnd(a);a.later(()=>{const p=document.createElement('p');p.className='nextup';p.textContent='Next on the road: Twelve Years Old in the Temple. Coming soon.';a.ui.appendChild(p);
-   a.btn('Back to the road map',()=>{location.href='road.html'},'road')},2600)}}),
+ {mount:a=>{roadDone(1);quietEnd(a);a.later(()=>{const p=document.createElement('p');p.className='nextup';p.textContent='Next on the road: Twelve Years Old in the Temple.';a.ui.appendChild(p);
+   a.btn('Next stop ▶',()=>{location.href='road-2.html'},'go');a.btn('Back to the road map',()=>{location.href='road.html'},'road')},2600)}}),
 ];
 
 

@@ -77,14 +77,14 @@ a:focus-visible,button:focus-visible{outline:3px solid #5BB8E8;outline-offset:3p
 <script>
 /* The stops. file = the stop's deck (only stops that are built have one); x, y = the pin's centre on the map picture, in percent. */
 const STOPS=[
- {n:1,title:'The Night the Shepherds Ran',ref:'Luke 2:8-20',x:9,y:74,file:'road-1.html',note:'A story for Christmas.'},
- {n:2,title:'Twelve Years Old in the Temple',ref:'Luke 2:41-52',x:20,y:46},
- {n:3,title:'Four Friends and a Hole in the Roof',ref:'Mark 2:1-12',x:41,y:58},
- {n:4,title:'"Quiet! Be Still!"',ref:'Mark 4:35-41',x:48,y:37},
- {n:5,title:'The Boy With the Lunch',ref:'John 6:1-14',x:58,y:52},
- {n:6,title:'Zacchaeus',ref:'Luke 19:1-10',x:71,y:40},
- {n:7,title:'The Empty Tomb',ref:'Luke 24:1-12',x:92,y:70},
- {n:8,title:'Breakfast on the Beach',ref:'John 21:1-14',x:85,y:26}];
+ {n:1,title:'The Night the Shepherds Ran',ref:'Luke 2:8-20',x:9,y:74,file:'road-1.html',stamp:'road/sticker-road-1',note:'A story for Christmas.'},
+ {n:2,title:'Twelve Years Old in the Temple',ref:'Luke 2:41-52',x:20,y:46,file:'road-2.html',stamp:'bible/sticker-church'},
+ {n:3,title:'Four Friends and a Hole in the Roof',ref:'Mark 2:1-12',x:41,y:58,file:'road-3.html',stamp:'bible/sticker-builders'},
+ {n:4,title:'"Quiet! Be Still!"',ref:'Mark 4:35-41',x:48,y:37,file:'road-4.html',stamp:'bible/sticker-jonah'},
+ {n:5,title:'The Boy With the Lunch',ref:'John 6:1-14',x:58,y:52,file:'road-5.html',stamp:'bible/sticker-children'},
+ {n:6,title:'Zacchaeus',ref:'Luke 19:1-10',x:71,y:40,file:'road-6.html',stamp:'bible/sticker-prodigal'},
+ {n:7,title:'The Empty Tomb',ref:'Luke 24:1-12',x:92,y:70,file:'road-7.html',stamp:'bible/motif-heaven'},
+ {n:8,title:'Breakfast on the Beach',ref:'John 21:1-14',x:85,y:26,file:'road-8.html',stamp:'bible/motif-waters'}];
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* A stop is finished for the child who is learning (the hub's 'denUser') when its deck's last page has been reached
@@ -103,8 +103,8 @@ function render(){const done=finished(),got=STOPS.filter(s=>done.has(s.n)).lengt
  document.getElementById('stops').innerHTML=STOPS.map(s=>{const d=done.has(s.n),inner=`<span class="num">${s.n}</span><span><b>${esc(s.title)}</b><span class="ref">${esc(s.ref)}</span>${s.note?`<span class="xmas">${esc(s.note)}</span>`:''}</span>`;
   return s.file?`<li><a class="row${d?' done':''}" href="${s.file}">${inner}<span class="state">${d?'Read again ✓':'Start'}</span></a></li>`
                :`<li><div class="row soon" aria-disabled="true">${inner}<span class="state">Coming soon</span></div></li>`}).join('');
- document.getElementById('stamps').innerHTML=STOPS.map(s=>done.has(s.n)&&s.file?`<li class="got"><img src="../img/road/sticker-road-${s.n}.webp" alt="Stamp for stop ${s.n}: ${esc(s.title)}"></li>`:`<li aria-label="Stop ${s.n}: no stamp yet">${s.n}</li>`).join('');
- document.getElementById('pnote').textContent=got===0?'Finish a stop to collect its stamp.':got===1?'One stamp collected. More stops are on the way.':`${got} stamps collected. More stops are on the way.`}
+ document.getElementById('stamps').innerHTML=STOPS.map(s=>done.has(s.n)&&s.file?`<li class="got"><img src="../img/${s.stamp}.webp" alt="Stamp for stop ${s.n}: ${esc(s.title)}"></li>`:`<li aria-label="Stop ${s.n}: no stamp yet">${s.n}</li>`).join('');
+ document.getElementById('pnote').textContent=got===0?'Finish a stop to collect its stamp.':got===8?'Every stamp collected! You walked the whole Road with Jesus.':`${got} of 8 stamps collected. Keep walking the road!`}
 render();
 addEventListener('pageshow',render);addEventListener('storage',render);
 

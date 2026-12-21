@@ -26,9 +26,11 @@
     const st = saved.get();
     $('coinCount').textContent = st.coins || 0;
     const host = $('stages'); host.innerHTML = '';
-    Q.MODES.forEach(m => {
-      const passed = passedIn(st, m.id), modeOpen = m.id === 'p2' || passedIn(st, 'p2').includes(5);
-      host.appendChild(G.el('h2', 'modehead', `${m.level} stall ${modeOpen ? '' : '<small>🔒 opens after P2 stage 5</small>'}`));
+    const isMegan = (() => { try { return localStorage.getItem('denUser') === 'megan'; } catch (e) { return false; } })();
+    const modes = isMegan ? [...Q.MODES].reverse() : Q.MODES;
+    modes.forEach(m => {
+      const passed = passedIn(st, m.id), modeOpen = true;
+      host.appendChild(G.el('h2', 'modehead', `${m.level} stall`));
       const ol = G.el('ol', 'stages'); ol.setAttribute('aria-label', `${m.level} stages`);
       m.stages.forEach((s, k) => {
         const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';

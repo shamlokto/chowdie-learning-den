@@ -20,6 +20,33 @@ function sheet() {
   if (!sh) { sh = ss.insertSheet('Stars'); sh.appendRow(HEAD); sh.setFrozenRows(1); }
   return sh;
 }
+function stateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('DenState');
+  if (!sh) { sh = ss.insertSheet('DenState'); sh.appendRow(['Key', 'UpdatedAt', 'Json']); sh.setFrozenRows(1); }
+  return sh;
+}
+function readStateBlob(key) {
+  const sh = stateSheet(), n = sh.getLastRow();
+  if (n < 2) return null;
+  const vals = sh.getRange(2, 1, n - 1, 3).getValues();
+  for (let i = 0; i < vals.length; i++) {
+    if (vals[i][0] === key) {
+      try { return { updatedAt: Number(vals[i][1]) || 0, data: JSON.parse(vals[i][2]) }; } catch (e) { return null; }
+    }
+  }
+  return null;
+}
+function writeStateBlob(key, updatedAt, data) {
+  const sh = stateSheet(), n = sh.getLastRow(), str = JSON.stringify(data).slice(0, 48000);
+  if (n >= 2) {
+    const vals = sh.getRange(2, 1, n - 1, 1).getValues();
+    for (let i = 0; i < vals.length; i++) {
+      if (vals[i][0] === key) { sh.getRange(i + 2, 2, 1, 2).setValues([[updatedAt, str]]); return; }
+    }
+  }
+  sh.appendRow([key, updatedAt, str]);
+}
 function rows(sh) {
   const n = sh.getLastRow();
   if (n < 2) return [];
@@ -75,7 +102,22 @@ function handle(p) {
       const users = {};
       USERS.forEach(u => { const s = state(all.filter(r => r.user === u), now); users[u] = { balance: s.balance, lifetime: s.lifetime, spent: s.spent }; });
       const recent = all.filter(r => r.stars !== 0).slice(-300).reverse().map(r => ({ ts: r.ts, user: r.user, type: r.type, stars: r.stars, note: r.note }));
-      return { ok: true, users, recent };
+      const misses = all.filter(r => r.type === 'attempt' && !r.ok).slice(-120).reverse().map(r => ({ ts: r.ts, user: r.user, deck: r.deck, note: r.note }));
+      return { ok: true, users, recent, misses };
+    }
+    if (p.op === 'get_state') {
+      const k = String(p.key || '');
+      if (['islandTime', 'treats'].indexOf(k) < 0) return { ok: false, error: 'bad key' };
+      return { ok: true, blob: readStateBlob(k) };
+    }
+    if (p.op === 'put_state') {
+      const k = String(p.key || '');
+      if (['islandTime', 'treats'].indexOf(k) < 0) return { ok: false, error: 'bad key' };
+      const ts = Number(p.updatedAt) || now;
+      const cur = readStateBlob(k);
+      if (cur && cur.updatedAt > ts) return { ok: true, blob: cur, stale: true };
+      writeStateBlob(k, ts, p.data || {});
+      return { ok: true, blob: { updatedAt: ts, data: p.data || {} } };
     }
     if (p.op === 'reward') {
       if (String(p.pin).trim() !== String(PARENT_PIN).trim()) return { ok: false, error: 'pin' };

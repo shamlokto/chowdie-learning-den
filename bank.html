@@ -118,6 +118,7 @@
 <div class="msg" id="gMsg" role="status"></div>
 </form></section>
 
+<section class="card" aria-labelledby="hMiss"><h2 class="sec" id="hMiss">🎯 Needs practice (missed questions)</h2><p class="empty" id="missSub" style="margin:0 0 .6rem;font-size:.9rem">Questions missed on the first try — tap any deck to practise together.</p><div class="who-pick" id="missPick" role="radiogroup" aria-label="Whose missed questions"></div><ul class="hist" id="missList"></ul></section>
 <section class="card" aria-labelledby="hHist"><h2 class="sec" id="hHist">Recent stars</h2><ul class="hist" id="hist"></ul></section>
 </div>
 <template id="avatars"><div data-u="willis"><svg viewBox="0 0 100 100" aria-hidden="true" aria-label="Wala the Koala"><defs><clipPath id="cp-wala-bank"><circle cx="50" cy="50" r="45"/></clipPath></defs><circle cx="50" cy="50" r="45" fill="#E0F2FE"/><g clip-path="url(#cp-wala-bank)"><g transform="translate(50 130) scale(0.86)"><g class="">
@@ -223,6 +224,7 @@ function newCheck(){if(D.call)return;const a=6+Math.floor(Math.random()*7),b=12+
  $('gCheckLabel').firstChild.textContent='Grown-up check: '+a+' × '+b+' = ?';$('gPin').type='number'}
 newCheck();
 async function load(){
+ if(window.DenTreats&&DenTreats.syncCloud){try{await DenTreats.syncCloud(localStorage)}catch(e){}}
  if(D.call){try{for(const u of KEYS)if(D.book(u).log.some(e=>!e.synced))await D.sync(u);const r=await D.call({op:'bank'});if(r&&r.ok){data=r;addPending()}}catch(e){$('status').textContent='⚠️ Could not reach the Google Sheet. Showing this device only.';$('status').classList.add('local')}}
  if(!data||!D.call){const users={},recent=[];KEYS.forEach(u=>{users[u]=D.totals(u);D.book(u).log.forEach(e=>{if(e.stars)recent.push({ts:e.ts,user:u,type:e.type,stars:e.stars,note:e.note})})});
   if(!data)data={users,recent:recent.sort((a,b)=>b.ts-a.ts).slice(0,300)}}
@@ -245,6 +247,22 @@ function draw(){if(treatsUI)treatsUI.render();
  const T={attempt:'Question',bonus:'Bonus',redeem:'Reward',gift:'Gift from a grown-up',treat:'Family treat',refund:'Treat cancelled: stars back'};
  $('hist').innerHTML=data.recent.length?data.recent.slice(0,60).map(r=>`<li class="${esc(r.user)}"><span class="who">${esc(U[r.user]||r.user)}</span><span class="what">${esc(r.note||T[r.type]||'')}<small>${T[r.type]||''} · ${when(r.ts)}</small></span><span class="n ${r.stars>0?'pos':'neg'}">${r.stars>0?'+':''}${r.stars}</span></li>`).join('')
   :'<li class="empty">No stars yet. Go answer some questions!</li>';
+ let missKid=pick;
+ function collectMisses(){
+  const out=[], seen=new Set();
+  const push=m=>{const k=(m.user||'')+'|'+(m.deck||'')+'|'+(m.note||'');if(seen.has(k))return;seen.add(k);out.push(m)};
+  ((data&&data.misses)||[]).forEach(push);
+  KEYS.forEach(u=>{D.book(u).log.filter(e=>e.type==='attempt'&&!e.ok).slice().reverse().forEach(e=>push({ts:e.ts,user:u,deck:e.deck||'',note:e.note||''}))});
+  return out.sort((a,b)=>b.ts-a.ts);
+ }
+ function drawMisses(){
+  $('missPick').innerHTML=KEYS.map(u=>`<label class="${u}"><input type="radio" name="misswho" value="${u}"${u===missKid?' checked':''}><span>${U[u]}</span></label>`).join('');
+  $('missPick').querySelectorAll('input').forEach(r=>r.onchange=()=>{missKid=r.value;drawMisses()});
+  const list=collectMisses().filter(m=>m.user===missKid).slice(0,25);
+  $('missList').innerHTML=list.length?list.map(m=>`<li class="${esc(m.user)}"><span class="who">${esc(U[m.user]||m.user)}</span><span class="what">${m.deck?`<a href="${esc(m.deck)}" style="color:inherit;text-decoration:underline">${esc(m.note||m.deck)}</a>`:esc(m.note||'Question')}<small>Missed · ${when(m.ts)}</small></span><span class="n neg">Retry →</span></li>`).join('')
+   :`<li class="empty">No missed questions recorded for ${esc(U[missKid])} yet. Nice work!</li>`;
+ }
+ drawMisses();
  drawRoom()}
 
 /* ---- Treasure room ---- */

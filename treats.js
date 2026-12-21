@@ -92,11 +92,35 @@
 
   // ---- storage (a Storage-like object) ----
   function load(storage) { let raw = null; try { raw = JSON.parse(storage.getItem(KEY)); } catch (e) { raw = null; } return normalize(raw); }
-  function save(storage, st) { try { storage.setItem(KEY, JSON.stringify(st)); return true; } catch (e) { return false; } }
+  function pushCloud(st) {
+    try {
+      const D = typeof window !== 'undefined' && window.DenStars;
+      if (D && D.call) D.call({ op: 'put_state', key: 'treats', updatedAt: Date.now(), data: st }).catch(() => {});
+    } catch (e) {}
+  }
+  async function syncCloud(storage) {
+    try {
+      const D = typeof window !== 'undefined' && window.DenStars;
+      if (!D || !D.call) return null;
+      const r = await D.call({ op: 'get_state', key: 'treats' });
+      if (!r || !r.ok || !r.blob || !r.blob.data) return null;
+      const loc = load(storage), rem = normalize(r.blob.data);
+      const byId = new Map();
+      loc.tickets.forEach(k => byId.set(k.id, k));
+      rem.tickets.forEach(k => {
+        const cur = byId.get(k.id);
+        if (!cur || (cur.status === 'pending' && k.status !== 'pending')) byId.set(k.id, k);
+      });
+      const merged = { list: rem.list.length ? rem.list : loc.list, tickets: [...byId.values()] };
+      try { storage.setItem(KEY, JSON.stringify(merged)); } catch (e) {}
+      return merged;
+    } catch (e) { return null; }
+  }
+  function save(storage, st) { try { storage.setItem(KEY, JSON.stringify(st)); pushCloud(st); return true; } catch (e) { return false; } }
   function update(storage, fn) { const st = load(storage); const out = fn(st); save(storage, st); return out === undefined ? st : out; }
 
   const api = { KEY, KIDS, ICONS, DEFAULT_LIST, MAX_TREATS, MAX_PRICE, canBuy, cleanTreat, normalize, setList, resetList, check, ticketFor,
-    addTicket, pending, markDone, cancel, after, dateText, load, save, update };
+    addTicket, pending, markDone, cancel, after, dateText, load, save, update, syncCloud };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.DenTreats = api;
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : null);

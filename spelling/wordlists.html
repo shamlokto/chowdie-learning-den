@@ -405,7 +405,25 @@ function diff(right,mine){const a=right.toLowerCase(),b=mine.toLowerCase(),n=a.l
   for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
   const ok=Array(n).fill(false);let i=0,j=0;while(i<n&&j<m){if(a[i]===b[j]){ok[i]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
   return [...right].map((c,k)=>`<span class="${ok[k]?'g':'r'}">${esc(c)}</span>`).join('')}
+/* ===== Den Stars & Island Time hook for My Word Lists ===== */
+function wlStar(word,ok){
+  const S=window.DenStars;if(!S)return;
+  const u=S.who();if(!S.USERS[u])return;
+  const key='spelling/wordlists.html#'+tab+':'+word.toLowerCase();
+  const title=(D[tab]&&D[tab].title)||'Word list';
+  const res=S.record(u,{type:'attempt',key,ok,value:1,deck:'spelling/wordlists.html',note:title+' · '+word});
+  if(ok&&res.stars)S.toast(`⭐ +${res.stars} ${res.kind==='review'?'review star! You still remember it':'banked for '+S.USERS[u]}! <span style="opacity:.75">(${S.totals(u).balance} in the bank)</span>`);
+}
+function wlFinish(list,missed){
+  const S=window.DenStars;if(!S||missed.length||list.length<3)return;
+  const u=S.who();if(!S.USERS[u])return;
+  const title=(D[tab]&&D[tab].title)||'Word list';
+  const b=S.record(u,{type:'bonus',kind:'deck',key:'bonus:spelling/wordlists.html:deck',deck:'spelling/wordlists.html',note:'My Word Lists · '+title});
+  if(b.stars)setTimeout(()=>S.toast(`🎉 Word list finished! +${b.stars} bonus stars`),1600);
+  if(window.DenIslandTime){try{window.DenIslandTime.update(localStorage,st=>window.DenIslandTime.noteLesson(st,u,'spelling/wordlists.html'))}catch(e){}}
+}
 function summary(list,missed,again){const n=list.length,sc=n-missed.length;area.innerHTML='';
+  wlFinish(list,missed);
   area.append(el('p','big',`${sc} / ${n}`));
   if(missed.length){area.append(el('p','miss','Practise again: '+missed.map(x=>esc(x.w)).join(tab==='zh'?'、':', ')));say(`You got <b>${sc}</b> right! Let's practise the tricky ones again. Champions train their weak spots! 🔥`)}
   else say(tab==='en'?'<b>Every word right!</b> Your spelling is on fire! 🔥':'<b>满分！</b> A perfect 听写! 🔥');
@@ -421,7 +439,8 @@ function runEn(list){let r=0,tries=0;const missed=[];
     const inp=el('input','answer');Object.assign(inp,{type:'text',autocomplete:'off',spellcheck:false});inp.setAttribute('autocorrect','off');inp.setAttribute('autocapitalize','off');inp.setAttribute('aria-label','Type the word');
     const out=el('div');const r1=el('div','row');r1.style.justifyContent='center';
     const check=()=>{const v=inp.value.trim();if(!v){inp.focus();return}
-      if(v.toLowerCase()===it.w.toLowerCase()){say(`<b>${esc(it.w)}</b>: perfect! 🔥`);inp.disabled=true;cb.classList.add('ok');r++;setTimeout(next,1300);return}
+      if(v.toLowerCase()===it.w.toLowerCase()){wlStar(it.w,tries===0);say(`<b>${esc(it.w)}</b>: perfect! 🔥`);inp.disabled=true;cb.classList.add('ok');r++;setTimeout(next,1300);return}
+      if(tries===0)wlStar(it.w,false);
       tries++;if(tries<2){say('Not quite. Listen again and check each sound. One more go!');inp.select();hear();return}
       missed.push(it);inp.disabled=true;out.innerHTML=`<div class="diff">${diff(it.w,v)}</div><p class="mine">You wrote: ${esc(v)}. The <span style="color:var(--bad);font-weight:700">red</span> letters are the tricky bits.</p>`;
       say(`It's spelt <b>${esc([...it.w].join('-'))}</b>. Look, say, cover, write it once in your book!`);r1.innerHTML='';r1.append(button('Next ▶',()=>{r++;next()},'go'))};
@@ -439,7 +458,7 @@ function runZh(list){let r=0;const missed=[];
       rv.classList.remove('hide');rv.innerHTML='';[...it.w].forEach((c,k)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 120 120');rv.append(s);
         const w=hwMake(s,c,120,{showCharacter:false});if(w)setTimeout(()=>w.animateCharacter(),k*1400);else fallback(s,c,120)});
       say(`It's <b>${esc(it.w)}</b>. Compare with yours, stroke by stroke. Did you get it all right?`);
-      r1.innerHTML='';r1.append(button('✓ I got it!',()=>{r++;next()},'ok'),button('✗ Not yet',()=>{missed.push(it);r++;next()}))},'go'));
+      r1.innerHTML='';r1.append(button('✓ I got it!',()=>{wlStar(it.w,true);r++;next()},'ok'),button('✗ Not yet',()=>{wlStar(it.w,false);missed.push(it);r++;next()}))},'go'));
     area.append(pw,r1,rv)};
   next()}
 function traceAll(missed){const chars=[...new Set(missed.flatMap(x=>[...x.w]).filter(c=>/[㐀-鿿]/.test(c)))];let r=0;
@@ -455,5 +474,6 @@ function traceAll(missed){const chars=[...new Set(missed.flatMap(x=>[...x.w]).fi
   next()}
 show();if(fromLink)note('Loaded the lists from your share link. Tap 💾 Save to keep them on this device.');
 </script>
-
+<script src="../island-time.js"></script>
+<script src="../stars.js"></script>
 </body></html>

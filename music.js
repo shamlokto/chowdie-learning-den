@@ -5,8 +5,8 @@
    Music starts on the first tap anywhere (browsers need a gesture), ducks while a voice clip plays, and pauses when hidden.
    Include with: <script id="den-music" src="../music.js" defer></script> before stars.js. */
 (function(){
-  let ac=null,master=null,on=true,timer=null,step=0,duck=1;
-  try{on=localStorage.getItem('denMusic')!=='off'}catch(e){}
+  let ac=null,master=null,on=/\/cantonese\.html$/.test(location.pathname),timer=null,step=0,duck=1;
+  try{const v=localStorage.getItem('denMusic');if(v==='on')on=true;else if(v==='off')on=false}catch(e){}
   const N={C4:261.63,D4:293.66,E4:329.63,G4:392,A4:440,C5:523.25,D5:587.33,E5:659.25,G5:783.99,A5:880,C3:130.81,G3:196,A3:220};
   // two gentle phrases (pentatonic), each beat ~0.62 s; null = rest
   const TUNE=['E5','G5','A5','G5','E5','D5','C5',null,'D5','E5','G5','E5','D5','C5','A4',null,

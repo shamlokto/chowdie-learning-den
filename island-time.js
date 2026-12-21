@@ -108,11 +108,40 @@
     try { raw = JSON.parse(storage.getItem(KEY)); } catch (e) { raw = null; }
     return roll(normalize(raw), dayOf(now));
   }
-  function save(storage, st) { try { storage.setItem(KEY, JSON.stringify(st)); return true; } catch (e) { return false; } }
+  function pushCloud(st) {
+    try {
+      const D = typeof window !== 'undefined' && window.DenStars;
+      if (D && D.call) D.call({ op: 'put_state', key: 'islandTime', updatedAt: Date.now(), data: st }).catch(() => {});
+    } catch (e) {}
+  }
+  async function syncCloud(storage, now = new Date()) {
+    try {
+      const D = typeof window !== 'undefined' && window.DenStars;
+      if (!D || !D.call) return null;
+      const r = await D.call({ op: 'get_state', key: 'islandTime' });
+      if (!r || !r.ok || !r.blob || !r.blob.data) return null;
+      const loc = load(storage, now), rem = roll(normalize(r.blob.data), dayOf(now));
+      if (rem.day === loc.day) {
+        for (const k of Object.keys(KIDS)) {
+          const lc = loc.kids[k], rc = rem.kids[k];
+          const merged = Array.from(new Set([...(lc.lessons || []), ...(rc.lessons || [])]));
+          lc.lessons = merged;
+          lc.used = Math.max(lc.used || 0, rc.used || 0);
+          lc.extra = Math.max(lc.extra || 0, rc.extra || 0);
+          if (rc.open) lc.open = true;
+          if (rc.shut) lc.shut = true;
+        }
+        try { storage.setItem(KEY, JSON.stringify(loc)); } catch (e) {}
+        return loc;
+      }
+      return loc;
+    } catch (e) { return null; }
+  }
+  function save(storage, st) { try { storage.setItem(KEY, JSON.stringify(st)); pushCloud(st); return true; } catch (e) { return false; } }
   function update(storage, fn, now = new Date()) { const st = load(storage, now); const out = fn(st); save(storage, st); return out === undefined ? st : out; }
 
   const api = { BETA_OPEN, BETA_OFF_KEY, betaOpen, KEY, DEFAULTS, KIDS, kidOf, dayOf, isLesson, normalize, roll, noteLesson, status, setUsed, addMinutes, unlockToday, lockNow,
-    setRules, setOff, hashPin, validPin, setPin, checkPin, notice, tickSecs, clockText, minutesText, load, save, update };
+    setRules, setOff, hashPin, validPin, setPin, checkPin, notice, tickSecs, clockText, minutesText, load, save, update, syncCloud };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.DenIslandTime = api;
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : null);
