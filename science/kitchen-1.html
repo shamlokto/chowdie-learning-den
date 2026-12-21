@@ -623,7 +623,7 @@ function rec(part,title,draw,lines,key,choices,extra={}){ const o=Object.assign(
   o.after=(a,sc)=>{ const R=report();
     const mark=()=>a.ui.querySelectorAll('button.pick').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===R[b.dataset.k])));
     const subRow=c=>{ if(a.ui.querySelector('[data-k="'+key+'2"]')) return; c.sub.choices.forEach(l=>{const b=a.btn(l,()=>{R[key+'2']=l;klSave();mark();a.as('otter',CH+c.sub.r)},'pick opt');b.dataset.k=key+'2';b.dataset.v=l}); mark(); };
-    choices.forEach(c=>{ const b=a.btn(c.l,()=>{ R[key]=c.l; klSave(); a.svg.innerHTML=sc.draw(a); if(o.redrawn) o.redrawn(a); mark();
+    choices.forEach(c=>{ const b=a.btn(c.l,()=>{ R[key]=c.l; if(!c.sub&&!CAP){delete R[key+'2'];a.ui.querySelectorAll('[data-k="'+key+'2"]').forEach(x=>x.remove())} klSave(); a.svg.innerHTML=sc.draw(a); if(o.redrawn) o.redrawn(a); mark();
         a.ui.querySelectorAll('button.jump').forEach(x=>x.remove());
         if(c.sub){a.as('otter',CH+c.sub.ask);subRow(c)} else if(c.r) a.as('otter',CH+c.r);
         if(c.card) a.btn('Mission card ▶',()=>{if(!CAP) go(S.findIndex(s=>s.part==='mission'))},'jump more');
