@@ -601,7 +601,7 @@ function ask(part,title,draw,lines,q){ const sc=mk(part,title,{draw,lines,star:t
     shufK(q.options).forEach(o=>a.btn(o,b=>{ if(done) return;
       if(o===q.answer){done=true;b.classList.add('ok');[...a.ui.children].forEach(x=>x.disabled=true);setWho('otter');a.win(CH+q.right)}
       else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');a.as('otter',CH+q.hint)} },'opt')); }});
-  sc._ans=q.answer; sc.options=q.options; return sc; }
+  sc._ans=q.answer; sc.options=q.options; sc._v=[['otter',q.right],['otter',q.hint]]; return sc; }
 /* a Baddie lie (the boss() pattern of boss-sci.html): he points and states the lie; taunt on a wrong tap; busted on the right one */
 function lie(part,title,d){ const bgp=part==='report'?'shelf':'lab';
   const sc=mk(part,title,{lines:[['baddie',d.claim]],star:true,draw:()=>paint(bgp,.4)+bossStage(d.bubble,d.art||''),after:a=>{ let done=false;
@@ -613,7 +613,7 @@ function lie(part,title,d){ const bgp=part==='report'?'shelf':'lab';
         if(d.caught){REC.caught=true;klSave()} setWho('otter'); a.win(CH+d.right);
       } else {b.classList.remove('no');void b.offsetWidth;b.classList.add('no');
         a.as('baddie',BD+d.taunt); a.later(()=>a.as('otter',CH+d.hint),2200);} },'lie')); }});
-  sc._ans=d.answer; sc.options=d.options; return sc; }
+  sc._ans=d.answer; sc.options=d.options; sc._v=[['otter',d.right],['baddie',d.taunt],['otter',d.hint]]; return sc; }
 /* a Record slide: NOT a question. The child reports what really happened; every choice is accepted and has a kind reply.
    choice: {l:label, r:reply, stop:true (the sitting ends here, the report stays open), to:'slide id' (skip ahead),
             card:true (offer the mission card again), sub:{ask, choices:[labels], r}} */
@@ -629,18 +629,18 @@ function rec(part,title,draw,lines,key,choices,extra={}){ const o=Object.assign(
         if(c.card) a.btn('Mission card ▶',()=>{if(!CAP) go(S.findIndex(s=>s.part==='mission'))},'jump more');
         else if(!c.stop&&!c.r&&!c.sub&&!CAP) go(i+1); },'pick opt'); b.dataset.k=key; b.dataset.v=c.l; });
     const cur=choices.find(c=>c.l===R[key]); if(cur&&cur.sub) subRow(cur); mark(); };
-  return mk(part,title,o); }
+  const sc=mk(part,title,o); sc._v=choices.flatMap(c=>[c.r,c.sub&&c.sub.ask,c.sub&&c.sub.r]).filter(Boolean).map(t=>['otter',t]); return sc; }
 /* tap all that apply, then Done (a Record too) */
 function recMulti(part,title,draw,lines,key,labels,reply){ const o={draw,lines,key};
   o.gate=()=>(report()[key]||[]).length>0;
   o.after=a=>{ const R=report(), sel=new Set(R[key]||[]); let done;
     labels.forEach(l=>{const b=a.btn(l,()=>{sel.has(l)?sel.delete(l):sel.add(l);b.setAttribute('aria-pressed',String(sel.has(l)));done.disabled=!sel.size},'pick opt');b.setAttribute('aria-pressed',String(sel.has(l)))});
     done=a.btn('Done ✓',()=>{if(!sel.size)return;R[key]=labels.filter(l=>sel.has(l));klSave();a.as('otter',CH+reply)},'go'); done.disabled=!sel.size; };
-  return mk(part,title,o); }
+  const sc=mk(part,title,o); sc._v=[['otter',reply]]; return sc; }
 /* the prediction: any choice is saved and wins the star */
-function predict(title,draw,lines,choices,saved){ return mk('mission',title,{draw,lines,star:true,after:a=>{
+function predict(title,draw,lines,choices,saved){ const sc=mk('mission',title,{draw,lines,star:true,after:a=>{
     const bs=choices.map(l=>{const b=a.btn(l,()=>{ if(REC.predict&&!CAP) return; REC.predict=l; klSave(); show(); setWho('otter'); a.win(CH+saved); },'pick opt'); return b});
-    const show=()=>bs.forEach((b,k)=>{b.setAttribute('aria-pressed',String(choices[k]===REC.predict)); if(REC.predict&&!CAP) b.disabled=true}); show(); }}); }
+    const show=()=>bs.forEach((b,k)=>{b.setAttribute('aria-pressed',String(choices[k]===REC.predict)); if(REC.predict&&!CAP) b.disabled=true}); show(); }}); sc._v=[['otter',saved]]; return sc; }
 const predictArt=()=>paint('shelf',.25)+pane(120,56,400,150)+T(320,104,'You predicted:','lab mid mut')+prose(320,146,REC.predict||'(no prediction saved on this device)',34,'h mid',32)+G(otter(90,392,.95,{still:true}),'a-pop',.2);
 const showPrediction=(title,line)=>talk('report',title,predictArt,[['otter',line]]);
 /* mission card, part 1: what you need (text on the card itself, word for word) */
@@ -652,14 +652,15 @@ function needCard(title,art,line,items){ return mk('mission',title,{draw:()=>pai
 let STEPS_SEEN=false;
 function stepsCard(title,art,m){ const steps=m.steps.map(s=>Array.isArray(s)?s:[s,'']);
   const all=()=>STEPS_SEEN||!!REC.missionDay;
-  return mk('mission',title,{draw:()=>paint('shelf',.15)+art(),lines:()=>[['otter',all()?m.safe:steps[0][0]]],after:a=>{
+  const sc=mk('mission',title,{draw:()=>paint('shelf',.15)+art(),lines:()=>[['otter',all()?m.safe:steps[0][0]]],after:a=>{
     let n=all()?steps.length:1; const queue=all()?[]:[...steps.slice(1).map((s,k)=>({step:k+1,t:s[0]})),{t:m.safe,safe:true},...(m.why?[{t:m.why}]:[])];
     const d=document.createElement('div'); d.className='kcard';
     const html=()=>'<h3>What to do</h3><ol>'+steps.slice(0,n).map((s,k)=>`<li${k===n-1&&n>1&&!all()?' class="new"':''}>${s[0]}${s[1]?'<small>'+s[1]+'</small>':''}</li>`).join('')+'</ol>'
       +`<p class="safe${m.red?' red':''}"><b>${m.red?'Safety: the big rule':'Safety'}</b>${m.safe}</p>`+(m.extra?`<p class="extra"><b>${m.extra[0]}</b>${m.extra[1]}</p>`:'')+`<p class="daddy"><b>For Daddy:</b> ${m.daddy}</p>`;
     d.innerHTML=html(); a.ui.appendChild(d); if(!queue.length) return;
     const b=a.btn('Next step ▶',()=>{ const q=queue.shift(); if(!q) return; if(q.step){n=q.step+1;d.innerHTML=html()} a.as('otter',CH+q.t);
-      if(!queue.length){STEPS_SEEN=true;b.remove()} else if(!queue[0].step) b.innerHTML='Go on ▶'; },'more'); }}); }
+      if(!queue.length){STEPS_SEEN=true;b.remove()} else if(!queue[0].step) b.innerHTML='Go on ▶'; },'more'); }});
+  sc._v=[...steps.map(x=>x[0]),m.safe,...(m.why?[m.why]:[])].map(t=>['otter',t]); return sc; }
 /* the end of the mission card: "We'll do it!" saves the day the mission was taken */
 function promise(title,draw,lines){ return mk('mission',title,{draw:a=>draw(a)+(REC.missionDay?byeArt():''),lines,after:(a,sc)=>{
     const b=a.btn("We'll do it!",()=>{ if(!REC.missionDay){REC.missionDay=klDay();klSave()} b.classList.add('ok'); b.disabled=true; a.svg.innerHTML=sc.draw(a); tabs(); a.confetti(); },'go'); if(REC.missionDay&&!CAP){b.classList.add('ok');b.disabled=true} }}); }
@@ -692,6 +693,8 @@ const _goK=go; go=function(k){ const sc=S[i];
   _goK(k); };
 $('next').onclick=()=>{ const b=ui.querySelector('button.more'); if(b) b.click(); else go(i+1); };
 $('prev').onclick=()=>go(i-1);
+/* every line the deck can say, as [who, text] (for the checks) */
+const allVoiced=()=>[['otter',LOCK_LINE],['otter',SHELF_LINE],...(EP>1&&EP<6?[['otter',WELCOME_LINE]]:[]),...(typeof EXTRA_LINES!=='undefined'?EXTRA_LINES.map(t=>['otter',t]):[]),...S.flatMap(s=>[...(typeof s.o.lines==='function'?s.o.lines():s.o.lines),...(s._v||[])])];
 function startKitchen(){
   S.forEach((s,k)=>{ if(s._star&&(REC.stars||[]).includes(s.id)) earned.add(k); }); $('starcount').textContent=earned.size;
   if(!CAP&&EP<6&&REC.missionDay&&!REC.done&&reportOpen()){ const k=S.findIndex(s=>s.part==='report'); if(k>0){i=k; if(EP!==1) WELCOME=S[k]} }  // episode 1's own first line already starts with these words
