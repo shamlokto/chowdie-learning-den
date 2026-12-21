@@ -82,6 +82,13 @@
   .roomnote{font-weight:800;margin:.8rem 0 .3rem}
   .bar{height:14px;border-radius:999px;border:2.5px solid var(--ink);background:#fff;overflow:hidden}
   .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),#FF9F1C);width:var(--p)}
+  .syl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.9rem}
+  @media (max-width:640px){.syl-grid{grid-template-columns:1fr}}
+  .syl-box{background:#fff;border:2.5px solid var(--ink);border-radius:16px;padding:.85rem 1rem}
+  .syl-box h3{font-family:'Fredoka',sans-serif;margin:0 0 .5rem;font-size:1.15rem}
+  .syl-row{margin:.45rem 0}
+  .syl-row .sr-top{display:flex;justify-content:space-between;font-weight:800;font-size:.86rem;margin-bottom:.2rem}
+  .syl-row .bar{height:10px;border-width:2px}
   .roomlinks{margin-top:.8rem;display:flex;gap:.6rem;flex-wrap:wrap}
   @media (prefers-reduced-motion:reduce){.glint,.pile .tw,.tr.new img{animation:none}}
 </style>
@@ -118,6 +125,7 @@
 <div class="msg" id="gMsg" role="status"></div>
 </form></section>
 
+<section class="card" aria-labelledby="hSyl"><h2 class="sec" id="hSyl">📊 Term syllabus progress</h2><div class="syl-grid" id="sylGrid"><p class="empty">Loading syllabus progress…</p></div></section>
 <section class="card" aria-labelledby="hMiss"><h2 class="sec" id="hMiss">🎯 Needs practice (missed questions)</h2><p class="empty" id="missSub" style="margin:0 0 .6rem;font-size:.9rem">Questions missed on the first try — tap any deck to practise together.</p><div class="who-pick" id="missPick" role="radiogroup" aria-label="Whose missed questions"></div><ul class="hist" id="missList"></ul></section>
 <section class="card" aria-labelledby="hHist"><h2 class="sec" id="hHist">Recent stars</h2><ul class="hist" id="hist"></ul></section>
 </div>
@@ -262,6 +270,26 @@ function draw(){if(treatsUI)treatsUI.render();
   $('missList').innerHTML=list.length?list.map(m=>`<li class="${esc(m.user)}"><span class="who">${esc(U[m.user]||m.user)}</span><span class="what">${m.deck?`<a href="${esc(m.deck)}" style="color:inherit;text-decoration:underline">${esc(m.note||m.deck)}</a>`:esc(m.note||'Question')}<small>Missed · ${when(m.ts)}</small></span><span class="n neg">Retry →</span></li>`).join('')
    :`<li class="empty">No missed questions recorded for ${esc(U[missKid])} yet. Nice work!</li>`;
  }
+ let sylDecks=null;
+ fetch('docs/curriculum/levels.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.decks){sylDecks=j.decks;drawSyllabus()}}).catch(()=>{});
+ function drawSyllabus(){
+  const host=$('sylGrid');if(!host||!sylDecks)return;
+  const GROUPS=[
+   {u:'willis',title:'🐨 Willis · Primary 1',lv:'p1',subjs:[['maths','P1 Maths'],['english','P1 English'],['chinese','P1 Chinese & Pinyin']]},
+   {u:'megan',title:'🔥 Megan · Primary 3',lv:'p3',subjs:[['maths','P3 Maths'],['english','P3 English'],['chinese','P3 Chinese & HCL'],['science','P3 Science']]}
+  ];
+  host.innerHTML=GROUPS.map(g=>{
+   const b=D.book(g.u), keys=new Set((b.log||[]).filter(e=>e.type==='bonus'&&e.key).map(e=>e.key));
+   ((b.srv&&b.srv.bonuses)||[]).forEach(k=>keys.add(k));
+   return `<div class="syl-box"><h3>${g.title}</h3>${g.subjs.map(([s,lbl])=>{
+    const ds=sylDecks.filter(d=>d.level===g.lv&&d.subject===s&&d.status==='live');
+    const tot=ds.length, done=ds.filter(d=>[...keys].some(k=>k.startsWith('bonus:'+d.path+':'))).length;
+    const pct=tot?Math.round(done/tot*100):0;
+    return `<div class="syl-row"><div class="sr-top"><span>${lbl}</span><span>${done} / ${tot} (${pct}%)</span></div><div class="bar"><i style="--p:${pct}%"></i></div></div>`;
+   }).join('')}</div>`;
+  }).join('');
+ }
+ drawSyllabus();
  drawMisses();
  drawRoom()}
 

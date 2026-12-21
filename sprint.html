@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2-Minute Daily Quick Sprint · Chowdie's Learning Den</title>
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1F3A4A;--soft:#475569;--paper:#FFFDF6;--sun:#FFC83D;--gold:#E0A800;--good:#16A34A;--bad:#DC2626;--sky:#38BDF8;--fire:#F97316}
+  *{box-sizing:border-box}
+  body{margin:0;background:#FFF9EB;background-image:radial-gradient(#F3E5C8 1.5px,transparent 1.5px);background-size:22px 22px;color:var(--ink);font-family:'Nunito',sans-serif}
+  .wrap{max-width:740px;margin:0 auto;padding:16px 16px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  a.back{display:inline-block;font-weight:800;color:var(--ink);text-decoration:none;padding:.35rem .9rem;border:2.5px solid var(--ink);border-radius:999px;background:#fff;box-shadow:0 3px 0 var(--ink)}
+  h1,h2{font-family:'Fredoka',sans-serif;margin:0}
+  header{text-align:center;margin:1rem 0}
+  header h1{font-size:clamp(1.9rem,5vw,2.5rem)}
+  header p{margin:.25rem 0 0;font-weight:700;color:var(--soft)}
+  .lv-bar{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin:.8rem 0 0}
+  .lv-bar button{font:800 .95rem 'Fredoka',sans-serif;padding:.38rem 1.05rem;border-radius:999px;border:2.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+  .lv-bar button[aria-pressed="true"]{background:var(--sun)}
+  .card{background:var(--paper);border:3px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);padding:1.25rem;margin:1rem 0}
+  .meta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;font-size:.92rem;color:var(--soft);margin-bottom:.6rem}
+  .bar{height:12px;border-radius:999px;border:2px solid var(--ink);background:#fff;overflow:hidden;margin-bottom:1rem}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#FFC83D,#FF7A45);transition:width .25s ease}
+  .tag{display:inline-block;font:800 .8rem 'Fredoka',sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:.15rem .7rem;border-radius:999px;border:2px solid var(--ink);background:#E0F2FE;margin-bottom:.6rem}
+  .tag.eng{background:#FCE7F3}
+  .qtext{font:700 clamp(1.3rem,3.6vw,1.7rem)/1.25 'Fredoka',sans-serif;margin:.2rem 0 1rem}
+  .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem}
+  @media (max-width:520px){.opts{grid-template-columns:1fr}}
+  .opts button{font:800 1.1rem 'Nunito',sans-serif;padding:.8rem 1rem;border-radius:16px;border:3px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:transform .08s}
+  .opts button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  .opts button.ok{background:#DCFCE7;border-color:var(--good);color:#14532D}
+  .opts button.no{background:#FEE2E2;border-color:var(--bad);color:#7F1D1D}
+  .opts button:disabled{cursor:default}
+  .fb{margin-top:1rem;padding:.75rem 1rem;border-radius:14px;background:#FFF7D6;border:2px solid var(--gold);font-weight:700;min-height:3rem}
+  .fb[hidden]{display:none}
+  .acts{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:1rem}
+  .btn{font:700 1.05rem 'Fredoka',sans-serif;padding:.55rem 1.25rem;border-radius:999px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink);text-decoration:none}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  .big{font:700 2.6rem 'Fredoka',sans-serif;text-align:center;margin:.2rem 0}
+</style></head><body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="index.html">← Back to the Den</a>
+    <a class="back" href="bank.html">⭐ Star Bank</a>
+  </div>
+  <header>
+    <h1>⚡ 2-Minute Daily Quick Sprint</h1>
+    <p id="sub">8 quick questions (4 Maths + 4 English) to warm up your brain and earn daily stars.</p>
+    <div class="lv-bar" role="group" aria-label="Choose sprint level">
+      <button type="button" id="lvP1" aria-pressed="false">🐨 P1 Sprint (Willis)</button>
+      <button type="button" id="lvP3" aria-pressed="false">🔥 P3 Sprint (Megan)</button>
+    </div>
+  </header>
+
+  <section class="card" id="box"></section>
+</div>
+<script src="island-time.js"></script>
+<script src="music.js" defer></script>
+<script src="stars.js"></script>
+<script>
+(()=>{
+const D=window.DenStars, $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuf=a=>[...a].sort(()=>Math.random()-.5);
+const int=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+function makeP1(){
+  const qs=[];
+  // 1. Number bond to 10
+  const a=int(1,9), b=10-a;
+  qs.push({tag:'Maths',q:`Number bond to 10: ${a} + ? = 10`,ans:String(b),opts:shuf([...new Set([b,b+1,Math.max(0,b-1),b+2])].slice(0,4)).map(String),why:`${a} + ${b} = 10!`});
+  // 2. Add within 20
+  const c=int(6,9), d=int(4,9), s=c+d;
+  qs.push({tag:'Maths',q:`${c} + ${d} = ?`,ans:String(s),opts:shuf([s,s-1,s+1,s+2].map(String)),why:`Make ten first: ${c} + ${d} = ${s}.`});
+  // 3. Subtract within 20
+  const e=int(11,18), f=int(3,9), diff=e-f;
+  qs.push({tag:'Maths',q:`${e} − ${f} = ?`,ans:String(diff),opts:shuf([diff,diff+1,Math.max(1,diff-1),diff+2].map(String)),why:`${e} − ${f} = ${diff}.`});
+  // 4. Add 3 numbers
+  const g=int(2,8), h=10-g, k=int(2,8), tot=10+k;
+  qs.push({tag:'Maths',q:`${g} + ${h} + ${k} = ?`,ans:String(tot),opts:shuf([tot,tot-1,tot+1,tot+2].map(String)),why:`${g} + ${h} = 10, then 10 + ${k} = ${tot}!`});
+  // 4 P1 English items
+  const engPool=shuf([
+    {q:'Pick the right word: "I have ___ apple."',ans:'an',opts:['a','an','are','am'],why:'Use "an" before a vowel sound: an apple.'},
+    {q:'Pick the right word: "The cats ___ playing."',ans:'are',opts:['is','am','are','was'],why:'"Cats" is more than one, so use "are".'},
+    {q:'Pick the right word: "She ___ my sister."',ans:'is',opts:['is','am','are','were'],why:'Use "is" with he, she, or it.'},
+    {q:'Which word is a DOING word (verb)?',ans:'jump',opts:['jump','table','green','happy'],why:'"Jump" is an action you can do!'},
+    {q:'Which word is a DESCRIBING word (adjective)?',ans:'bright',opts:['bright','swim','chair','walk'],why:'"Bright" describes how something looks.'},
+    {q:'"___ is your bag?" Pick the best question word.',ans:'Where',opts:['Where','Who','What','When'],why:'We ask "Where" to find a place!'},
+    {q:'Pick the right word: "We saw ___ elephant at the zoo."',ans:'an',opts:['an','a','is','am'],why:'"Elephant" starts with a vowel sound, so use "an".'},
+  ]).slice(0,4).map(x=>({tag:'English',q:x.q,ans:x.ans,opts:shuf(x.opts),why:x.why}));
+  return shuf([...qs,...engPool]);
+}
+
+function makeP3(){
+  const qs=[];
+  // 1. 6-9 times table
+  const a=int(6,9), b=int(4,9);
+  qs.push({tag:'Maths',q:`${a} × ${b} = ?`,ans:String(a*b),opts:shuf([a*b,a*b-a,a*b+a,a*b+2].map(String)),why:`${a} × ${b} = ${a*b}.`});
+  // 2. Inverse division
+  const c=int(6,9), d=int(3,9);
+  qs.push({tag:'Maths',q:`${c*d} ÷ ${c} = ?`,ans:String(d),opts:shuf([d,d+1,Math.max(1,d-1),d+2].map(String)),why:`Because ${c} × ${d} = ${c*d}, so ${c*d} ÷ ${c} = ${d}.`});
+  // 3. Mental addition of two 2-digit numbers
+  const e=int(24,68), f=int(15,29), s=e+f;
+  qs.push({tag:'Maths',q:`Mental sum: ${e} + ${f} = ?`,ans:String(s),opts:shuf([s,s-10,s+10,s+1].map(String)),why:`${e} + ${f} = ${s}.`});
+  // 4. 24-hour clock
+  const hr=int(1,10), mn=shuf(['00','15','30','45'])[0];
+  const h24=String(hr+12)+':'+mn;
+  qs.push({tag:'Maths',q:`Write ${hr}:${mn} p.m. in the 24-hour clock:`,ans:h24,opts:shuf([h24,String(hr).padStart(2,'0')+':'+mn,String(hr+10)+':'+mn,String(hr+11)+':'+mn]),why:`After noon, add 12 to the hour: ${hr} + 12 = ${hr+12}, so ${h24}.`});
+  // 4 P3 English items
+  const engPool=shuf([
+    {q:'Past tense of "buy": Yesterday I ___ a notebook.',ans:'bought',opts:['bought','buyed','buying','buys'],why:'"Buy" is irregular: its past tense is "bought".'},
+    {q:'Past tense of "catch": He ___ the ball cleanly.',ans:'caught',opts:['caught','catched','catching','catches'],why:'"Catch" is irregular: its past tense is "caught".'},
+    {q:'Past tense of "teach": Mrs Tan ___ us fractions.',ans:'taught',opts:['taught','teached','teaching','teaches'],why:'"Teach" is irregular: its past tense is "taught".'},
+    {q:'"___ it rained heavily, we still went out."',ans:'Although',opts:['Although','Because','So','Until'],why:'"Although" joins two contrasting ideas.'},
+    {q:'"There ___ three kittens in the basket."',ans:'are',opts:['are','is','was','has'],why:'"Three kittens" is plural, so use "are".'},
+    {q:'"She sang ___ on stage." Pick the adverb.',ans:'sweetly',opts:['sweetly','sweet','sweetness','sweets'],why:'"Sweetly" is an adverb telling HOW she sang.'},
+    {q:'"___ backpack is left by the door?"',ans:'Whose',opts:['Whose',"Who's",'Who','Which'],why:'"Whose" asks who owns something ("Who\'s" means "who is").'},
+  ]).slice(0,4).map(x=>({tag:'English',q:x.q,ans:x.ans,opts:shuf(x.opts),why:x.why}));
+  return shuf([...qs,...engPool]);
+}
+
+let level=(D&&D.who()==='megan')?'p3':'p1';
+let qs=[], idx=0, firstRight=0, missed=0, t0=0, timer=null;
+
+function setLevel(lv){
+  level=lv;
+  $('lvP1').setAttribute('aria-pressed',lv==='p1');
+  $('lvP3').setAttribute('aria-pressed',lv==='p3');
+  start();
+}
+$('lvP1').onclick=()=>setLevel('p1');
+$('lvP3').onclick=()=>setLevel('p3');
+
+function fmtTime(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+
+function start(){
+  clearInterval(timer);
+  qs=level==='p1'?makeP1():makeP3();
+  idx=0;firstRight=0;missed=0;t0=Date.now();
+  drawQ();
+  timer=setInterval(()=>{const el=$('clk');if(el)el.textContent='⏱ '+fmtTime(Date.now()-t0)},500);
+}
+
+function drawQ(){
+  if(idx>=qs.length){finish();return}
+  const q=qs[idx], pct=Math.round((idx/qs.length)*100);
+  $('box').innerHTML=`
+    <div class="meta"><span>Question ${idx+1} of ${qs.length}</span><span id="clk">⏱ ${fmtTime(Date.now()-t0)}</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <span class="tag${q.tag==='English'?' eng':''}">${q.tag} · ${level.toUpperCase()}</span>
+    <div class="qtext">${esc(q.q)}</div>
+    <div class="opts" id="opts">${q.opts.map(o=>`<button type="button" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+    <div class="fb" id="fb" hidden></div>
+    <div class="acts" id="acts"></div>`;
+  let tried=false, done=false;
+  $('opts').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if(done)return;
+    const val=b.dataset.o;
+    if(val===q.ans){
+      done=true;b.classList.add('ok');
+      $('opts').querySelectorAll('button').forEach(x=>x.disabled=true);
+      if(!tried)firstRight++;
+      dispatchEvent(new CustomEvent('den:answer',{detail:{first:!tried}}));
+      $('fb').hidden=false;$('fb').innerHTML='✅ <b>Spot on!</b> '+esc(q.why);
+      $('acts').innerHTML=`<button type="button" class="btn" id="nxt">${idx+1<qs.length?'Next ▶':'See score 🎉'}</button>`;
+      $('nxt').onclick=()=>{idx++;drawQ()};
+      $('nxt').focus();
+    }else{
+      if(!tried){tried=true;missed++}
+      b.classList.add('no');b.disabled=true;
+      $('fb').hidden=false;$('fb').innerHTML='🤔 Not quite — try another choice!';
+    }
+  });
+}
+
+function finish(){
+  clearInterval(timer);
+  const elapsed=fmtTime(Date.now()-t0);
+  let starNote='';
+  const u=D&&D.who();
+  if(D&&D.USERS[u]&&firstRight>=6){
+    const key='sprint.html#'+todayStr()+':'+level;
+    const val=firstRight===qs.length?2:1;
+    const res=D.record(u,{type:'attempt',key,ok:true,value:val,deck:'sprint.html',note:`Daily Quick Sprint (${level.toUpperCase()}) · ${firstRight}/${qs.length}`});
+    if(res.stars)starNote=`⭐ +${res.stars} daily sprint star${res.stars>1?'s':''} banked for ${D.USERS[u]}!`;
+    else starNote='You already collected today\'s Quick Sprint stars — great extra practice!';
+  }
+  $('box').innerHTML=`
+    <div class="big">${firstRight} / ${qs.length} ⭐</div>
+    <p style="text-align:center;font-weight:800;margin:.2rem 0">Finished in ${elapsed}!</p>
+    ${starNote?`<p style="text-align:center;font-weight:800;color:#16A34A">${esc(starNote)}</p>`:''}
+    <div class="acts">
+      <button type="button" class="btn" id="again">⚡ Another Sprint</button>
+      <a class="btn" href="index.html" style="background:#fff">🏠 Back to the Den</a>
+    </div>`;
+  $('again').onclick=start;
+}
+
+setLevel(level);
+})();
+</script>
+</body></html>

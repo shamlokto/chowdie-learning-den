@@ -440,6 +440,64 @@ const S=[
 {part:'try',title:'Fair test or not?',say:'',plan:planOf(R3,FN),draw:()=>`<g class="play"></g>`,
  mount:a=>rounds(a,R3,'Read each experiment. Is it a fair test?','Fair test finder!',FN)},
 
+{part:'try',title:'Build a full OEQ answer',say:FL+`Let's build full 3-part open-ended answers! Tap the best <b>Claim</b>, then <b>Evidence</b>, then <b>Reasoning</b> to earn full marks.`,draw:()=>`<g class="play"></g>`,
+ mount:a=>{
+  const QS=[
+   {q:'Material B soaked up 0 drops of water and bends easily. Why is it best for a raincoat?',
+    steps:[
+     {lbl:'Claim',col:C.accent,ans:'Material B is best for a raincoat.',opts:['Material B is best for a raincoat.','Raincoats are always blue.','Water is wet.'],hint:'Start by directly answering which material is best.'},
+     {lbl:'Evidence',col:C.sky,ans:'It soaked up 0 drops of water and bends easily.',opts:['It soaked up 0 drops of water and bends easily.','It looks shiny on the table.','I like wearing raincoats.'],hint:'Quote the exact test results from the question.'},
+     {lbl:'Reasoning',col:C.leaf,ans:'It is waterproof and flexible, so rain stays out while you move.',opts:['It is waterproof and flexible, so rain stays out while you move.','It is magnetic so it sticks to rain.','It floats on water.'],hint:'Use the science words waterproof and flexible, and link to a raincoat!'}
+    ]},
+   {q:'Why is glass used for a classroom window instead of wood?',
+    steps:[
+     {lbl:'Claim',col:C.accent,ans:'Glass is better than wood for a window.',opts:['Glass is better than wood for a window.','Wood comes from trees.','Classrooms have desks.'],hint:'State clearly which material is chosen.'},
+     {lbl:'Evidence',col:C.sky,ans:'Light passes through glass, but not through wood.',opts:['Light passes through glass, but not through wood.','Glass is heavier than paper.','Wood is brown.'],hint:'Compare what happens when light shines on glass vs wood.'},
+     {lbl:'Reasoning',col:C.leaf,ans:'Glass lets light through and is waterproof, so sunlight enters while rain stays out.',opts:['Glass lets light through and is waterproof, so sunlight enters while rain stays out.','Glass is flexible so it bends in the wind.','Wood attracts magnets.'],hint:'Link letting light through and being waterproof to a window\'s job.'}
+    ]},
+   {q:'How can you separate steel pins mixed with aluminium pins using a magnet?',
+    steps:[
+     {lbl:'Claim',col:C.accent,ans:'Bring a magnet close to the mixture to pull out the steel pins.',opts:['Bring a magnet close to the mixture to pull out the steel pins.','Pour water over the pins.','Paint the pins different colours.'],hint:'State the method clearly first.'},
+     {lbl:'Evidence',col:C.sky,ans:'Only the steel pins move towards the magnet; the aluminium pins stay behind.',opts:['Only the steel pins move towards the magnet; the aluminium pins stay behind.','Both kinds of pins are shiny metals.','All metals are attracted by magnets.'],hint:'Describe what you observe happening to steel vs aluminium.'},
+     {lbl:'Reasoning',col:C.leaf,ans:'Steel is a magnetic material, while aluminium is non-magnetic.',opts:['Steel is a magnetic material, while aluminium is non-magnetic.','Steel is heavier than aluminium.','Aluminium is waterproof.'],hint:'Use the science words magnetic and non-magnetic!'}
+    ]},
+   {q:'Why does emptying water from flower pot plates reduce the number of mosquitoes?',
+    steps:[
+     {lbl:'Claim',col:C.accent,ans:'Emptying still water reduces the number of mosquitoes.',opts:['Emptying still water reduces the number of mosquitoes.','Plants do not need water.','Mosquitoes have 3 stages.'],hint:'Start with a clear claim answering the question.'},
+     {lbl:'Evidence',col:C.sky,ans:'Mosquitoes lay eggs in still water, where the larvae and pupae live.',opts:['Mosquitoes lay eggs in still water, where the larvae and pupae live.','Mosquitoes eat flower petals.','Adult mosquitoes swim underwater.'],hint:'Where do mosquito eggs, larvae and pupae live?'},
+     {lbl:'Reasoning',col:C.leaf,ans:'Without still water, the eggs, larvae and pupae cannot survive, breaking the life cycle.',opts:['Without still water, the eggs, larvae and pupae cannot survive, breaking the life cycle.','Mosquitoes are afraid of dry plates.','The water turns into magnets.'],hint:'Link removing still water to breaking the mosquito\'s life cycle.'}
+    ]}
+  ];
+  let qi=0, si=0; const built=[];
+  const draw=()=>{
+   const cur=QS[qi];
+   let svg=G(box(20,16,600,72,'#fff',16)+wr(320,42,`OEQ ${qi+1}/${QS.length}: ${cur.q}`,56,'lab mid acc',22),'a-pop',0);
+   cur.steps.forEach((st,k)=>{
+    if(k<built.length) svg+=strip(98+k*86,st.lbl,st.col,built[k],0,76);
+    else svg+=G(box(20,98+k*86,600,76,k===si?'#FFF9E6':'#F3F6F4',14)+T(320,142,k===si?`Tap the best ${st.lbl} below…`:`${st.lbl} (next)`,'lab mid mut'),'',0);
+   });
+   a.q('.play').innerHTML=svg;
+  };
+  const showStep=()=>{
+   draw(); a.ui.innerHTML='';
+   const st=QS[qi].steps[si];
+   a.say(FL+`Step ${si+1} of 3: pick the best <b>${st.lbl}</b>!`);
+   [...st.opts].sort(()=>Math.random()-.5).forEach(opt=>a.btn(opt,b=>{
+    if(opt===st.ans){
+     b.classList.add('ok'); [...a.ui.children].forEach(x=>x.disabled=true);
+     built.push(opt); si++;
+     if(si<3){ draw(); a.later(showStep,650); }
+     else{
+      draw();
+      if(qi+1<QS.length){ a.say(FL+'<b>Full marks!</b> Claim + Evidence + Reasoning, all linked together!'); a.ui.innerHTML=''; a.btn('Next OEQ ▶',()=>{qi++;si=0;built.length=0;showStep()},'go'); }
+      else a.win('<b>OEQ Master!</b> You built all 4 full-mark Claim → Evidence → Reasoning answers!');
+     }
+    }else{ b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); a.say(FL+'Not quite! '+st.hint); }
+   },'opt'));
+  };
+  showStep();
+ }},
+
 {part:'check',title:'Quiz 1',say:'Question: "Based on the results, what happens to the height of the bean plant each week?" Which words tell you that you must use the data?',
  draw:()=>G(box(40,60,560,140,'#fff',18)+wr(320,110,'Based on the results, what happens to the height of the bean plant each week?',38,'lab mid',32),'a-pop',.2),
  quiz:{options:['Based on the results','what happens','each week'],answer:'Based on the results',why:'"Based on the results" means you must use the numbers or observations from the experiment.',hint:'Which words point you to the experiment\'s data?'}},
