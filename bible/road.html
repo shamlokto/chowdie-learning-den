@@ -77,14 +77,14 @@ a:focus-visible,button:focus-visible{outline:3px solid #5BB8E8;outline-offset:3p
 <script>
 /* The stops. file = the stop's deck (only stops that are built have one); x, y = the pin's centre on the map picture, in percent. */
 const STOPS=[
- {n:1,title:'The Night the Shepherds Ran',ref:'Luke 2:8-20',x:12,y:80,file:'road-1.html',note:'A story for Christmas.'},
- {n:2,title:'Twelve Years Old in the Temple',ref:'Luke 2:41-52',x:31,y:62},
- {n:3,title:'Four Friends and a Hole in the Roof',ref:'Mark 2:1-12',x:50,y:78},
- {n:4,title:'"Quiet! Be Still!"',ref:'Mark 4:35-41',x:68,y:60},
- {n:5,title:'The Boy With the Lunch',ref:'John 6:1-14',x:47,y:40},
- {n:6,title:'Zacchaeus',ref:'Luke 19:1-10',x:66,y:28},
- {n:7,title:'The Empty Tomb',ref:'Luke 24:1-12',x:84,y:42},
- {n:8,title:'Breakfast on the Beach',ref:'John 21:1-14',x:88,y:14}];
+ {n:1,title:'The Night the Shepherds Ran',ref:'Luke 2:8-20',x:20,y:30,file:'road-1.html',note:'A story for Christmas.'},
+ {n:2,title:'Twelve Years Old in the Temple',ref:'Luke 2:41-52',x:46,y:39},
+ {n:3,title:'Four Friends and a Hole in the Roof',ref:'Mark 2:1-12',x:62,y:36},
+ {n:4,title:'"Quiet! Be Still!"',ref:'Mark 4:35-41',x:56,y:49},
+ {n:5,title:'The Boy With the Lunch',ref:'John 6:1-14',x:26,y:71},
+ {n:6,title:'Zacchaeus',ref:'Luke 19:1-10',x:37,y:72},
+ {n:7,title:'The Empty Tomb',ref:'Luke 24:1-12',x:57,y:85},
+ {n:8,title:'Breakfast on the Beach',ref:'John 21:1-14',x:80,y:90}];
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* A stop is finished for the child who is learning (the hub's 'denUser') when its deck's last page has been reached
