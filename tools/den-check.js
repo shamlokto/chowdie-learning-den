@@ -3,6 +3,7 @@
 // Manifest fields per deck: path, level, subject, title, status ("live"|"planned"),
 //   kind:"page"     optional; not a slide deck, so only exists + hub-card + loads without page errors are checked.
 //   card:"<path>"    optional; this deck has no hub card of its own: it is opened from that page (a series map), which has the card.
+//   parent:"<path>" optional; a chapter of a serial that is opened from its series page: the hub card of that page counts.
 //   quiz:"runtime"  optional; quiz options are built at runtime, so zero parsed quiz literals is not a failure
 //                   (any literals that do parse are still checked).
 // Usage: node tools/den-check.js [--planned] [--self-test] [--hub] [deck paths...]
@@ -142,7 +143,7 @@ async function checkDeck(browser, deck, hub, opts = {}) {
   const fail = (check, detail) => failures.push(`FAIL ${deck.path} ${check} ${detail}`);
   const file = path.join(ROOT, deck.path);
   if (!fs.existsSync(file)) { fail('exists', 'file not found'); return failures; }
-  if (!skip.includes('hub-card') && !hub.has(deck.card || deck.path)) fail('hub-card', `no <a class="deck-card"> in index.html${deck.card ? ' for ' + deck.card : ''}`);
+  if (!skip.includes('hub-card') && !hub.has(deck.card || deck.path) && !(deck.parent && hub.has(deck.parent))) fail('hub-card', `no <a class="deck-card"> in index.html${deck.card ? ' for ' + deck.card : ''}`);
   const html = fs.readFileSync(file, 'utf8');
   const page = deck.kind === 'page';
   if (!page) {
