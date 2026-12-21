@@ -47,6 +47,7 @@ const CAST = {
   noah:   {voice: 'helios', pitch: 0.88, tempo: 0.92},  // Bible stories: Noah
   nehemiah:{voice: 'orion', pitch: 0.92, tempo: 0.95},  // Bible stories: Nehemiah
   shepherd:{voice: 'leo',   pitch: 0.94, tempo: 0.96},  // Bible stories: the shepherd in Jesus' story
+  angel:  {voice: 'luna',   pitch: 0.97, tempo: 0.92},  // Bible stories: an angel of the Lord, calm and unhurried (no effects)
   jonah:  {voice: 'orion',  pitch: 1.0,  tempo: 0.97},  // Bible stories: Jonah
   joseph: {voice: 'leo',    pitch: 1.02, tempo: 0.98},  // Bible stories: Joseph, a young man
   jacob:  {voice: 'helios', pitch: 0.86, tempo: 0.9},   // Bible stories: old Jacob
