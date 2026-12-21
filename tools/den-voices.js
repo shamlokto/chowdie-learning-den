@@ -35,6 +35,10 @@ const CAST = {
   eagle:  {voice: 'helios', pitch: 0.97, tempo: 1.0},
   baddie: {voice: 'zagan',  pitch: 0.86, tempo: 0.92},
   daddy:  {voice: 'atlas',  pitch: 0.78, tempo: 0.88},  // Baddie Daddy keeps his big funny growl
+  mutans: {voice: 'eve',    pitch: 1.3,  tempo: 1.1},   // Shrink-Ship Saga: Streptococcus mutans, small, quick and cheeky
+  lacto:  {voice: 'luna',   pitch: 1.24, tempo: 1.08},  // Shrink-Ship Saga: Lactobacillus, a plucky little paddler
+  bacto:  {voice: 'orion',  pitch: 1.12, tempo: 1.04},  // Shrink-Ship Saga: Mayor Bacto (Bacteroides), small but kindly and grand
+  coli:   {voice: 'leo',    pitch: 1.3,  tempo: 1.12},  // Shrink-Ship Saga: E. coli, a giddy little party-goer
   abraham:{voice: 'helios', pitch: 0.9,  tempo: 0.92},  // Bible stories: Abraham, an old, gentle voice
   sarah:  {voice: 'ara',    pitch: 0.95, tempo: 0.95},  // Bible stories: Sarah
 
@@ -47,12 +51,16 @@ const CAST = {
   noah:   {voice: 'helios', pitch: 0.88, tempo: 0.92},  // Bible stories: Noah
   nehemiah:{voice: 'orion', pitch: 0.92, tempo: 0.95},  // Bible stories: Nehemiah
   shepherd:{voice: 'leo',   pitch: 0.94, tempo: 0.96},  // Bible stories: the shepherd in Jesus' story
+  angel:  {voice: 'luna',   pitch: 0.97, tempo: 0.92},  // Bible stories: an angel of the Lord, calm and unhurried (no effects)
   jonah:  {voice: 'orion',  pitch: 1.0,  tempo: 0.97},  // Bible stories: Jonah
   joseph: {voice: 'leo',    pitch: 1.02, tempo: 0.98},  // Bible stories: Joseph, a young man
   jacob:  {voice: 'helios', pitch: 0.86, tempo: 0.9},   // Bible stories: old Jacob
   pharaoh:{voice: 'atlas',  pitch: 0.92, tempo: 0.93},  // Bible stories: Pharaoh
   daniel: {voice: 'leo',    pitch: 0.98, tempo: 0.97},  // Bible stories: Daniel
-  king:   {voice: 'atlas',  pitch: 0.9,  tempo: 0.93},  // Bible stories: a king (Nineveh, Babylon)
+  king:   {voice: 'atlas',  pitch: 0.9,  tempo: 0.93},  // Bible stories: a king (Nineveh, Babylon, Persia)
+  esther: {voice: 'eve',    pitch: 0.98, tempo: 0.96},  // Bible stories: Queen Esther, gentle and serious
+  mordecai:{voice: 'orion', pitch: 0.9,  tempo: 0.94},  // Bible stories: Mordecai, older and kind
+  haman:  {voice: 'zagan',  pitch: 0.97, tempo: 0.97},  // Bible stories: Haman, a plain proud man's voice
   father: {voice: 'orion',  pitch: 0.9,  tempo: 0.94},  // Bible stories: the loving father (the Prodigal Son)
   son:    {voice: 'leo',    pitch: 1.04, tempo: 1.0},   // Bible stories: the younger son
   jesus:  {voice: 'helios', pitch: 0.97, tempo: 0.93},  // Bible stories: Jesus, warm and gentle
