@@ -754,7 +754,7 @@ const kneepads=(x,y,s=1)=>[-16,16].map(d=>`<rect x="${x+d*s-10*s}" y="${y-22*s}"
 const S=[
 /* ---------- Chapter 1: A Tumble ---------- */
 story('c1','Whoops!','wala',`It was a bright Saturday morning at the playground. Wala zoomed down the path on a scooter. Faster… faster… WHOOPS! The scooter wobbled, and Wala landed on one knee. "Ow! I've got a graze!"`,
- ()=>paint('playground')+G(scooter(420,372,74),'a-drop',.1)+G(wala(250,392,.95,{still:true}),'a-pop',.3)+G(ouch(288,366),'a-pop',.7),
+ ()=>paint('playground')+G(scooter(420,338,74),'a-drop',.1)+G(wala(250,392,.95,{still:true}),'a-pop',.3)+G(ouch(288,366),'a-pop',.7),
  `Ow! My knee! It is only a little graze. It stings a bit, but I am all right.`),
 story('c1','Baddie\'s bright idea','baddie',`Out popped Baddie Vampire from behind the slide. "A graze? Easy! Rub some MUD on it. Mud is nature's plaster! I put mud on the scratch on my tail this very morning. Mwahaha!" Wala looked at the mud. Wala looked at the knee. "Hmm. I think I will ask Chowdie first."`,
  ()=>paint('playground')+G(wala(150,392,.9,{still:true}),'a-pop',.2)+G(flip(470,baddie(470,392,1,{point:true}))+mud(406,308,1.1),'a-drop',.4),
