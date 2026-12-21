@@ -652,7 +652,7 @@ function needCard(title,art,line,items){ return mk('mission',title,{draw:()=>pai
    the small print for Daddy. Safety strip and small print are on the card from the start and every time it is shown. */
 let STEPS_SEEN=false;
 function stepsCard(title,art,m){ const steps=m.steps.map(s=>Array.isArray(s)?s:[s,'']);
-  const all=()=>STEPS_SEEN||!!REC.missionDay;
+  const all=()=>STEPS_SEEN||!!REC.missionDay||!!REC.open;  // shown again later: the whole card at once
   const sc=mk('mission',title,{draw:()=>paint('shelf',.15)+art(),lines:()=>[['otter',all()?m.safe:steps[0][0]]],after:a=>{
     let n=all()?steps.length:1; const queue=all()?[]:[...steps.slice(1).map((s,k)=>({step:k+1,t:s[0]})),{t:m.safe,safe:true},...(m.why?[{t:m.why}]:[])];
     const d=document.createElement('div'); d.className='kcard';
