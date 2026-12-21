@@ -61,9 +61,9 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 const cardBack=c=>`<b class="pc-name">${c.label}</b><span class="pc-say">Say it: ${esc(c.say)}</span><span><b>Shape:</b> ${esc(c.shape)}</span><span><b>Home:</b> ${esc(c.home)}</span><span><b>Job:</b> ${esc(c.job)}</span><span class="pc-dyk"><b>Did you know?</b> ${esc(c.dyk)}</span>`;
 /* what Chowdie reads aloud when a card is turned over in an episode (the "Say it" spelling is for the eyes only) */
 const cardVoice=c=>`${c.name}. Shape: ${c.shape}. Home: ${c.home}${/[.!?]$/.test(c.home)?'':'.'} Job: ${c.job}${/[.!?]$/.test(c.job)?'':'.'} Did you know? ${c.dyk}`;
-/* the card pictures. The phage has not been painted yet, so it uses a drawn stand-in: when img/shrink/card-phage.webp
-   lands, take 'phage' out of DRAWN. A picture that fails to load is hidden rather than shown broken. */
-const DRAWN=['phage'];
+/* the card pictures, all painted. A name in DRAWN would use a drawn .svg stand-in instead.
+   A picture that fails to load is hidden rather than shown broken. */
+const DRAWN=[];
 const cardSrc=id=>'../img/shrink/card-'+id+(DRAWN.includes(id)?'.svg':'.webp');
 function cardFail(el){el.onerror=null;el.style.visibility='hidden'}
 window.SHRINK={EPS,user,done,open,finish,cardBack,cardVoice,cardSrc,cardFail};})();
