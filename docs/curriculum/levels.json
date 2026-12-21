@@ -161,6 +161,8 @@
 { "path": "stories/money-adv.html", "level": "all", "subject": "stories", "title": "Wala and the Golden Acorn Snowball", "status": "live" },
 { "path": "stories/eagle-adv.html", "level": "all", "subject": "stories", "title": "Flame the Eagle Adventure", "status": "live" },
 { "path": "stories/germ-adv.html", "level": "all", "subject": "stories", "title": "Chowdie and the Sugar-Coat Germ", "status": "live" },
+{ "path": "stories/staph-adv.html", "level": "all", "subject": "stories", "title": "Wala and the Golden Grapes", "status": "live" },
+{ "path": "stories/flu-adv.html", "level": "all", "subject": "stories", "title": "Flamecharge and the Coat-Changing Virus", "status": "live" },
 { "path": "stories/shrink.html", "level": "all", "subject": "stories", "title": "The Shrink-Ship Saga: Inside Wala", "status": "live", "kind": "page" },
 { "path": "stories/shrink-1.html", "level": "all", "subject": "stories", "title": "The Shrink-Ship Saga 1: Shrink Day", "status": "live", "parent": "stories/shrink.html" },
 { "path": "stories/shrink-2.html", "level": "all", "subject": "stories", "title": "The Shrink-Ship Saga 2: The Acid Lake", "status": "live", "parent": "stories/shrink.html" },
