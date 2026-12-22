@@ -993,10 +993,13 @@ const quietEnd=a=>a.later(()=>a.win(),700);
 /* a quiet "To be continued" plate (same style as "The End"), with an optional small line under it */
 const toBe=(under='')=>G(`<rect x="190" y="296" width="260" height="56" rx="16" fill="#FFFDF6" stroke="#6A5BA8" stroke-width="2.5" opacity=".95"/>`+T(320,333,'To be continued','h mid','style="fill:#6A5BA8;font-size:26px"')
  +(under?`<rect x="180" y="360" width="280" height="28" rx="14" fill="#FFFDF6" opacity=".9"/>`+T(320,380,under,'sm mid','style="fill:#58707D"'):''),'a-fade',.4);
-/* the last slide: the quiet ending, the chapter is marked as finished (its seal), and the way back to the chapter page */
-(function(){const st=document.createElement('style');st.textContent='.ui a.back{font-family:var(--display);font-weight:800;font-size:20px;padding:8px 18px 4px;border-radius:16px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);text-decoration:none;box-shadow:0 4px 0 var(--ink)} .ui a.back:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}';document.head.appendChild(st)})();
+/* the last slide: the quiet ending, the chapter is marked as finished (its seal) if every slide has been seen, and the way
+   back to the chapter page. If some were jumped over, a quiet note offers the first of them; the seal waits. */
+(function(){const st=document.createElement('style');st.textContent='.ui a.back{font-family:var(--display);font-weight:800;font-size:20px;padding:8px 18px 4px;border-radius:16px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);text-decoration:none;box-shadow:0 4px 0 var(--ink)} .ui .missed{flex:1 1 100%;margin:0;text-align:center;font-size:17px} .ui a.back:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}';document.head.appendChild(st)})();
 const endOfChapter=a=>{const l=document.createElement('a');l.className='back';l.href='esther.html';l.textContent='Back to the Book of Esther';a.ui.appendChild(l);
- a.later(()=>{a.win();try{EstherBook.finish(CHN_NO)}catch(e){}},700)};
+ if(EstherBook.finish(CHN_NO,S.length))return a.later(()=>a.win(),700);
+ const p=document.createElement('p');p.className='missed';p.textContent='You have jumped over some pages. Read them too, and this chapter gets its seal.';a.ui.prepend(p);
+ l.before(a.btn('Go to page '+(EstherBook.missing(CHN_NO,S.length)+1),()=>go(EstherBook.missing(CHN_NO,S.length)),'more'))};
 /* put-in-order question whose answer is a row of short sentences: the row wraps inside its box */
 function orderStory(part,who,subj,title,{q,items,why,hint,joiner=' → '}){const n=++CHN;return {part,title,who,say:CAST[who][1]+q+' <i>Tap them in the right order.</i>',_ans:items,draw:()=>chStage(who,subj,q,'',n)+`<g class="built"></g>`,
   mount:a=>{let got=[],done=false;const upd=()=>{const L=got.length?wrapT(got.join(joiner),40):['…'];a.q('.built').innerHTML=`<rect x="196" y="150" width="428" height="${Math.max(L.length,1)*26+24}" rx="14" fill="#fff" stroke="#1F3A4A" stroke-width="2.5"/>`+L.map((l,k)=>T(410,180+k*26,l,'mid','style="font-size:17px"')).join('')};upd();
@@ -1064,6 +1067,8 @@ story('e3','To be continued','otter','When Haman saw that Mordecai would not kne
 ];
 
 
+/* every slide shown is noted, so the chapter counts as read only when all have been seen */
+const renderSeen=render;render=function(){EstherBook.see(CHN_NO,i,S.length);return renderSeen.apply(this,arguments)};
 render();
 EstherBook.guard(CHN_NO);
 </script>
