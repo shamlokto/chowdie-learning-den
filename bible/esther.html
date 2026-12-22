@@ -18,6 +18,7 @@ body{margin:0;font-family:var(--body);font-size:17px;line-height:1.5;color:var(-
 .banner .plate{padding:12px 16px 14px;text-align:center}
 h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(28px,6.4vw,44px);line-height:1.05;text-wrap:balance}
 .banner p{margin:6px 0 0;font-size:16px;line-height:1.35}
+.banner .whose{margin:4px 0 0;font-size:15px;color:var(--muted)}
 .card{background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:14px}
 .scrollbox{text-align:center}
 .scrollbox svg{display:block;width:100%;height:auto}
@@ -48,9 +49,9 @@ a.ch:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .gate{margin:6px auto 0;max-width:420px;background:var(--paper);border:2px solid var(--muted);border-radius:16px;padding:12px;color:var(--ink);font-size:16px}
 .gate[hidden]{display:none}
 .gate label{display:block;margin-bottom:8px}
-.gate input{font:700 20px var(--body);width:90px;text-align:center;border:2.5px solid var(--ink);border-radius:12px;padding:6px}
+.gate input{font:700 20px var(--body);width:130px;text-align:center;border:2.5px solid var(--ink);border-radius:12px;padding:6px}
 .gate button.go{display:block;margin:10px auto 0;font-family:var(--display);font-weight:800;font-size:17px;color:var(--ink);background:#FFC83D;border:3px solid var(--ink);border-radius:999px;padding:8px 18px 4px;box-shadow:0 4px 0 var(--ink);cursor:pointer}
-.gate button.go[hidden]{display:none}
+.gate .msg{margin:8px 0 0;min-height:1.5em}
 .gate button.go:disabled{opacity:.4;box-shadow:none;cursor:default}
 .foot{font-size:13px;color:var(--muted);margin:0;text-align:center}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #5BB8E8;outline-offset:3px}
@@ -61,7 +62,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #5BB8
 <div class="wrap">
   <header><p class="eyebrow">Bible Story · Esther 1–10</p></header>
   <div class="banner"><img src="../img/esther/susa.webp" alt="">
-    <div class="plate"><h1>The Book of Esther</h1><p>A true story from God's Word, in seven chapters. One new chapter opens each day.</p></div></div>
+    <div class="plate"><h1>The Book of Esther</h1><p>A true story from God's Word, in seven chapters. One new chapter opens each day.</p><p class="whose" id="whose" hidden></p></div></div>
   <section class="card scrollbox" aria-label="The scroll of seals">
     <svg id="scroll" viewBox="0 0 700 150" role="img" aria-label="A scroll with seven places for seals"></svg>
     <p class="seals" id="seals"></p>
@@ -70,11 +71,13 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #5BB8
   <ol class="list" id="list" aria-label="Chapters"></ol>
   <section class="card verse" aria-label="Memory verse"><q>And who knows but that you have come to your royal position for such a time as this?</q><cite>Esther 4:14</cite></section>
   <div class="grown"><button type="button" class="link" id="grown">For grown-ups</button>
-    <div class="gate" id="gate" hidden><label for="sum">Grown-ups only: what is 7 × 8?</label>
-      <input id="sum" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
-      <button type="button" class="go" id="openNext" hidden>Open the next chapter now</button></div></div>
+    <form class="gate" id="gate" hidden><label for="sum" id="ask"></label>
+      <input id="sum" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off">
+      <button type="submit" class="go" id="openNext">Open the next chapter now</button>
+      <p class="msg" id="msg" role="status"></p></form></div>
   <p class="foot">Scripture quotations taken from The Holy Bible, New International Version® (Anglicised), NIV®. Copyright © 1979, 1984, 2011 by Biblica, Inc.® Used by permission. All rights reserved worldwide.</p>
 </div>
+<script src="../island-time.js"></script>
 <script src="esther-book.js"></script>
 <script>
 (function(){
@@ -95,21 +98,36 @@ function drawScroll(fresh){const done=n=>B.finished(n);let s=`<defs><radialGradi
 /* a slightly uneven wax blob, the same for a chapter every time */
 function blob(x,y,n){const p=[];for(let k=0;k<12;k++){const a=k/12*Math.PI*2,r=29+((n*7+k*5)%4);p.push((x+r*Math.cos(a)).toFixed(1)+' '+(y+r*Math.sin(a)).toFixed(1))}
  let d='M'+p[0];for(let k=1;k<=12;k++){const q=p[k%12],m=p[(k+1)%12];if(k%2)d+=' Q'+q+' '+m}return d+'z'}
-function draw(){const fresh=B.freshSeals();drawScroll(fresh);
+const NAMES={willis:'Willis',megan:'Megan',daddy:'Daddy',mommy:'Mommy'};
+/* everything the page shows, as one string: a page left open is drawn again only when this has changed */
+const state=()=>{const a=[B.user(),B.day()];for(let n=1;n<=7;n++)a.push(B.finished(n),B.isOpen(n));return a.join()};
+let shown='';
+function draw(){shown=state();const who=NAMES[B.user()];$('whose').hidden=!who;$('whose').textContent=who?who+'’s book':'';
+ const fresh=B.freshSeals();drawScroll(fresh);
  let got=0;for(let n=1;n<=7;n++)if(B.finished(n))got++;
  $('seals').textContent='Seals: '+got+' of 7';$('whole').hidden=got<7;
  const next=B.firstLocked();
  $('list').innerHTML=CH.map(([t,r],k)=>{const n=k+1,done=B.finished(n),open=B.isOpen(n);
   const inner=`<span class="no" aria-hidden="true">${n}</span><span><span class="t">${t.replace(/'/g,'&#39;')}</span><span class="r">${r}</span></span>`;
   if(open)return `<li><a class="ch ${done?'done':'open'}" href="esther-${n}.html" aria-label="Chapter ${n}: ${t.replace(/'/g,'&#39;')}. ${done?'Read again':'Read now'}">${inner}<span class="st">${done?'Read again':'Read now'}</span></a></li>`;
-  return n===next?`<li><div class="ch wait">${inner}<span class="st"><span aria-hidden="true">📜</span> Opens tomorrow</span></div></li>`
+  return n===next?`<li><div class="ch wait">${inner}<span class="st"><span aria-hidden="true">📜</span> ${B.waitsFor(n)==='tomorrow'?'Opens tomorrow':'After chapter '+(n-1)}</span></div></li>`
                  :`<li><div class="ch later">${inner}<span class="st">Not yet</span></div></li>`}).join('');
  $('openNext').disabled=!next}
-$('grown').onclick=()=>{const g=$('gate');g.hidden=!g.hidden;if(!g.hidden){$('sum').value='';$('openNext').hidden=true;$('sum').focus()}};
-$('sum').oninput=e=>{$('openNext').hidden=e.target.value.trim()!=='56'};
-$('openNext').onclick=()=>{if(B.openNext())draw()};
+/* the grown-ups gate: a two-digit times two-digit sum, or the parent PIN of Island time if one is set. Every try, right or
+   wrong, brings a new sum, and a right one opens one chapter. */
+const T=window.DenIslandTime,pinSet=()=>{try{return !!T.load(localStorage).s.pin}catch(e){return false}},isPin=v=>{try{return T.checkPin(T.load(localStorage),v)}catch(e){return false}};
+let sum=[0,0];
+function newSum(){const r=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1)),old=sum.join();
+ do sum=[r(13,19),r(13,29)];while(sum[1]%10===0||sum[0]===sum[1]||sum.join()===old);
+ $('ask').textContent='Grown-ups only: what is '+sum[0]+' × '+sum[1]+'?'+(pinSet()?' Or type your parent PIN.':'');$('sum').value=''}
+$('grown').onclick=()=>{const g=$('gate');g.hidden=!g.hidden;$('msg').textContent='';if(!g.hidden){newSum();$('sum').focus()}};
+$('gate').onsubmit=e=>{e.preventDefault();const v=$('sum').value.trim();if(!v||!B.firstLocked())return;
+ const ok=/^\d+$/.test(v)&&(+v===sum[0]*sum[1]||isPin(v)),n=ok?B.openNext():0;newSum();
+ if(!ok){$('msg').textContent='Not quite. Here is a new one.';return}
+ $('sum').blur();draw();$('msg').textContent='Chapter '+n+' is open.'};
 draw();
-addEventListener('pageshow',e=>{if(e.persisted)draw()});
+/* a tablet left on this page overnight, or handed to the other child */
+B.watch(()=>{if(state()!==shown)draw()});
 })();
 </script>
 </body></html>

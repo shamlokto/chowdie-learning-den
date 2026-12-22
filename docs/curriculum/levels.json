@@ -1443,49 +1443,56 @@
       "level": "all",
       "subject": "bible",
       "title": "Stop 2: Twelve Years Old in the Temple",
-      "status": "live"
+      "status": "live",
+      "card": "bible/road.html"
     },
     {
       "path": "bible/road-3.html",
       "level": "all",
       "subject": "bible",
       "title": "Stop 3: Four Friends and a Hole in the Roof",
-      "status": "live"
+      "status": "live",
+      "card": "bible/road.html"
     },
     {
       "path": "bible/road-4.html",
       "level": "all",
       "subject": "bible",
       "title": "Stop 4: Quiet! Be Still!",
-      "status": "live"
+      "status": "live",
+      "card": "bible/road.html"
     },
     {
       "path": "bible/road-5.html",
       "level": "all",
       "subject": "bible",
       "title": "Stop 5: The Boy With the Lunch",
-      "status": "live"
+      "status": "live",
+      "card": "bible/road.html"
     },
     {
       "path": "bible/road-6.html",
       "level": "all",
       "subject": "bible",
       "title": "Stop 6: Zacchaeus",
-      "status": "live"
+      "status": "live",
+      "card": "bible/road.html"
     },
     {
       "path": "bible/road-7.html",
       "level": "all",
       "subject": "bible",
       "title": "Stop 7: The Empty Tomb",
-      "status": "live"
+      "status": "live",
+      "card": "bible/road.html"
     },
     {
       "path": "bible/road-8.html",
       "level": "all",
       "subject": "bible",
       "title": "Stop 8: Breakfast on the Beach",
-      "status": "live"
+      "status": "live",
+      "card": "bible/road.html"
     }
   ]
 }
