@@ -124,6 +124,20 @@ body.subject-view .den-map{display:none}
 @media (max-width:900px){.den-top{grid-template-columns:auto 1fr}.den-sign{grid-column:1/-1;grid-row:1}.den-top .den-who{grid-column:1;grid-row:2}.den-top .den-hint{grid-column:2;grid-row:2}}
 @media (max-width:560px){.den-hint:has(.den-greet){background:none;border:0;padding:0}.den-greet~.den-tap{display:none}
  .den-top{grid-template-columns:1fr;gap:6px}.den-top .den-who{grid-column:1;grid-row:2}.den-top .den-hint{grid-column:1}.den-top .den-hint{grid-row:3;justify-self:start;font-size:16px}.den-sign{font-size:20px;justify-self:stretch}}
+/* "Today": what is next for the child who is learning (drawn by the den-today script; hidden for a guest or when nothing is next) */
+.den-top .den-today{grid-column:1/-1;grid-row:3;justify-self:center;display:flex;align-items:center;gap:8px;max-width:100%;box-sizing:border-box;padding:6px 8px 7px 14px;border-radius:22px;
+  background:rgba(255,253,246,.95);border:2.5px solid #1F3A4A;box-shadow:0 3px 0 rgba(31,58,74,.35);font:600 clamp(16px,1.5vw,18px)/1.2 'Fredoka',sans-serif;color:#1F3A4A}
+.den-top .den-today[hidden]{display:none}
+.den-today b{font-weight:700;white-space:nowrap}
+.den-today ul{list-style:none;margin:0;padding:0;display:flex;gap:8px;min-width:0}
+.den-today li{display:flex;min-width:0}
+.den-today a,.den-today .quiet{display:flex;align-items:center;gap:8px;min-height:46px;box-sizing:border-box;padding:5px 14px 4px 10px;border-radius:16px;color:inherit;text-decoration:none;text-wrap:balance}
+.den-today a{background:#FFE58A;border:2.5px solid #1F3A4A;box-shadow:0 3px 0 #1F3A4A}
+.den-today a:active{transform:translateY(2px);box-shadow:0 1px 0 #1F3A4A}
+.den-today a:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+.den-today .quiet{color:#475569;font-weight:500}
+.den-today i{font-style:normal;font-size:1.25em;line-height:1}
+@media (max-width:560px){.den-top .den-today{grid-row:4;justify-self:stretch;display:block;padding:5px 8px 9px;border-radius:18px}.den-today b{display:block;padding:0 4px 3px;font-size:15px}.den-today ul{flex-direction:column;gap:7px}.den-today a,.den-today .quiet{flex:1;min-height:44px}.den-today .quiet{min-height:28px}}
 .den-back{font:700 1rem 'Fredoka',sans-serif;color:#1F3A4A;background:#FFE58A;border:2.5px solid #1F3A4A;border-radius:999px;padding:.35rem 1rem .25rem;box-shadow:0 3px 0 #1F3A4A;cursor:pointer;align-self:flex-start;margin:0 0 .6rem}
 .den-back:hover{transform:translateY(-1px)}.den-back:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
 .crew-overlay{position:fixed;inset:0;z-index:900;background:rgba(31,58,74,.55);overflow-y:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 24px max(12px,env(safe-area-inset-left,0px))}
@@ -274,20 +288,23 @@ JS = r"""
  const q=document.getElementById('deckSearchInput');if(q)q.value=a.dataset.denSearch;
  if(location.hash==='#search')dispatchEvent(new HashChangeEvent('hashchange'));else location.hash='search'}))})();
 /* Cover layout: scale the painting to fill the screen, but never so far that a spot (the "box") is cut off;
-   any strip left over shows a blurred copy of the painting. Portrait screens get the tall treehouse. */
-(()=>{const map=document.querySelector('.den-map');if(!map)return;const blur=map.querySelector('.den-blur'),bar=map.querySelector('.den-top');
+   any strip left over shows a blurred copy of the painting. Portrait screens get the tall treehouse.
+   On a phone the "Today" strip must not shrink the places: if it needs room, the cover grows by at most the strip's own height. */
+(()=>{const map=document.querySelector('.den-map');if(!map)return;const blur=map.querySelector('.den-blur'),bar=map.querySelector('.den-top'),strip=map.querySelector('.den-today');
  const SC={};map.querySelectorAll('.den-scene').forEach(el=>SC[el.dataset.kind]={el,W:+el.dataset.w,H:+el.dataset.h,box:el.dataset.box.split(',').map(Number)});
- function lay(){const vw=map.clientWidth,vh=map.clientHeight;if(!vw||!vh)return;const kind=vw<vh?'tall':'wide';
+ function lay(){map.style.height='';let vw=map.clientWidth,vh=map.clientHeight;const vh0=vh;if(!vw||!vh)return;const kind=vw<vh?'tall':'wide';
   Object.entries(SC).forEach(([k,s])=>s.el.style.display=k===kind?'block':'none');
   const {el,W,H,box:[x0,y0,x1,y1]}=SC[kind],bw=x1-x0,bh=y1-y0;
-  const ti=bar?bar.offsetTop+bar.offsetHeight+6:0,av=vh-ti;
-  const sc=Math.min(Math.max(vw/W,vh/H),vw/bw,av/bh),w=W*sc,h=H*sc,cl=(v,a,b)=>Math.min(Math.max(v,a),b);
+  const ti=bar?bar.offsetTop+bar.offsetHeight+6:0,sh=strip&&strip.offsetHeight?strip.offsetHeight+8:0,grow=sh&&(kind==='tall'||vh0<600);
+  const sc=Math.min(Math.max(vw/W,vh0/H),vw/bw,(vh0-ti+(grow?sh:0))/bh);
+  if(grow&&ti+bh*sc>vh0+1){vh=Math.ceil(ti+bh*sc);map.style.height=vh+'px';vw=map.clientWidth}
+  const av=vh-ti,w=W*sc,h=H*sc,cl=(v,a,b)=>Math.min(Math.max(v,a),b);
   const left=w>=vw?cl(vw/2-(x0+x1)/2*sc,vw-w,0):(vw-w)/2;
   let top=h>=vh?cl(ti+av/2-(y0+y1)/2*sc,vh-h,0):(vh-h)/2;top=cl(top,ti-y0*sc,vh-y1*sc);
   el.style.width=w+'px';el.style.left=left+'px';el.style.top=top+'px';
   const img=el.querySelector(document.body.classList.contains('den-xmas')?'img.den-bg-x':'img.den-bg-n');if(blur&&img)blur.style.backgroundImage=`url("${img.currentSrc||img.src}")`}
  lay();addEventListener('resize',lay);addEventListener('den:show',lay);map.querySelectorAll('.den-bg').forEach(i=>i.addEventListener('load',lay));
- if(window.ResizeObserver)new ResizeObserver(lay).observe(map)})();
+ if(window.ResizeObserver){const ro=new ResizeObserver(lay);ro.observe(map);if(strip)ro.observe(strip)}})();
 /* Meet the crew: the picture frame shows the crew's own drawings and opens the crew panel */
 (()=>{const ov=document.getElementById('crewOverlay');if(!ov)return;const close=document.getElementById('crewClose');let back=null,n=0;
  const copy=svg=>{const s=svg.cloneNode(true),sfx='-den'+(n++);s.querySelectorAll('[id]').forEach(el=>{const old=el.id;el.id=old+sfx;
@@ -434,7 +451,7 @@ def block():
             '<section class="den-map" aria-labelledby="denMapTitle">\n'
             '<div class="den-blur" aria-hidden="true"></div>\n'
             f"{scene('wide')}\n{scene('tall')}\n"
-            '<div class="den-top"><h1 class="den-sign" id="denMapTitle">Welcome to Chowdie&#x27;s Learning Den!</h1><div class="den-who" id="denWho"></div><p class="den-hint"><span class="den-tap">Tap a place to explore!</span></p></div>\n'
+            '<div class="den-top"><h1 class="den-sign" id="denMapTitle">Welcome to Chowdie&#x27;s Learning Den!</h1><div class="den-who" id="denWho"></div><p class="den-hint"><span class="den-tap">Tap a place to explore!</span></p><nav class="den-today" id="denToday" aria-label="Today" hidden></nav></div>\n'
             "</section>\n"
             f"<script>{JS}</script>\n"
             "<!-- den-map:end -->\n")

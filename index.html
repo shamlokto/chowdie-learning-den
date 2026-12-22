@@ -1156,6 +1156,20 @@ body.subject-view .den-map{display:none}
 @media (max-width:900px){.den-top{grid-template-columns:auto 1fr}.den-sign{grid-column:1/-1;grid-row:1}.den-top .den-who{grid-column:1;grid-row:2}.den-top .den-hint{grid-column:2;grid-row:2}}
 @media (max-width:560px){.den-hint:has(.den-greet){background:none;border:0;padding:0}.den-greet~.den-tap{display:none}
  .den-top{grid-template-columns:1fr;gap:6px}.den-top .den-who{grid-column:1;grid-row:2}.den-top .den-hint{grid-column:1}.den-top .den-hint{grid-row:3;justify-self:start;font-size:16px}.den-sign{font-size:20px;justify-self:stretch}}
+/* "Today": what is next for the child who is learning (drawn by the den-today script; hidden for a guest or when nothing is next) */
+.den-top .den-today{grid-column:1/-1;grid-row:3;justify-self:center;display:flex;align-items:center;gap:8px;max-width:100%;box-sizing:border-box;padding:6px 8px 7px 14px;border-radius:22px;
+  background:rgba(255,253,246,.95);border:2.5px solid #1F3A4A;box-shadow:0 3px 0 rgba(31,58,74,.35);font:600 clamp(16px,1.5vw,18px)/1.2 'Fredoka',sans-serif;color:#1F3A4A}
+.den-top .den-today[hidden]{display:none}
+.den-today b{font-weight:700;white-space:nowrap}
+.den-today ul{list-style:none;margin:0;padding:0;display:flex;gap:8px;min-width:0}
+.den-today li{display:flex;min-width:0}
+.den-today a,.den-today .quiet{display:flex;align-items:center;gap:8px;min-height:46px;box-sizing:border-box;padding:5px 14px 4px 10px;border-radius:16px;color:inherit;text-decoration:none;text-wrap:balance}
+.den-today a{background:#FFE58A;border:2.5px solid #1F3A4A;box-shadow:0 3px 0 #1F3A4A}
+.den-today a:active{transform:translateY(2px);box-shadow:0 1px 0 #1F3A4A}
+.den-today a:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+.den-today .quiet{color:#475569;font-weight:500}
+.den-today i{font-style:normal;font-size:1.25em;line-height:1}
+@media (max-width:560px){.den-top .den-today{grid-row:4;justify-self:stretch;display:block;padding:5px 8px 9px;border-radius:18px}.den-today b{display:block;padding:0 4px 3px;font-size:15px}.den-today ul{flex-direction:column;gap:7px}.den-today a,.den-today .quiet{flex:1;min-height:44px}.den-today .quiet{min-height:28px}}
 .den-back{font:700 1rem 'Fredoka',sans-serif;color:#1F3A4A;background:#FFE58A;border:2.5px solid #1F3A4A;border-radius:999px;padding:.35rem 1rem .25rem;box-shadow:0 3px 0 #1F3A4A;cursor:pointer;align-self:flex-start;margin:0 0 .6rem}
 .den-back:hover{transform:translateY(-1px)}.den-back:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
 .crew-overlay{position:fixed;inset:0;z-index:900;background:rgba(31,58,74,.55);overflow-y:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 24px max(12px,env(safe-area-inset-left,0px))}
@@ -1575,7 +1589,7 @@ body:not(.den-xmas) .den-map .den-bg-x,.den-xmas .den-map .den-bg-n,body:not(.de
 <a class="den-spot s-magnifier hang" href="#search" style="--x:88.889%;--b:68.750%;--w:7.222%;--hang:26.6%"><span class="den-art"><img src="img/den/magnifier.webp" width="200" height="347" alt="" loading="lazy" decoding="async"></span><span class="den-label">Search</span></a>
 <a class="den-spot s-games is-new lab-end" href="#games" data-jump-subject="games" style="--x:90.278%;--b:31.250%;--w:8.889%"><span class="den-art"><img src="img/den/games-robot.webp" width="241" height="300" alt="" loading="lazy" decoding="async"></span><span class="den-label">Games<span class="den-upd den-new">NEW!</span></span></a>
 </div>
-<div class="den-top"><h1 class="den-sign" id="denMapTitle">Welcome to Chowdie&#x27;s Learning Den!</h1><div class="den-who" id="denWho"></div><p class="den-hint"><span class="den-tap">Tap a place to explore!</span></p></div>
+<div class="den-top"><h1 class="den-sign" id="denMapTitle">Welcome to Chowdie&#x27;s Learning Den!</h1><div class="den-who" id="denWho"></div><p class="den-hint"><span class="den-tap">Tap a place to explore!</span></p><nav class="den-today" id="denToday" aria-label="Today" hidden></nav></div>
 </section>
 <script>
 
@@ -1606,20 +1620,23 @@ body:not(.den-xmas) .den-map .den-bg-x,.den-xmas .den-map .den-bg-n,body:not(.de
  const q=document.getElementById('deckSearchInput');if(q)q.value=a.dataset.denSearch;
  if(location.hash==='#search')dispatchEvent(new HashChangeEvent('hashchange'));else location.hash='search'}))})();
 /* Cover layout: scale the painting to fill the screen, but never so far that a spot (the "box") is cut off;
-   any strip left over shows a blurred copy of the painting. Portrait screens get the tall treehouse. */
-(()=>{const map=document.querySelector('.den-map');if(!map)return;const blur=map.querySelector('.den-blur'),bar=map.querySelector('.den-top');
+   any strip left over shows a blurred copy of the painting. Portrait screens get the tall treehouse.
+   On a phone the "Today" strip must not shrink the places: if it needs room, the cover grows by at most the strip's own height. */
+(()=>{const map=document.querySelector('.den-map');if(!map)return;const blur=map.querySelector('.den-blur'),bar=map.querySelector('.den-top'),strip=map.querySelector('.den-today');
  const SC={};map.querySelectorAll('.den-scene').forEach(el=>SC[el.dataset.kind]={el,W:+el.dataset.w,H:+el.dataset.h,box:el.dataset.box.split(',').map(Number)});
- function lay(){const vw=map.clientWidth,vh=map.clientHeight;if(!vw||!vh)return;const kind=vw<vh?'tall':'wide';
+ function lay(){map.style.height='';let vw=map.clientWidth,vh=map.clientHeight;const vh0=vh;if(!vw||!vh)return;const kind=vw<vh?'tall':'wide';
   Object.entries(SC).forEach(([k,s])=>s.el.style.display=k===kind?'block':'none');
   const {el,W,H,box:[x0,y0,x1,y1]}=SC[kind],bw=x1-x0,bh=y1-y0;
-  const ti=bar?bar.offsetTop+bar.offsetHeight+6:0,av=vh-ti;
-  const sc=Math.min(Math.max(vw/W,vh/H),vw/bw,av/bh),w=W*sc,h=H*sc,cl=(v,a,b)=>Math.min(Math.max(v,a),b);
+  const ti=bar?bar.offsetTop+bar.offsetHeight+6:0,sh=strip&&strip.offsetHeight?strip.offsetHeight+8:0,grow=sh&&(kind==='tall'||vh0<600);
+  const sc=Math.min(Math.max(vw/W,vh0/H),vw/bw,(vh0-ti+(grow?sh:0))/bh);
+  if(grow&&ti+bh*sc>vh0+1){vh=Math.ceil(ti+bh*sc);map.style.height=vh+'px';vw=map.clientWidth}
+  const av=vh-ti,w=W*sc,h=H*sc,cl=(v,a,b)=>Math.min(Math.max(v,a),b);
   const left=w>=vw?cl(vw/2-(x0+x1)/2*sc,vw-w,0):(vw-w)/2;
   let top=h>=vh?cl(ti+av/2-(y0+y1)/2*sc,vh-h,0):(vh-h)/2;top=cl(top,ti-y0*sc,vh-y1*sc);
   el.style.width=w+'px';el.style.left=left+'px';el.style.top=top+'px';
   const img=el.querySelector(document.body.classList.contains('den-xmas')?'img.den-bg-x':'img.den-bg-n');if(blur&&img)blur.style.backgroundImage=`url("${img.currentSrc||img.src}")`}
  lay();addEventListener('resize',lay);addEventListener('den:show',lay);map.querySelectorAll('.den-bg').forEach(i=>i.addEventListener('load',lay));
- if(window.ResizeObserver)new ResizeObserver(lay).observe(map)})();
+ if(window.ResizeObserver){const ro=new ResizeObserver(lay);ro.observe(map);if(strip)ro.observe(strip)}})();
 /* Meet the crew: the picture frame shows the crew's own drawings and opens the crew panel */
 (()=>{const ov=document.getElementById('crewOverlay');if(!ov)return;const close=document.getElementById('crewClose');let back=null,n=0;
  const copy=svg=>{const s=svg.cloneNode(true),sfx='-den'+(n++);s.querySelectorAll('[id]').forEach(el=>{const old=el.id;el.id=old+sfx;
@@ -1744,6 +1761,68 @@ btns.forEach(b=>b.addEventListener('click',()=>{set(b.dataset.user);render();hid
 cancel.addEventListener('click',hide);
 ov.addEventListener('keydown',e=>{if(e.key==='Escape'&&get())hide()});
 render();if(!get())show();
+})();
+</script>
+<script src="bible/esther-book.js"></script><script src="stories/shrink-saga.js"></script>
+<script id="den-today">
+/* The "Today" strip on the cover: up to three things to do next for the child who is learning, from the progress each series
+   already keeps on this device. It only reads. Hidden for a guest, when there is nothing to show, and if anything goes wrong.
+   Order: a Kitchen Lab report that is waiting, Esther's next chapter, the next Shrink-Ship episode, the next stop on the Road,
+   a microscope story, then up to two series not started yet (which two changes with the day). */
+(()=>{const box=document.getElementById('denToday');if(!box)return;
+ const json=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},two=n=>String(n).padStart(2,'0');
+ const today=()=>{const d=new Date();return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())};
+ const MICRO=['stories/staph-adv.html','stories/flu-adv.html'];
+ function plan(u,D){
+  const b=D.book(u),srv=b.srv||{},log=b.log||[];
+  /* a page counts as finished when the Star Bank holds any of its bonuses: the same rule as the cards' "Done" badge (den-done-badges) */
+  const bonus=new Set([...log.filter(e=>e&&e.type==='bonus'&&e.key).map(e=>e.key),...(srv.bonuses||[])]);
+  const banked=p=>[...bonus].some(k=>k.startsWith('bonus:'+p+':'));
+  /* a question answered in one of a series' decks shows that the series has been started */
+  const keys=[...bonus].map(k=>k.slice(6)).concat(log.map(e=>String(e&&e.key||'')),srv.earned||[],Object.keys(srv.recent||{}));
+  const touched=pre=>keys.some(k=>k.startsWith(pre));
+  const list=[],fresh=[];let quiet=null;const add=(ico,text,href)=>list.push({ico,text,href});
+  const part=f=>{try{f()}catch(e){}};
+  part(()=>{ /* Kitchen Lab: reportOpen() and "done" in science/kitchen-1.html (the finale, 6, has no report) */
+   const labs=[1,2,3,4,5,6].map(n=>Object.assign({n},json('kitchenLab'+n+':'+u)));
+   const w=labs.filter(l=>l.n<6&&l.missionDay&&!l.done&&(l.open||today()>l.missionDay)).sort((x,y)=>x.missionDay<y.missionDay?-1:x.missionDay>y.missionDay?1:x.n-y.n)[0];
+   if(w)add('🧪','Your Kitchen Lab\u00a0'+w.n+' report is ready','science/kitchen-'+w.n+'.html');
+   if(!labs.some(l=>Object.keys(l).length>1)&&!touched('science/kitchen-'))fresh.push({ico:'🧪',text:'New: Baddie vs the Kitchen Lab',href:'science/kitchen-1.html'})});
+  part(()=>{ /* Esther: bible/esther-book.js has the rule */
+   const B=window.EstherBook;let n=1;while(n<=B.N&&B.finished(n))n++;if(n>B.N)return;
+   if(n===1&&!touched('bible/esther-'))fresh.push({ico:'📜',text:'New: The Book of Esther',href:'bible/esther.html'});
+   else if(B.isOpen(n))add('📜','Esther, chapter\u00a0'+n+' is open today','bible/esther-'+n+'.html');
+   else quiet={ico:'📜',text:'Esther, chapter\u00a0'+n+' opens tomorrow',at:list.length}});
+  part(()=>{ /* The Shrink-Ship Saga: stories/shrink-saga.js has the rule */
+   const K=window.SHRINK,e=K.EPS.find(x=>K.open(x.n,u)&&!K.done(x.n,u));if(!e)return;
+   if(e.n===1&&!touched('stories/shrink-'))fresh.push({ico:'🚀',text:'New: The Shrink-Ship Saga',href:'stories/shrink.html'});
+   else add('🚀','The Shrink-Ship Saga, episode\u00a0'+e.n,'stories/shrink-'+e.n+'.html')});
+  part(()=>{ /* The Road with Jesus: finished() in bible/road.html */
+   let d=json('road-done')||{};if(Array.isArray(d))d={guest:d};
+   const got=new Set((d[u]||[]).map(Number));for(let n=1;n<=8;n++)if(bonus.has('bonus:bible/road-'+n+'.html:deck'))got.add(n);
+   let n=1;while(n<=8&&got.has(n))n++;if(n>8)return;
+   if(!got.size&&!touched('bible/road-'))fresh.push({ico:'👣',text:'New: The Road with Jesus',href:'bible/road.html'});
+   else add('👣','The Road with Jesus, stop\u00a0'+n,'bible/road-'+n+'.html')});
+  part(()=>{ /* Chowdie's Microscope: two stories in any order */
+   const left=MICRO.filter(p=>!banked(p));if(!left.length)return;
+   if(!MICRO.some(touched))return fresh.push({ico:'🔬',text:"New: Chowdie's Microscope",href:MICRO[0]});
+   const p=left.find(touched)||left[0],t=document.querySelector('a.deck-card[href="'+p+'"] .deck-title');
+   add('🔬',t?t.textContent.trim():"Chowdie's Microscope",p)});
+  const out=list.slice(0,3);if(quiet&&out.length<3)out.splice(Math.min(quiet.at,out.length),0,quiet);
+  const d=new Date(),k=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)*2;
+  for(let x=0;x<Math.min(2,fresh.length)&&out.length<3;x++)out.push(fresh[(k+x)%fresh.length]);
+  return out}
+ function draw(){try{
+   const D=window.DenStars,u=D&&D.who(),name=u&&D.USERS[u],items=name?plan(u,D):[];
+   if(!items.length){box.hidden=true;box.textContent='';return}
+   const h=document.createElement('b'),ul=document.createElement('ul');h.textContent='Today, '+name;
+   items.forEach(it=>{const li=document.createElement('li'),a=document.createElement(it.href?'a':'span'),i=document.createElement('i'),s=document.createElement('span');
+    if(it.href)a.href=it.href;else a.className='quiet';i.textContent=it.ico;i.setAttribute('aria-hidden','true');s.textContent=it.text;a.append(i,s);li.append(a);ul.append(li)});
+   box.replaceChildren(h,ul);box.hidden=false}catch(e){box.hidden=true}}
+ draw();
+ if(window.DenStars)DenStars.onChange(draw);
+ addEventListener('storage',draw);addEventListener('pageshow',draw);document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.who-btn'))setTimeout(draw,0)});
 })();
 </script>
 <script id="den-done-badges">
