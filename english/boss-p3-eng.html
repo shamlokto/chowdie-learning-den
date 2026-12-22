@@ -591,6 +591,10 @@ function daddyStage(text,art='',head='Baddie Daddy says:'){const L=wrapLines(tex
    +`<g class="stamp"></g>`+(art?`<g transform="translate(0 ${Math.max(0,h-110)})">${G(art,'a-fade',.6)}</g>`:'');}
 const stamp=(a,truth)=>{a.q('.stamp').innerHTML=`<g class="a-pop" transform="rotate(-10 470 ${60})"><rect x="380" y="30" width="180" height="60" rx="10" fill="none" stroke="${truth?C.good:C.bad}" stroke-width="5"/>${T(470,74,truth?'TRUE!':'LIE!','h mid','style="fill:'+(truth?C.good:C.bad)+';font-size:38px;letter-spacing:4px"')}</g>`};
 const bust=a=>{const g=a.q('[data-dd]');if(g)g.innerHTML=daddy(118,384,1.45,{busted:true})};
+/* quiet: shown on screen but never read aloud (a score or a typed number changes, so it can have no recorded clip) */
+const quiet=t=>`<i class="py"><span style="font-style:normal;font-weight:400;color:var(--ink)">${t}</span></i>`;
+/* a child's name stays on screen, but the recorded voice says other words in its place */
+const swap=(seen,said)=>quiet(seen)+`<span hidden>${said}</span>`;
 const nope=(a,taunt,hint)=>{a.as('daddy',DD+(taunt||'Ho ho ho! Wrong, little one.'));a.later(()=>a.as('otter',CH+hint),2300)};
 const winD=(a,why)=>{bust(a);setWho('otter');a.win('<b>You beat him!</b> '+why)};
 /* ---- question types ---- */
@@ -608,13 +612,13 @@ function num(title,{q,answer,unit='',why,hint,art='',keys=[],taunt}){return {_an
   const out=pad.querySelector('output'),upd=()=>out.textContent=v||'?';const row=document.createElement('div');row.className='row';a.ui.appendChild(row);
   const mk=(l,fn,c='key')=>{const b=document.createElement('button');b.type='button';b.className=c;b.innerHTML=l;b.onclick=()=>fn(b);row.appendChild(b);return b};
   [...'1234567890',...keys].forEach(k=>mk(k,()=>{if(done||v.length>=7)return;v+=k;upd()}));mk('⌫',()=>{if(done)return;v=v.slice(0,-1);upd()});
-  mk('Check ✓',b=>{if(done||!v)return;if(v===String(answer)){done=true;b.classList.add('ok');winD(a,why)}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');nope(a,taunt||`${v}${unit?' '+unit:''}? Ho ho ho! Not even close.`,hint)}},'go');}}}
+  mk('Check ✓',b=>{if(done||!v)return;if(v===String(answer)){done=true;b.classList.add('ok');winD(a,why)}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');nope(a,taunt||`${quiet(`${v}${unit?' '+unit:''}?`)} Ho ho ho! Not even close.`,hint)}},'go');}}}
 /* 4. Pick ALL the correct ones */
 function multi(title,{q,options,correct,why,hint,art='',taunt}){return {_ans:correct,options,part:'daddy',title,who:'daddy',say:DD+q+' <i>Pick ALL the right ones, then press Check.</i>',draw:()=>daddyStage(q,art),
  mount:a=>{const sel=new Set();let done=false;const row=document.createElement('div');row.className='row';a.ui.appendChild(row);
   shuf(options).forEach(o=>{const b=document.createElement('button');b.type='button';b.className='pick opt';b.innerHTML=o;b.setAttribute('aria-pressed','false');b.onclick=()=>{if(done)return;sel.has(o)?sel.delete(o):sel.add(o);b.setAttribute('aria-pressed',sel.has(o))};row.appendChild(b)});
   a.btn('Check ✓',b=>{if(done)return;const ok=correct.length===sel.size&&correct.every(c=>sel.has(c));
-   if(ok){done=true;b.classList.add('ok');winD(a,why)}else{const wrong=[...sel].filter(x=>!correct.includes(x)).length+correct.filter(x=>!sel.has(x)).length;b.classList.remove('no');void b.offsetWidth;b.classList.add('no');nope(a,taunt||`Ho ho! ${wrong===1?'One choice is':wrong+' choices are'} still wrong.`,hint)}},'go');}}}
+   if(ok){done=true;b.classList.add('ok');winD(a,why)}else{const wrong=[...sel].filter(x=>!correct.includes(x)).length+correct.filter(x=>!sel.has(x)).length;b.classList.remove('no');void b.offsetWidth;b.classList.add('no');nope(a,taunt||`Ho ho! ${quiet(wrong===1?'One choice is':wrong+' choices are')} still wrong.`,hint)}},'go');}}}
 /* 5. Put in order */
 function order(title,{q,items,why,hint,art='',taunt}){return {_ans:items,part:'daddy',title,who:'daddy',say:DD+q+' <i>Tap them in the right order.</i>',draw:()=>daddyStage(q,art)+`<g class="seq"></g>`,
  mount:a=>{let n=0;const show=()=>{a.q('.seq').innerHTML=items.slice(0,n).map((t,k)=>T(270,250+k*26,(k+1)+'. '+t.replace(/<[^>]+>/g,''),'sm','style="font-weight:800;fill:'+C.good+'"')).join('')};
@@ -633,7 +637,7 @@ const daddyIntro=(subject)=>[{part:'daddy',title:'Who is THAT?',who:'daddy',say:
   .map(([ic,n,d],k)=>{const x=20+(k%3)*204,y=24+Math.floor(k/3)*180;return G(box(x,y,192,166,'#fff',16)+T(x+96,y+60,ic,'h mid','style="fill:#4B2A6B"')+T(x+96,y+104,n,'lab mid')+T(x+96,y+130,d,'sm mid mut'),'a-pop',.1+k*.12)}).join('')}];
 const daddyEnd=(subject)=>({part:'daddy',title:'Baddie Daddy is beaten!',who:'otter',say:CH+`You did it! You out-thought <b>Baddie Daddy</b> himself. You didn't just find answers: you explained <b>why</b>. That's how real ${subject} champions think. Count your stars: every star is a challenge you beat.`,
  draw:()=>G(daddy(270,388,1.2,{busted:true}),'a-pop',.1)+G(baddie(420,392,.7,{busted:true}),'a-pop',.3)+G(otter(85,392,1.05,{wave:true})+(typeof wala==='function'?wala(560,392,.95,{wave:true}):typeof flame==='function'?flame(560,392,.95,{wave:true}):'<image href="../img/crew/flamecharge.webp" x="490" y="250" width="130" height="140" preserveAspectRatio="xMidYMid meet"/>'),'a-pop',.5)+G(star(200,80,34)+star(440,80,34),'a-pop',.8)+T(320,96,'Super brain!','h mid acc'),
- mount:a=>a.later(()=>a.win(`You beat Baddie Daddy! Stars: <b>${S.filter((x,j)=>x._ans!==undefined&&earned.has(j)).length} of ${S.filter(x=>x._ans!==undefined).length}</b>.`),500)});
+ mount:a=>a.later(()=>a.win(`You beat Baddie Daddy! ${quiet(`Stars: <b>${S.filter((x,j)=>x._ans!==undefined&&earned.has(j)).length} of ${S.filter(x=>x._ans!==undefined).length}</b>.`)}`),500)});
 /* Baddie Daddy: super-hard Life Science */
 
 const S=[
@@ -674,7 +678,7 @@ tl('Irregular Past Tense',{claim:'The past tense of "buy" is "buyed" and the pas
  reasons:['Both are irregular: bought and caught.','Only buy is irregular; catched is right.','Past tense never changes the spelling.','You should add -ing instead.'],
  reason:'Both are irregular: bought and caught.',why:'A <b>lie</b>! "Buy" becomes <b>bought</b> and "catch" becomes <b>caught</b>.',hint:'Yesterday I ___ a book and ___ a ball. Say it out loud!',hint2:'What are the true past tense forms of buy and catch?'}),
 spot('Direct Speech Punctuation',{q:'Tap the TWO wrong parts in this direct speech:',tokens:['"Watch out!',',','shouted','Megan','."'],wrong:[1,4],
- why:'After an exclamation mark inside speech marks, we do <b>not</b> add a comma, and the closing speech mark belongs right after "out!", not at the end of "Megan."',hint:'Look at the punctuation right after "out!" and at the very end.'}),
+ why:'After an exclamation mark inside speech marks, we do <b>not</b> add a comma, and the closing speech mark belongs right after "out!", not at the end of '+swap('"Megan."','the sentence.'),hint:'Look at the punctuation right after "out!" and at the very end.'}),
 multi('Spot the Adverbs',{q:'Pick ALL the adverbs that tell HOW an action is done.',options:['quietly','carefully','bravely','fast','gentle','kindness'],correct:['quietly','carefully','bravely','fast'],
  why:'<b>Quietly, carefully, bravely and fast</b> describe how an action is done! (Note: "fast" is an adverb without -ly; "gentle" is an adjective and "kindness" is a noun.)',hint:'Test each word after "She ran ___" or "He worked ___".'}),
 order('Composition Structure',{q:'Put the four parts of a 4-picture composition in order.',items:['Beginning (setting & characters)','Problem (what goes wrong)','Solution (how they fix it)','Ending (feeling & lesson learnt)'],
