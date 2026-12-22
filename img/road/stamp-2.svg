@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 720" width="600" height="720">
+<!-- The Road with Jesus, stamp for stop 2: a rolled-out scroll. Same size and ring as sticker-road-1.webp. -->
+<defs><clipPath id="disc"><circle cx="292" cy="352" r="242"/></clipPath>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C2560"/><stop offset=".55" stop-color="#1D5394"/><stop offset="1" stop-color="#5E93B8"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".35" stop-color="#FFE08A" stop-opacity=".8"/><stop offset="1" stop-color="#FFD36A" stop-opacity="0"/></radialGradient>
+<linearGradient id="beam" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A6" stop-opacity=".95"/><stop offset="1" stop-color="#FFD978" stop-opacity="0"/></linearGradient></defs>
+<circle cx="310" cy="368" r="258" fill="#D9C79E"/><circle cx="300" cy="360" r="262" fill="#F6EBD0" stroke="#D9C79E" stroke-width="3"/>
+<g clip-path="url(#disc)">
+<rect width="600" height="720" fill="url(#sky)"/><g fill="#FFF3C4" opacity=".85"><circle cx="120" cy="300" r="3"/><circle cx="170" cy="235" r="2.5"/><circle cx="215" cy="180" r="3"/><circle cx="285" cy="150" r="2.5"/><circle cx="90" cy="370" r="2"/><circle cx="250" cy="235" r="2"/></g><path d="M400 60 600 200 330 520 110 440Z" fill="url(#beam)" opacity=".6"/><path d="M0 520h600v200H0z" fill="#7D6D59"/><path d="M0 520h600v16H0z" fill="#B49C78"/><circle cx="300" cy="360" r="230" fill="url(#glow)" opacity=".55"/><g stroke="#8A5722" stroke-width="6" stroke-linejoin="round"><path d="M168 262h264v208H168z" fill="#FBEFCF"/><g fill="#B87E3A"><rect x="140" y="212" width="30" height="310" rx="14"/><rect x="430" y="212" width="30" height="310" rx="14"/></g><g fill="#F0DBA6"><rect x="126" y="248" width="58" height="238" rx="22"/><rect x="416" y="248" width="58" height="238" rx="22"/></g><g fill="#E0A800"><circle cx="155" cy="208" r="15"/><circle cx="445" cy="208" r="15"/><circle cx="155" cy="526" r="15"/><circle cx="445" cy="526" r="15"/></g></g><g stroke="#8C7A62" stroke-width="8" stroke-linecap="round"><path d="M212 304h176M212 338h150M212 372h176M212 406h130M212 440h164"/></g>
+</g>
+<circle cx="292" cy="352" r="242" fill="none" stroke="#1B2F5C" stroke-width="6"/>
+</svg>
