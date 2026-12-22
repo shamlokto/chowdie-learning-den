@@ -492,17 +492,19 @@ function num(title,{q,answer,unit='',why,hint,art='',keys=[],taunt}){return {_an
   [...'1234567890',...keys].forEach(k=>mk(k,()=>{if(done||v.length>=7)return;v+=k;upd()}));mk('⌫',()=>{if(done)return;v=v.slice(0,-1);upd()});
   mk('Check ✓',b=>{if(done||!v)return;if(v===String(answer)){done=true;b.classList.add('ok');winD(a,why)}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');nope(a,taunt||`${quiet(`${v}${unit?' '+unit:''}?`)} Ho ho ho! Not even close.`,hint)}},'go');}}}
 /* 4. Pick ALL the correct ones */
-function multi(title,{q,options,correct,why,hint,art='',taunt}){return {_ans:correct,options,part:'daddy',title,who:'daddy',say:DD+q+' <i>Pick ALL the right ones, then press Check.</i>',draw:()=>daddyStage(q,art),
+/* plan: the presses tools/den-play.js uses to reach the praise, so it gets a recorded clip */
+const noTags=t=>String(t).replace(/<[^>]+>/g,'').trim();
+function multi(title,{q,options,correct,why,hint,art='',taunt}){return {_ans:correct,plan:[[[...correct.map(noTags),'Check ✓']]],options,part:'daddy',title,who:'daddy',say:DD+q+' <i>Pick ALL the right ones, then press Check.</i>',draw:()=>daddyStage(q,art),
  mount:a=>{const sel=new Set();let done=false;const row=document.createElement('div');row.className='row';a.ui.appendChild(row);
   shuf(options).forEach(o=>{const b=document.createElement('button');b.type='button';b.className='pick opt';b.innerHTML=o;b.setAttribute('aria-pressed','false');b.onclick=()=>{if(done)return;sel.has(o)?sel.delete(o):sel.add(o);b.setAttribute('aria-pressed',sel.has(o))};row.appendChild(b)});
   a.btn('Check ✓',b=>{if(done)return;const ok=correct.length===sel.size&&correct.every(c=>sel.has(c));
    if(ok){done=true;b.classList.add('ok');winD(a,why)}else{const wrong=[...sel].filter(x=>!correct.includes(x)).length+correct.filter(x=>!sel.has(x)).length;b.classList.remove('no');void b.offsetWidth;b.classList.add('no');nope(a,taunt||`Ho ho! ${quiet(wrong===1?'One choice is':wrong+' choices are')} still wrong.`,hint)}},'go');}}}
 /* 5. Put in order */
-function order(title,{q,items,why,hint,art='',taunt}){return {_ans:items,part:'daddy',title,who:'daddy',say:DD+q+' <i>Tap them in the right order.</i>',draw:()=>daddyStage(q,art)+`<g class="seq"></g>`,
+function order(title,{q,items,why,hint,art='',taunt}){return {_ans:items,plan:[[items.map(noTags)]],part:'daddy',title,who:'daddy',say:DD+q+' <i>Tap them in the right order.</i>',draw:()=>daddyStage(q,art)+`<g class="seq"></g>`,
  mount:a=>{let n=0;const show=()=>{a.q('.seq').innerHTML=items.slice(0,n).map((t,k)=>T(270,250+k*26,(k+1)+'. '+t.replace(/<[^>]+>/g,''),'sm','style="font-weight:800;fill:'+C.good+'"')).join('')};
   shuf(items).forEach(t=>a.btn(t,b=>{if(b.disabled)return;if(t===items[n]){n++;b.disabled=true;b.classList.add('ok');show();if(n===items.length)winD(a,why)}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');nope(a,taunt,hint)}},'opt'));}}}
 /* 6. Tap the mistake(s) */
-function spot(title,{q,tokens,wrong,why,hint,art='',taunt}){return {_ans:wrong,part:'daddy',title,who:'daddy',say:DD+q+' <i>Tap every wrong part, then press Check.</i>',draw:()=>daddyStage(q,art),
+function spot(title,{q,tokens,wrong,why,hint,art='',taunt}){return {_ans:wrong,plan:[[[...wrong.map(k=>noTags(tokens[k])),'Check ✓']]],part:'daddy',title,who:'daddy',say:DD+q+' <i>Tap every wrong part, then press Check.</i>',draw:()=>daddyStage(q,art),
  mount:a=>{const sel=new Set();let done=false;const row=document.createElement('div');row.className='row';a.ui.appendChild(row);
   tokens.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='tok';b.innerHTML=t;b.setAttribute('aria-pressed','false');b.onclick=()=>{if(done)return;sel.has(i)?sel.delete(i):sel.add(i);b.setAttribute('aria-pressed',sel.has(i))};row.appendChild(b)});
   a.btn('Check ✓',b=>{if(done)return;const ok=wrong.length===sel.size&&wrong.every(i=>sel.has(i));
