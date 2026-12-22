@@ -122,6 +122,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 }
 /* den-polish:end */
 </style></head><body>
+<script src="../audio/road-8.js"></script>
 <a href="road.html" style="position:fixed;top:10px;right:12px;z-index:50;font:700 13px/1 system-ui,sans-serif;color:#1F3A4A;background:#fff;border:2px solid #1F3A4A;border-radius:999px;padding:7px 12px;text-decoration:none;box-shadow:0 2px 0 #1F3A4A">&#8592; Road map</a>
 
 
@@ -155,6 +156,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   <p class="foot">A Bible story for Primary 1–3, from John 21:1–14. Words in quotation marks with a Bible reference are the Bible's own words. Use the arrow keys or the big buttons to move around.<br><small>Scripture quotations taken from The Holy Bible, New International Version® NIV®. Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.™ Used by permission. All rights reserved worldwide.</small></p>
 </div>
 
+<script src="road-art.js"></script>
+<script src="road-art-8.js"></script>
 <script>
 /* ---------- drawing helpers ---------- */
 const C={ink:'#1F3A4A',paper:'#FFFDF6',accent:'#FF7A45',sun:'#FFC83D',sky:'#5BB8E8',leaf:'#4FAE63',berry:'#E5577A',grape:'#8E6BD8',muted:'#58707D',line:'#B7D8CF',good:'#3EA45A',bad:'#E0574F'};
@@ -967,8 +970,8 @@ const who=(name,col)=>`<b style="color:${col}">${name}:</b> `;
 /* a short NIV quote with its reference */
 const V=(t,ref)=>`<q>${t}</q> <span class="ref">(${ref})</span>`;
 const R=ref=>` <span class="ref">(${ref})</span>`;
-/* painted scenes (img/road/) */
-const paint=(n,wash=0)=>`<image href="../img/${n.includes('/')?n:'road/'+n}.webp" width="640" height="400" preserveAspectRatio="xMidYMid slice"/>`+(wash?`<rect width="640" height="400" fill="#FFFDF6" opacity="${wash}"/>`:'');
+/* the pictures are drawn in code: the kit is road-art.js, this stop's scenes are in road-art-8.js */
+const paint=(n,wash=0)=>RoadArt.draw(n,wash);
 const chStage0=chStage;chStage=(...a)=>paint(CHBG[S[i]&&S[i].part]||CHBG.def,.55)+chStage0(...a);
 /* a verse card on the picture */
 const vcard=(t,ref)=>capAdd('<p class="vc">“'+capEsc(t)+'”<cite>'+capEsc(ref)+'</cite></p>');
@@ -996,15 +999,8 @@ VOICE.shepherd={en:[.95,.92],zh:[.85,.92],pref:VMALE};
 VOICE.angel={en:[.88,1.05],zh:[.82,1.05],pref:VFEM};
 const SPK={shepherd:['Shepherds','#3E7A3A'],angel:['Angel','#8A6A12']};
 CAST.shepherd=[null,who(...SPK.shepherd)];CAST.angel=[null,who(...SPK.angel)];
-const CHBG={r1:'fields',r2:'angel',r3:'host',r4:'hurry',r5:'tell',r6:'return',def:'return'};
+const CHBG={r1:'8-night',r2:'8-catch',r3:'8-shore',r4:'8-fire',r5:'8-fire',r6:'8-fire',def:'8-fire'};
 (function(){const st=document.createElement('style');st.textContent='.capstrip p.capq{font-style:normal;font-weight:700} .capstrip p.vc b,.capstrip p.cap b{font-style:normal} .capstrip .ref{font-style:normal;font-size:.82em;color:#58707D;white-space:nowrap} .ui p.nextup{flex:1 1 100%;margin:0;text-align:center;font-style:italic;color:#4B2A6B;font-size:17px} .ui button.road{background:#FFE9A8}';document.head.appendChild(st)})();
-
-/* the manger still, LEFT HALF only (Mary, Joseph and the manger): used wherever the shepherds are not yet in the story.
-   The right half (the shepherds at the door) is cropped away, not dimmed; a soft wash of the same half fills the sides. */
-const half=n=>`<image href="../img/road/${n}.webp" width="1280" height="720"/>`;
-const paintL=(n,wash=0)=>`<svg width="640" height="400" viewBox="0 0 640 720" preserveAspectRatio="xMidYMid slice">${half(n)}</svg><rect width="640" height="400" fill="#FFF3D6" opacity=".72"/>`
- +`<svg x="120" y="0" width="400" height="400" viewBox="0 40 640 640" preserveAspectRatio="xMidYMid slice">${half(n)}</svg><rect x="120" y="0" width="400" height="400" fill="none" stroke="#C9971A" stroke-width="3"/>`
- +(wash?`<rect width="640" height="400" fill="#FFFDF6" opacity="${wash}"/>`:'');
 
 /* ---- reading aloud: a page reads its caption first, then the line under the picture; each piece in its own voice ---- */
 const seqClean=t=>t.replace(/<i class="py">.*?<\/i>/g,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
@@ -1047,24 +1043,24 @@ const MV="Jesus said to them, \u201cCome and have breakfast.\u201d";
 
 const S=[
 tell('r1','Breakfast on the Beach',[['otter',`This is Stop 8 — the final stop on the Road with Jesus — from John, chapter 21. After rising from the dead, Jesus met His disciples by the Sea of Galilee.`,'']],
- ()=>paint('jonah/shore',.1)+vcard(MV,'John 21:12'),
+ ()=>paint('8-night',.1)+vcard(MV,'John 21:12'),
  `Peter and six other disciples had been out fishing in their boat all night long — and caught nothing at all.`),
 tell('r2','"Throw your net on the right side"',[['otter',`Early in the morning, Jesus stood on the shore, though they did not recognise Him yet. He called out: "Throw your net on the right side of the boat and you will find some."`,'']],
- ()=>paint('jonah/ship'),V('When they did, they were unable to haul the net in because of the large number of fish.','John 21:6')),
-look('r2','Look closely',()=>paint('jonah/ship'),{q:'What happened when the disciples threw their net on the right side of the boat?',
+ ()=>paint('8-catch'),V('When they did, they were unable to haul the net in because of the large number of fish.','John 21:6')),
+look('r2','Look closely',()=>paint('8-catch'),{q:'What happened when the disciples threw their net on the right side of the boat?',
  options:['So many fish filled the net they could not haul it in','The net came up empty again','They caught one tiny crab','The boat sailed away'],answer:'So many fish filled the net they could not haul it in',
  why:'Yes! There were <b>153 large fish</b>, and even with so many the net was not torn.',hint:'Remember John 21:6.'}),
 tell('r3','"It is the Lord!"',[['otter',`John recognised Jesus first and told Peter, "It is the Lord!" Right away Peter jumped into the water to reach Jesus, while the others brought the boat and net to shore.`,'']],
- ()=>paint('jonah/shore'),V('Then the disciple whom Jesus loved said to Peter, “It is the Lord!”','John 21:7')),
+ ()=>paint('8-shore'),V('Then the disciple whom Jesus loved said to Peter, “It is the Lord!”','John 21:7')),
 tell('r4','A fire of burning coals',[['otter',`When they landed, they saw a warm charcoal fire with fish already cooking on it, and some bread beside it.`,'']],
- ()=>paint('church/share'),V(MV,'John 21:12'),{card:true}),
+ ()=>paint('8-fire'),V(MV,'John 21:12'),{card:true}),
 tell('r5','Breakfast with Jesus',[['otter',`Jesus came, took the bread and gave it to them, and did the same with the fish. None of them needed to ask who He was — they knew it was the Lord.`,'']],
- ()=>paint('return'),V('Jesus came, took the bread and gave it to them, and did the same with the fish.','John 21:13')),
-look('r5','On the beach',()=>paint('church/share'),{q:'What had Jesus prepared for His tired friends on the beach?',
+ ()=>paint('8-together'),V('Jesus came, took the bread and gave it to them, and did the same with the fish.','John 21:13')),
+look('r5','On the beach',()=>paint('8-fire'),{q:'What had Jesus prepared for His tired friends on the beach?',
  options:['A warm fire with fish and bread for breakfast','A long list of chores','A palace by the sea','A quiz on fishing'],answer:'A warm fire with fish and bread for breakfast',
  why:'Yes. Even after rising from the dead, Jesus cared gently for His tired, hungry friends.',hint:'Remember what was cooking on the charcoal fire.'}),
 wonder('r5',`I wonder what it felt like to sit on the warm sand at sunrise, eating breakfast with the risen Jesus.`,
- ()=>paint('return',.2),`Take a quiet moment to wonder. Tap when you are ready.`),
+ ()=>paint('8-together',.2),`Take a quiet moment to wonder. Tap when you are ready.`),
 inOrder('r6','In the right order',{q:'Put this morning on the beach in order.',
  items:['The disciples fished all night and caught nothing','Jesus told them to cast the net on the right side','John cried "It is the Lord!" and they came ashore','Jesus served them fish and bread for breakfast'],
  shown:['John cried "It is the Lord!" and they came ashore','The disciples fished all night and caught nothing','Jesus served them fish and bread for breakfast','Jesus told them to cast the net on the right side'],
@@ -1073,13 +1069,13 @@ Object.assign(mcR('r6','wala','chinese','Wala\'s 华文 words','Wala has two 华
  {q:"\u65e9\u9910 (z\u01ceoc\u0101n)",options:["breakfast", "dinner", "boat", "net"],answer:"breakfast",ok:"<b>\u65e9\u9910</b> means breakfast. Jesus cooked breakfast for His friends on the beach!",hint:"What meal did Jesus invite His disciples to eat?",hear:"\u65e9\u9910",cls:'opt'},
  {q:"\u6d77\u8fb9 (h\u01ceibi\u0101n)",options:["by the sea / beach", "mountain", "classroom", "forest"],answer:"by the sea / beach",ok:"<b>\u6d77\u8fb9</b> means by the sea or beach.",hint:"Where did Jesus stand at dawn?",hear:"\u6d77\u8fb9",cls:'opt'}]),{plan:[[["dinner","breakfast"]],[["mountain","by the sea / beach"]]]}),
 tell('r6','Memory verse',[['otter',`Let's learn this verse by heart: "${MV}" (John 21:12)`,'']],
- ()=>paint("jonah/shore",.2)+vcard(MV,"John 21:12")+G(otter(560,392,.66,{wave:true}),'a-pop',.4),
+ ()=>paint('8-fire',.2)+vcard(MV,"John 21:12")+G(otter(560,392,.66,{wave:true}),'a-pop',.4),
  `Say it with me! `+V(MV,"John 21:12")),
 look('r6','Fill in the memory verse',null,{q:`"Jesus said to them, “Come and have ______.”" (John 21:12)`,
  options:["breakfast", "homework", "a race", "a nap"],answer:"breakfast",praised:true,
  why:`"Jesus said to them, “Come and have <b>breakfast</b>.”"`,hint:"It was early morning by a charcoal fire with fish and bread."}),
 tell('r6','The End',[['otter',`Thank You, Jesus, for walking with us and showing us God's love. Amen.`,'']],
- ()=>paint("return",.15)+theEnd(),
+ ()=>paint('8-fire',.15)+theEnd(),
  `The End. You have a new stamp for your road passport!`,
  {mount:a=>{roadDone(8);quietEnd(a);a.later(()=>{const p=document.createElement('p');p.className='nextup';p.textContent='You have walked all eight stops on the Road with Jesus!';a.ui.appendChild(p);a.btn('See my finished passport',()=>{location.href='road.html'},'road')},2200)}}),
 ];

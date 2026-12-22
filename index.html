@@ -1757,7 +1757,24 @@ function render(){drawnMode();const b=btns.find(x=>x.dataset.user===get());if(ch
   bank.setAttribute('aria-label',collects?name+' has '+D.totals(u).balance+' stars. Open the Star Bank':'Open the Star Bank')};
  paint();if(collects){D.onChange(x=>{if(x===u)paint()});D.sync(u)}
  chip.append(av,t,bank,sw);hero.appendChild(chip)}
-btns.forEach(b=>b.addEventListener('click',()=>{set(b.dataset.user);render();hide()}));
+/* Somebody played as a guest (no name picked) and now picks Willis or Megan: fold the guest's place in Esther, the Shrink-Ship Saga,
+   the Kitchen Lab and the Road into that child's own, then clear the guest's. The child keeps everything: finished stays finished,
+   and of two dates the earlier one counts. Daddy or Mommy signing in leaves it alone, so it still waits for the child. */
+function foldGuest(u){if(!USER_LEVEL[u])return;
+ const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{},arr=a=>Array.isArray(a)?a:[],both=(c,g)=>[...new Set([...arr(c),...arr(g)])];
+ const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put=(k,v)=>{const t=JSON.stringify(v);localStorage.setItem(k,t);return localStorage.getItem(k)===t};
+ const first=(c,g)=>{const o={...obj(g),...obj(c)};Object.keys(obj(g)).forEach(k=>{if(g[k]<o[k])o[k]=g[k]});return o};
+ const move=(pre,mix)=>{try{const g=read(pre+'guest');if(!g||typeof g!=='object')return;const c=obj(read(pre+u));if(put(pre+u,mix(c,g)))localStorage.removeItem(pre+'guest')}catch(e){}};
+ // a chapter half read: the slides seen by either; not for one the child has finished (the Star Bank's bonus counts too), or it would look half read again
+ move('denEsther:',(c,g)=>{const done=first(c.done,g.done),r={...obj(c.read)},b=obj(read('denStars:'+u)),had=n=>{const k='bonus:bible/esther-'+n+'.html:deck';
+   return !!done[n]||arr(b.log).some(e=>e&&e.key===k)||arr(obj(b.srv).bonuses).includes(k)};
+  Object.keys(obj(g.read)).forEach(n=>{if(r[n]||!had(n))r[n]={...obj(g.read[n]),...obj(r[n]),s:both(obj(r[n]).s,obj(g.read[n]).s).sort((x,y)=>x-y)}});
+  return {...g,...c,done,read:r,open:both(c.open,g.open),seen:both(c.seen,g.seen)}});
+ move('denShrink:',(c,g)=>({...g,...c,done:first(c.done,g.done)}));
+ for(let n=1;n<=6;n++)move('kitchenLab'+n+':',(c,g)=>{const o={...g,...c};['caught','open','done'].forEach(k=>{if(g[k])o[k]=o[k]||g[k]});
+  if(g.missionDay&&g.missionDay<o.missionDay)o.missionDay=g.missionDay;if(g.stars)o.stars=both(c.stars,g.stars);if(g.report)o.report={...obj(g.report),...obj(c.report)};return o});
+ try{let d=read('road-done');if(Array.isArray(d))d={guest:d};if(d&&arr(d.guest).length){d[u]=both(d[u],d.guest).map(Number).sort((x,y)=>x-y);delete d.guest;put('road-done',d)}}catch(e){}}
+btns.forEach(b=>b.addEventListener('click',()=>{foldGuest(b.dataset.user);set(b.dataset.user);render();hide()}));
 cancel.addEventListener('click',hide);
 ov.addEventListener('keydown',e=>{if(e.key==='Escape'&&get())hide()});
 render();if(!get())show();
@@ -1896,8 +1913,14 @@ render();if(!get())show();
  const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  function titleOf(path){
   const a=document.querySelector(`a.deck-card[href="${CSS.escape(path)}"] .deck-title`);
-  return a?a.textContent.trim():path.split('/').pop().replace(/\.html$/,'');
+  if(a)return a.textContent.trim();
+  // a page without a card of its own (a chapter, an episode, a stop): its title is in the log's note, "<deck title> · <slide title>"
+  const e=(window.DenStars.book(window.DenStars.who()).log||[]).find(e=>e.deck===path&&String(e.note||'').includes(' · '));
+  if(e)return e.note.slice(0,e.note.lastIndexOf(' · '));
+  const f=path.split('/').pop().replace(/\.html$/,''),m=f.match(/^(esther|shrink|road)-(\d+)$/);
+  return m?{esther:'Esther, chapter ',shrink:'The Shrink-Ship Saga, episode ',road:'The Road with Jesus, stop '}[m[1]]+m[2]:f;
  }
+ const isLesson=d=>d.includes('/')&&!/(^|\/)sprint\.html$/.test(d);  // the Quick Sprint banks stars too, but there is nothing in it to go back to
  function drawReview(){
   const D=window.DenStars;if(!D){shelf.hidden=true;return}
   const u=D.who();if(!u||!D.USERS[u]){shelf.hidden=true;return}
@@ -1906,21 +1929,25 @@ render();if(!get())show();
   // 1) Earned questions older than 7 days (not in recent) -> ready for review stars
   earned.forEach(k=>{
    const t=recent[k]||0;if(t&&now-t<WEEK)return;
-   const deck=k.split('#')[0];if(!deck||!deck.endsWith('.html'))return;
+   const deck=k.split('#')[0];if(!deck||!deck.endsWith('.html')||!isLesson(deck))return;
    const cur=byDeck.get(deck)||{review:0,miss:0};cur.review++;byDeck.set(deck,cur);
   });
-  // 2) Local log misses (ready to retry or recently missed)
+  // 2) Local log misses (ready to retry or recently missed), until the question has been answered right: stars.js marks the miss
+  //    "fixed", and a right answer a week later has an entry of its own. "slide" is where the question is in the deck.
+  const right={},seen=new Set();
+  (b.log||[]).forEach(e=>{if(e.type==='attempt'&&e.ok&&e.ts>(right[e.key]||0))right[e.key]=e.ts});
   (b.log||[]).forEach(e=>{
-   if(e.type!=='attempt'||e.ok||!e.deck)return;
-   const cur=byDeck.get(e.deck)||{review:0,miss:0};cur.miss++;byDeck.set(e.deck,cur);
+   if(e.type!=='attempt'||e.ok||!e.deck||!isLesson(e.deck)||e.fixed||right[e.key]>e.ts||seen.has(e.key))return;
+   seen.add(e.key);
+   const cur=byDeck.get(e.deck)||{review:0,miss:0};cur.miss++;if(!cur.slide&&e.slide>0)cur.slide=e.slide;byDeck.set(e.deck,cur);
   });
   const items=[...byDeck.entries()].sort((a,b)=>(b[1].miss*2+b[1].review)-(a[1].miss*2+a[1].review)).slice(0,8);
   if(!items.length){shelf.hidden=true;return}
   shelf.hidden=false;
-  shelf.innerHTML=`<h3 id="reviewShelfTitle">⭐ Ready for Review (${esc(D.USERS[u])})</h3><p>These decks have review stars ready (7+ days since last try) or tricky questions to retry.</p><div class="review-chips">${items.map(([deck,c])=>`<a class="review-chip${c.miss?' miss':''}" href="${esc(deck)}">${c.miss?'🎯':'🔁'} ${esc(titleOf(deck))} <small>(${c.miss?c.miss+' to retry':c.review+' ⭐'})</small></a>`).join('')}</div>`;
+  shelf.innerHTML=`<h3 id="reviewShelfTitle">⭐ Ready for Review (${esc(D.USERS[u])})</h3><p>These decks have review stars ready (7+ days since last try) or tricky questions to retry.</p><div class="review-chips">${items.map(([deck,c])=>`<a class="review-chip${c.miss?' miss':''}" href="${esc(deck)}${c.slide?'#slide='+(+c.slide):''}">${c.miss?'🎯':'🔁'} ${esc(titleOf(deck))} <small>(${c.miss?c.miss+' to retry':c.review+' ⭐'})</small></a>`).join('')}</div>`;
  }
  if(window.DenStars)window.DenStars.onChange(drawReview);
- addEventListener('storage',drawReview);
+ addEventListener('storage',drawReview);addEventListener('pageshow',e=>{if(e.persisted)drawReview()});
  setTimeout(drawReview,150);
 })();
 </script>
