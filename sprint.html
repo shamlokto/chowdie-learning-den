@@ -37,6 +37,16 @@
   .acts{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:1rem}
   .btn{font:700 1.05rem 'Fredoka',sans-serif;padding:.55rem 1.25rem;border-radius:999px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink);text-decoration:none}
   .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  .pic{text-align:center;margin:-.2rem 0 1rem}
+  .pic svg{width:100%;height:auto}
+  .emo{font-size:clamp(1.3rem,6.6vw,2.4rem);line-height:1.3;white-space:nowrap}
+  .pg{display:inline-block;text-align:left;border:2.5px solid var(--ink);border-radius:14px;background:#fff;padding:.35rem .8rem}
+  .pg div{display:flex;align-items:center;gap:.6rem;font-size:1.3rem;line-height:1.55}
+  .pg b{font:700 .95rem 'Fredoka',sans-serif;width:4.6rem}
+  .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;font-size:.86em;margin:0 .12em}
+  .fr i{font-style:normal;padding:0 .2em}.fr i:first-child{border-bottom:2.5px solid currentColor}
+  .tag.back2{background:#DCFCE7}
+  .nexttime{text-align:center;font-weight:700;color:var(--soft);margin:.5rem auto 0;max-width:34rem}
   .big{font:700 2.6rem 'Fredoka',sans-serif;text-align:center;margin:.2rem 0}
 </style></head><body>
 <div class="wrap">
@@ -62,67 +72,399 @@
 (()=>{
 const D=window.DenStars, $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const shuf=a=>[...a].sort(()=>Math.random()-.5);
 const int=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 
-function makeP1(){
-  const qs=[];
-  // 1. Number bond to 10
-  const a=int(1,9), b=10-a;
-  qs.push({tag:'Maths',q:`Number bond to 10: ${a} + ? = 10`,ans:String(b),opts:shuf([...new Set([b,b+1,Math.max(0,b-1),b+2])].slice(0,4)).map(String),why:`${a} + ${b} = 10!`});
-  // 2. Add within 20
-  const c=int(6,9), d=int(4,9), s=c+d;
-  qs.push({tag:'Maths',q:`${c} + ${d} = ?`,ans:String(s),opts:shuf([s,s-1,s+1,s+2].map(String)),why:`Make ten first: ${c} + ${d} = ${s}.`});
-  // 3. Subtract within 20
-  const e=int(11,18), f=int(3,9), diff=e-f;
-  qs.push({tag:'Maths',q:`${e} − ${f} = ?`,ans:String(diff),opts:shuf([diff,diff+1,Math.max(1,diff-1),diff+2].map(String)),why:`${e} − ${f} = ${diff}.`});
-  // 4. Add 3 numbers
-  const g=int(2,8), h=10-g, k=int(2,8), tot=10+k;
-  qs.push({tag:'Maths',q:`${g} + ${h} + ${k} = ?`,ans:String(tot),opts:shuf([tot,tot-1,tot+1,tot+2].map(String)),why:`${g} + ${h} = 10, then 10 + ${k} = ${tot}!`});
-  // 4 P1 English items
-  const engPool=shuf([
-    {q:'Pick the right word: "I have ___ apple."',ans:'an',opts:['a','an','are','am'],why:'Use "an" before a vowel sound: an apple.'},
-    {q:'Pick the right word: "The cats ___ playing."',ans:'are',opts:['is','am','are','was'],why:'"Cats" is more than one, so use "are".'},
-    {q:'Pick the right word: "She ___ my sister."',ans:'is',opts:['is','am','are','were'],why:'Use "is" with he, she, or it.'},
-    {q:'Which word is a DOING word (verb)?',ans:'jump',opts:['jump','table','green','happy'],why:'"Jump" is an action you can do!'},
-    {q:'Which word is a DESCRIBING word (adjective)?',ans:'bright',opts:['bright','swim','chair','walk'],why:'"Bright" describes how something looks.'},
-    {q:'"___ is your bag?" Pick the best question word.',ans:'Where',opts:['Where','Who','What','When'],why:'We ask "Where" to find a place!'},
-    {q:'Pick the right word: "We saw ___ elephant at the zoo."',ans:'an',opts:['an','a','is','am'],why:'"Elephant" starts with a vowel sound, so use "an".'},
-  ]).slice(0,4).map(x=>({tag:'English',q:x.q,ans:x.ans,opts:shuf(x.opts),why:x.why}));
-  return shuf([...qs,...engPool]);
+/* ---- The question bank ----
+   A "kind" is one skill (telling the time, a or an, ...). Each level has 15+ Maths kinds that make up fresh numbers and
+   15+ English kinds that draw on a bank of sentences. Every question has exactly one right answer. */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const KINDS=[];
+const maths=(lv,id,name,make)=>KINDS.push({id:lv+'m-'+id,lv,sub:'m',name,make});
+/* a number question: wrong answers in order of preference (repeats and negatives drop out), f = how an answer is written */
+function num(q,ans,wrong,why,o={}){
+  const f=o.f||String,bad=[...new Set(wrong)].filter(n=>n!==ans&&n>=0&&Number.isInteger(n));
+  for(let d=1;bad.length<3;d++)for(const n of [ans+d,ans-d])if(n>=0&&!bad.includes(n)&&bad.length<3)bad.push(n);
+  return {q,ans:f(ans),opts:shuf([ans,...bad.slice(0,3)].map(f)),why,pic:o.pic};
 }
+/* a words question from ready-made options */
+const word=(q,ans,wrong,why,pic)=>({q,ans,opts:shuf([ans,...wrong]),why,pic});
+/* English kinds: items are [text, answer, 'wrong,wrong,wrong', why?]; ask() words the question, tell() explains it */
+const english=(lv,id,name,items,ask,tell)=>KINDS.push({id:lv+'e-'+id,lv,sub:'e',name,items,make:()=>{
+  const it=pick(items),wrong=Array.isArray(it[2])?it[2]:it[2].split(',');
+  return word(ask(it[0],it),it[1],wrong,it[3]||tell(it[1],it[0],it));
+}});
+const fillIn=t=>`Pick the right word: “${t}”`;
+const NAMES=['Mei','Ali','Ravi','Siti','Ben','Nur','Jun','Lina'];
+const pad2=n=>String(n).padStart(2,'0');
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const nth=n=>n+(['th','st','nd','rd'][n]||'th');
+const gcd=(a,b)=>b?gcd(b,a%b):a;
 
-function makeP3(){
-  const qs=[];
-  // 1. 6-9 times table
-  const a=int(6,9), b=int(4,9);
-  qs.push({tag:'Maths',q:`${a} × ${b} = ?`,ans:String(a*b),opts:shuf([a*b,a*b-a,a*b+a,a*b+2].map(String)),why:`${a} × ${b} = ${a*b}.`});
-  // 2. Inverse division
-  const c=int(6,9), d=int(3,9);
-  qs.push({tag:'Maths',q:`${c*d} ÷ ${c} = ?`,ans:String(d),opts:shuf([d,d+1,Math.max(1,d-1),d+2].map(String)),why:`Because ${c} × ${d} = ${c*d}, so ${c*d} ÷ ${c} = ${d}.`});
-  // 3. Mental addition of two 2-digit numbers
-  const e=int(24,68), f=int(15,29), s=e+f;
-  qs.push({tag:'Maths',q:`Mental sum: ${e} + ${f} = ?`,ans:String(s),opts:shuf([s,s-10,s+10,s+1].map(String)),why:`${e} + ${f} = ${s}.`});
-  // 4. 24-hour clock
-  const hr=int(1,10), mn=shuf(['00','15','30','45'])[0];
-  const h24=String(hr+12)+':'+mn;
-  qs.push({tag:'Maths',q:`Write ${hr}:${mn} p.m. in the 24-hour clock:`,ans:h24,opts:shuf([h24,String(hr).padStart(2,'0')+':'+mn,String(hr+10)+':'+mn,String(hr+11)+':'+mn]),why:`After noon, add 12 to the hour: ${hr} + 12 = ${hr+12}, so ${h24}.`});
-  // 4 P3 English items
-  const engPool=shuf([
-    {q:'Past tense of "buy": Yesterday I ___ a notebook.',ans:'bought',opts:['bought','buyed','buying','buys'],why:'"Buy" is irregular: its past tense is "bought".'},
-    {q:'Past tense of "catch": He ___ the ball cleanly.',ans:'caught',opts:['caught','catched','catching','catches'],why:'"Catch" is irregular: its past tense is "caught".'},
-    {q:'Past tense of "teach": Mrs Tan ___ us fractions.',ans:'taught',opts:['taught','teached','teaching','teaches'],why:'"Teach" is irregular: its past tense is "taught".'},
-    {q:'"___ it rained heavily, we still went out."',ans:'Although',opts:['Although','Because','So','Until'],why:'"Although" joins two contrasting ideas.'},
-    {q:'"There ___ three kittens in the basket."',ans:'are',opts:['are','is','was','has'],why:'"Three kittens" is plural, so use "are".'},
-    {q:'"She sang ___ on stage." Pick the adverb.',ans:'sweetly',opts:['sweetly','sweet','sweetness','sweets'],why:'"Sweetly" is an adverb telling HOW she sang.'},
-    {q:'"___ backpack is left by the door?"',ans:'Whose',opts:['Whose',"Who's",'Who','Which'],why:'"Whose" asks who owns something ("Who\'s" means "who is").'},
-  ]).slice(0,4).map(x=>({tag:'English',q:x.q,ans:x.ans,opts:shuf(x.opts),why:x.why}));
-  return shuf([...qs,...engPool]);
+/* small pictures */
+const svg=(w,h,label,inner)=>`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" style="max-width:${w}px">${inner}</svg>`;
+const at=(cx,cy,r,deg)=>[(cx+r*Math.cos(deg*Math.PI/180)).toFixed(1),(cy+r*Math.sin(deg*Math.PI/180)).toFixed(1)];
+function clockPic(h,m){
+  let s='<circle cx="80" cy="80" r="74" fill="#fff" stroke="#1F3A4A" stroke-width="5"/>';
+  for(let i=0;i<60;i++){const a=i*6-90,[x,y]=at(80,80,70,a),[u,v]=at(80,80,i%5?67:63,a);s+=`<path d="M${x} ${y}L${u} ${v}" stroke="#1F3A4A" stroke-width="${i%5?1:2.5}"/>`}
+  for(let i=1;i<=12;i++){const [x,y]=at(80,80,52,i*30-90);s+=`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="Fredoka,sans-serif" font-weight="600" font-size="15" fill="#1F3A4A">${i}</text>`}
+  s+=`<path class="hh" d="M80 80V46" stroke="#F97316" stroke-width="7" stroke-linecap="round" transform="rotate(${h%12*30+m/2} 80 80)"/>`;
+  s+=`<path class="mh" d="M80 80V20" stroke="#0369A1" stroke-width="4" stroke-linecap="round" transform="rotate(${m*6} 80 80)"/><circle cx="80" cy="80" r="5" fill="#1F3A4A"/>`;
+  return svg(160,160,'A clock face. The short hand is orange and the long hand is blue.',s);
 }
+const INK='stroke="#1F3A4A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
+
+/* ======== Primary 1 Maths ======== */
+maths('p1','bond10','Number bonds to 10',()=>{const a=int(1,9),b=10-a;
+  return num(`Number bond to 10: ${pick([`${a} + ?`,`? + ${a}`])} = 10`,b,[b+1,b-1,b+2],`${a} + ${b} = 10!`)});
+maths('p1','add20','Adding within 20',()=>{const c=int(6,9),d=int(4,9),s=c+d;
+  return num(`${c} + ${d} = ?`,s,[s-1,s+1,s+2],s>10?`Make ten first: ${c} + ${d} = ${s}.`:`${c} + ${d} = ${s}.`)});
+maths('p1','sub20','Subtracting within 20',()=>{const e=int(11,18),f=int(3,9),d=e-f;
+  return num(`${e} − ${f} = ?`,d,[d+1,d-1,d+2],`${e} − ${f} = ${d}.`)});
+maths('p1','add3','Adding three numbers',()=>{const g=int(2,8),h=10-g,k=int(2,8),t=10+k;
+  return num(`${g} + ${h} + ${k} = ?`,t,[t-1,t+1,t+2],`${g} + ${h} = 10, then 10 + ${k} = ${t}!`)});
+maths('p1','bond20','Number bonds to 20',()=>{const a=int(2,18),b=20-a;
+  return num(`Number bond to 20: ${pick([`${a} + ?`,`? + ${a}`])} = 20`,b,[b+1,b-1,b+10,b-10],`${a} + ${b} = 20!`)});
+maths('p1','addtens','Adding tens',()=>{const a=int(11,59),t=int(1,Math.floor((99-a)/10))*10,s=a+t;
+  return num(`${a} + ${t} = ?`,s,[s+10,s-10,a+t/10,s+1],`Add the tens. The ones stay the same: ${a} + ${t} = ${s}.`)});
+maths('p1','addones','Adding ones',()=>{const t=int(2,9)*10,o=int(1,6),b=int(2,9-o),s=t+o+b;
+  return num(`${t+o} + ${b} = ?`,s,[s+1,s-1,s+10,s-10],`Add the ones: ${o} + ${b} = ${o+b}. So ${t+o} + ${b} = ${s}.`)});
+maths('p1','subtens','Taking away tens',()=>{const t=int(3,9),o=int(1,9),b=int(1,t-1)*10,a=t*10+o,d=a-b;
+  return num(`${a} − ${b} = ?`,d,[d+10,d-10,a-b/10,d+1],`Take away the tens. The ones stay the same: ${a} − ${b} = ${d}.`)});
+maths('p1','subones','Taking away ones',()=>{const t=int(2,9)*10,o=int(4,9),b=int(2,o-1),d=t+o-b;
+  return num(`${t+o} − ${b} = ?`,d,[d+1,d-1,d+10,d-10],`Take away the ones: ${o} − ${b} = ${o-b}. So ${t+o} − ${b} = ${d}.`)});
+maths('p1','groups','Equal groups',()=>{const [g,n]=pick([[2,3],[2,4],[2,5],[2,6],[2,7],[2,8],[2,9],[2,10],[3,2],[3,3],[3,4],[3,5],[3,6],[3,10],[4,2],[4,3],[4,4],[4,5],[4,10],[5,2],[5,3],[5,4],[5,5],[5,6]]),p=g*n;
+  const [box,thing]=pick([['bags','sweets'],['boxes','pencils'],['plates','biscuits'],['vases','flowers'],['nests','eggs']]);
+  return num(Math.random()<.5?`${g} × ${n} = ?`:`${g} ${box} with ${n} ${thing} in each. How many ${thing} altogether?`,p,[p+n,p-n,g+n,p+1,p-1],`${g} groups of ${n}: ${Array(g).fill(n).join(' + ')} = ${p}.`)});
+maths('p1','share','Sharing equally',()=>{const k=int(2,5),e=int(2,Math.floor(20/k)),t=k*e,thing=pick(['sweets','stickers','grapes','marbles','cards']);
+  return num(`${t} ${thing} are shared equally among ${k} children. How many ${thing} does each child get?`,e,[e+1,e-1,k,t-k,e+2].filter(n=>n>0),`${k} groups of ${e} make ${t}, so each child gets ${e}.`)});
+maths('p1','tensones','Tens and ones',()=>{let t=int(2,9),o=int(1,9);while(o===t)o=int(1,9);const n=t*10+o,oe=o===1?'one':'ones';
+  return Math.random()<.5?num(`${t} tens and ${o} ${oe} make ?`,n,[o*10+t,t+o,n+10,n+1],`${t} tens = ${t*10}, and ${o} more makes ${n}.`)
+    :num(`${n} = ? tens and ${o} ${oe}`,t,[o,t+1,t-1,t+2],`${n} is ${t*10} and ${o}, and ${t*10} is ${t} tens.`)});
+maths('p1','compare','Comparing numbers',()=>{let t=int(2,9),o=int(1,9);while(o===t)o=int(1,9);const s=new Set([t*10+o,o*10+t]);while(s.size<4)s.add(int(11,99));
+  const a=[...s],big=Math.random()<.5,ans=big?Math.max(...a):Math.min(...a);
+  return num(`Which number is the ${big?'greatest':'smallest'}?`,ans,a,`Look at the tens first. If they are the same, look at the ones. ${ans} is the ${big?'greatest':'smallest'}.`)});
+maths('p1','pattern','Number patterns',()=>{const st=pick([1,2,5,10,-1,-2,-5,-10]),a=st>0?int(1,99-4*st):int(-4*st+1,99),n=[0,1,2,3].map(i=>a+i*st),x=a+4*st;
+  return num(`What comes next? ${n.join(', ')}, ?`,x,[x+st,n[3]+(st>0?1:-1),x+1,x-1,x+10],`The numbers go ${st>0?'up':'down'} by ${Math.abs(st)} each time, so the next one is ${x}.`)});
+maths('p1','moreless','More than, less than',()=>{const s=pick([1,10,2,5]),up=Math.random()<.5,a=up?int(11,89):int(21,99),x=up?a+s:a-s;
+  return num(`What is ${s} ${up?'more':'less'} than ${a}?`,x,[up?a-s:a+s,x+1,x-1,x+10],`${a} ${up?'+':'−'} ${s} = ${x}.`)});
+maths('p1','clock','Telling the time',()=>{const h=int(1,12),m=pick([0,0,30,30,5,10,15,20,25,35,40,45,50,55]),f=(a,b)=>`${(a+11)%12+1}:${pad2(b)}`,ans=f(h,m);
+  const bad=[...new Set([m%5===0&&m?f(m/5,h%12*5):f(12,h%12*5),f(h+1,m),f(h-1,m),f(h,(m+30)%60)])].filter(t=>t!==ans).slice(0,3);
+  return word('What time does the clock show?',ans,bad,m?`The short hand is between ${h} and ${h%12+1}, and the long hand is on ${m/5} (count in fives: ${m} minutes). It is ${ans}.`:`The short hand is on ${h} and the long hand is on 12: ${h} o’clock.`,clockPic(h,m))});
+maths('p1','later','One hour, half an hour',()=>{const h=int(1,10),half=Math.random()<.5,m=half?0:pick([0,30]),later=half?`${h}:30`:`${h+1}:${pad2(m)}`,start=`${h}:${pad2(m)}`;
+  const [who,doing]=pick([['Mei','reads'],['Ali','swims'],['Ravi','draws'],['Siti','plays'],['Ben','naps']]);
+  return word(`${who} starts at ${start} and ${doing} for ${half?'half an hour':'1 hour'}. What time does ${who} stop?`,later,(half?[`${h+1}:00`,`${h+1}:30`,`${h}:15`]:[`${h}:${m?'00':'30'}`,`${h+2}:${pad2(m)}`,`${h+1}:${m?'00':'30'}`]),half?`Half an hour is 30 minutes, so ${start} becomes ${later}.`:`One hour later the hour goes up by 1: ${later}.`)});
+const few=(n,one,many)=>`${['','one','two','three','four'][n]} ${n===1?one:many}`;
+maths('p1','coins','Counting coins',()=>{let a,b,x,y,s;do{[a,b]=pick([[50,20],[50,10],[50,5],[20,10],[20,5],[10,5]]);x=a===50?1:int(1,4);y=int(1,4);s=a*x+b*y}while(s>100);
+  return num(`Count the money: ${few(x,a+'-cent coin',a+'-cent coins')} and ${few(y,b+'-cent coin',b+'-cent coins')}.`,s,[s+b,s-b,a+b,s+10,s+5],`${a*x} cents and ${b*y} cents make ${s} cents.`,{f:n=>n+' cents'})});
+maths('p1','notes','Counting notes',()=>{let a,b,x,y,s;do{[a,b]=pick([[50,10],[50,5],[50,2],[10,5],[10,2],[5,2]]);x=a===50?1:int(1,4);y=int(1,4);s=a*x+b*y}while(s>100);
+  return num(`Count the money: ${few(x,`$${a} note`,`$${a} notes`)} and ${few(y,`$${b} note`,`$${b} notes`)}.`,s,[s+b,s-b,a+b,s+10,s+1],`$${a*x} and $${b*y} make $${s}.`,{f:n=>'$'+n})});
+maths('p1','length','Comparing lengths',()=>{const b=int(3,11),d=int(2,8),a=b+d,[x,y]=pick([['pencil','crayon'],['ribbon','straw'],['ruler','rubber'],['spoon','key'],['marker','paper clip']]);
+  return num(`A ${x} is ${a} cm long. A ${y} is ${b} cm long. How much longer is the ${x}?`,d,[a+b,d+1,d-1,b],`${a} − ${b} = ${d}, so it is ${d} cm longer.`,{f:n=>n+' cm'})});
+maths('p1','shape','Shapes',()=>{const col=pick(['#FFC83D','#38BDF8','#F97316','#86EFAC','#F9A8D4','#C4B5FD']),r=pick([0,15,30,45,-15,-30]),z=int(38,54);
+  const S={circle:`<circle cx="80" cy="70" r="${z}"/>`,square:`<rect x="${80-z}" y="${70-z}" width="${2*z}" height="${2*z}"/>`,rectangle:`<rect x="${80-z-14}" y="${70-z/2}" width="${2*z+28}" height="${z}"/>`,
+    triangle:`<path d="M80 ${70-z}L${80+z} ${70+z*.8}L${80-z} ${70+z*.8}Z"/>`,'half circle':`<path d="M${80-z} 85A${z} ${z} 0 0 1 ${80+z} 85Z"/>`,'quarter circle':`<path d="M45 110V${110-z*1.6}A${z*1.6} ${z*1.6} 0 0 1 ${45+z*1.6} 110Z"/>`};
+  const ans=pick(Object.keys(S)),turn=ans==='square'?0:r;
+  const why={circle:'It is round all the way, with no corners.',square:'It has 4 equal sides and 4 square corners.',rectangle:'It has 4 sides: 2 long and 2 short.',triangle:'It has 3 sides and 3 corners.','half circle':'It is one of the 2 equal parts of a circle.','quarter circle':'It is one of the 4 equal parts of a circle.'}[ans];
+  // a square is a special rectangle, so "rectangle" is never offered for a square
+  return word('What shape is this?',ans,shuf(Object.keys(S).filter(n=>n!==ans&&!(ans==='square'&&n==='rectangle'))).slice(0,3),why,svg(160,140,'A shape',`<g fill="${col}" ${INK} transform="rotate(${turn} 80 70)">${S[ans]}</g>`))});
+const ANIMALS=[['🐶','dog'],['🐱','cat'],['🐰','rabbit'],['🐸','frog'],['🐵','monkey'],['🐷','pig'],['🐘','elephant'],['🦁','lion'],['🐯','tiger'],['🐼','panda']];
+const row=t=>`<div class="emo">${t}</div>`;
+maths('p1','ordinal','First, second, third',()=>{const a=shuf(ANIMALS).slice(0,6),n=int(1,6),left=Math.random()<.7,i=left?n-1:6-n;
+  return word(`Which animal is ${nth(n)} from the ${left?'left':'right'}?`,a[i][1],[...new Set([a[5-i][1],a[(i+1)%6][1],a[(i+5)%6][1],a[(i+2)%6][1]])].filter(x=>x!==a[i][1]).slice(0,3),`Start from the ${left?'left':'right'} and count: the ${nth(n)} animal is the ${a[i][1]}.`,row(a.map(x=>x[0]).join(' ')))});
+maths('p1','graph','Picture graphs',()=>{const set=pick([[['🍎','apples'],['🍌','bananas'],['🍇','grapes']],[['🐶','dogs'],['🐱','cats'],['🐰','rabbits']],[['🚗','cars'],['🚌','buses'],['🚲','bicycles']]]),n=shuf([1,2,3,4,5,6,7]).slice(0,3);
+  const [i,j]=shuf([0,1,2]),hi=n[i]>n[j]?i:j,lo=hi===i?j:i,mode=int(0,1),A=set[hi][1],B=set[lo][1];
+  const pic=`<div class="pg">${set.map((x,k)=>`<div><b>${cap(x[1])}</b><span>${x[0].repeat(n[k])}</span></div>`).join('')}</div>`;
+  return mode?num(`How many more ${A} than ${B}?`,n[hi]-n[lo],[n[hi],n[lo],n[hi]+n[lo],n[hi]-n[lo]+1],`${n[hi]} − ${n[lo]} = ${n[hi]-n[lo]}.`,{pic})
+    :num(`How many ${A} and ${B} are there altogether?`,n[hi]+n[lo],[n[0]+n[1]+n[2],n[hi]-n[lo],n[hi]+n[lo]+1,n[hi]],`${n[hi]} + ${n[lo]} = ${n[hi]+n[lo]}.`,{pic})});
+maths('p1','story','Number stories',()=>{const w=pick(NAMES),t=pick(['stickers','marbles','shells','cards','balloons']),add=Math.random()<.5,a=add?int(5,11):int(9,18),b=int(3,8),x=add?a+b:a-b;
+  return num(add?`${w} has ${a} ${t} and gets ${b} more. How many ${t} does ${w} have now?`:`${w} has ${a} ${t} and gives away ${b}. How many ${t} are left?`,x,[add?a-b:a+b,x+1,x-1,x+2],`${a} ${add?'+':'−'} ${b} = ${x}.`)});
+maths('p1','words','Numbers in words',()=>{const T=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'],O=['','one','two','three','four','five','six','seven','eight','nine'];let t=int(2,9),o=int(1,9);while(o===t)o=int(1,9);
+  const n=t*10+o;return num(`Which number is ${T[t]}-${O[o]}?`,n,[o*10+t,t<9?n+10:n-10,o<9?n+1:n-1],`${cap(T[t])} is ${t*10}. ${t*10} and ${o} make ${n}.`)});
+
+/* ======== Primary 3 Maths ======== */
+maths('p3','times','Times tables',()=>{const a=int(6,9),b=int(4,9);
+  return num(`${a} × ${b} = ?`,a*b,[a*b-a,a*b+a,a*b+2],`${a} × ${b} = ${a*b}.`)});
+maths('p3','divide','Dividing',()=>{const c=int(6,9),d=int(3,9);
+  return num(`${c*d} ÷ ${c} = ?`,d,[d+1,d-1,d+2],`Because ${c} × ${d} = ${c*d}, so ${c*d} ÷ ${c} = ${d}.`)});
+maths('p3','add2','Adding in your head',()=>{const e=int(24,68),f=int(15,29),s=e+f;
+  return num(`Mental sum: ${e} + ${f} = ?`,s,[s-10,s+10,s+1],`${e} + ${f} = ${s}.`)});
+maths('p3','clock24','The 24-hour clock',()=>{const h=int(1,11),m=pick(['00','15','30','45']),t=`${h+12}:${m}`;
+  return Math.random()<.6?word(`Write ${h}:${m} p.m. in the 24-hour clock:`,t,[`${pad2(h)}:${m}`,`${h+10}:${m}`,`${h+11}:${m}`],`After noon, add 12 to the hour: ${h} + 12 = ${h+12}, so ${t}.`)
+    :word(`What is ${t} in the 12-hour clock?`,`${h}:${m} p.m.`,[`${h}:${m} a.m.`,`${h%12+1}:${m} p.m.`,`${h>2?h-2:h+2}:${m} p.m.`],`Take away 12 from the hour: ${h+12} − 12 = ${h}, so ${h}:${m} p.m.`)});
+maths('p3','sub2','Subtracting in your head',()=>{const o=int(0,6),a=int(5,9)*10+o,b=int(1,3)*10+int(o+1,9),d=a-b;
+  return num(`${a} − ${b} = ?`,d,[d+10,d-10,d+1,d+2],`${a} − ${b-b%10} = ${a-b+b%10}, then take away ${b%10} more: ${d}.`)});
+maths('p3','remainder','Remainders',()=>{const c=int(3,9),d=int(3,9),r=int(1,c-1),n=c*d+r;
+  if(Math.random()<.5)return num(`What is the remainder when ${n} is divided by ${c}?`,r,[d,r+1,r-1,c-r],`${c} × ${d} = ${c*d}, and ${n} − ${c*d} = ${r}. The remainder is ${r}.`);
+  const f=(x,y)=>`${x} R ${y}`,ans=f(d,r),bad=[...new Set([f(d+1,r),f(d,r===1?2:r-1),f(d-1,r),f(r,d)])].filter(x=>x!==ans).slice(0,3);
+  return word(`${n} ÷ ${c} = ?  (R means remainder)`,ans,bad,`${c} × ${d} = ${c*d}, with ${r} left over: ${ans}.`)});
+maths('p3','missing','Missing numbers',()=>{const a=int(6,9),b=int(3,9);
+  return num(pick([`? × ${a} = ${a*b}`,`${a} × ? = ${a*b}`,`${a*b} ÷ ? = ${a}`]),b,[b+1,b-1,b+2],`${a} × ${b} = ${a*b}, so the missing number is ${b}.`)});
+maths('p3','timestens','Multiplying tens',()=>{const a=int(2,9)*10,b=int(3,9),p=a*b;
+  return num(`${a} × ${b} = ?`,p,[p/10,p+a,p-a,p+10],`${a/10} tens × ${b} = ${p/10} tens = ${p}.`)});
+maths('p3','place','Place value',()=>{const d=shuf([1,2,3,4,5,6,7,8,9]).slice(0,4),i=int(0,3),n=+d.join(''),v=d[i]*10**(3-i);
+  return num(`In ${n}, what does the digit ${d[i]} stand for?`,v,shuf([0,1,2,3].filter(k=>k!==3-i)).map(k=>d[i]*10**k),`The ${d[i]} is in the ${['thousands','hundreds','tens','ones'][i]} place, so it stands for ${v}.`)});
+maths('p3','compare','Comparing big numbers',()=>{const [a,b,c]=shuf([1,2,3,4,5,6,7,8,9]),z=int(1,9)*1000,s=[z+a*100+b*10+c,z+b*100+a*10+c,z+a*100+c*10+b,z+c*100+b*10+a],big=Math.random()<.5,ans=big?Math.max(...s):Math.min(...s);
+  return num(`Which number is the ${big?'greatest':'smallest'}?`,ans,s,`The thousands are the same, so compare the hundreds, then the tens. ${ans} is the ${big?'greatest':'smallest'}.`)});
+maths('p3','pattern','Number patterns',()=>{const st=pick([10,50,100,200,500,1000]),up=Math.random()<.5,a=up?int(100,(9900-4*st)/10)*10:int(4*st/10+1,990)*10,k=up?st:-st,n=[0,1,2,3].map(i=>a+i*k),x=a+4*k;
+  return num(`What comes next? ${n.join(', ')}, ?`,x,[x+k,x-10,x+10,x+100],`The numbers go ${up?'up':'down'} by ${st} each time, so the next one is ${x}.`)});
+maths('p3','moreless','More than, less than',()=>{const s=pick([10,100,1000]),up=Math.random()<.5,a=int(1100,8900),x=up?a+s:a-s;
+  return num(`What is ${s} ${up?'more':'less'} than ${a}?`,x,[up?a-s:a+s,s===10?(up?a+100:a-100):(up?a+s/10:a-s/10),s===1000?(up?a+10:a-10):(up?a+1000:a-1000)],`${a} ${up?'+':'−'} ${s} = ${x}.`)});
+const dol=c=>`$${Math.floor(c/100)}.${pad2(c%100)}`;
+maths('p3','money','Adding money',()=>{const a=int(1,6)*100+int(1,9)*10,b=int(1,3)*100+int(1,9)*10,s=a+b,[x,y]=pick([['sandwich','drink'],['notebook','pen'],['muffin','juice'],['toy car','sticker']]);
+  return num(`A ${x} costs ${dol(a)} and a ${y} costs ${dol(b)}. How much is that altogether?`,s,[s+100,s-100,s+10,s-10],`Add the dollars, then the cents: ${dol(a)} + ${dol(b)} = ${dol(s)}.`,{f:dol})});
+maths('p3','change','Giving change',()=>{const p=pick([500,1000]),c=int(10,p/10-5)*10,x=p-c;
+  return num(`You buy a book for ${dol(c)} and pay with a $${p/100} note. How much change do you get?`,x,[x+100,x-100,x+10,x-10],`${dol(p)} − ${dol(c)} = ${dol(x)}.`,{f:dol})});
+maths('p3','length','Units of length',()=>{const km=Math.random()<.5,big=int(1,9),s=km?int(1,199)*5:int(1,99),ans=big*(km?1000:100)+s,u=km?['km','m',1000]:['m','cm',100];
+  return num(`${big} ${u[0]} ${s} ${u[1]} = ? ${u[1]}`,ans,[+(''+big+s),big*(km?100:1000)+s,big*10+s,ans+100,ans+10],`1 ${u[0]} = ${u[2]} ${u[1]}${big>1?`, so ${big} ${u[0]} = ${big*u[2]} ${u[1]}`:''}. Add ${s} to get ${ans} ${u[1]}.`,{f:n=>n+' '+u[1]})});
+maths('p3','massvol','Mass and volume',()=>{const [B,s]=pick([['kg','g'],['ℓ','mℓ']]),b=int(1,9),r=int(1,19)*50,t=b*1000+r;
+  return Math.random()<.5?num(`${b} ${B} ${r} ${s} = ? ${s}`,t,[b*100+r,+(''+b+r),t+100,b*1000+r/10],`1 ${B} = 1000 ${s}${b>1?`, so ${b} ${B} = ${b*1000} ${s}`:''}. Add ${r} to get ${t} ${s}.`,{f:n=>n+' '+s})
+    :word(`${t} ${s} = ?`,`${b} ${B} ${r} ${s}`,[`${b} ${B} ${r/10} ${s}`,`${b+1} ${B} ${r} ${s}`,`${b} ${B} ${r===950?850:r+50} ${s}`],`1000 ${s} = 1 ${B}${b>1?`, so ${b*1000} ${s} = ${b} ${B}`:''}, and ${r} ${s} is left.`)});
+const span=m=>m>=60?`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`:`${m} min`;
+maths('p3','duration','How long?',()=>{const s=(12+int(1,6))*60+int(0,11)*5,d=int(5,23)*5,e=s+d,f=t=>`${Math.floor(t/60)-12}:${pad2(t%60)} p.m.`,[a,b]=pick([['film','starts'],['football match','starts'],['swimming lesson','begins'],['concert','begins']]);
+  return num(`A ${a} ${b} at ${f(s)} and ends at ${f(e)} How long is it?`,d,[d+10,d>=70?d-60:d+60,d-5,d+5],`Count on from ${f(s)} to ${f(e)}: ${span(d)}.`,{f:span})});
+maths('p3','seconds','Minutes and seconds',()=>{const [B,s]=pick([['min','s'],['h','min']]),b=int(1,4),r=int(1,11)*5,t=b*60+r;
+  return num(`${b} ${B} ${r} ${s} = ? ${s}`,t,[b*100+r,t+10,t-10,t+60],`1 ${B} = 60 ${s}${b>1?`, so ${b} ${B} = ${b*60} ${s}`:''}. Add ${r} to get ${t} ${s}.`,{f:n=>n+' '+s})});
+maths('p3','equal','Equal fractions',()=>{const [b,k]=pick([[2,2],[2,3],[2,4],[2,5],[2,6],[3,2],[3,3],[3,4],[4,2],[4,3],[5,2],[6,2]]),a=int(1,b-1);
+  return num(`${a}/${b} = ?/${b*k}`,a*k,[a,a+b*k-b,a*k+1,a*k-1],`${b} × ${k} = ${b*k}, so do the same to the top: ${a} × ${k} = ${a*k}.`)});
+/* wrong fractions must not be worth the same as the answer, or as each other */
+function fracQ(q,n,d,wrong,why){const bad=[];for(const w of [...wrong,[n+1,d],[n-1,d],[n,d+1],[n+2,d],[n,d+2],[n+1,d+1],[1,d+3]]){if(w[0]<1||w[1]<2||w[0]>=w[1]||w[0]*d===n*w[1]||bad.some(x=>x[0]*w[1]===w[0]*x[1]))continue;bad.push(w);if(bad.length===3)break}
+  return word(q,`${n}/${d}`,bad.map(w=>w.join('/')),why)}
+maths('p3','simplest','Simplest form',()=>{let a,b,k;do{b=int(2,6);a=int(1,b-1);k=int(2,6)}while(gcd(a,b)>1||b*k>12);
+  return fracQ(`Write ${a*k}/${b*k} in its simplest form.`,a,b,[[a,b+1],[a+1,b+1],[a+1,b]],`Divide the top and the bottom by ${k}: ${a*k}/${b*k} = ${a}/${b}.`)});
+maths('p3','fraccomp','Comparing fractions',()=>{const same=Math.random()<.5,big=Math.random()<.5;let f;
+  if(same){const d=int(6,12);f=shuf([...Array(d-1).keys()].map(x=>x+1)).slice(0,4).map(n=>[n,d])}else{const n=int(1,3);f=shuf([...Array(12-n).keys()].map(x=>x+n+1)).slice(0,4).map(d=>[n,d])}
+  const s=[...f].sort((x,y)=>x[0]/x[1]-y[0]/y[1]),ans=big?s[3]:s[0],w=big?'greatest':'smallest';
+  return word(`Which fraction is the ${w}?`,ans.join('/'),s.filter(x=>x!==ans).map(x=>x.join('/')),same?`The parts are the same size, so compare the top numbers: ${ans.join('/')} is the ${w}.`:`The top numbers are the same. The more parts a whole is cut into, the smaller each part is, so ${ans.join('/')} is the ${w}.`)});
+maths('p3','fracadd','Adding and subtracting fractions',()=>{let d,k,a,b,D,n,plus;do{d=int(2,6);k=int(2,6);D=d*k;a=int(1,d-1);b=int(1,D-1);plus=Math.random()<.5;n=plus?a*k+b:a*k-b}while(D>12||n<1||n>=D||gcd(n,D)>1||gcd(b,D)>1||gcd(a,d)>1);
+  return fracQ(`${a}/${d} ${plus?'+':'−'} ${b}/${D} = ?`,n,D,[plus?[a+b,d+D]:[Math.abs(a-b),D-d],plus?[a+b,D]:[n+1,D],[n+2,D]],`${a}/${d} = ${a*k}/${D}, and ${a*k}/${D} ${plus?'+':'−'} ${b}/${D} = ${n}/${D}.`)});
+maths('p3','angles','Angles',()=>{const t=pick([30,40,50,60,90,90,90,120,130,140,150]),r=int(0,23)*15,[x,y]=at(100,80,72,r),[u,v]=at(100,80,72,r+t);let mark;
+  if(t===90){const [a,b]=at(100,80,16,r),[c,d]=at(100,80,16*Math.SQRT2,r+45),[e,f]=at(100,80,16,r+90);mark=`M${a} ${b}L${c} ${d}L${e} ${f}`}else{const [a,b]=at(100,80,22,r),[c,d]=at(100,80,22,r+t);mark=`M${a} ${b}A22 22 0 0 1 ${c} ${d}`}
+  const O=['smaller than a right angle','equal to a right angle','bigger than a right angle'],ans=O[t<90?0:t===90?1:2];
+  return word('Look at the marked angle. It is …',ans,O.filter(o=>o!==ans),t===90?'The little square shows a right angle, like the corner of a book.':`Think of the corner of a book. This angle is ${t<90?'less':'more'} open, so it is ${ans}.`,svg(200,160,'An angle',`<path class="arms" d="M${x} ${y}L100 80L${u} ${v}" fill="none" ${INK}/><path d="${mark}" fill="none" stroke="#F97316" stroke-width="3"/>`))});
+maths('p3','lines','Parallel and perpendicular',()=>{const k=int(0,2),r=int(0,11)*15,t=[0,90,pick([40,50,60])][k],O=['parallel','perpendicular','neither parallel nor perpendicular'];
+  const L=(cx,cy,l,a)=>{const [x,y]=at(cx,cy,l,a),[u,v]=at(cx,cy,l,a+180);return `<path class="ln" d="M${x} ${y}L${u} ${v}" ${INK}/>`},g=int(18,28);let s;
+  if(k===0){const [a,b]=at(100,80,g,r+90),[c,d]=at(100,80,g,r+270);s=L(+a,+b,62,r)+L(+c,+d,62,r)}
+  else{s=L(100,80,70,r)+L(100,80,70,r+t);if(k===1){const [a,b]=at(100,80,14,r),[c,d]=at(100,80,14*Math.SQRT2,r+45),[e,f]=at(100,80,14,r+90);s+=`<path d="M${a} ${b}L${c} ${d}L${e} ${f}" fill="none" stroke="#F97316" stroke-width="3"/>`}}
+  return word('Look at the two lines. They are …',O[k],O.filter(o=>o!==O[k]),['Parallel lines stay the same distance apart and never meet.','Perpendicular lines meet at a right angle.','They meet, but not at a right angle.'][k],svg(200,160,'Two straight lines',s))});
+maths('p3','perimeter','Perimeter',()=>{const u=pick(['cm','m']);if(Math.random()<.35){const a=int(3,12);return num(`A square has sides of ${a} ${u}. What is its perimeter?`,4*a,[2*a,3*a,a*a,4*a+2],`A square has 4 equal sides: 4 × ${a} = ${4*a} ${u}.`,{f:n=>n+' '+u})}
+  const b=int(2,9),a=b+int(1,6),p=2*(a+b);return num(`A rectangle is ${a} ${u} long and ${b} ${u} wide. What is its perimeter?`,p,[a+b,a*b,p-b,p+2],`Go all the way round: ${a} + ${b} + ${a} + ${b} = ${p} ${u}.`,{f:n=>n+' '+u})});
+maths('p3','area','Area',()=>{const u=pick(['cm²','m²']),v=u.slice(0,-1);if(Math.random()<.35){const a=int(3,9);return num(`A square has sides of ${a} ${v}. What is its area?`,a*a,[4*a,2*a,a*a+a,a*a-a],`Area = side × side: ${a} × ${a} = ${a*a} ${u}.`,{f:n=>n+' '+u})}
+  const b=int(2,8),a=int(b+1,9),p=a*b;return num(`A rectangle is ${a} ${v} long and ${b} ${v} wide. What is its area?`,p,[2*(a+b),a+b,p+a,p-b],`Area = length × width: ${a} × ${b} = ${p} ${u}.`,{f:n=>n+' '+u})});
+maths('p3','bars','Bar graphs',()=>{const names=pick([['Red','Blue','Green','Pink'],['Art','Music','PE','Maths'],['Mon','Tue','Wed','Thu'],['Apple','Mango','Pear','Plum']]),st=pick([2,5,10,20]),n=shuf([1,2,3,4,5,6]).slice(0,4),top=6;
+  let s='';for(let i=0;i<=top;i++){const y=150-i*22;s+=`<path d="M36 ${y}H250" stroke="${i?'#CBD5E1':'#1F3A4A'}" stroke-width="${i?1.5:3}"/><text x="30" y="${y}" text-anchor="end" dominant-baseline="central" font-family="Nunito,sans-serif" font-weight="700" font-size="12" fill="#1F3A4A">${i*st}</text>`}
+  names.forEach((m,i)=>{const x=50+i*50;s+=`<rect x="${x}" y="${150-n[i]*22}" width="32" height="${n[i]*22}" fill="${['#F97316','#38BDF8','#86EFAC','#F9A8D4'][i]}" stroke="#1F3A4A" stroke-width="2"/><text x="${x+16}" y="166" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="13" fill="#1F3A4A">${m}</text>`});
+  const pic=svg(260,176,'A bar graph',s),[i,j]=shuf([0,1,2,3]),a=n[i]>n[j]?i:j,b=a===i?j:i;
+  return Math.random()<.5?num(`What number does the bar for ${names[i]} show?`,n[i]*st,[n[i],(n[i]+1)*st,(n[i]-1)*st,n[i]*st+1],`Go across from the top of the ${names[i]} bar: it is at ${n[i]*st}.`,{pic})
+    :num(`How much more does ${names[a]} show than ${names[b]}?`,(n[a]-n[b])*st,[n[a]*st,n[a]-n[b],(n[a]+n[b])*st,(n[a]-n[b]+1)*st],`${n[a]*st} − ${n[b]*st} = ${(n[a]-n[b])*st}.`,{pic})});
+maths('p3','twostep','Two-step stories',()=>{const g=int(3,8),n=int(4,9),k=int(2,9),p=g*n,w=pick(NAMES),[box,t]=pick([['boxes','pens'],['bags','marbles'],['packs','cards'],['trays','eggs']]),more=Math.random()<.4,x=more?p+k:p-k;
+  return num(`${w} has ${g} ${box} of ${n} ${t}. ${w} ${more?`buys ${k} more ${t}. How many ${t} are there now`:`gives away ${k} ${t}. How many ${t} are left`}?`,x,[p,more?p-k:p+k,x+n,x+1],`${g} × ${n} = ${p}, then ${p} ${more?'+':'−'} ${k} = ${x}.`)});
+
+/* ======== Primary 1 English ======== */
+english('p1','an','a or an',[
+  ['I have ___ apple.','an'],['We saw ___ elephant at the zoo.','an'],['She ate ___ orange.','an'],['He has ___ umbrella.','an'],['I see ___ ant on the leaf.','an'],
+  ['There is ___ egg in the nest.','an'],['I saw ___ owl in the tree.','an'],['She is ___ old lady.','an'],['I have ___ dog.','a'],['It is ___ yellow bus.','a'],['He is ___ good boy.','a'],
+  ['There is ___ cat on the mat.','a'],['We need ___ ruler.','a'],['She has ___ big bag.','a'],['I want ___ banana.','a']
+ ].map(([t,a])=>[t,a,[a==='a'?'an':'a','are','am']]),fillIn,(a,t)=>{const w=t.split('___ ')[1].split(/[ .]/)[0];return a==='an'?`Use “an” before a vowel sound: an ${w}.`:`“${cap(w)}” does not start with a vowel sound, so use “a”.`});
+english('p1','be','is, am, are',[
+  ['The cats ___ playing.','are'],['She ___ my sister.','is'],['I ___ seven years old.','am'],['We ___ going to the park.','are'],['He ___ a kind boy.','is'],['They ___ my friends.','are'],['The sun ___ hot.','is'],['I ___ in Primary 1.','am'],
+  ['My shoes ___ new.','are'],['It ___ a red ball.','is'],['You ___ my best friend.','are'],['The baby ___ sleeping.','is'],['I ___ happy today.','am'],['The birds ___ in the tree.','are'],['Tom and I ___ hungry.','are']
+ ].map(([t,a])=>[t,a,['is','am','are',a==='are'?'was':'were'].filter(x=>x!==a)]),fillIn,(a)=>({are:'Use “are” with you, we, they, or more than one.',is:'Use “is” with he, she, it, or just one.',am:'Use “am” with “I”.'}[a]));
+const VERBS=['eat','sing','write','carry','bring','listen','sit','grow'],NOUNS=['banana','teacher','kitten','kitchen','elephant','umbrella','rabbit','sister'],ADJ=['happy','tall','heavy','sad','hungry','small','noisy','clever'];
+const classKind=(id,name,label,ans,A,B,tell)=>KINDS.push({id:'p1e-'+id,lv:'p1',sub:'e',name,items:ans,make:()=>{const w=pick(ans),two=shuf(A).slice(0,2),one=pick(B);return word(`Which word is a ${label}?`,w,Math.random()<.5?[...two,one]:[two[0],...shuf(B).slice(0,2)],tell(w))}});
+classKind('verb','Doing words','DOING word (verb)',['jump','eat','sing','write','read','climb','throw','swim','draw','sleep','laugh','carry','run','dance'],NOUNS,ADJ,w=>`“${cap(w)}” is an action you can do!`);
+classKind('adj','Describing words','DESCRIBING word (adjective)',['bright','happy','tall','soft','heavy','small','sad','hungry','noisy','pretty','funny','clever','angry','dirty'],VERBS,NOUNS,w=>`“${cap(w)}” tells us what someone or something is like.`);
+classKind('noun','Naming words','NAMING word (noun)',['banana','teacher','kitten','kitchen','elephant','umbrella','rabbit','sister','uncle','apple','basket','garden','table','pencil'],VERBS,ADJ,w=>`“${cap(w)}” names a person, an animal, a place or a thing.`);
+english('p1','ask','Question words',[
+  ['___ is your bag?|It is on the chair.','Where','Who,What,When'],['___ is that lady?|She is my aunt.','Who','Where,When,Why'],['___ is your birthday?|It is in June.','When','Who,Where,Why'],['___ is in your bag?|My books are in it.','What','When,Why,How'],
+  ['___ are you sad?|I am sad because I lost my toy.','Why','Who,What,Where'],['___ old are you?|I am seven.','How','Who,What,Where'],['___ do you live?|I live in Bedok.','Where','Who,What,When'],['___ ate the cake?|My brother ate it.','Who','Where,When,Why'],
+  ['___ do you go to bed?|I go to bed at nine o’clock.','When','Who,What,Where'],['___ is your name?|My name is Ravi.','What','Where,When,Why'],['___ is the floor wet?|It is wet because I spilt my water.','Why','Who,What,When'],
+  ['___ do you go to school?|I go by bus.','How','Who,What,Where'],['___ is your teacher?|My teacher is Mrs Lim.','Who','Where,When,Why'],['___ are you eating?|I am eating an apple.','What','Where,When,Why']
+ ],t=>{const [q,a]=t.split('|');return `Pick the best question word: “${q}” “${a}”`},a=>({Where:'“Where” asks about a place.',Who:'“Who” asks about a person.',When:'“When” asks about a time.',What:'“What” asks about a thing.',Why:'“Why” asks for a reason. The answer often has “because”.',How:'“How” asks in what way, or how old, how many, how big.'}[a]));
+english('p1','plural','More than one',[
+  ['cat','cats','cat,cates,caties'],['box','boxes','box,boxs,boxies'],['bus','buses','bus,buss,busies'],['child','children','child,childs,childrens'],['foot','feet','foot,foots,feets'],['tooth','teeth','tooth,tooths,teeths'],
+  ['man','men','man,mans,mens'],['baby','babies','baby,babys,babyes'],['dish','dishes','dish,dishs,dishies'],['woman','women','woman,womans,womens'],['fox','foxes','fox,foxs,foxies'],['cherry','cherries','cherry,cherrys,cherryes'],['toy','toys','toy,toies,toyes'],['egg','eggs','egg,egges,eggies']
+ ],t=>`One ${t}, two ___.`,(a,t)=>`One ${t}, two ${a}.`);
+english('p1','opposite','Opposites',[
+  ['hot','cold','sunny,red,big'],['big','small','tall,heavy,round'],['up','down','in,left,far'],['happy','sad','kind,funny,sleepy'],['tall','short','big,round,heavy'],['fast','slow','strong,loud,new'],['day','night','sun,week,rain'],['open','shut','new,full,big'],
+  ['full','empty','heavy,clean,big'],['clean','dirty','new,white,soft'],['wet','dry','cold,clean,soft'],['new','old','big,nice,clean'],['loud','quiet','fast,sad,big'],['early','late','slow,long,first'],['hard','soft','heavy,flat,cold'],['first','last','next,one,best']
+ ],t=>`What is the opposite of “${t}”?`,(a,t)=>`“${cap(a)}” is the opposite of “${t}”.`);
+english('p1','where','Where and when words',[
+  ['The milk is ___ the cup.','in','at,of,to'],['The books are ___ the shelf.','on','of,to,into'],['I wash my hands ___ dinner, so they are clean when I eat.','before','after,under,in'],['The cat hid ___ the bed. We had to bend down to see it.','under','on,over,of'],
+  ['I go to school ___ bus.','by','on,in,at'],['My birthday is ___ June.','in','on,at,under'],['We have art ___ Monday.','on','in,at,of'],['I wake up ___ six o’clock.','at','on,in,of'],['This present is ___ you.','for','at,in,up'],['I went to the zoo ___ my family.','with','at,on,of'],
+  ['The ball rolled down ___ the top of the hill.','from','with,of,in'],['She sat ___ Ali and Mei, with one friend on each side.','between','under,into,of'],['The bird flew high ___ our heads.','above','under,below,inside'],['Dad jumped ___ the pool and got wet.','into','at,of,with']
+ ],fillIn,(a,t)=>`“${t.split(/[.,?] ?/)[0].replace('___',a)}.”`);
+english('p1','pronoun','He, she, it, they',[
+  ['My sister is kind. ___ helps me.','She','He,It,They'],['My father is tall. ___ is strong.','He','She,It,They'],['The boys are hot. ___ want some water.','They','He,She,It'],['Anna and I are sisters. ___ share a room.','We','He,She,It'],['Grandma is here. ___ made soup.','She','He,It,They'],
+  ['My uncle has a van. ___ drives it to work.','He','She,It,They'],['The girls are singing. ___ sing well.','They','He,She,It'],['The cup is hot. Do not touch ___.','it','them,him,us'],['Tom is lost. Please help ___.','him','he,her,it'],['Mum is busy. Let us help ___.','her','she,him,it'],
+  ['My toys are on the floor. I must pick ___ up.','them','it,him,they'],['I am thirsty. Please give ___ some water.','me','I,my,we'],['My bag is new. I like ___ very much.','it','them,him,they'],['The books are heavy. Dad will carry ___.','them','it,him,they']
+ ],fillIn,(a,t)=>a==='me'?'After a doing word like “give”, “I” changes to “me”.':`Here “${a}” stands for “${({it:t.startsWith('The cup')?'the cup':'my bag'})[a]||(t.startsWith('Anna')?'Anna and I':t.split(/ (is|are|has) /)[0].replace(/^(The|My)/,m=>m.toLowerCase()))}”.`);
+english('p1','has','has or have',[
+  ['The rabbit ___ long ears.','has'],['I ___ two hands.','have'],['She ___ a blue bag.','has'],['They ___ a pet hamster.','have'],['He ___ a new bike.','has'],['We ___ art today.','have'],['The cats ___ soft fur.','have'],['My sister ___ long hair.','has'],
+  ['You ___ a nice smile.','have'],['A spider ___ eight legs.','has'],['The boy ___ a kite.','has'],['Birds ___ wings.','have'],['Mum ___ a red car.','has'],['Elephants ___ long trunks.','have']
+ ].map(([t,a])=>[t,a,['has','have','having','haves'].filter(x=>x!==a)]),fillIn,a=>a==='has'?'Use “has” with he, she, it, or just one.':'Use “have” with I, you, we, they, or more than one.');
+english('p1','agree','Doing words that match',[
+  ['He ___ to school every day.','walks','walk,walking,walkes'],['Birds ___ in the sky.','fly','flies,flying,flys'],['My sister ___ her teeth every night.','brushes','brush,brushing,brushs'],['Cows ___ grass.','eat','eats,eating,eates'],['The baby ___ when she is hungry.','cries','cry,crying,crys'],
+  ['We ___ football every Saturday.','play','plays,playing,playes'],['I ___ my grandma every Sunday.','visit','visits,visiting,visites'],['The sun ___ in the day.','shines','shine,shining,shineing'],['Dad ___ the car every week.','washes','wash,washing,washs'],['They ___ in a flat.','live','lives,living,liveing'],
+  ['A fish ___ in water.','swims','swim,swimming,swimes'],['My brother ___ milk every morning.','drinks','drink,drinking,drinkes'],['Bees ___ honey.','make','makes,making,maked'],['Mum ___ us a story every night.','tells','tell,telling,telles']
+ ],fillIn,(a,t)=>`“${t.replace('___',a)}” ${/s$/.test(a)?'Just one (he, she or it), so the doing word ends in s.':'With I, you, we, they, or more than one, the doing word has no s at the end.'}`);
+english('p1','rhyme','Rhyming words',[
+  ['cat','hat','cup,dog,can'],['sun','run','sit,sad,moon'],['book','look','boot,food,bag'],['tree','bee','toy,two,ten'],['cake','lake','cook,cap,kick'],['ball','tall','bell,bat,doll'],['light','night','late,leg,list'],['star','car','stop,stay,sit'],['fish','dish','fan,flash,fast'],['king','ring','kick,rug,kite'],
+  ['hop','top','hat,hip,hot'],['pen','ten','pan,pin,pet'],['boat','goat','bat,boot,bowl'],['rain','train','ran,run,rice'],['red','bed','rod,rat,bad'],['mice','rice','mat,race,miss']
+ ],t=>`Which word rhymes with “${t}”?`,(a,t)=>`“${cap(t)}” and “${a}” end with the same sound.`);
+english('p1','sound','Beginning sounds',[
+  ['ship','shoe','sock,chair,top'],['chair','cheese','shoe,car,sheep'],['thumb','three','ten,tree,frog'],['sun','sock','shop,zoo,cup'],['ball','bird','dog,pig,van'],['phone','fish','pig,pen,hat'],['cat','kite','sit,chin,gate'],['giraffe','jam','goat,girl,game'],['snake','soup','shoe,nose,zip'],
+  ['rabbit','ring','wing,leg,lion'],['knee','nose','kite,king,moon'],['whale','web','van,hat,fan'],['city','sand','cat,kite,shell'],['lion','leaf','rain,nine,web'],['monkey','milk','nest,nut,wet'],['yellow','yes','jam,lamp,zip']
+ ],t=>`Say it aloud. Which word starts with the same SOUND as “${t}”?`,(a,t)=>`Say them: “${t}”, “${a}”. They start with the same sound.`);
+const spelt=()=>'Which word is spelt correctly?',spell=a=>`It is spelt ${a.split('').join('-')}: ${a}.`;
+english('p1','spell','Spelling',[
+  ['','because','becos,becuase,becase'],['','friend','frend,freind,friand'],['','school','skool,scool,schol'],['','said','sed,siad,sayed'],['','they','thay,thei,tey'],['','water','watter,woter,wather'],['','little','littel,litle,litel'],['','people','peple,poeple,peeple'],
+  ['','mother','mothar,muther,mothre'],['','happy','hapy,happi,hapey'],['','yellow','yelow,yallow,yellou'],['','teacher','teecher,teachar,techer'],['','where','whare,wher,wheir'],['','house','hous,howse,huose'],['','rabbit','rabit,rabbitt,rabitt'],['','morning','moning,mornning,moring']
+ ],spelt,spell);
+english('p1','sentence','Capital letters and full stops',['I like to read.','My cat is black.','We went to the park.','Can you help me?','Where is my bag?','She has a red hat.','The bus is late.','Do you like milk?','He is my brother.','It is a hot day.','What is your name?','They are good friends.','The sky is blue.','Are you hungry?']
+  .map(s=>{const low=s[0].toLowerCase()+s.slice(1),q=s.endsWith('?');return ['',s,[low,s.slice(0,-1),q?s.slice(0,-1)+'.':low.slice(0,-1)]]}),()=>'Which sentence is written correctly?',a=>`Start with a capital letter and end with a ${a.endsWith('?')?'question mark, because it asks something':'full stop'}.`);
+english('p1','odd','Which one does not belong?',[
+  ['a fruit','spoon','apple,banana,mango'],['an animal','lorry','tiger,monkey,horse'],['a colour','happy','red,blue,green'],['something you ride in','sofa','bus,car,train'],['a part of the body','shirt','nose,hand,knee'],['something you wear','pillow','shirt,socks,dress'],['a person in the family','window','mother,uncle,sister'],
+  ['a day of the week','June','Monday,Friday,Sunday'],['a month','Tuesday','March,May,July'],['a number','blue','two,nine,six'],['a shape','yellow','circle,square,triangle'],['something you eat','paper','rice,bread,noodles'],['something you drink','plate','milk,water,tea'],['an insect','whale','ant,bee,butterfly'],['a job','basket','doctor,teacher,nurse']
+ ],t=>`Which one is NOT ${t}?`,(a,t)=>`“${cap(a)}” is not ${t}. The others are.`);
+const BABY=[['dog','puppy'],['cat','kitten'],['cow','calf'],['sheep','lamb'],['hen','chick'],['duck','duckling'],['lion','cub'],['horse','foal'],['pig','piglet'],['goat','kid'],['frog','tadpole'],['butterfly','caterpillar'],['kangaroo','joey']];
+KINDS.push({id:'p1e-baby',lv:'p1',sub:'e',name:'Baby animals',items:BABY,make:()=>{const [a,b]=pick(BABY);
+  return word(`A baby ${a} is called a ___.`,b,shuf(BABY.map(x=>x[1]).filter(x=>x!==b&&!(a==='duck'&&x==='chick'))).slice(0,3),`A baby ${a} is a ${b}.`)}});
+english('p1','past','It happened yesterday',[
+  ['I ___ to the zoo.','went','go,goes,going'],['We ___ noodles for lunch.','ate','eat,eats,eating'],['She ___ a rainbow.','saw','see,sees,seeing'],['The boys ___ in the park.','played','play,plays,playing'],['He ___ home in the rain.','ran','run,runs,running'],['I ___ a bad dream.','had','have,has,having'],['Mum ___ a cake.','made','make,makes,making'],
+  ['The baby ___ all her milk.','drank','drink,drinks,drinking'],['Grandpa ___ me a book.','gave','give,gives,giving'],['We ___ in a tent.','slept','sleep,sleeps,sleeping'],['She ___ next to me.','sat','sit,sits,sitting'],['My cousins ___ to my house.','came','come,comes,coming'],['Dad ___ to the shop.','walked','walk,walks,walking'],['I ___ a picture of a tree.','drew','draw,draws,drawing']
+ ].map(([t,...r])=>['Yesterday, '+(t[0]==='I'?t:t[0].toLowerCase()+t.slice(1)).replace(/^(mum|dad|grandpa) /,m=>cap(m)),...r]),fillIn,(a,t,it)=>`It happened yesterday, so “${it[2].split(',')[0]}” changes to “${a}”.`);
+
+/* ======== Primary 3 English ======== */
+english('p3','past','Past tense',[
+  ['buy|Yesterday I ___ a notebook.','bought','buyed,buying,buys'],['catch|Yesterday he ___ the ball cleanly.','caught','catched,catching,catches'],['teach|Last week Mrs Tan ___ us fractions.','taught','teached,teaching,teaches'],['bring|Yesterday she ___ her own lunch.','brought','bringed,bringing,brings'],['think|Last night I ___ about the story.','thought','thinked,thinking,thinks'],
+  ['write|Last week he ___ to his uncle.','wrote','writed,writing,writes'],['swim|Yesterday we ___ in the sea.','swam','swimmed,swimming,swims'],['break|Last night the cup ___ into pieces.','broke','breaked,breaking,breaks'],['sell|Last year they ___ their car.','sold','selled,selling,sells'],['fight|Long ago, two kings ___ over the land.','fought','fighted,fighting,fights'],
+  ['drive|Yesterday Dad ___ us to the zoo.','drove','drived,driving,drives'],['choose|Last week she ___ the blue kite.','chose','choosed,choosing,chooses'],['begin|Yesterday the show ___ at noon.','began','beginned,beginning,begins'],['hide|Last night the cat ___ under the bed.','hid','hided,hiding,hides'],['feed|This morning I ___ the fish before school.','fed','feeded,feeding,feeds'],['wear|Yesterday he ___ a red cap.','wore','weared,wearing,wears']
+ ],t=>{const [v,s]=t.split('|');return `Past tense of “${v}”: ${s}`},(a,t)=>`“${cap(t.split('|')[0])}” is irregular: its past tense is “${a}”.`);
+english('p3','perfect','has done, have eaten',[
+  ['I have ___ my lunch.','eaten','ate,eat,eating'],['She has ___ her homework.','done','did,do,doing'],['He has ___ the window.','broken','broke,break,breaking'],['They have ___ home.','gone','went,go,going'],['She has ___ a letter to her aunt.','written','wrote,write,writing'],['We have ___ that film before.','seen','saw,see,seeing'],['The boy has ___ asleep.','fallen','fell,fall,falling'],
+  ['Someone has ___ my pencil.','taken','took,take,taking'],['I have ___ her a present.','given','gave,give,giving'],['The bird has ___ away.','flown','flew,fly,flying'],['He has ___ a picture of a horse.','drawn','drew,draw,drawing'],['The bell has ___, so go to class.','rung','rang,ring,ringing'],['We have ___ all the juice.','drunk','drank,drink,drinking'],['She has ___ a blue dress to wear.','chosen','chose,choose,choosing'],['I have ___ to Mrs Lee about it.','spoken','spoke,speak,speaking']
+ ],fillIn,(a,t,it)=>`After “has” or “have” we say “${a}”, not “${it[2].split(',')[0]}”.`);
+english('p3','ing','Is it happening now?',[
+  ['Look! The baby ___ to the door.','is crawling','are crawling,crawling,crawl'],['Listen! The birds ___.','are singing','is singing,singing,sings'],['The boys ___ football now.','are playing','is playing,plays,was playing'],['I ___ my homework now, so I cannot play.','am doing','is doing,are doing,doing'],['While Mum ___ dinner, the phone rang.','was cooking','were cooking,is cooking,cooking'],
+  ['They ___ television when the lights went out.','were watching','was watching,are watching,watching'],['It ___ heavily now, so take an umbrella.','is raining','are raining,were raining,raining'],['We ___ for the bus when we saw Uncle Tan.','were waiting','was waiting,are waiting,waiting'],['Be quiet! The baby ___.','is sleeping','are sleeping,sleeping,sleep'],['Sara ___ her bicycle when she fell.','was riding','were riding,is riding,riding'],
+  ['At this moment, the pupils ___ a test.','are taking','is taking,was taking,takes'],['Look! The monkeys ___ up the tree.','are climbing','is climbing,climbs,climbing'],['Father ___ the car now.','is washing','are washing,were washing,wash'],['I ___ in bed when I heard a loud noise.','was lying','were lying,are lying,lying']
+ ],fillIn,a=>/^was|^were/.test(a)?`It was going on when something else happened, so use “${a}”.`:`It is happening now, so use “${a}”.`);
+english('p3','agree','Subject and verb agree',[
+  ['There ___ three kittens in the basket.','are','is,was,has','“Three kittens” is plural, so use “are”.'],['There ___ some milk in the fridge.','is','are,were,have','We cannot count milk, so use “is”.'],['Each of the pupils ___ a locker.','has','have,having,are','“Each” means one at a time, so use “has”.'],['Everyone ___ here today.','is','are,am,were','“Everyone” takes a singular verb: is.'],
+  ['The box of pencils ___ on the table.','is','are,were,am','There is one box, so use “is”.'],['My scissors ___ blunt.','are','is,was,has','“Scissors” is always plural, so use “are”.'],['One of my friends ___ in Bedok.','lives','live,living,have lived','Only one friend, so use “lives”.'],['Mathematics ___ my favourite subject.','is','are,were,am','“Mathematics” is one subject, so use “is”.'],
+  ['Ben and his sister ___ to school together every day.','walk','walks,walking,is walking','Ben and his sister are two people, so use “walk”.'],['The children ___ waiting at the gate.','are','is,was,has','“Children” is plural, so use “are”.'],['Nobody ___ the answer.','knows','know,knowing,are knowing','“Nobody” takes a singular verb: knows.'],['The news ___ good.','is','are,were,have','“News” looks plural, but it takes “is”.'],
+  ['Everybody ___ ice cream.','likes','like,liking,are liking','“Everybody” takes a singular verb: likes.'],['The teacher with the long sleeves ___ kind.','is','are,were,am','There is one teacher, so use “is”.'],['These trousers ___ too long for me.','are','is,was,has','“Trousers” is always plural, so use “are”.'],['There ___ many people at the beach yesterday.','were','was,is,are','Many people, and it was yesterday, so use “were”.']
+ ],fillIn,a=>a);
+english('p3','adverb','Adverbs',[
+  ['She sang ___ on stage.','sweetly','sweet,sweetness,sweets'],['The thief crept ___ past the dog.','quietly','quiet,quietness,quieten'],['Please carry the eggs ___.','carefully','careful,care,carefulness'],['“Go away!” he shouted ___.','angrily','angry,anger,angriest'],['The children played ___ in the sand.','happily','happy,happiness,unhappy'],['Write your name ___ on the paper.','neatly','neat,neatness,neatest'],
+  ['The soldiers fought ___.','bravely','brave,bravery,bravest'],['He answered the lady ___.','politely','polite,politeness,politest'],['It rained ___ all night.','heavily','heavy,heaviness,heaviest'],['She waited ___ for her turn.','patiently','patient,patience,patients'],['He ran ___ to catch the bus.','quickly','quick,quickness,quicken'],['The boy ___ dropped the vase.','accidentally','accident,accidental,accidents'],['She spoke ___ to the lost child.','kindly','kind,kindness,unkind'],['The dancer moved ___ across the stage.','gracefully','graceful,grace,gracefulness']
+ ],t=>`Pick the adverb: “${t}”`,a=>`“${cap(a)}” is an adverb. It tells us HOW it was done.`);
+english('p3','who','who, whose, which',[
+  ['___ backpack is this? It is Ben’s.','Whose','Who’s,Who,Whom'],['___ at the door? It is Uncle Lim.','Who’s','Whose,Who,Whom'],['The boy ___ won the race is my cousin.','who','whose,which,whom'],['The girl ___ bag was lost cried.','whose','who,who’s,which'],['The book ___ is on the table is mine.','which','who,whose,whom'],['___ coming to your party?','Who’s','Whose,Who,Whom'],['___ turn is it to clean the board?','Whose','Who’s,Who,Whom'],
+  ['The dog ___ barked all night belongs to Mr Goh.','which','whose,who’s,whom'],['I know the man ___ drives this bus.','who','whose,which,whom'],['___ shoes are these? They are Siti’s.','Whose','Who’s,Who,Whom'],['The nurse ___ helped me was kind.','who','which,whose,whom'],['The pupil ___ drawing won a prize is Ravi.','whose','who,who’s,which'],['___ been eating my biscuits?','Who’s','Whose,Who,Whom'],['The bus ___ goes to the zoo is late.','which','who,whose,whom']
+ ],fillIn,(a,t)=>({whose:'“Whose” shows who owns something.','who’s':t.includes(' been ')?'“Who’s” is short for “who has”.':'“Who’s” is short for “who is”.',who:'Use “who” for a person.',which:'Use “which” for a thing or an animal.'}[a.toLowerCase()]));
+english('p3','join','Joining ideas',[
+  ['___ it rained heavily, we still went out.','Although','Because,So,Or','“Although” joins two contrasting ideas.'],['It was raining, ___ we took our umbrellas.','so','but,or,unless','“So” tells us the result.'],['She could not reach the shelf ___ she was too short.','because','although,but,so','“Because” gives the reason.'],['Take an umbrella, ___ you will get wet.','or','and,but,although','“Or” tells us what happens if you do not.'],
+  ['He ran fast, ___ he still missed the bus.','but','so,because,or','“But” joins two contrasting ideas.'],['Wait here ___ I come back.','until','because,but,although','“Until” means up to that time.'],['You cannot go out ___ you finish your homework.','unless','because,or,but','“Unless” means “if you do not”.'],['___ he was ill, he did not go to school.','Because','Although,But,So','“Because” gives the reason.'],
+  ['Brush your teeth ___ you go to bed.','before','although,but,unless','Teeth first, then bed, so use “before”.'],['We had to stay in the hall ___ the rain stopped, and then we went home.','until','because,than,or','“Until” means up to that time.'],['I like fish, ___ my brother does not.','but','so,because,or','“But” joins two contrasting ideas.'],['___ you run, you will catch the bus.','If','Unless,But,So','“If” tells us what must happen first.'],
+  ['I set the table ___ Dad was cooking dinner, so we finished at the same time.','while','unless,than,or','“While” means at the same time.'],['She opened the window ___ she wanted some fresh air.','because','although,so,but','“Because” gives the reason.'],['The bag was old, ___ it was still strong.','but','so,or,because','“But” joins two contrasting ideas.']
+ ],fillIn,a=>a);
+english('p3','self','myself, mine, their',[
+  ['I cut ___ with the knife by accident.','myself','me,my,mine'],['The cat licked ___ clean.','itself','themselves,ourselves,its'],['The girls made the cake by ___.','themselves','herself,ourselves,theirs'],['He looked at ___ in the mirror.','himself','hisself,he,themselves'],['She hurt ___ when she fell.','herself','himself,she,themselves'],['We enjoyed ___ at the party.','ourselves','us,ourself,themselves'],
+  ['This book is ___; it belongs to me.','mine','my,me,I'],['That house is ___. We live there.','ours','our,us,we'],['The red bag is ___; she left it here.','hers','her,she,herself'],['Those kites are ___; the boys made them.','theirs','their,them,they'],['Is this pen ___? I found it under your desk.','yours','your,you,yourself'],['The bird built ___ nest in the tree.','its','it’s,it,itself'],
+  ['Children, please help ___ to some cake.','yourselves','yourself,your,yours'],['You must do the work by ___, Ali.','yourself','you,yours,himself'],['The children tidied ___ room.','their','there,they’re,theirs']
+ ],fillIn,(a,t)=>/sel/.test(a)?`The same person or animal does it and gets it, or does it alone, so use “${a}”.`:/^(its|their)$/.test(a)?`“${cap(a)}” shows who owns the ${t.includes('nest')?'nest':'room'}.`:`“${cap(a)}” shows who owns it, and no noun comes after it.`);
+english('p3','compare','big, bigger, biggest',[
+  ['An elephant is ___ than a horse.','bigger','big,biggest,more bigger'],['This is the ___ day of my life.','happiest','happier,happily,most happiest'],['Gold is ___ expensive than silver.','more','most,much,many'],['Sam is ___ at maths than I am.','better','good,best,more better'],['That was the ___ film I have ever seen.','worst','worse,bad,baddest'],['My bag is ___ than yours.','heavier','heavy,heaviest,more heavier'],['She is the ___ of all the girls in the class.','tallest','taller,tall,most tallest'],
+  ['This question is as ___ as that one.','easy','easier,easiest,easily'],['Today is ___ than yesterday.','hotter','hot,hottest,more hotter'],['My story is ___ than Ali’s.','longer','long,longest,more longer'],['Of the three boys, Raj runs the ___.','fastest','faster,fast,more faster'],['A snail is ___ than a rabbit.','slower','slow,slowest,more slower'],['This is the ___ beautiful flower in the garden.','most','much,many,best'],['My cold is ___ today than it was yesterday.','worse','worst,bad,more worse']
+ ],fillIn,(a,t)=>/ than /.test(t)?`“Than” compares two, so use “${a}”.`:/ as ___ as /.test(t)?'Between “as … as”, the word does not change: easy.':`It is top of a whole group, so use “the ${a}”.`);
+english('p3','prep','Prepositions',[
+  ['She is good ___ drawing.','at','in,on,of'],['I am afraid ___ spiders.','of','from,at,with'],['He is interested ___ insects.','in','at,on,of'],['The jug is full ___ water.','of','with,by,from'],['We arrived ___ the airport early.','at','to,on,into'],['Mei is looking ___ her lost key.','for','to,of,on'],['This bag belongs ___ me.','to','for,of,at'],['Wash your hands ___ soap.','with','by,at,of'],
+  ['I have lived here ___ 2019.','since','for,at,by'],['We played ___ two hours.','for','since,at,on'],['She divided the cake ___ her five friends.','among','from,at,of'],['The shop is open from nine ___ six.','to','at,for,by'],['He was angry ___ me for being late.','with','to,of,on'],['We walked ___ the bridge to reach the other side.','across','into,between,at'],['Thank you ___ your help.','for','of,to,with']
+ ],fillIn,(a,t)=>a==='since'?'Use “since” with the time it started, and “for” with how long.':t.includes('two hours')?'Use “for” with how long, and “since” with the time it started.':`These words go together: “${t.replace('___',a)}”`);
+english('p3','same','Words that mean the same',[
+  ['begin','start','stop,wait,carry'],['enormous','huge','tiny,quiet,narrow'],['rapid','quick','slow,loud,gentle'],['ill','sick','healthy,sleepy,lonely'],['silent','quiet','noisy,empty,dark'],['error','mistake','answer,lesson,question'],['wealthy','rich','poor,clever,famous'],['frightened','scared','angry,proud,bored'],
+  ['shut','close','open,push,lift'],['difficult','hard','easy,long,boring'],['glad','happy','sorry,tired,shy'],['reply','answer','ask,shout,listen'],['gift','present','ticket,party,card'],['repair','mend','break,paint,borrow'],['choose','pick','lose,count,hide'],['hurry','rush','rest,wander,hide']
+ ],t=>`Which word means almost the same as “${t}”?`,(a,t)=>`“${cap(t)}” and “${a}” mean almost the same.`);
+english('p3','opposite','Opposites',[
+  ['ancient','modern','old,broken,huge'],['arrive','depart','reach,travel,visit'],['borrow','lend','keep,buy,steal'],['brave','cowardly','strong,polite,lazy'],['remember','forget','think,learn,repeat'],['polite','rude','kind,shy,quiet'],['increase','decrease','grow,add,improve'],['wide','narrow','deep,large,flat'],['asleep','awake','tired,dreaming,quiet'],
+  ['victory','defeat','prize,match,medal'],['generous','selfish','helpful,rich,gentle'],['accept','refuse','receive,agree,offer'],['deep','shallow','wide,dark,steep'],['rough','smooth','hard,bumpy,heavy'],['noisy','quiet','loud,busy,crowded'],['careful','careless','caring,tidy,slow'],['heavy','light','large,dark,solid']
+ ],t=>`What is the opposite of “${t}”?`,(a,t)=>`“${cap(a)}” is the opposite of “${t}”.`);
+english('p3','group','Words for groups',[
+  ['bees','swarm','flock,choir,loaf'],['cows','herd','swarm,choir,litter'],['wolves','pack','flock,choir,fleet'],['fish','school','herd,class,choir'],['grapes','bunch','herd,swarm,team'],['newborn puppies','litter','swarm,flock,school'],['flowers','bouquet','herd,flock,crew'],['stairs','flight','fleet,crowd,pack'],
+  ['lions','pride','swarm,fleet,class'],['ships','fleet','herd,flock,pride'],['birds','flock','herd,litter,school'],['sailors','crew','herd,swarm,litter'],['singers','choir','fleet,flock,litter'],['thieves','gang','flight,fleet,choir']
+ ],t=>`Which word fits? A ___ of ${t}.`,(a,t)=>`We say a ${a} of ${t}.`);
+english('p3','speech','Speech marks',[['Where are you going?','asked Mum'],['I am hungry','said Ali'],['Please close the door','said Mrs Lee'],['Can I play too?','asked Ben'],['The bus is late','said Siti'],['What time is it?','asked Dad'],['We won the match','said the captain'],['Have you seen my cat?','asked Mei'],['Dinner is ready','said Grandma'],['Who took my pen?','asked Ravi'],['It is raining again','said Nur'],['May I borrow a pencil?','asked Jun'],['I will help you','said the nurse'],['How old are you?','asked the doctor']]
+  .map(([s,by])=>{const q=s.endsWith('?'),b=q?s.slice(0,-1):s,m=q?'?':',';return [by,`“${b}${m}” ${by}.`,[`“${b}”${m} ${by}.`,`“${b}${m} ${by}.”`]]}),()=>'Which sentence uses speech marks correctly?',(a,by)=>`The speech marks go round only the words spoken, with the ${a.includes('?')?'question mark':'comma'} inside them.`);
+english('p3','short','Short forms',[
+  ['do not','don’t','do’nt,dont,dont’'],['cannot','can’t','ca’nt,cant,cant’'],['I will','I’ll','Il’l,Ill,I’l'],['they are','they’re','their,there,theyr’e'],['will not','won’t','willn’t,wont,wo’nt'],['it is','it’s','its,its’,i’ts'],['we have','we’ve','weve,wev’e,w’eve'],['is not','isn’t','is’nt,isnt,isnt’'],
+  ['did not','didn’t','did’nt,didnt,didnt’'],['you are','you’re','your,youre,your’e'],['she is','she’s','shes,shes’,sh’es'],['would not','wouldn’t','would’nt,wouldnt,wouldnt’'],['let us','let’s','lets,lets’,le’ts'],['we will','we’ll','well,wel’l,w’ell'],['I am','I’m','Im,Im’,I’am'],['have not','haven’t','have’nt,havent,havent’']
+ ],t=>`Which is the short form of “${t}”?`,(a,t)=>`The apostrophe goes where letters are left out: “${t}” becomes “${a}”.`);
+english('p3','homophone','Sound-alike words',[
+  ['I can ___ the birds singing.','hear','here,hair,hare'],['We walked ___ the long tunnel.','through','threw,though,throne'],['The wind ___ my hat away.','blew','blue,blown,blow'],['I ___ he was right.','knew','new,now,knee'],['There are seven days in a ___.','week','weak,wick,walk'],['Please wait ___ until I come back.','here','hear,hair,heir'],['The ___ shone brightly in the sky.','sun','son,sung,soon'],['She bought a new ___ of shoes.','pair','pear,pier,pain'],
+  ['I ate a ___ of cake.','piece','peace,peas,pace'],['He will ___ a letter to his aunt.','write','right,white,ride'],['The ___ wore armour and rode a horse.','knight','night,kite,knit'],['Do not ___ water. Turn off the tap.','waste','waist,west,wait'],['The dog wagged its ___.','tail','tale,tall,tell'],['They took off ___ shoes.','their','there,they’re,them'],['Mix the ___ and eggs to make a cake.','flour','flower,floor,flow'],['I have ___ brothers and one sister.','two','too,to,toe'],['The postman brought the ___.','mail','male,meal,mall']
+ ],fillIn,(a,t)=>`Here the right spelling is “${a}”: “${t.split('. ')[0].replace(/\.$/,'').replace('___',a)}.”`);
+english('p3','spell','Spelling',[
+  ['','beautiful','beautifull,beutiful,beatiful'],['','favourite','favourit,faverite,favouritte'],['','different','diffrent,diferent,differant'],['','tomorrow','tommorow,tomorow,tommorrow'],['','surprise','suprise,supprise,serprise'],['','neighbour','nieghbour,neighber,naybour'],['','library','libary,librery,liberry'],['','believe','beleive,belive,beleave'],['','minute','minite,minnute,minut'],['','February','Febuary,Februry,Feburary'],
+  ['','bicycle','bycicle,bicicle,bicycel'],['','vegetable','vegtable,vegitable,vegetabel'],['','hospital','hospitle,hospitel,hosptial'],['','umbrella','umbrela,umberella,umbrellar'],['','medicine','medisine,medicin,medcine'],['','sandwich','sandwhich,sandwitch,sanwich'],['','Wednesday','Wensday,Wednessday,Wedensday']
+ ],spelt,spell);
+const JOBS=[['flies a plane','pilot'],['looks after your teeth','dentist'],['makes things out of wood','carpenter'],['bakes bread and cakes','baker'],['sells flowers in a shop','florist'],['looks after the books in a library','librarian'],['travels into space','astronaut'],['cuts and sells meat','butcher'],['mends water pipes','plumber'],['makes clothes','tailor'],['treats sick animals','vet'],['cooks in a restaurant','chef'],['looks after the plants in a garden','gardener'],['writes books','author']];
+KINDS.push({id:'p3e-jobs',lv:'p3',sub:'e',name:'People at work',items:JOBS,make:()=>{const [a,b]=pick(JOBS),near={baker:'chef',chef:'baker',florist:'gardener',gardener:'florist',butcher:'chef'}[b],an=/^[aeiou]/.test(b)?'an':'a';
+  return word(`Someone who ${a} is called …`,`${an} ${b}`,shuf(JOBS.map(x=>x[1]).filter(x=>x!==b&&x!==near)).slice(0,3).map(x=>(/^[aeiou]/.test(x)?'an ':'a ')+x),`${cap(an)} ${b} ${a}.`)}});
+english('p3','many','much, many, few, little',[
+  ['How ___ sugar do you want?','much','many,few,a','We cannot count sugar, so use “much”.'],['There are too ___ cars on the road.','many','much,little,any','We can count cars, so use “many”.'],['I have only a ___ friends.','few','little,much,many','We can count friends, so use “a few”.'],['There is only a ___ milk left.','little','few,many,much','We cannot count milk, so use “a little”.'],['How ___ children are there?','many','much,little,any','We can count children, so use “many”.'],
+  ['We do not have ___ time.','much','many,few,a','We cannot count time like this, so use “much”.'],['Is there ___ water in the bottle?','any','many,few,a','Use “any” in a question like this.'],['___ pupil must bring a pencil case.','Every','All,Many,Both','“Pupil” is singular, so use “every”.'],['___ of the twins are in my class.','Both','Every,Much,Either','Twins are two people, and the verb is “are”, so use “both”.'],['There isn’t ___ bread left.','any','some,many,a','After “isn’t”, use “any”.'],
+  ['She has ___ books than I do.','fewer','less,few,much','We can count books, so use “fewer”.'],['He ate too ___ sweets and felt sick.','many','much,little,any','We can count sweets, so use “many”.'],['Please add a ___ salt to the soup.','little','few,many,much','We cannot count salt, so use “a little”.'],['Very ___ people came, so the hall was almost empty.','few','little,much,any','We can count people, so use “few”.']
+ ],fillIn,a=>a);
+english('p3','prefix','un-, dis-, in-, im-',[['happy','un'],['kind','un'],['lucky','un'],['tidy','un'],['safe','un'],['fair','un'],['agree','dis'],['obey','dis'],['honest','dis'],['appear','dis'],['correct','in'],['visible','in'],['possible','im'],['polite','im'],['patient','im']]
+  .map(([w,p])=>[w,p+w,['un','dis',p==='im'?'in':/^p/.test(w)?'im':'in','mis'].filter(x=>x!==p&&!(x==='in'&&w==='patient')).slice(0,3).map(x=>x+w)]),t=>`Which word is the opposite of “${t}”?`,(a,t)=>`Add “${a.slice(0,a.length-t.length)}” to the front: “${a}” means not “${t}”.`.replace(/means not “(agree|obey|appear)”/,'is the opposite of “$1”'));
+
+/* ---- Each child's own memory (localStorage denSprint:<child>) ----
+   miss: kinds still to be beaten, {kind: {left: right answers still needed, last: when it was last asked}}
+   recent: the kinds asked lately at each level, so tomorrow looks different; seen: the last few questions of each kind */
+const NEED=2, RECENT=8, SEEN=8, BACK=2;
+const child=()=>{const u=D&&D.who();return D&&D.USERS[u]?u:'guest'};
+const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
+function memo(u){let m={};try{m=obj(JSON.parse(localStorage.getItem('denSprint:'+u)))}catch(e){}return {v:1,miss:obj(m.miss),recent:obj(m.recent),seen:obj(m.seen)}}
+function remember(u,f){const m=memo(u);f(m);try{localStorage.setItem('denSprint:'+u,JSON.stringify(m))}catch(e){}}
+const list=x=>Array.isArray(x)?x:[];
+const sig=q=>{let h=2166136261;for(const c of q.q+'|'+q.ans)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
+
+/* a question of this kind that the child has not just had */
+function fresh(kind,m){const seen=list(m.seen[kind.id]);let q;for(let i=0;i<40;i++){q=kind.make();if(!seen.includes(sig(q)))break}
+  return Object.assign(q,{kind,tag:kind.sub==='m'?'Maths':'English'})}
+
+/* 8 different kinds, 4 Maths + 4 English: up to two missed kinds first, then kinds not asked in the last two sprints */
+function makeSprint(lv,u){
+  const m=memo(u),all=KINDS.filter(k=>k.lv===lv),due=shuf(all.filter(k=>m.miss[k.id])).sort((a,b)=>(m.miss[a.id].last||0)-(m.miss[b.id].last||0));
+  const back=due.slice(0,BACK),out=[];
+  for(const sub of ['m','e']){
+    const mine=back.filter(k=>k.sub===sub),recent=list(m.recent[lv+sub]);
+    const rank=k=>due.includes(k)?1000:recent.indexOf(k.id)+1;   // 0 = not asked lately; the longest ago comes next
+    const rest=shuf(all.filter(k=>k.sub===sub&&!mine.includes(k))).sort((a,b)=>rank(a)-rank(b));
+    out.push(...mine,...rest.slice(0,4-mine.length));
+  }
+  return shuf(out).map(k=>Object.assign(fresh(k,m),{again:back.includes(k)}));
+}
+function noteAsked(u,q){remember(u,m=>{const k=q.kind,r=k.lv+k.sub;
+  m.recent[r]=[...list(m.recent[r]).filter(x=>x!==k.id),k.id].slice(-RECENT);
+  m.seen[k.id]=[...list(m.seen[k.id]),sig(q)].slice(-SEEN)})}
+/* right or wrong on the first tap */
+function noteAnswer(u,q,right){remember(u,m=>{const id=q.kind.id,w=m.miss[id];
+  if(!right)m.miss[id]={left:NEED,last:Date.now()};
+  else if(w){w.left=Math.min(NEED,+w.left||NEED)-1;w.last=Date.now();if(w.left<1)delete m.miss[id]}})}
+
+/* The sprint stars are for one sprint a day, whichever level (the key has the day only; keys from before had the level too) */
+function gotToday(u){const pre='sprint.html#'+todayStr(),hit=k=>typeof k==='string'&&k.startsWith(pre),b=D.book(u);
+  return b.log.some(e=>e.stars>0&&hit(e.key))||Object.keys(b.srv&&b.srv.recent||{}).some(hit)}
+
+/* fractions stand up, like in a book */
+const show=t=>esc(t).replace(/(\d+|\?)\/(\d+)/g,'<span class="fr"><i>$1</i><i>$2</i></span>');
 
 let level=(D&&D.who()==='megan')?'p3':'p1';
-let qs=[], idx=0, firstRight=0, missed=0, t0=0, timer=null;
+let qs=[], idx=0, firstRight=0, missed=[], t0=0, timer=null, player='guest';
 
 function setLevel(lv){
   level=lv;
@@ -137,23 +479,24 @@ function fmtTime(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+Str
 
 function start(){
   clearInterval(timer);
-  qs=level==='p1'?makeP1():makeP3();
-  idx=0;firstRight=0;missed=0;t0=Date.now();
+  player=child();qs=makeSprint(level,player);
+  idx=0;firstRight=0;missed=[];t0=Date.now();
   drawQ();
   timer=setInterval(()=>{const el=$('clk');if(el)el.textContent='⏱ '+fmtTime(Date.now()-t0)},500);
 }
 
 function drawQ(){
   if(idx>=qs.length){finish();return}
-  const q=qs[idx], pct=Math.round((idx/qs.length)*100);
+  const q=qs[idx], who=player, pct=Math.round((idx/qs.length)*100);
   $('box').innerHTML=`
     <div class="meta"><span>Question ${idx+1} of ${qs.length}</span><span id="clk">⏱ ${fmtTime(Date.now()-t0)}</span></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
-    <span class="tag${q.tag==='English'?' eng':''}">${q.tag} · ${level.toUpperCase()}</span>
-    <div class="qtext">${esc(q.q)}</div>
-    <div class="opts" id="opts">${q.opts.map(o=>`<button type="button" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+    <span class="tag${q.tag==='English'?' eng':''}">${q.tag} · ${level.toUpperCase()}</span>${q.again?' <span class="tag back2">💪 One to beat</span>':''}
+    <div class="qtext">${show(q.q)}</div>${q.pic?`<div class="pic">${q.pic}</div>`:''}
+    <div class="opts" id="opts">${q.opts.map(o=>`<button type="button" data-o="${esc(o)}">${show(o)}</button>`).join('')}</div>
     <div class="fb" id="fb" hidden></div>
     <div class="acts" id="acts"></div>`;
+  noteAsked(who,q);
   let tried=false, done=false;
   $('opts').querySelectorAll('button').forEach(b=>b.onclick=()=>{
     if(done)return;
@@ -161,14 +504,14 @@ function drawQ(){
     if(val===q.ans){
       done=true;b.classList.add('ok');
       $('opts').querySelectorAll('button').forEach(x=>x.disabled=true);
-      if(!tried)firstRight++;
+      if(!tried){firstRight++;noteAnswer(who,q,true)}
       dispatchEvent(new CustomEvent('den:answer',{detail:{first:!tried}}));
-      $('fb').hidden=false;$('fb').innerHTML='✅ <b>Spot on!</b> '+esc(q.why);
+      $('fb').hidden=false;$('fb').innerHTML='✅ <b>Spot on!</b> '+show(q.why);
       $('acts').innerHTML=`<button type="button" class="btn" id="nxt">${idx+1<qs.length?'Next ▶':'See score 🎉'}</button>`;
       $('nxt').onclick=()=>{idx++;drawQ()};
       $('nxt').focus();
     }else{
-      if(!tried){tried=true;missed++}
+      if(!tried){tried=true;missed.push(q.kind.name);noteAnswer(who,q,false)}
       b.classList.add('no');b.disabled=true;
       $('fb').hidden=false;$('fb').innerHTML='🤔 Not quite — try another choice!';
     }
@@ -181,9 +524,9 @@ function finish(){
   let starNote='';
   const u=D&&D.who();
   if(D&&D.USERS[u]&&firstRight>=6){
-    const key='sprint.html#'+todayStr()+':'+level;
+    const key='sprint.html#'+todayStr();
     const val=firstRight===qs.length?2:1;
-    const res=D.record(u,{type:'attempt',key,ok:true,value:val,deck:'sprint.html',note:`Daily Quick Sprint (${level.toUpperCase()}) · ${firstRight}/${qs.length}`});
+    const res=gotToday(u)?{stars:0}:D.record(u,{type:'attempt',key,ok:true,value:val,deck:'sprint.html',note:`Daily Quick Sprint (${level.toUpperCase()}) · ${firstRight}/${qs.length}`});
     if(res.stars)starNote=`⭐ +${res.stars} daily sprint star${res.stars>1?'s':''} banked for ${D.USERS[u]}!`;
     else starNote='You already collected today\'s Quick Sprint stars — great extra practice!';
   }
@@ -191,6 +534,7 @@ function finish(){
     <div class="big">${firstRight} / ${qs.length} ⭐</div>
     <p style="text-align:center;font-weight:800;margin:.2rem 0">Finished in ${elapsed}!</p>
     ${starNote?`<p style="text-align:center;font-weight:800;color:#16A34A">${esc(starNote)}</p>`:''}
+    ${missed.length?`<p class="nexttime">💪 To beat another day: ${missed.map(esc).join(' · ')}</p>`:''}
     <div class="acts">
       <button type="button" class="btn" id="again">⚡ Another Sprint</button>
       <a class="btn" href="index.html" style="background:#fff">🏠 Back to the Den</a>
@@ -198,6 +542,7 @@ function finish(){
   $('again').onclick=start;
 }
 
+window.DenSprint={KINDS,makeSprint};   // for checking the question bank
 setLevel(level);
 })();
 </script>
