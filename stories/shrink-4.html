@@ -654,6 +654,19 @@ function capFlush(){const el=document.getElementById('capstrip');if(!el)return;e
 /* story page: scene + a parchment caption at the top (the storybook text) */
 function story(part,title,who,cap,scene,say,extra={}){const hb=extra.bag!=null,L=wrapT(cap,hb?44:58);if(hb)extra.capw=446;return Object.assign({part,title,who,say:CAST[who][1]+say,
   draw:()=>scene()+capAdd('<p class="cap">'+capEsc(cap)+'</p>')+(hb?bag(extra.bag):'')},extra)}
+/* Read to me: a story slide reads its story text first (Chowdie, the narrator), then, after a short pause, the speaker's
+   line, as in the Esther decks. The line is left out when Chowdie would only repeat words he has just read. When the
+   story text has no clip, or its clip will not play, only the line is read. */
+const plainLine=t=>t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+const story0=story;story=function(part,title,who,cap,scene,say,extra={}){const sc=story0(part,title,who,cap,scene,say,extra);sc._cap=cap.replace(/\s+/g,' ').trim();
+ sc._echo=who==='otter'&&sc._cap.includes(plainLine(sc.say).replace(/^Chowdie:\s*/,''));return sc};
+function tell(sc){const line=()=>speakNow(sc.say,sc.who);
+ if(window.__denCap){speakNow(sc._cap,'otter');if(!sc._echo)line();return}
+ if(!(window.DEN_AUDIO&&window.DEN_AUDIO.has(denKey('otter',sc._cap))))return line();
+ denSay(sc._cap,'otter',line);if(sc._echo||!DEN_A)return;
+ const t=DEN_T;DEN_A.onended=()=>{if(t===DEN_T)later(()=>{if(t===DEN_T)line()},350)}}
+let SAID='';const say0=say;say=function(t){SAID=t;say0(t)};api.say=say;
+speak=function(t){if(!reading)return;const sc=S[i];if(sc&&sc._cap&&SAID===sc.say)tell(sc);else speakNow(t)};
 
 /* The Shrink-Ship Saga 4: The Friendly City */
 const EP=4;
