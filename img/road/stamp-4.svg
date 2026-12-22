@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 720" width="600" height="720">
+<!-- The Road with Jesus, stamp for stop 4: a boat on calm water. Same size and ring as sticker-road-1.webp. -->
+<defs><clipPath id="disc"><circle cx="292" cy="352" r="242"/></clipPath>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C2560"/><stop offset=".55" stop-color="#1D5394"/><stop offset="1" stop-color="#5E93B8"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".35" stop-color="#FFE08A" stop-opacity=".8"/><stop offset="1" stop-color="#FFD36A" stop-opacity="0"/></radialGradient></defs>
+<circle cx="310" cy="368" r="258" fill="#D9C79E"/><circle cx="300" cy="360" r="262" fill="#F6EBD0" stroke="#D9C79E" stroke-width="3"/>
+<g clip-path="url(#disc)">
+<rect width="600" height="720" fill="url(#sky)"/><g fill="#FFF3C4" opacity=".85"><circle cx="120" cy="300" r="3"/><circle cx="170" cy="235" r="2.5"/><circle cx="215" cy="180" r="3"/><circle cx="285" cy="150" r="2.5"/><circle cx="90" cy="370" r="2"/><circle cx="250" cy="235" r="2"/></g><circle cx="418" cy="232" r="190" fill="url(#glow)"/><circle cx="418" cy="232" r="38" fill="#FFF0BA"/><path d="M0 420Q110 360 220 402T430 384 600 420V480H0Z" fill="#17406F"/><path d="M0 452h600v270H0z" fill="#2C6E9E"/><path d="M330 462h180l-34 12h34l-46 16h30l-50 18H380l24-16h-40l22-14h-52Z" fill="#FFE08A" opacity=".55"/><g stroke="#6B431F" stroke-width="6" stroke-linejoin="round"><path d="M286 190h14v282h-14z" fill="#9B6A35"/><path d="M308 206Q404 300 398 404H308Z" fill="#FBEFCF"/><path d="M280 236Q216 310 196 404h84Z" fill="#F0DBA6"/><path d="M136 436Q300 470 464 436 440 534 382 540H218Q160 534 136 436Z" fill="#A86C2B"/></g><path d="M156 474Q300 502 444 474M176 506Q300 526 424 506" fill="none" stroke="#6B431F" stroke-width="5"/><path d="M0 536Q75 510 150 536T300 536 450 536 600 536V720H0Z" fill="#3F86B2"/><path d="M0 536Q75 510 150 536T300 536 450 536 600 536" fill="none" stroke="#CFE6EC" stroke-width="7"/><path d="M150 576q50-16 100 0t100 0 100 0" fill="none" stroke="#9CC8DA" stroke-width="6" stroke-linecap="round"/>
+</g>
+<circle cx="292" cy="352" r="242" fill="none" stroke="#1B2F5C" stroke-width="6"/>
+</svg>
