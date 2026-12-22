@@ -155,6 +155,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   <p class="foot">A Bible story for Primary 1–3, from Luke 2:41–52. Words in quotation marks with a Bible reference are the Bible's own words. Use the arrow keys or the big buttons to move around.<br><small>Scripture quotations taken from The Holy Bible, New International Version® NIV®. Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.™ Used by permission. All rights reserved worldwide.</small></p>
 </div>
 
+<script src="road-art.js"></script>
+<script src="road-art-2.js"></script>
 <script>
 /* ---------- drawing helpers ---------- */
 const C={ink:'#1F3A4A',paper:'#FFFDF6',accent:'#FF7A45',sun:'#FFC83D',sky:'#5BB8E8',leaf:'#4FAE63',berry:'#E5577A',grape:'#8E6BD8',muted:'#58707D',line:'#B7D8CF',good:'#3EA45A',bad:'#E0574F'};
@@ -967,8 +969,8 @@ const who=(name,col)=>`<b style="color:${col}">${name}:</b> `;
 /* a short NIV quote with its reference */
 const V=(t,ref)=>`<q>${t}</q> <span class="ref">(${ref})</span>`;
 const R=ref=>` <span class="ref">(${ref})</span>`;
-/* painted scenes (img/road/) */
-const paint=(n,wash=0)=>`<image href="../img/${n.includes('/')?n:'road/'+n}.webp" width="640" height="400" preserveAspectRatio="xMidYMid slice"/>`+(wash?`<rect width="640" height="400" fill="#FFFDF6" opacity="${wash}"/>`:'');
+/* the pictures are drawn in code: the kit is road-art.js, this stop's scenes are in road-art-2.js */
+const paint=(n,wash=0)=>RoadArt.draw(n,wash);
 const chStage0=chStage;chStage=(...a)=>paint(CHBG[S[i]&&S[i].part]||CHBG.def,.55)+chStage0(...a);
 /* a verse card on the picture */
 const vcard=(t,ref)=>capAdd('<p class="vc">“'+capEsc(t)+'”<cite>'+capEsc(ref)+'</cite></p>');
@@ -996,15 +998,8 @@ VOICE.shepherd={en:[.95,.92],zh:[.85,.92],pref:VMALE};
 VOICE.angel={en:[.88,1.05],zh:[.82,1.05],pref:VFEM};
 const SPK={shepherd:['Shepherds','#3E7A3A'],angel:['Angel','#8A6A12']};
 CAST.shepherd=[null,who(...SPK.shepherd)];CAST.angel=[null,who(...SPK.angel)];
-const CHBG={r1:'fields',r2:'angel',r3:'host',r4:'hurry',r5:'tell',r6:'return',def:'return'};
+const CHBG={r1:'2-road',r2:'2-camp',r3:'2-search',r4:'2-courts',r5:'2-home',r6:'2-road',def:'2-road'};
 (function(){const st=document.createElement('style');st.textContent='.capstrip p.capq{font-style:normal;font-weight:700} .capstrip p.vc b,.capstrip p.cap b{font-style:normal} .capstrip .ref{font-style:normal;font-size:.82em;color:#58707D;white-space:nowrap} .ui p.nextup{flex:1 1 100%;margin:0;text-align:center;font-style:italic;color:#4B2A6B;font-size:17px} .ui button.road{background:#FFE9A8}';document.head.appendChild(st)})();
-
-/* the manger still, LEFT HALF only (Mary, Joseph and the manger): used wherever the shepherds are not yet in the story.
-   The right half (the shepherds at the door) is cropped away, not dimmed; a soft wash of the same half fills the sides. */
-const half=n=>`<image href="../img/road/${n}.webp" width="1280" height="720"/>`;
-const paintL=(n,wash=0)=>`<svg width="640" height="400" viewBox="0 0 640 720" preserveAspectRatio="xMidYMid slice">${half(n)}</svg><rect width="640" height="400" fill="#FFF3D6" opacity=".72"/>`
- +`<svg x="120" y="0" width="400" height="400" viewBox="0 40 640 640" preserveAspectRatio="xMidYMid slice">${half(n)}</svg><rect x="120" y="0" width="400" height="400" fill="none" stroke="#C9971A" stroke-width="3"/>`
- +(wash?`<rect width="640" height="400" fill="#FFFDF6" opacity="${wash}"/>`:'');
 
 /* ---- reading aloud: a page reads its caption first, then the line under the picture; each piece in its own voice ---- */
 const seqClean=t=>t.replace(/<i class="py">.*?<\/i>/g,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
@@ -1047,29 +1042,29 @@ const MV="And Jesus grew in wisdom and stature, and in favour with God and man."
 
 const S=[
 tell('r1','Twelve Years Old in the Temple',[['otter',`This is the second stop on the Road with Jesus. It comes from Luke, chapter 2. Jesus was now twelve years old.`,'']],
- ()=>paint('children/road',.1)+vcard(MV,'Luke 2:52'),
+ ()=>paint('2-road',.1)+vcard(MV,'Luke 2:52'),
  `Every year Jesus's parents travelled to <b>Jerusalem</b> for the Festival of the Passover.`),
 tell('r1','The journey to Jerusalem',[['otter',`Families and friends walked together in big groups for safety and company. When the festival ended, Mary and Joseph started the walk home to Nazareth.`,'']],
- ()=>paint('children/road'),V('Every year Jesus’ parents went to Jerusalem for the Festival of the Passover.','Luke 2:41')),
+ ()=>paint('2-road'),V('Every year Jesus’ parents went to Jerusalem for the Festival of the Passover.','Luke 2:41')),
 tell('r2','Where is Jesus?',[['otter',`After a whole day of walking, Mary and Joseph looked for Jesus among their relatives and friends. He was not there!`,'']],
- ()=>paint('children/road',.15),`Imagine how worried His parents felt when they could not find Him.`),
-look('r2','Look closely',()=>paint('children/road'),{q:'Why did Mary and Joseph walk a whole day before noticing Jesus was missing?',
+ ()=>paint('2-camp',.15),`Imagine how worried His parents felt when they could not find Him.`),
+look('r2','Look closely',()=>paint('2-camp'),{q:'Why did Mary and Joseph walk a whole day before noticing Jesus was missing?',
  options:['They thought He was walking with relatives and friends','They forgot they had a son','They had sailed on a boat','They stayed in Bethlehem'],answer:'They thought He was walking with relatives and friends',
  why:'Yes. Big family groups travelled together, so they thought He was in their company.',hint:'Think about how families travelled together from the festival.'}),
 tell('r3','Back to Jerusalem',[['otter',`Mary and Joseph hurried all the way back to Jerusalem to look for Him. They searched for three days!`,'']],
- ()=>paint('church/temple'),V('After three days they found him in the temple courts, sitting among the teachers, listening to them and asking them questions.','Luke 2:46')),
+ ()=>paint('2-search'),V('After three days they found him in the temple courts, sitting among the teachers, listening to them and asking them questions.','Luke 2:46')),
 tell('r4','Listening and asking questions',[['otter',`Everyone who heard twelve-year-old Jesus was amazed at His understanding and His answers.`,'']],
- ()=>paint('builders/teach'),V('Everyone who heard him was amazed at his understanding and his answers.','Luke 2:47')),
-look('r4','In the temple courts',()=>paint('builders/teach'),{q:'What was Jesus doing when Mary and Joseph found Him in the temple?',
+ ()=>paint('2-courts'),V('Everyone who heard him was amazed at his understanding and his answers.','Luke 2:47')),
+look('r4','In the temple courts',()=>paint('2-courts'),{q:'What was Jesus doing when Mary and Joseph found Him in the temple?',
  options:['Sitting among the teachers, listening and asking questions','Playing hide-and-seek outside','Buying food at the gate','Sleeping on the steps'],answer:'Sitting among the teachers, listening and asking questions',
  why:'Yes. He was <b>sitting among the teachers, listening to them and asking them questions</b>.',hint:'Remember Luke 2:46.'}),
 tell('r4','"In my Father’s house"',[['otter',`Mary asked why He had stayed behind. Jesus gently answered: "Didn't you know I had to be in my Father's house?"`,'']],
- ()=>paint('church/temple',.1),V('“Why were you searching for me?” he asked. “Didn’t you know I had to be in my Father’s house?”','Luke 2:49'),{card:true}),
+ ()=>paint('2-found',.1),V('“Why were you searching for me?” he asked. “Didn’t you know I had to be in my Father’s house?”','Luke 2:49'),{card:true}),
 wonder('r4',`I wonder what questions twelve-year-old Jesus asked the teachers in the temple.`,
- ()=>paint('builders/teach',.2),`Take a quiet moment to wonder. Tap when you are ready.`),
+ ()=>paint('2-courts',.2),`Take a quiet moment to wonder. Tap when you are ready.`),
 tell('r5','Obedient at home',[['otter',`Then Jesus went back to Nazareth with Mary and Joseph and was obedient to them. And His mother treasured all these things in her heart.`,'']],
- ()=>paint('children/home'),V('Then he went down to Nazareth with them and was obedient to them.','Luke 2:51')),
-look('r5','Back in Nazareth',()=>paint('children/home'),{q:'What did Jesus do when He went back to Nazareth with Mary and Joseph?',
+ ()=>paint('2-home'),V('Then he went down to Nazareth with them and was obedient to them.','Luke 2:51')),
+look('r5','Back in Nazareth',()=>paint('2-home'),{q:'What did Jesus do when He went back to Nazareth with Mary and Joseph?',
  options:['He was obedient to them and grew in wisdom','He ran back to Jerusalem alone','He stopped listening to His parents','He built a boat'],answer:'He was obedient to them and grew in wisdom',
  why:'Yes. Even though Jesus is God’s Son, He was <b>obedient</b> to His parents and grew in wisdom and stature.',hint:'Read Luke 2:51 again.'}),
 inOrder('r6','In the right order',{q:'Put this stop in order from first to last.',
@@ -1080,13 +1075,13 @@ Object.assign(mcR('r6','wala','chinese','Wala\'s 华文 words','Wala has two 华
  {q:"\u5723\u6bbf (sh\u00e8ngdi\u00e0n)",options:["temple", "market", "river", "boat"],answer:"temple",ok:"<b>\u5723\u6bbf</b> means temple \u2014 God's house in Jerusalem.",hint:"Where did Mary and Joseph find Jesus?",hear:"\u5723\u6bbf",cls:'opt'},
  {q:"\u667a\u6167 (zh\u00echu\u00ec)",options:["wisdom", "bread", "sleep", "storm"],answer:"wisdom",ok:"<b>\u667a\u6167</b> means wisdom. Jesus grew in wisdom and stature.",hint:"It is the first thing Luke 2:52 says Jesus grew in.",hear:"\u667a\u6167",cls:'opt'}]),{plan:[[["market","temple"]],[["bread","wisdom"]]]}),
 tell('r6','Memory verse',[['otter',`Let's learn this verse by heart: "${MV}" (Luke 2:52)`,'']],
- ()=>paint("children/road",.2)+vcard(MV,"Luke 2:52")+G(otter(560,392,.66,{wave:true}),'a-pop',.4),
+ ()=>paint('2-home',.2)+vcard(MV,"Luke 2:52")+G(otter(560,392,.66,{wave:true}),'a-pop',.4),
  `Say it with me! `+V(MV,"Luke 2:52")),
 look('r6','Fill in the memory verse',null,{q:`"And Jesus grew in ______ and stature, and in favour with God and man." (Luke 2:52)`,
  options:["wisdom", "silver", "horses", "palaces"],answer:"wisdom",praised:true,
  why:`"And Jesus grew in <b>wisdom</b> and stature, and in favour with God and man."`,hint:"It means knowing what is right and good from God."}),
 tell('r6','The End',[['otter',`Thank You, Jesus, for walking with us and showing us God's love. Amen.`,'']],
- ()=>paint("children/home",.15)+theEnd(),
+ ()=>paint('2-home',.15)+theEnd(),
  `The End. You have a new stamp for your road passport!`,
  {mount:a=>{roadDone(2);quietEnd(a);a.later(()=>{const p=document.createElement('p');p.className='nextup';p.textContent='Next on the road: Four Friends and a Hole in the Roof.';a.ui.appendChild(p);a.btn('Next stop ▶',()=>{location.href='road-3.html'},'go');a.btn('Back to the road map',()=>{location.href='road.html'},'road')},2200)}}),
 ];
