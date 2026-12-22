@@ -32,6 +32,7 @@
    4. Look at every slide at once (this helper is outside the repo):
         node /home/user/den-tools/road-sheet.js <worktree> <stop number> <out.png>
       It ends with a line saying whether any old painting, unknown scene name or page error was found.
+      It is a phone (390 wide); add --ipad at the end for an iPad.
 
    ---- HOW DRAWING WORKS ----
    The stage is 640 wide and 400 high. RoadArt.draw(name, wash) returns the picture; wash (0 to 1) lays cream over it.
