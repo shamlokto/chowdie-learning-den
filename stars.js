@@ -44,8 +44,13 @@ async function sync(u=who()){if(!SYNC_URL||!USERS[u])return;if(busy){again.add(u
  catch(e){/* offline: try again later */}
  finally{busy=false;const next=[...again][0];if(next){again.delete(next);sync(next)}}}
 
+/* A missed question that is then answered right earns nothing for a week, so record() keeps no entry for it. Mark the miss itself
+   as put right ("fixed"), so that the hub's review shelf can let it go. This stays on the device, like "slide" below (the slide the
+   child was on, for the shelf's link): sync() sends neither. */
+function settle(u,key){const b=book(u),was=b.log.filter(e=>e.type==='attempt'&&e.key===key&&!e.ok&&!e.fixed);
+ if(was.length){was.forEach(e=>e.fixed=Date.now());save(u,b);changed(u)}}
 /* Record an attempt or bonus. Returns {stars, kind} using the local view of the rules. */
-function record(u,ev){const b=book(u);let stars=0,kind,last=0;
+function record(u,ev){if(ev.type==='attempt'&&ev.ok)settle(u,ev.key);const b=book(u);let stars=0,kind,last=0;
  if(ev.type==='attempt'){last=lastTouch(b,ev.key);
   if(last&&Date.now()-last<WEEK)kind='resting';else if(!ev.ok)kind='miss';else{stars=ev.value;kind=everEarned(b,ev.key)?'review':'new'}}
  else if(ev.type==='bonus'){if(b.log.some(e=>e.key===ev.key)||(b.srv&&b.srv.bonuses&&b.srv.bonuses.includes(ev.key)))return {stars:0,kind:'had'};stars=BONUS[ev.kind]||0;kind='bonus'}
@@ -98,7 +103,7 @@ const missed=new Set(),done=new Set();let told=false;
 const plain=s=>String(s||'').replace(/<[^>]+>/g,'');
 function ready(){const u=who();if(USERS[u])return u;if(!u&&!told){told=true;toast('Pick who is learning on the <a href="../index.html" style="color:inherit">home page</a> to collect stars!',5200)}return null}
 function attempt(k,ok){const u=ready();if(!u||done.has(k))return null;done.add(k);const sc=S[k];
- return record(u,{type:'attempt',key:key(k),ok,value:sc.part==='daddy'?2:1,deck:path,note:plain(document.title)+' · '+plain(sc.title)})}
+ return record(u,{type:'attempt',key:key(k),ok,value:sc.part==='daddy'?2:1,deck:path,slide:k+1,note:plain(document.title)+' · '+plain(sc.title)})}
 new MutationObserver(ms=>{for(const m of ms){const b=m.target;if(b.tagName==='BUTTON'&&b.classList.contains('no')&&isQ(S[i])&&b.closest('#ui')){missed.add(i);attempt(i,false)}}})
  .observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
 const win0=win;
@@ -109,6 +114,7 @@ win=function(){const k=i,first=!done.has(k),firstWin=!won.has(k);won.add(k);cons
  if(isQ(S[k])){if(firstWin)fire('den:answer',{first:!missed.has(k),slide:k,part:S[k].part});
   const g=group(S[k]);if(!finished.has(g)&&S.every((s,n)=>!isQ(s)||group(s)!==g||earned.has(n))){finished.add(g);fire('den:finish',{group:g})}}
  const u=ready();if(!u)return r;
+ if(isQ(S[k]))settle(u,key(k));
  if(isQ(S[k])){if(first){const res=attempt(k,true);
    if(res.stars)toast(`⭐ +${res.stars} ${res.kind==='review'?'review star! You still remember it':'banked for '+USERS[u]}! <span style="opacity:.75">(${totals(u).balance} in the bank)</span>`);
    else toast(`You already did this one this week. It can earn a star again from ${day(res.when)}.`)}
@@ -118,6 +124,9 @@ win=function(){const k=i,first=!done.has(k),firstWin=!won.has(k);won.add(k);cons
    if(b.stars)setTimeout(()=>toast(`🎉 ${{deck:'Deck finished',boss:'Baddie beaten',daddy:'Baddie Daddy beaten',story:'Story finished'}[g]}! +${b.stars} bonus stars`),3200)}}
  return r};
 api.win=win;
+/* The review shelf links to a missed question as deck.html#slide=12: go there the way a tap on that slide's dot does */
+const want=/^#slide=(\d+)$/.exec(location.hash),at=want?want[1]-1:-1;
+if(isQ(S[at])){const dot=document.querySelectorAll('#dots button')[at];if(dot)dot.click();else if(typeof go==='function')go(at)}
 /* Island time: learning first, then play. The first finished lesson today (every question of one part right) opens Den
    Island's daily allowance; more lessons add nothing (island-time.js has the rules) */
 const itSrc=(document.currentScript&&document.currentScript.src||'').replace(/stars\.js(\?.*)?$/,'island-time.js');
