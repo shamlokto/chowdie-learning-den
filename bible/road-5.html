@@ -122,6 +122,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 }
 /* den-polish:end */
 </style></head><body>
+<script src="../audio/road-5.js"></script>
 <a href="road.html" style="position:fixed;top:10px;right:12px;z-index:50;font:700 13px/1 system-ui,sans-serif;color:#1F3A4A;background:#fff;border:2px solid #1F3A4A;border-radius:999px;padding:7px 12px;text-decoration:none;box-shadow:0 2px 0 #1F3A4A">&#8592; Road map</a>
 
 
@@ -155,6 +156,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   <p class="foot">A Bible story for Primary 1–3, from John 6:1–14. Words in quotation marks with a Bible reference are the Bible's own words. Use the arrow keys or the big buttons to move around.<br><small>Scripture quotations taken from The Holy Bible, New International Version® NIV®. Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.™ Used by permission. All rights reserved worldwide.</small></p>
 </div>
 
+<script src="road-art.js"></script>
+<script src="road-art-5.js"></script>
 <script>
 /* ---------- drawing helpers ---------- */
 const C={ink:'#1F3A4A',paper:'#FFFDF6',accent:'#FF7A45',sun:'#FFC83D',sky:'#5BB8E8',leaf:'#4FAE63',berry:'#E5577A',grape:'#8E6BD8',muted:'#58707D',line:'#B7D8CF',good:'#3EA45A',bad:'#E0574F'};
@@ -967,8 +970,8 @@ const who=(name,col)=>`<b style="color:${col}">${name}:</b> `;
 /* a short NIV quote with its reference */
 const V=(t,ref)=>`<q>${t}</q> <span class="ref">(${ref})</span>`;
 const R=ref=>` <span class="ref">(${ref})</span>`;
-/* painted scenes (img/road/) */
-const paint=(n,wash=0)=>`<image href="../img/${n.includes('/')?n:'road/'+n}.webp" width="640" height="400" preserveAspectRatio="xMidYMid slice"/>`+(wash?`<rect width="640" height="400" fill="#FFFDF6" opacity="${wash}"/>`:'');
+/* the pictures are drawn in code: the kit is road-art.js, this stop's scenes are in road-art-5.js */
+const paint=(n,wash=0)=>RoadArt.draw(n,wash);
 const chStage0=chStage;chStage=(...a)=>paint(CHBG[S[i]&&S[i].part]||CHBG.def,.55)+chStage0(...a);
 /* a verse card on the picture */
 const vcard=(t,ref)=>capAdd('<p class="vc">“'+capEsc(t)+'”<cite>'+capEsc(ref)+'</cite></p>');
@@ -996,15 +999,8 @@ VOICE.shepherd={en:[.95,.92],zh:[.85,.92],pref:VMALE};
 VOICE.angel={en:[.88,1.05],zh:[.82,1.05],pref:VFEM};
 const SPK={shepherd:['Shepherds','#3E7A3A'],angel:['Angel','#8A6A12']};
 CAST.shepherd=[null,who(...SPK.shepherd)];CAST.angel=[null,who(...SPK.angel)];
-const CHBG={r1:'fields',r2:'angel',r3:'host',r4:'hurry',r5:'tell',r6:'return',def:'return'};
+const CHBG={r1:'5-crowd',r2:'5-lunch',r3:'5-thanks',r4:'5-share',r5:'5-baskets',r6:'5-crowd',def:'5-crowd'};
 (function(){const st=document.createElement('style');st.textContent='.capstrip p.capq{font-style:normal;font-weight:700} .capstrip p.vc b,.capstrip p.cap b{font-style:normal} .capstrip .ref{font-style:normal;font-size:.82em;color:#58707D;white-space:nowrap} .ui p.nextup{flex:1 1 100%;margin:0;text-align:center;font-style:italic;color:#4B2A6B;font-size:17px} .ui button.road{background:#FFE9A8}';document.head.appendChild(st)})();
-
-/* the manger still, LEFT HALF only (Mary, Joseph and the manger): used wherever the shepherds are not yet in the story.
-   The right half (the shepherds at the door) is cropped away, not dimmed; a soft wash of the same half fills the sides. */
-const half=n=>`<image href="../img/road/${n}.webp" width="1280" height="720"/>`;
-const paintL=(n,wash=0)=>`<svg width="640" height="400" viewBox="0 0 640 720" preserveAspectRatio="xMidYMid slice">${half(n)}</svg><rect width="640" height="400" fill="#FFF3D6" opacity=".72"/>`
- +`<svg x="120" y="0" width="400" height="400" viewBox="0 40 640 640" preserveAspectRatio="xMidYMid slice">${half(n)}</svg><rect x="120" y="0" width="400" height="400" fill="none" stroke="#C9971A" stroke-width="3"/>`
- +(wash?`<rect width="640" height="400" fill="#FFFDF6" opacity="${wash}"/>`:'');
 
 /* ---- reading aloud: a page reads its caption first, then the line under the picture; each piece in its own voice ---- */
 const seqClean=t=>t.replace(/<i class="py">.*?<\/i>/g,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
@@ -1047,24 +1043,24 @@ const MV="Jesus then took the loaves, gave thanks, and distributed to those who 
 
 const S=[
 tell('r1','The Boy With the Lunch',[['otter',`Stop 5 on the Road with Jesus comes from John, chapter 6. A huge crowd of about five thousand men — plus women and children — had followed Jesus to a grassy hillside.`,'']],
- ()=>paint('children/crowd',.1)+vcard(MV,'John 6:11'),
+ ()=>paint('5-crowd',.1)+vcard(MV,'John 6:11'),
  `It was getting late, and the people were hungry. Where could they buy bread for so many?`),
 tell('r2','Five loaves and two fish',[['otter',`Andrew, one of Jesus's disciples, brought forward a boy who was willing to share his whole lunch.`,'']],
- ()=>paint('children/meadow'),V('“Here is a boy with five small barley loaves and two small fish, but how far will they go among so many?”','John 6:9')),
-look('r2','Look closely',()=>paint('children/meadow'),{q:'What did the boy offer to share?',
+ ()=>paint('5-lunch'),V('“Here is a boy with five small barley loaves and two small fish, but how far will they go among so many?”','John 6:9')),
+look('r2','Look closely',()=>paint('5-lunch'),{q:'What did the boy offer to share?',
  options:['Five small barley loaves and two small fish','Fifty loaves and ten chickens','A basket of apples','Nothing at all'],answer:'Five small barley loaves and two small fish',
  why:'Yes. Just <b>five small barley loaves and two small fish</b> — one boy’s lunch.',hint:'Remember John 6:9.'}),
 tell('r3','Jesus gave thanks',[['otter',`Jesus told everyone to sit down on the grass. He took the five loaves, gave thanks to God, and began handing out the bread and the fish.`,'']],
- ()=>paint('church/share'),V(MV,'John 6:11'),{card:true}),
+ ()=>paint('5-thanks'),V(MV,'John 6:11'),{card:true}),
 tell('r4','As much as they wanted',[['otter',`Somehow, the food kept going and going! Every single person on the hillside ate until they were completely full.`,'']],
- ()=>paint('prodigal/feast'),`A little lunch placed in Jesus's hands became a feast for thousands.`),
+ ()=>paint('5-share'),`A little lunch placed in Jesus's hands became a feast for thousands.`),
 tell('r5','Twelve baskets left over',[['otter',`Jesus said, "Gather the pieces that are left over. Let nothing be wasted." They filled twelve whole baskets with leftovers!`,'']],
- ()=>paint('church/share',.15),V('So they gathered them and filled twelve baskets with the pieces of the five barley loaves left over by those who had eaten.','John 6:13')),
-look('r5','Leftovers!',()=>paint('church/share'),{q:'How many baskets of leftover bread did the disciples gather?',
+ ()=>paint('5-baskets',.15),V('So they gathered them and filled twelve baskets with the pieces of the five barley loaves left over by those who had eaten.','John 6:13')),
+look('r5','Leftovers!',()=>paint('5-baskets'),{q:'How many baskets of leftover bread did the disciples gather?',
  options:['Twelve baskets','Two baskets','Zero baskets','One hundred baskets'],answer:'Twelve baskets',
  why:'Yes! <b>Twelve baskets</b> were filled — more left over than they started with!',hint:'One basket for each of the twelve disciples.'}),
 wonder('r5',`I wonder what the boy told his family when he got home that evening.`,
- ()=>paint('children/meadow',.2),`Take a quiet moment to wonder. Tap when you are ready.`),
+ ()=>paint('5-lunch',.2),`Take a quiet moment to wonder. Tap when you are ready.`),
 inOrder('r6','In the right order',{q:'Put this stop in order.',
  items:['A huge hungry crowd sat on the grass','A boy shared five loaves and two fish','Jesus gave thanks and shared the food','They gathered twelve baskets of leftovers'],
  shown:['Jesus gave thanks and shared the food','They gathered twelve baskets of leftovers','A huge hungry crowd sat on the grass','A boy shared five loaves and two fish'],
@@ -1073,13 +1069,13 @@ Object.assign(mcR('r6','wala','chinese','Wala\'s 华文 words','Wala has two 华
  {q:"\u5206\u4eab (f\u0113nxi\u01ceng)",options:["share", "hide", "drop", "count"],answer:"share",ok:"<b>\u5206\u4eab</b> means to share. The boy shared his small lunch with Jesus.",hint:"What did the boy do with his loaves and fish?",hear:"\u5206\u4eab",cls:'opt'},
  {q:"\u611f\u6069 (g\u01cen'\u0113n)",options:["give thanks", "run away", "fall asleep", "shout"],answer:"give thanks",ok:"<b>\u611f\u6069</b> means to give thanks. Jesus gave thanks before breaking the bread.",hint:"What did Jesus do before handing out the bread?",hear:"\u611f\u6069",cls:'opt'}]),{plan:[[["hide","share"]],[["run away","give thanks"]]]}),
 tell('r6','Memory verse',[['otter',`Let's learn this verse by heart: "${MV}" (John 6:11)`,'']],
- ()=>paint("children/crowd",.2)+vcard(MV,"John 6:11")+G(otter(560,392,.66,{wave:true}),'a-pop',.4),
+ ()=>paint('5-crowd',.2)+vcard(MV,"John 6:11")+G(otter(560,392,.66,{wave:true}),'a-pop',.4),
  `Say it with me! `+V(MV,"John 6:11")),
 look('r6','Fill in the memory verse',null,{q:`"Jesus then took the loaves, gave ______, and distributed to those who were seated as much as they wanted." (John 6:11)`,
  options:["thanks", "orders", "tickets", "coins"],answer:"thanks",praised:true,
  why:`"Jesus then took the loaves, gave <b>thanks</b>, and distributed to those who were seated as much as they wanted."`,hint:"Before sharing the food, Jesus prayed and gave ___ to God."}),
 tell('r6','The End',[['otter',`Thank You, Jesus, for walking with us and showing us God's love. Amen.`,'']],
- ()=>paint("prodigal/feast",.15)+theEnd(),
+ ()=>paint('5-share',.15)+theEnd(),
  `The End. You have a new stamp for your road passport!`,
  {mount:a=>{roadDone(5);quietEnd(a);a.later(()=>{const p=document.createElement('p');p.className='nextup';p.textContent='Next on the road: Zacchaeus.';a.ui.appendChild(p);a.btn('Next stop ▶',()=>{location.href='road-6.html'},'go');a.btn('Back to the road map',()=>{location.href='road.html'},'road')},2200)}}),
 ];
