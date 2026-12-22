@@ -1757,7 +1757,24 @@ function render(){drawnMode();const b=btns.find(x=>x.dataset.user===get());if(ch
   bank.setAttribute('aria-label',collects?name+' has '+D.totals(u).balance+' stars. Open the Star Bank':'Open the Star Bank')};
  paint();if(collects){D.onChange(x=>{if(x===u)paint()});D.sync(u)}
  chip.append(av,t,bank,sw);hero.appendChild(chip)}
-btns.forEach(b=>b.addEventListener('click',()=>{set(b.dataset.user);render();hide()}));
+/* Somebody played as a guest (no name picked) and now picks Willis or Megan: fold the guest's place in Esther, the Shrink-Ship Saga,
+   the Kitchen Lab and the Road into that child's own, then clear the guest's. The child keeps everything: finished stays finished,
+   and of two dates the earlier one counts. Daddy or Mommy signing in leaves it alone, so it still waits for the child. */
+function foldGuest(u){if(!USER_LEVEL[u])return;
+ const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{},arr=a=>Array.isArray(a)?a:[],both=(c,g)=>[...new Set([...arr(c),...arr(g)])];
+ const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put=(k,v)=>{const t=JSON.stringify(v);localStorage.setItem(k,t);return localStorage.getItem(k)===t};
+ const first=(c,g)=>{const o={...obj(g),...obj(c)};Object.keys(obj(g)).forEach(k=>{if(g[k]<o[k])o[k]=g[k]});return o};
+ const move=(pre,mix)=>{try{const g=read(pre+'guest');if(!g||typeof g!=='object')return;const c=obj(read(pre+u));if(put(pre+u,mix(c,g)))localStorage.removeItem(pre+'guest')}catch(e){}};
+ // a chapter half read: the slides seen by either; not for one the child has finished (the Star Bank's bonus counts too), or it would look half read again
+ move('denEsther:',(c,g)=>{const done=first(c.done,g.done),r={...obj(c.read)},b=obj(read('denStars:'+u)),had=n=>{const k='bonus:bible/esther-'+n+'.html:deck';
+   return !!done[n]||arr(b.log).some(e=>e&&e.key===k)||arr(obj(b.srv).bonuses).includes(k)};
+  Object.keys(obj(g.read)).forEach(n=>{if(r[n]||!had(n))r[n]={...obj(g.read[n]),...obj(r[n]),s:both(obj(r[n]).s,obj(g.read[n]).s).sort((x,y)=>x-y)}});
+  return {...g,...c,done,read:r,open:both(c.open,g.open),seen:both(c.seen,g.seen)}});
+ move('denShrink:',(c,g)=>({...g,...c,done:first(c.done,g.done)}));
+ for(let n=1;n<=6;n++)move('kitchenLab'+n+':',(c,g)=>{const o={...g,...c};['caught','open','done'].forEach(k=>{if(g[k])o[k]=o[k]||g[k]});
+  if(g.missionDay&&g.missionDay<o.missionDay)o.missionDay=g.missionDay;if(g.stars)o.stars=both(c.stars,g.stars);if(g.report)o.report={...obj(g.report),...obj(c.report)};return o});
+ try{let d=read('road-done');if(Array.isArray(d))d={guest:d};if(d&&arr(d.guest).length){d[u]=both(d[u],d.guest).map(Number).sort((x,y)=>x-y);delete d.guest;put('road-done',d)}}catch(e){}}
+btns.forEach(b=>b.addEventListener('click',()=>{foldGuest(b.dataset.user);set(b.dataset.user);render();hide()}));
 cancel.addEventListener('click',hide);
 ov.addEventListener('keydown',e=>{if(e.key==='Escape'&&get())hide()});
 render();if(!get())show();
