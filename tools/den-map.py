@@ -42,10 +42,7 @@ SPOTS = {
     "magnifier":  ("Search",          "#search",      None,       "den/magnifier"),
 }
 
-# Spots whose decks were refreshed recently: their labels carry a small "UPDATED" badge. Empty the set to remove them.
-UPDATED = {"piano", "armchair", "kopi"}  # bible shows NEW (the two badges share a corner)
-# Spots that are brand new: a "NEW!" badge (like the NEW! sticker on the hub cards) and a soft glow.
-NEW = {"bible", "lantern", "games"}
+# The NEW! and UPDATED badges on the labels are worked out on the page from the cards' own stickers (den-place-badges in index.html).
 
 # Image sizes of the objects (width, height) so each art box keeps its shape before the picture loads
 SIZES = {"den/abacus": (440, 422), "den/desk": (340, 302), "den/microscope": (316, 363), "den/nest": (440, 355),
@@ -422,7 +419,7 @@ def scene(kind):
     for sid, x, y, w, opt in L["spots"]:
         label, href, subject, img = SPOTS[sid]
         img = opt.get("img", img)  # a scene can use a different picture for the same spot
-        cls = f"den-spot s-{sid}" + (" is-new" if sid in NEW else "") + (" lab-above" if opt.get("lab") == "above" else "") + (" hang" if "hang" in opt and sid != "lantern" else "") + (f" lab-{opt['edge']}" if "edge" in opt else "")
+        cls = f"den-spot s-{sid}" + (" lab-above" if opt.get("lab") == "above" else "") + (" hang" if "hang" in opt and sid != "lantern" else "") + (f" lab-{opt['edge']}" if "edge" in opt else "")
         attrs = f' data-jump-subject="{subject}"' if subject else ""
         if sid == "hole":
             attrs += ' data-den-search="Baddie"'
@@ -437,7 +434,7 @@ def scene(kind):
             if "hang" in opt:
                 style += f";--hang:{opt['hang'] / (w * ih / iw) * 100:.1f}%"
         out.append(f'<a class="{cls}" href="{href}"{attrs} style="{style}"><span class="den-art">{art}</span>'
-                   f'<span class="den-label">{html.escape(label)}' + ('<span class="den-upd">UPDATED</span>' if sid in UPDATED else '') + ('<span class="den-upd den-new">NEW!</span>' if sid in NEW else '') + '</span></a>')
+                   f'<span class="den-label">{html.escape(label)}' + '</span></a>')
     out.append("</div>")
     return "\n".join(out)
 
