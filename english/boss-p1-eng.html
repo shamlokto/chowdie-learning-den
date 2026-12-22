@@ -441,7 +441,7 @@ function tl(title,{claim,truth,reasons,reason,why,hint,hint2,hints={},art='',tau
 function mc(title,{q,options,answer,why,hint,hints={},art='',taunt}){return {_ans:answer,options,part:'daddy',title,who:'daddy',say:DD+q,draw:()=>daddyStage(q,art),
  mount:a=>{let done=false;shuf(options).forEach(o=>a.btn(o,b=>{if(done)return;if(o===answer){done=true;b.classList.add('ok');[...a.ui.children].forEach(x=>x.disabled=true);winD(a,why)}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');nope(a,taunt,hints[o]||hint)}},'opt'))}}}
 /* 3. Type the answer on a keypad */
-function num(title,{q,answer,unit='',why,hint,art='',keys=[],taunt}){return {_ans:String(answer),part:'daddy',title,who:'daddy',say:DD+q+' <i>Type your answer.</i>',draw:()=>daddyStage(q,art),
+function num(title,{q,answer,unit='',why,hint,art='',keys=[],taunt}){return {_ans:String(answer),plan:[[[...String(answer),'Check ✓']]],part:'daddy',title,who:'daddy',say:DD+q+' <i>Type your answer.</i>',draw:()=>daddyStage(q,art),
  mount:a=>{let v='',done=false;const pad=document.createElement('div');pad.className='pad';pad.innerHTML=`<output>?</output><span>${unit}</span>`;a.ui.appendChild(pad);
   const out=pad.querySelector('output'),upd=()=>out.textContent=v||'?';const row=document.createElement('div');row.className='row';a.ui.appendChild(row);
   const mk=(l,fn,c='key')=>{const b=document.createElement('button');b.type='button';b.className=c;b.innerHTML=l;b.onclick=()=>fn(b);row.appendChild(b);return b};
